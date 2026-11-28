@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.15', date: '28 Nov 2026',
+    notes: [
+      "Tower Defense: level 2 and level 3 breeds you got by evolving in the main game can now be made by merging. Before, only ones you had caught or hatched counted.",
+    ],
+  },
+  {
     v: '1.14', date: '28 Nov 2026',
     notes: [
       { h: 'Tower Defense (beta)', img: 'assets/news/td.png', t: "A new way to play! Once you have 5 different basic mons, Old Marlo opens the Watchtower by the West Gate. Bring 5 basic mons and drag them onto the board beside the road to stop the star's creatures. Don't let 20 of them get through! Every summon costs a few more berries than the last." },

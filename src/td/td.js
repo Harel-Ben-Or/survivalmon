@@ -33,7 +33,12 @@ function rootBreed(id) {
   return id;
 }
 // Have you owned it in the main game (it's in your Survidex)?
-export const tdUnlocked = (id) => (Box.data.caught?.[id] || 0) > 0;
+// Evolving one only marks the new form discovered (and in the Survidex), it doesn't count as caught,
+// so look at all of them: caught, hatched, bred, evolved, or one you have right now.
+export const tdUnlocked = (id) => {
+  const d = Box.data;
+  return (d.caught?.[id] || 0) > 0 || !!d.discovered?.[id] || (d.dex?.[id]?.n || 0) > 0 || !!d.mons?.some((m) => m.species === id);
+};
 // The basic mons you can bring (ever owned), and whether the Watchtower is open
 export const tdBasics = () => BASE_IDS.filter((id) => tdUnlocked(id));
 export const tdOpen = () => tdBasics().length >= NEED_BASICS;
