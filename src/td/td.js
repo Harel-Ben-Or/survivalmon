@@ -66,7 +66,17 @@ export function mergeResult(itemId, onId) {
 }
 
 // Ranges on the board are much shorter than in the open world
-const TD_RANGE = { shooter: 54, zapper: 54, lobber: 70, roller: 64, slam: 40, aura: 40, support: 40 };
+export const TD_RANGE = { shooter: 54, zapper: 54, lobber: 70, roller: 64, slam: 40, aura: 40, support: 40 };
+// A tower's numbers for the merge preview: [label, value] rows (what grows from level to level)
+export function tdStats(id) {
+  const lvl = tdLevel(id), step = TD_STEP[lvl], sp = SPECIES[id];
+  return [
+    ['Damage', `x${TD_POWER[lvl]}`],
+    ['Reach', `${(((TD_RANGE[sp.arch] || 50) + step * 6) / TILE).toFixed(1)} tiles`],
+    ['Skill strength', `${100 + 30 * step}%`],
+    ['Extra foes / area', step ? `+${step}` : '-'],
+  ];
+}
 
 // A tower: a survivalmon standing on one spot. It uses the Pet's attacks and drawing.
 class Tower extends Pet {
@@ -405,6 +415,8 @@ export const TDMode = {
   updateTD(dt) {
     const S = this.td;
     if (!S || S.state === 'over') { this.particles.update(dt); this.updateEffects(dt); return; }
+    // holding a tower over one it can merge with: time almost stops (5%) while you read the preview
+    if (S.drag?.hover) { this.tdStep(dt * 0.05); return; }
     for (let k = 0; k < S.speed; k++) this.tdStep(dt);
   },
   tdStep(dt) {

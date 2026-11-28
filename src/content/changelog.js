@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.16', date: '29 Nov 2026',
+    notes: [
+      { h: 'See a merge before you make it', t: "In Tower Defense, hold a tower over another one it can merge with and time slows almost to a stop. A card shows what the merge makes: its skill now and after, and its numbers (damage, reach, skill strength), with the ones that go up in gold." },
+    ],
+  },
+  {
     v: '1.15', date: '28 Nov 2026',
     notes: [
       "Tower Defense: level 2 and level 3 breeds you got by evolving in the main game can now be made by merging. Before, only ones you had caught or hatched counted.",

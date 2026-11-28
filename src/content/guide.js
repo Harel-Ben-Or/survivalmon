@@ -136,7 +136,7 @@ export const TIPS = {
     { t: 'Drag one of your 5 basic mons from the bar onto a green spot to summon it. Every summon costs a few more berries than the last.', focus: '.td-bar' },
     { t: 'Ready? Tap Go to send in the first wave.', focus: '.td-go' },
   ],
-  td_merge: ['Drop one tower on another to merge them into their breed, if you have unlocked it in the main game. Two of the same breed merge into its next form!'],
+  td_merge: ['Drop one tower on another to merge them into their breed, if you have unlocked it in the main game. Two of the same breed merge into its next form! Hold a tower over another and time slows down while you see what the merge makes.'],
   td_break: ["A short break before the next wave. Tap Go now for 10 bonus berries."],
   td_evolve: ['A level 2 breed! Merge two of the same level 2 breed for its level 3 form, the strongest tower there is.'],
   watchtower: ['The Watchtower is open! You have 5 basic mons now, enough to defend the road. Follow the arrow.'],

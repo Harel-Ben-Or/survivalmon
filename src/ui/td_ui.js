@@ -13,13 +13,19 @@ import { Shrine } from '../systems/shrine.js';
 import { STONES } from '../content/species.js';
 import { TD_MAPS, TD_WAVES, NEED_BASICS, TD_REWARD } from '../td/td_data.js';
 import { TD_TEXT } from '../td/td_text.js';
-import { tdLevel, tdBasics, tdOpen, mergeResult } from '../td/td.js';
+import { tdLevel, tdBasics, tdOpen, mergeResult, tdStats } from '../td/td.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
 const HIT = { shooter: 'Medium', zapper: 'Medium', slam: 'Short, all around', aura: 'Short, all around', lobber: 'Long, onto the road', roller: 'Rolls down the road', support: 'The towers next to it' };
 const LEVEL_NAME = ['Basic mon', 'Level 1 breed', 'Level 2 breed', 'Level 3 breed'];
 // A tower's skill line: its own, or its level 1 breed's (a level 2 or 3 breed: the same, stronger)
+// A tower's level 1 breed (or itself: a basic mon or a level 1 breed)
+function tdRoot(id) {
+  if (TD_TEXT[id]) return id;
+  for (const s of Object.values(SPECIES)) if (s.stage === 2 && (s.evo === id || SPECIES[s.evo]?.evo === id)) return s.id;
+  return id;
+}
 export function tdSkillLine(id) {
   if (TD_TEXT[id]) return TD_TEXT[id];
   for (const s of Object.values(SPECIES)) if (s.stage === 2 && (s.evo === id || SPECIES[s.evo]?.evo === id)) return `${TD_TEXT[s.id] || ''} Stronger.`;
@@ -106,12 +112,13 @@ export const TDUI = {
         <div class="td-slots">${S.picks.map((id) => `<div class="td-slot" data-id="${id}"><img class="px" src="${artURL('creature', id)}" alt="${esc(SPECIES[id].name)}" draggable="false"></div>`).join('')}</div>
         <div class="td-btns"><button class="td-speed">1x</button><button class="td-go btn">Go</button></div>
       </div>
-      <div class="td-info hidden"></div>`;
+      <div class="td-info hidden"></div>
+      <div class="td-merge hidden"></div>`;
     this.el.hud.classList.remove('hidden');
     const q = (s) => this.el.hud.querySelector(s);
     this.tdH = {
       lives: q('.td-lives .v'), berries: q('.td-berries .v'), wave: q('.td-wave .v'), price: q('.td-price .v'),
-      slots: [...this.el.hud.querySelectorAll('.td-slot')], go: q('.td-go'), speed: q('.td-speed'), info: q('.td-info'),
+      slots: [...this.el.hud.querySelectorAll('.td-slot')], go: q('.td-go'), speed: q('.td-speed'), info: q('.td-info'), merge: q('.td-merge'),
     };
     this.h = { feed: q('.td-feed'), paused: { classList: { add() {}, remove() {} } } };
     q('.td-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.openTDPause(); });
@@ -154,11 +161,19 @@ export const TDUI = {
       if (D.tap && Math.hypot(e.clientX - D.sx, e.clientY - D.sy) > 8) D.tap = false;
       const p = this.g.tdFromScreen(e.clientX, e.clientY);
       D.x = p.x; D.y = p.y;
+      // over a tower it can merge with: show what the merge makes (and the game slows to 5%)
+      let hover = null;
+      if (!D.tap) {
+        const on = this.g.tdTowerAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
+        if (on && on !== D.tower && mergeResult(D.tower ? D.tower.species : D.species, on.species)) hover = on;
+      }
+      if (hover !== D.hover) { D.hover = hover; this.tdMergePreview(D); }
     });
     const end = (e) => {
       const g = this.g, S = g.td, D = S?.drag;
       if (!D) return;
       S.drag = null;
+      this.tdMergePreview(null);
       if (D.tap) { this.tdInfo(D.tower); return; }
       const p = g.tdFromScreen(e.clientX, e.clientY), tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
       const on = g.tdTowerAt(tx, ty);
@@ -167,7 +182,7 @@ export const TDUI = {
       this.tdRefresh();
     };
     window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', () => { if (this.g.td) this.g.td.drag = null; });
+    window.addEventListener('pointercancel', () => { if (this.g.td) this.g.td.drag = null; this.tdMergePreview(null); });
   },
   tdDragStart(item, e) {
     const g = this.g, S = g.td;
@@ -182,6 +197,39 @@ export const TDUI = {
     if (r && !r.ok) this.feed(`Breed ${SPECIES[r.id].name} in the main game to use it here`, '#c8c8c8');
     else if (!r) this.feed("Those two can't merge", '#c8c8c8');
     else this.feed('Not enough berries', '#ff9ac0');
+  },
+  // The merge preview at the top of the board while you hold a tower over one it can merge with: what
+  // it makes, its skill now and after (one line when it's the same skill, stronger) and its numbers,
+  // the ones that change in gold.
+  tdMergePreview(D) {
+    const el = this.tdH?.merge;
+    if (!el) return;
+    if (!D || !D.hover) { el.classList.add('hidden'); return; }
+    const itemId = D.tower ? D.tower.species : D.species, onId = D.hover.species, r = mergeResult(itemId, onId);
+    if (!r) { el.classList.add('hidden'); return; }
+    const N = (id) => esc(SPECIES[id].name), L = (id) => LEVEL_NAME[tdLevel(id)];
+    const line = (id) => esc(TD_TEXT[tdRoot(id)] || '');
+    const skill = (id) => `<b>${esc(SPECIES[tdRoot(id)].unique?.name || SPECIES[id].name)}:</b> ${line(id)}`;
+    const same = tdRoot(onId) === tdRoot(r.id);
+    let body;
+    if (same) body = `<div class="tdm-skill">${skill(r.id)}</div>`;
+    else {
+      const now = itemId === onId ? skill(onId) : `${skill(onId)}<br>${skill(itemId)}`;
+      body = `<div class="tdm-row"><span class="tdm-lab">Now</span><div class="tdm-skill">${now}</div></div>
+        <div class="tdm-row"><span class="tdm-lab new">After</span><div class="tdm-skill">${skill(r.id)}</div></div>`;
+    }
+    const a = tdStats(onId), b = tdStats(r.id);
+    const rows = a.map(([k, v], i) => `<tr><td>${k}</td><td>${v}</td><td class="arr">→</td><td class="${b[i][1] !== v ? 'up' : ''}">${b[i][1]}</td></tr>`).join('');
+    const cost = D.tower ? '' : `<div class="tdm-cost"><img class="px" src="${icon('berry')}" alt=""> ${this.g.tdPrice()}</div>`;
+    const lock = r.ok ? '' : `<div class="tdm-lock">🔒 Breed ${N(r.id)} in the main game to make it here</div>`;
+    el.innerHTML = `<div class="tdm-head"><img class="px" src="${artURL('creature', onId)}" alt=""> <span class="arr">→</span> <img class="px" src="${artURL('creature', r.id)}" alt="">
+        <div><b>${N(r.id)}</b><small>${L(r.id)}</small></div>${cost}</div>
+      ${lock}${body}<table class="tdm-stats">${rows}</table>`;
+    el.classList.toggle('locked', !r.ok);
+    // keep it away from your finger: the towers are in the top half, so it sits low, and the other way round
+    const lay = this.g.tdLayout(), ty = (lay.oy + D.hover.hy * lay.s) * this.g.view.scale;
+    el.classList.toggle('low', ty < window.innerHeight * 0.5);
+    el.classList.remove('hidden');
   },
   // a small card beside a tower you tap: what it is and its skill
   tdInfo(t) {
