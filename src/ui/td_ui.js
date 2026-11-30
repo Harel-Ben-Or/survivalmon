@@ -2,7 +2,7 @@
 // the bar of your 5 basic mons along the bottom (drag one onto the board to summon it; it lights up
 // when you have the berries, grey when not), Go and 2x beside it, the Watchtower page (pick a map and
 // 5 basic mons) and the end screen. Rewards are paid here (tdRewards).
-import { SPECIES, TYPES, STONE_OF, BASE_IDS } from '../content/species.js';
+import { SPECIES, TYPES, STONE_OF, BASE_IDS, breedResult } from '../content/species.js';
 import { artURL } from '../gfx/art.js';
 import { iconURL } from '../gfx/assets.js';
 import { Audio } from '../core/audio.js';
@@ -13,7 +13,7 @@ import { Shrine } from '../systems/shrine.js';
 import { STONES } from '../content/species.js';
 import { TD_MAPS, TD_WAVES, NEED_BASICS, TD_REWARD } from '../td/td_data.js';
 import { TD_TEXT } from '../td/td_text.js';
-import { tdLevel, tdBasics, tdOpen, mergeResult, tdStats } from '../td/td.js';
+import { tdLevel, tdBasics, tdOpen, mergeResult, tdStats, tdUnlocked } from '../td/td.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
@@ -32,6 +32,21 @@ export function tdSkillLine(id) {
   return '';
 }
 
+// The breeds a set of basic mons can make in TD: every pair (and each mon with itself), with its
+// level 2 and 3 forms and whether you've unlocked each one
+function teamBreeds(ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i; j < ids.length; j++) {
+    const b = breedResult(ids[i], ids[j]);
+    if (!b || !SPECIES[b] || out.some((o) => o.id === b)) continue;
+    const l2 = SPECIES[b].evo && SPECIES[SPECIES[b].evo] ? SPECIES[b].evo : null, l3 = l2 && SPECIES[SPECIES[l2].evo] ? SPECIES[l2].evo : null;
+    out.push({ id: b, a: ids[i], b: ids[j], ok: tdUnlocked(b), forms: [l2, l3].filter(Boolean).map((id) => ({ id, ok: tdUnlocked(id) })) });
+  }
+  return out;
+}
+// how many unlocked breeds (counting their level 2 and 3 forms) a list of breeds holds
+const breedScore = (list) => list.reduce((n, o) => n + (o.ok ? 1 + o.forms.filter((f) => f.ok).length : 0), 0);
+
 export const TDUI = {
   // ------------------------------------------------------------ the Watchtower page
   showWatchtower() {
@@ -41,20 +56,43 @@ export const TDUI = {
       return;
     }
     const sel = (this.tdSel ||= new Set((Meta.data.tdPicks || []).filter((id) => own.includes(id))));
+    // what each card adds: picked ones, the unlocked breeds they're part of in this team; the others,
+    // what they'd make with the team you've picked so far
+    const picked = [...sel];
     const cards = own.map((id) => {
       const sp = SPECIES[id], on = sel.has(id);
+      const mine = teamBreeds(on ? picked : [...picked, id]).filter((o) => o.a === id || o.b === id);
+      const n = breedScore(mine);
+      const badge = on ? `<div class="td-pick-breeds ${n ? '' : 'none'}">${n ? `Part of ${n} unlocked breed${n === 1 ? '' : 's'}` : 'No unlocked breeds in this team'}</div>`
+        : picked.length ? `<div class="td-pick-breeds add ${n ? '' : 'none'}">${n ? `+${n} unlocked breed${n === 1 ? '' : 's'} with your team` : 'No unlocked breeds with your team'}</div>` : '';
       return `<div class="td-pick panel clickable ${on ? 'on' : ''}" data-mact="td-pick" data-id="${id}">
         <img class="px" src="${artURL('creature', id)}" alt="">
         <div class="td-pick-name">${esc(sp.name)} <span class="rar type-pill" style="background:${TYPES[sp.type].color}">${TYPES[sp.type].name}</span></div>
         <div class="td-pick-skill"><b>${esc(sp.unique?.name || '')}:</b> ${esc(TD_TEXT[id] || '')}</div>
         <div class="td-pick-area">Hit area: ${HIT[sp.arch]}</div>
+        ${badge}
         ${on ? '<i class="td-check">✓</i>' : ''}
       </div>`;
     }).join('');
     const best = Meta.data.tdBest?.meadow || 0, sv = Meta.data.tdSave;
     const cont = sv ? `<div class="td-map panel td-continue"><b>A run in progress</b><span>wave ${sv.wave} cleared · ${sv.lives} lives · ${sv.towers.length} towers</span><button class="btn small" data-mact="td-continue">Continue</button></div>` : '';
     const map = `<div class="td-map panel"><b>${TD_MAPS.meadow.name}</b><span>30 waves · 20 lives${best ? ` · best: wave ${best}` : ''}</span></div>`;
-    this.page('watchtower', `${cont}${map}<p class="pg-note">Pick 5 basic mons to bring. On the road, drag one onto the board to summon it, and drop one tower on another to merge them into a breed you have unlocked.</p><div class="td-picks">${cards}</div>`, {
+    // the breeds this team can make: unlocked ones bright, the rest dim with a lock
+    let breeds = '';
+    if (picked.length) {
+      const list = teamBreeds(picked).sort((x, y) => (y.ok - x.ok) || (breedScore([y]) - breedScore([x])));
+      const img = (id, ok, cls) => `<img class="px ${cls} ${ok ? '' : 'off'}" src="${artURL('creature', id)}" alt="" title="${esc(SPECIES[id].name)}">`;
+      const items = list.filter((o) => o.ok).map((o) => `<div class="tdb ${o.ok ? 'ok' : 'off'}">
+          ${img(o.id, o.ok, 'tdb-main')}
+          <div class="tdb-txt"><b>${o.ok ? '' : '🔒 '}${esc(SPECIES[o.id].name)}</b><small>${esc(SPECIES[o.a].name)} + ${esc(SPECIES[o.b].name)}</small>
+          <div class="tdb-forms">${o.forms.map((f, i) => `<span class="arr">›</span>${img(f.id, f.ok, 'tdb-form')}<i>L${i + 2}</i>`).join('')}</div></div>
+        </div>`).join('');
+      const have = list.filter((o) => o.ok).length;
+      const locked = list.filter((o) => !o.ok);
+      const lockRow = locked.length ? `<div class="td-breeds-locked"><span>🔒 Still locked:</span>${locked.map((o) => `<img class="px off" src="${artURL('creature', o.id)}" alt="" title="${esc(SPECIES[o.id].name)} (${esc(SPECIES[o.a].name)} + ${esc(SPECIES[o.b].name)})">`).join('')}</div>` : '';
+      breeds = `<div class="td-breeds panel"><div class="td-breeds-head"><b>Breeds this team can make</b><span>${have} of ${list.length} unlocked · ${breedScore(list)} towers counting level 2 and 3</span></div>${have ? `<div class="td-breeds-list">${items}</div>` : '<div class="td-breeds-none">None unlocked yet with this team. Breed them in the Hatchery, or swap a mon.</div>'}${lockRow}</div>`;
+    }
+    this.page('watchtower', `${cont}${map}<p class="pg-note">Pick 5 basic mons to bring. On the road, drag one onto the board to summon it, and drop one tower on another to merge them into a breed you have unlocked.</p>${breeds}<div class="td-picks">${cards}</div>`, {
       title: 'Watchtower', chips: `<span class="pg-chip">${sel.size} / 5 picked</span>`,
       foot: `<button class="btn go-btn" data-mact="td-start" ${sel.size === 5 ? '' : 'disabled'}>Defend the road</button>`,
     });

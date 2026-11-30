@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.17', date: '29 Nov 2026',
+    notes: [
+      { h: 'Pick a team that can merge', t: "On the Watchtower page you now see which breeds your chosen 5 can make, the ones you have unlocked and their level 2 and 3 forms, with the locked ones in grey below. Every card also shows how many unlocked breeds that mon is part of, or how many it would add if you swapped it in." },
+    ],
+  },
+  {
     v: '1.16', date: '29 Nov 2026',
     notes: [
       { h: 'See a merge before you make it', t: "In Tower Defense, hold a tower over another one it can merge with and time slows almost to a stop. A card shows what the merge makes: its skill now and after, and its numbers (damage, reach, skill strength), with the ones that go up in gold." },

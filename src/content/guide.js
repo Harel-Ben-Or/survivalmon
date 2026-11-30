@@ -140,7 +140,7 @@ export const TIPS = {
   td_break: ["A short break before the next wave. Tap Go now for 10 bonus berries."],
   td_evolve: ['A level 2 breed! Merge two of the same level 2 breed for its level 3 form, the strongest tower there is.'],
   watchtower: ['The Watchtower is open! You have 5 basic mons now, enough to defend the road. Follow the arrow.'],
-  b_watchtower: ['Pick 5 basic mons to bring. They become towers by the road, and every breed you have unlocked here in town can be made by merging them.'],
+  b_watchtower: ['Pick 5 basic mons to bring. They become towers by the road, and every breed you have unlocked here in town can be made by merging them. The box at the top shows which breeds your 5 can make.'],
   stars: ['Stars! Each one gives that survivalmon +10% damage and HP. At 3 stars its attack goes up a grade, and at 5 it shines gold. Stars are paid with the coins of its kind, which you get by freeing survivalmons.'],
 };
 
