@@ -129,6 +129,8 @@ export const TIPS = {
   ],
   gates: ['A new gate is open! Past each new gate the monsters are much tougher, but they pay more. Pick your gate on the team screen.'],
   achv: ['An achievement! They pay Skyfall Shards. See them all in the Survidex.'],
+  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survidex binder.'],
+  cards: ['A new card! Every medal a basic mon wins comes with its own trading card. Open the Survidex and tap Cards to see it. Can you collect them all?'],
   goals: [{ t: 'A goal is done! Tap Goals up here to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-goals' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)
   td_start: [

@@ -29,6 +29,7 @@ import { TDMode } from '../td/td.js';
 import { reunionScene, FRIEND_AT_TIER } from '../content/story_scenes.js';
 import { HEROES } from '../content/heroes.js';
 import { checkAchievements, MEDALS } from '../systems/achievements.js';
+import { hasCards } from '../content/cards.js';
 import { Goals } from '../systems/goals.js';
 import { Analytics } from '../systems/analytics.js';
 import { Ranking } from '../systems/ranking.js';
@@ -1076,6 +1077,7 @@ export class Game {
     // goals done (not in the middle of a story scene: they wait for it to end)
     const goals = this.scene ? [] : Goals.check();
     if (goals.length && this.mode === 'town') this.ui.tip('goals');
+    if (Box.news.some((n) => n.medal && hasCards(n.species))) { if (this.mode === 'town') this.ui.tip('cards'); else this.cardTip = true; } // told in town
     const out = [...Box.news.splice(0).map((n) => this.newsLine(n)).filter(Boolean),
       ...goals.map((gl) => ({ title: `Goal done: ${gl.text}`, sub: 'Claim its reward on the Goals page in town', color: '#9af08a' })),
       ...achv.map((a) => ({ title: a.name === 'Skyfall Shards' ? `+${a.pay} Skyfall Shards!` : `Achievement: ${a.name}!`, sub: `${a.desc} · +${a.pay} Skyfall Shards`, color: '#c8a8ff' }))];
@@ -1087,6 +1089,7 @@ export class Game {
   }
   // One Box.news entry as a { title, sub, color } line
   newsLine(n) {
+    if (n.medal && hasCards(n.species)) return { title: `New card: ${MEDALS[n.medal].name} ${SPECIES[n.species].name}!`, sub: `You won its ${MEDALS[n.medal].name} medal. See the card in the Survidex`, color: MEDALS[n.medal].color };
     if (n.medal) return { title: `${MEDALS[n.medal].name} medal: ${SPECIES[n.species].name}!`, sub: `You ${MEDALS[n.medal].desc}`, color: MEDALS[n.medal].color };
     if (n.kind === 'built') return { title: `${BUILDINGS[n.id].name} is now Lv ${Meta.buildingLevel(n.id)}!`, sub: BUILDINGS[n.id].levelText(Meta.buildingLevel(n.id)), color: '#ffe07a' };
     if (n.kind === 'research') return { title: `Research done: tier odds level ${n.level}!`, sub: 'New catches and eggs roll better skills', color: '#c8a8ff' };

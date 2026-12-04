@@ -12,6 +12,7 @@ import { ITEMS, GRADES, itemPrice, itemName, itemText, itemKey, EXCHANGE, EGG_OF
 import { Meta, MAT_KEYS } from '../systems/meta.js';
 import { Box, rollSkills, FOUND_HATCH, BRED_HATCH, EGG_SLOTS } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
+import { freePackReady } from '../systems/cardpacks.js';
 import { Audio } from '../core/audio.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -169,8 +170,9 @@ export const ShopUI = {
   // and materials for Skyfall Shards.
   showMerchant() {
     const tab = this.shopTab || 'goods';
-    const tabs = tabBtn('shop-tab', tab, 'goods', 'Goods') + tabBtn('shop-tab', tab, 'skyfall', `${shardIc()} Skyfall`);
-    this.page('merchant', tab === 'skyfall' ? this.skyfallHTML() : this.goodsHTML(), { title: 'Merchant', tools: tabs, chips: wallet() });
+    const tabs = tabBtn('shop-tab', tab, 'goods', 'Goods') + tabBtn('shop-tab', tab, 'skyfall', `${shardIc()} Skyfall`) + tabBtn('shop-tab', tab, 'packs', `🎴 Card packs${freePackReady() ? ' <b class="mc-dot">1</b>' : ''}`);
+    this.page('merchant', tab === 'skyfall' ? this.skyfallHTML() : tab === 'packs' ? this.packsHTML() : this.goodsHTML(), { title: 'Merchant', tools: tabs, chips: wallet() });
+    if (tab === 'packs') this.tip('cardpacks');
   },
   goodsHTML() {
     const g = Meta.buildingLevel('merchant'), stock = ITEMS.slice(0, Meta.buildingBonus('merchant', 'stock'));

@@ -1,4 +1,5 @@
 // DOM overlay: title, hero select, HUD, prompts, banners and all modal screens.
+import { App } from '../core/app.js';
 import { iconURL, HERO } from '../gfx/assets.js';
 import { HEROES } from '../content/heroes.js';
 import { WEAPONS } from '../content/weapons.js';
@@ -21,6 +22,7 @@ import { TownUI } from './town_ui.js';
 import { TDUI } from './td_ui.js';
 import { ProfilesUI } from './profiles_ui.js';
 import { GuideUI } from './guide_ui.js';
+import { CardsUI } from './cards_ui.js';
 import { NPCS } from '../content/npcs.js';
 
 const NPCS_ACT = (id) => !!NPCS[id]?.act;
@@ -39,7 +41,7 @@ const countdown = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((s
 const $ = (sel, root = document) => root.querySelector(sel);
 const CONTROL_NAMES = { auto: 'Auto', touch: 'Touch', keys: 'Keyboard' };
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const standalone = () => window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
+const standalone = () => App.installed || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // A dot per skill in the colour of its grade (its own attack first), for a survivalmon's picture in the
 // run summary; the tooltip names them
@@ -506,11 +508,11 @@ export class UI {
   // ------------------------------------------------------------ modals
   openModal(html) {
     this.el.modal.innerHTML = html;
-    this.el.modal.classList.remove('hidden', 'talk-modal', 'sheet-modal', 'drawer'); // (a sheet adds its drawer look after this)
+    this.el.modal.classList.remove('hidden', 'talk-modal', 'sheet-modal', 'drawer', 'card-modal'); // (a sheet adds its drawer look after this)
   }
   closeModal() {
     this.el.modal.classList.add('hidden');
-    this.el.modal.classList.remove('talk-modal', 'sheet-modal', 'drawer');
+    this.el.modal.classList.remove('talk-modal', 'sheet-modal', 'drawer', 'card-modal');
     this.el.modal.innerHTML = '';
     this.modalKind = null;
     Input.endFrame();
@@ -1058,6 +1060,8 @@ export class UI {
       else if (k === 'Enter' || k === 'NumpadEnter') this.monsAct('breed', { dataset: {} });
       return;
     }
+    if (this.modalKind === 'card') { if (k === 'Escape' || k === 'Enter') this.closeCard(); else if (k === 'ArrowLeft' || k === 'ArrowRight') this.cardStep(k === 'ArrowLeft' ? -1 : 1); return; }
+    if (this.modalKind === 'pack') { if (k === 'Escape') this.packAct('pack-done'); else if (k === 'Enter' || k === 'Space') { e.preventDefault(); if (this.el.modal.querySelector('.pk-row')) this.packAct('pack-all'); else this.packTear(); } return; }
     if (this.modalKind === 'dexsheet') {
       if (k === 'Escape') this.closeDexSheet();
       else if (k === 'ArrowLeft' || k === 'ArrowRight') this.stepDex(k === 'ArrowLeft' ? -1 : 1);
@@ -1143,6 +1147,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, TDUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, TDUI, CardsUI);
 
 export { iconOf };

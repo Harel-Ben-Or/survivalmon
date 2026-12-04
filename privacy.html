@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Survivalmon privacy policy</title>
+<link rel="icon" type="image/png" sizes="48x48" href="icons/starters-48.png">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #140c10; --card: #221820; --fg: #f3ead9; --muted: #c2b5a6; --gold: #ffd23c; --link: #8fd8ff; --line: #3a2a33; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 600 16px/1.6 'Nunito', system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+  h1 { font: 22px/1.4 'Press Start 2P', monospace; color: var(--gold); margin: 0 0 6px; text-wrap: balance; }
+  h2 { font-weight: 900; font-size: 19px; margin: 30px 0 8px; color: var(--gold); }
+  .date { color: var(--muted); margin: 0 0 22px; }
+  .box { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 14px 18px; }
+  ul { padding-left: 22px; } li { margin: 4px 0; }
+  a { color: var(--link); }
+  b { font-weight: 900; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SURVIVALMON</h1>
+  <p class="date">Privacy policy · last updated December 4, 2026</p>
+
+  <div class="box">
+    <b>In short:</b> Survivalmon has no accounts, no ads and no purchases. Your save stays on your own device.
+    The game sends anonymous play stats (which you can turn off) and, if you stay in it, your game name and best
+    results to the public Hall of Fame (which you can leave).
+  </div>
+
+  <p>This policy covers the Survivalmon game, played at
+  <a href="https://harel-ben-or.github.io/survivalmon/">harel-ben-or.github.io/survivalmon</a>
+  and in the Survivalmon app on Google Play, which opens the same game.</p>
+
+  <h2>Your save</h2>
+  <p>Your progress (your survivalmons, town, gear, cards and settings) is kept in your browser's storage on your
+  device. It is never uploaded. Clearing the app's or the browser's data deletes it.</p>
+
+  <h2>Anonymous play stats</h2>
+  <p>To learn what works and what doesn't, the game sends anonymous play stats to PostHog
+  (<a href="https://posthog.com/privacy">posthog.com/privacy</a>), stored in the EU. They contain:</p>
+  <ul>
+    <li>a random id made on your device (not linked to your name, email, account or save);</li>
+    <li>game events with a few numbers, such as "a run ended at level 12" or "a gate was opened";</li>
+    <li>the game version, where the visit came from (for example a QR code), and basic device facts:
+    phone or computer, screen size, operating system, and whether the game is installed as an app.</li>
+  </ul>
+  <p>PostHog uses your connection's IP address to work out your country; the game does not store the
+  address itself. Nothing you type, no names and no saves are ever sent.
+  <b>Turn it off any time:</b> town menu → 📊 Share play stats.</p>
+
+  <h2>Hall of Fame</h2>
+  <p>The Hall of Fame is a public ranking. Each save sends one entry to it, stored with Supabase
+  (<a href="https://supabase.com/privacy">supabase.com/privacy</a>): the game name you chose, your furthest gate,
+  your best run, your Survidex count, your Night Lord wins and your strongest survivalmon. Other players can see
+  this entry. Please don't use your real full name as your game name.</p>
+  <p><b>Leave it any time:</b> open the Hall of Fame in town and tap <b>Hide me</b>. Your entry is deleted from
+  the ranking.</p>
+
+  <h2>What we don't do</h2>
+  <ul>
+    <li>No accounts, no sign-in, no email collection.</li>
+    <li>No ads, no ad ids, no tracking across other apps or sites.</li>
+    <li>No selling or sharing of data with anyone besides the two services above.</li>
+    <li>No location (beyond the country from the stats), no contacts, no camera or microphone.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>Survivalmon is made for players aged 13 and up and does not knowingly collect personal information from
+  children.</p>
+
+  <h2>Keeping and deleting data</h2>
+  <p>Play stats are kept for up to a year and then deleted. A Hall of Fame entry stays until you hide it.
+  To ask for anything to be deleted, or for any question, contact: <b>CONTACT_PLACEHOLDER</b>.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be posted on this page with a new date.</p>
+</main>
+</body>
+</html>

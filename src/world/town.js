@@ -666,6 +666,7 @@ export const TownMode = {
       if (opened) this.ui.tip('gates');
       if (tower) this.ui.tip('watchtower');
       if (this.achvTip) { this.achvTip = false; this.ui.tip('achv'); }
+      if (this.cardTip) { this.cardTip = false; this.ui.tip('cards'); }
     };
     if (hatched.length) {
       this.fillTownRanch();

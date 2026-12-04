@@ -6,6 +6,7 @@ import { Analytics } from './systems/analytics.js';
 import { Ranking } from './systems/ranking.js';
 import { Meta } from './systems/meta.js';
 import { Box } from './systems/collection.js';
+import { App } from './core/app.js';
 
 const unlock = () => Audio.unlock();
 window.addEventListener('pointerdown', unlock);
@@ -34,6 +35,7 @@ game.boot().then(() => {
   window.dispatchEvent(new CustomEvent('survivalmon-error', { detail: message }));
 });
 Update.init(game);
+App.init(game); // the Android back button in the app
 
 // One-tap install: Chrome offers it when the game isn't installed yet; the title screen shows the button.
 window.addEventListener('beforeinstallprompt', (e) => {

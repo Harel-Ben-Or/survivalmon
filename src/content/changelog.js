@@ -8,6 +8,16 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.18', date: '5 Dec 2026',
+    notes: [
+      { h: 'Medal cards', t: "Every medal a basic mon wins now comes with a trading card: 84 cards, each with its own scene and art style. Each one shows your own record, like the tallest one you've had." },
+      { h: 'Card packs', t: "Mags now sells card packs: a Hearthvale Pack for coins and a Premium Pack for Skyfall Shards, with better odds. They hold 100 Collection cards: groups of survivalmons, whole type families, Hearthvale's people and buildings, places, monsters and the story, from Common to Legendary. They give no stats, they're just for collecting. Copies of a card raise its frame from Bronze to Silver, Gold, Holo and Rainbow. Your first pack is free!" },
+      { h: 'The Card Binder', t: "All your cards live in a binder in the Survidex. Turn its pages, and show only the cards you own, the ones you're missing or the new ones. Sort them by number, rarity, newest or level, and filter by set, tier or mon." },
+      'A new app icon: Emberpup, Leafkit and Puddlit.',
+      'If you play the game as an installed app on Android, the back button now pauses the game or closes a menu instead of closing the game.',
+    ],
+  },
+  {
     v: '1.17', date: '29 Nov 2026',
     notes: [
       { h: 'Pick a team that can merge', t: "On the Watchtower page you now see which breeds your chosen 5 can make, the ones you have unlocked and their level 2 and 3 forms, with the locked ones in grey below. Every card also shows how many unlocked breeds that mon is part of, or how many it would add if you swapped it in." },

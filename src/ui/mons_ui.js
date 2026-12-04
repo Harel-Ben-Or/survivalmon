@@ -17,6 +17,7 @@ import { Audio } from '../core/audio.js';
 import { playHatch } from './cutscene.js';
 import { Analytics } from '../systems/analytics.js';
 import { eggURL } from '../gfx/eggs.js';
+import { cardsNew } from './cards_ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
@@ -539,10 +540,12 @@ export const MonsUI = {
     this.page('survidex', `
       <h2>Survidex</h2>
       <div class="box-meta panel"><span>${found} / ${DEX_IDS.length} found</span><span>${metN} / ${FOE_IDS.length} monsters met</span><span>${medalsWon} medals</span><span>${tiersGot} / ${tiersAll} achievements</span></div>
-      <div class="dex-tabs"><button class="btn small ${tab === 'mons' ? '' : 'secondary'}" data-mact="dex-tab" data-t="mons">Survivalmons</button><button class="btn small ${tab === 'foes' ? '' : 'secondary'}" data-mact="dex-tab" data-t="foes">Monsters</button><button class="btn small ${tab === 'achv' ? '' : 'secondary'}" data-mact="dex-tab" data-t="achv">Achievements</button></div>
+      <div class="dex-tabs"><button class="btn small ${tab === 'mons' ? '' : 'secondary'}" data-mact="dex-tab" data-t="mons">Survivalmons</button><button class="btn small ${tab === 'foes' ? '' : 'secondary'}" data-mact="dex-tab" data-t="foes">Monsters</button><button class="btn small ${tab === 'cards' ? '' : 'secondary'}" data-mact="dex-tab" data-t="cards">Cards${cardsNew() ? ` <b class="mc-dot">${cardsNew()}</b>` : ''}</button><button class="btn small ${tab === 'achv' ? '' : 'secondary'}" data-mact="dex-tab" data-t="achv">Achievements</button></div>
       ${tab === 'mons' ? `<div class="journal panel"><div class="small">Tap one for everything you know about it. The number on an entry is its medals.</div>${group('Species', BASE_IDS)}${group('Same-species breeds', PURE_IDS)}${group('Mixed breeds', MIXED_IDS)}${group('First evolutions · Lv 30', EVOLVED_IDS)}${group('Final evolutions · Lv 55', FINAL_IDS)}</div>`
+        : tab === 'cards' ? this.cardsTab()
         : tab === 'foes' ? `<div class="journal panel"><div class="small">Every monster you've met. Tap one for what you know about it; defeat one (✓) to learn how it fights and how to beat it.</div>${foes}</div>`
         : `<div class="journal panel"><div class="small">Each tier you reach pays gold coins. Medals are won per survivalmon: ${medalKey}</div><div class="achv-grid">${achv}</div></div>`}`);
+    if (tab === 'cards') this.bndHook();
     if (sel) this.showDexSheet(sel);
   },
   // One survivalmon's Survidex page
@@ -581,8 +584,8 @@ export const MonsUI = {
           ${r.min != null ? `<div class="dex-rows"><span>Tallest you've had</span><span>${hTxt(r.max)}</span><span>Shortest</span><span>${hTxt(r.min)}</span>
             ${r.maxW != null ? `<span>Heaviest</span><span>${wTxt(r.maxW)}</span><span>Lightest</span><span>${wTxt(r.minW)}</span>` : ''}</div>` : ''}</div>`;
       const won = r.medals || {};
-      const medals = `<div class="dex-sec"><b>Medals</b> <span class="small">${Object.keys(won).length} of ${MEDAL_IDS.length}</span><div class="medals">${MEDAL_IDS.map((k) => `<span class="medal ${won[k] ? 'on' : ''}" style="--c:${MEDALS[k].color}" title="${esc(won[k] ? `Won on ${new Date(won[k]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : `To win: ${MEDALS[k].desc}`)}">${esc(MEDALS[k].name)}</span>`).join('')}</div>
-          <div class="small">Win one when you have one that is among the tallest, shortest, heaviest or lightest 5% of its kind, has an S-grade attack, or reaches Lv 70.</div></div>`;
+      const medals = `<div class="dex-sec"><b>Medals</b> <span class="small">${Object.keys(won).length} of ${MEDAL_IDS.length}</span>${this.hasCards(id) ? `${this.cardStrip(id)}` : `<div class="medals">${MEDAL_IDS.map((k) => `<span class="medal ${won[k] ? 'on' : ''}" style="--c:${MEDALS[k].color}" title="${esc(won[k] ? `Won on ${new Date(won[k]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : `To win: ${MEDALS[k].desc}`)}">${esc(MEDALS[k].name)}</span>`).join('')}</div>`}
+          <div class="small">Win one when you have one that is among the tallest, shortest, heaviest or lightest 5% of its kind, has an S-grade attack, or reaches Lv 70.${this.hasCards(id) ? ' Each medal comes with its card: tap one to see it.' : ''}</div></div>`;
       const total = r.n || Box.data.caught[id] || 0, parts = [['wild', 'caught'], ['egg', 'hatched'], ['bred', 'bred'], ['evolved', 'evolved']].filter(([k]) => r.how[k]);
       const rest = total - parts.reduce((t, [k]) => t + r.how[k], 0); // ones from before the Survidex kept records
       const how = [...parts.map(([k, w]) => `${r.how[k]} ${w}`), ...(rest > 0 ? [`${rest} more`] : [])].join(', ');
@@ -728,6 +731,7 @@ export const MonsUI = {
   monsAct(act, el) {
     if (act.startsWith('td-') && this.tdAct(act, el)) return; // Tower Defense (td_ui.js)
     if (this.shopAct(act, el)) return;
+    if (this.packAct(act, el)) return;
     const id = +el.dataset.id;
     switch (act) {
       case 'lv-open': this.lvOpen = el.dataset.list; this.relist(el.dataset.list); break;
