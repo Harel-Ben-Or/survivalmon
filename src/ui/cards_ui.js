@@ -60,6 +60,9 @@ function packArt(id) {
   return `<i class="mc-pic mc-stand" style="--t1:${T.color};--t2:${T.dark}">${pic ? `<img class="px" src="${pic}" alt="">` : '<b>✦</b>'}</i>`;
 }
 const art = (e) => (e.set === 'medal' ? medalArt(e.sp, e.k) : packArt(e.id));
+// a booster pack (pixel art made with PixelLab: assets/cards/pack_basic.png, pack_premium.png)
+const PACK_TITLE = { basic: 'Hearthvale', premium: 'Premium' };
+const packPic = (kind) => `<img class="px" src="assets/cards/pack_${kind}.png" alt="" draggable="false"><b class="pk-title">${PACK_TITLE[kind]}</b>`;
 
 export const CardsUI = {
   // ------------------------------------------------------------ small cards
@@ -250,7 +253,7 @@ export const CardsUI = {
       const P = PACKS[kind], free = kind === 'basic' && freePackReady();
       const odds = TIER_IDS.map((t) => `<span style="--t1:${TIERS[t].color}"><i class="gem"></i>${TIERS[t].name} ${P.odds[t]}%</span>`).join('');
       const price = P.cost.coins ? `${P.cost.coins.toLocaleString()} coins` : `${P.cost.shards} Skyfall Shards`;
-      return `<div class="pk-offer panel"><div class="pk-pack ${kind}"><b>${esc(P.name)}</b><small>5 cards</small></div>
+      return `<div class="pk-offer panel"><div class="pk-pack ${kind}">${packPic(kind)}</div>
         <div class="pk-info"><b>${esc(P.name)}</b><span class="small">${esc(P.text)}</span><div class="pk-odds small">${odds}</div>
           <button class="btn small" data-mact="pack-open" data-p="${kind}" ${free ? 'data-free="1"' : ''} ${free || Meta.canAfford(P.cost) ? '' : 'disabled'}>${free ? 'Open your free pack' : `Open · ${price}`}</button></div></div>`;
     };
@@ -265,24 +268,39 @@ export const CardsUI = {
     Audio.play('chest');
     this.packGot = got; this.packKind = kind;
     const P = PACKS[kind];
-    this.openModal(`<div class="pk-open"><div class="pk-pack big ${kind}" data-mact="pack-tear"><b>${esc(P.name)}</b><small>Tap to open</small></div></div>`);
+    this.openModal(`<div class="pk-open"><div class="pk-pack big ${kind}" data-mact="pack-tear" role="button" aria-label="Open the ${esc(P.name)}">${packPic(kind)}</div>
+      <div class="small pk-hint">${esc(P.name)} · tap it to open</div></div>`);
     this.modalKind = 'pack';
     this.el.modal.classList.add('card-modal');
+    if (!this.packFitHooked) { this.packFitHooked = true; addEventListener('resize', () => this.packFit()); }
   },
+  // the pack bursts, then its 5 cards are dealt face down; each one turns into the real card
+  // (the same card as in the binder, shrunk to fit) with a glow in its tier's colour
   packTear() {
     const box = this.el.modal.querySelector('.pk-open');
-    if (!box || !this.packGot || box.querySelector('.pk-row')) return;
+    if (!box || !this.packGot || box.querySelector('.pk-row') || box.classList.contains('tearing')) return;
     Audio.play('levelup');
+    box.classList.add('tearing');
+    setTimeout(() => this.packDeal(box), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380);
+  },
+  packDeal(box) {
+    if (!this.packGot || !box.isConnected) return;
+    box.classList.remove('tearing');
     box.innerHTML = `<div class="pk-row">${this.packGot.map((g, i) => {
       const c = CARD_BY_ID[g.id], T = TIERS[c.tier];
-      const lvNow = g.lvAfter;
-      const note = g.isNew ? '<b class="pk-new">NEW!</b>' : g.lvAfter > g.lvBefore ? `<b class="pk-up">${LEVEL_NAMES[g.lvAfter - 1]} frame!</b>` : g.coins ? `<b>+${g.coins} coins</b>` : '<span>+1 copy</span>';
-      const e = { key: `p:${g.id}`, set: 's1', num: c.num, id: g.id, cat: c.cat, mons: c.mons || [], tier: c.tier, owned: true, isNew: false, level: lvNow };
-      return `<div class="pk-slot" style="--t1:${T.color};--i:${i}" data-mact="pack-flip" data-i="${i}"><div class="pk-in"><div class="pk-back"><b>✦</b></div><div class="pk-front">${this.slotCard(e)}</div></div>
-        <div class="pk-note small"><span class="pk-tier" style="color:${T.color}">${T.name}</span><span>${esc(c.name)}</span>${note}</div></div>`;
+      const note = g.isNew ? '<b class="pk-new">NEW!</b>' : g.lvAfter > g.lvBefore ? `<b class="pk-up">${LEVEL_NAMES[g.lvAfter - 1]} frame!</b>` : g.coins ? `<b class="pk-up">+${g.coins} coins</b>` : '<span>+1 copy</span>';
+      return `<div class="pk-slot t${c.tier}" style="--t1:${T.color};--i:${i}" data-mact="pack-flip" data-i="${i}" aria-label="${esc(`${T.name} card`)}">
+        <i class="pk-rays"></i><div class="pk-in"><div class="pk-back"><i></i></div><div class="pk-front"><div class="pk-scale">${this.packCardHTML(g.id)}</div></div></div>
+        <div class="pk-note small">${note}</div></div>`;
     }).join('')}</div>
       <div class="loot-actions"><button class="btn small secondary" data-mact="pack-all">Turn all</button>
         <button class="btn small secondary" data-mact="pack-again">Open another</button><button class="btn small" data-mact="pack-done">Done</button></div>`;
+    this.packFit();
+  },
+  // the real card is drawn at its full size (315 x 440) and scaled down to the pocket
+  packFit() {
+    const row = this.el.modal.querySelector('.pk-row'), pocket = row?.querySelector('.pk-in');
+    if (pocket) row.style.setProperty('--k', (pocket.clientWidth / 315).toFixed(4));
   },
   packFlip(i) {
     const s = this.el.modal.querySelector(`.pk-slot[data-i="${i}"]`);

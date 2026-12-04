@@ -1799,10 +1799,9 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 /* ---------------------------------------------------------------- Medal cards (ui/cards_ui.js) */
 .mc-dot { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 3px; border-radius: 8px; background: var(--red); color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
 .mc-strip { display: flex; gap: 5px; flex-wrap: wrap; }
-  background: rgba(0,0,0,.28); border: 1.5px dashed rgba(255,255,255,.22); color: var(--muted); overflow: hidden; }
 .mc-pic { background-size: 600% 100%; background-repeat: no-repeat; background-color: #000; }
 /* one card, big: as tall as the screen allows */
-.modal.card-modal { align-items: center; justify-content: center; background: rgba(10,8,14,.86); }
+.modal.card-modal { align-items: center; justify-content: center; background: rgba(10,8,14,.86); overflow-x: hidden; } /* the light rays of an edge card stop at the screen */
 .mc-view { display: flex; flex-direction: column; align-items: center; gap: 8px; max-height: 100%; }
 .mc-card { --h: min(78vh, 520px); height: var(--h); width: calc(var(--h) * 63 / 88); max-width: 92vw; border-radius: 14px; padding: 9px; position: relative; overflow: hidden; color: #1b1424;
   background: linear-gradient(145deg, var(--c1), var(--c2)); box-shadow: 0 10px 26px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.2); display: flex; flex-direction: column; gap: 6px; font-family: var(--font); }
@@ -1911,33 +1910,53 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 .pk-odds span { display: inline-flex; align-items: center; gap: 4px; }
 .pk-odds .gem { width: 7px; height: 7px; }
 .pk-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.pk-pack { flex: none; width: 74px; aspect-ratio: 63 / 100; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 6px;
-  color: #fff; text-shadow: 1px 1px 0 var(--ink); border: 2px solid var(--ink); position: relative; overflow: hidden;
-  background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.35), transparent 40%), linear-gradient(160deg, #2f9e7a, #1f5a6a); }
-.pk-pack.premium { background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.4), transparent 40%), linear-gradient(160deg, #a35ad8, #4a1f7a); box-shadow: inset 0 0 0 2px #ffd84a; }
-.pk-pack::before, .pk-pack::after { content: ''; position: absolute; left: 0; right: 0; height: 7px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 4px, rgba(255,255,255,.25) 4px 8px); }
-.pk-pack::before { top: 0; }
-.pk-pack::after { bottom: 0; }
-.pk-pack b { font: 600 13px var(--font-title); line-height: 1.1; }
-.pk-pack small { font: 800 9px var(--font); opacity: .9; }
-.pk-open { display: flex; flex-direction: column; align-items: center; gap: 12px; max-height: 100%; }
-.pk-pack.big { width: min(32vh, 170px); cursor: pointer; animation: pkWobble 1.4s ease-in-out infinite; }
-.pk-pack.big b { font-size: 20px; }
-.pk-pack.big small { font-size: 12px; }
-@keyframes pkWobble { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(3deg) scale(1.04); } }
-.pk-row { --pw: min(calc((100dvh - 150px) * .62), 17vw, 128px); display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.pk-slot { width: var(--pw); display: flex; flex-direction: column; gap: 4px; cursor: pointer; animation: pkDeal .4s calc(var(--i) * .08s) both; }
+/* a booster pack: pixel art from PixelLab (80 x 128), drawn big with crisp pixels */
+.pk-pack { flex: none; width: 74px; aspect-ratio: 80 / 128; position: relative; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); }
+.pk-pack { container-type: inline-size; }
+/* the pack's name on its blank banner (the banner sits 26% down the art) */
+.pk-title { position: absolute; left: 0; right: 0; top: 26%; translate: 0 -50%; text-align: center; font: 700 8.4cqw/1 var(--font-title); color: #4a2a14; letter-spacing: .2px; pointer-events: none; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.pk-pack.premium .pk-title { top: 25.3%; color: #4b1670; font-size: 9.5cqw; }
+.pk-pack img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.pk-open { display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; }
+.pk-pack.big { width: min(40vh, 200px); cursor: pointer; animation: pkWobble 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 16px rgba(140,240,200,.45)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.pk-pack.big.premium { filter: drop-shadow(0 0 20px rgba(210,150,255,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.pk-hint { color: var(--muted); transition: opacity .2s; }
+.pk-open.tearing .pk-pack.big { animation: pkBurst .38s ease-in forwards; }
+.pk-open.tearing .pk-hint { opacity: 0; }
+@keyframes pkWobble { 0%, 100% { transform: rotate(-2.5deg) scale(1); } 50% { transform: rotate(2.5deg) scale(1.03); } }
+@keyframes pkBurst { 0% { transform: scale(1); } 55% { transform: scale(1.12) rotate(-3deg); filter: brightness(1.9); } 100% { transform: scale(1.4); filter: brightness(3); opacity: 0; } }
+/* the 5 cards: face down, then each turns into the real card (drawn at 315 x 440 and scaled by --k, set in packFit) */
+.pk-row { --pw: min(calc((100dvh - 128px) * .716), calc((100vw - 100px) / 5), 200px); --k: .4; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; padding: 12px 6px 2px; }
+@media (orientation: portrait) { .pk-row { --pw: min(calc((100vw - 70px) / 3), calc((100dvh - 200px) * .358), 200px); } }
+.pk-slot { position: relative; width: var(--pw); display: flex; flex-direction: column; gap: 6px; cursor: pointer; animation: pkDeal .4s calc(var(--i) * .08s) both; }
+.tC { --g: .7; } .tU { --g: .85; } .tR { --g: 1; } .tE { --g: 1.3; } .tL { --g: 1.7; }
 @keyframes pkDeal { from { transform: translateY(-40px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
-.pk-in { position: relative; aspect-ratio: 63 / 88; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,.7,.3,1.2); }
+.pk-in { position: relative; z-index: 1; aspect-ratio: 63 / 88; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,.7,.3,1.2); }
 .pk-slot.up .pk-in { transform: rotateY(180deg); }
-.pk-back, .pk-front { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.pk-front { transform: rotateY(180deg); --sw: var(--pw); }
-.pk-front .bk-slot { width: 100%; height: 100%; }
-.pk-back { border-radius: 6px; border: 2px solid var(--ink); display: grid; place-items: center; color: #ffe9a0; font-size: 24px;
-  background: repeating-linear-gradient(45deg, #24484f 0 6px, #1f3a40 6px 12px); box-shadow: 0 0 10px var(--t1); }
-.pk-note { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15; opacity: 0; transition: opacity .3s .35s; }
+.pk-back, .pk-front { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: calc(14px * var(--k)); }
+.pk-front { transform: rotateY(180deg); overflow: hidden; }
+.pk-scale { position: absolute; top: 0; left: 0; width: 315px; height: 440px; transform-origin: 0 0; transform: scale(var(--k)); }
+.pk-scale .mc-card { --h: 440px; width: 315px; height: 440px; max-width: none; box-shadow: none; }
+/* the halo: a glow in the card's tier colour, stronger for rarer cards; Epic and Legendary cards get light rays too */
+.pk-slot.up .pk-front { animation: pkHalo 2.4s ease-in-out infinite; }
+@keyframes pkHalo { 0%, 100% { box-shadow: 0 0 calc(var(--pw) * .07 * var(--g)) calc(var(--pw) * .02 * var(--g)) var(--t1); }
+  50% { box-shadow: 0 0 calc(var(--pw) * .14 * var(--g)) calc(var(--pw) * .05 * var(--g)) var(--t1); } }
+.pk-slot > .pk-rays { position: absolute; z-index: 0; left: 50%; top: calc(var(--pw) * .698); width: calc(var(--pw) * 2.1); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; opacity: 0; transition: opacity .5s .3s;
+  background: repeating-conic-gradient(var(--t1) 0deg 7deg, transparent 7deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 100%); mask: radial-gradient(closest-side, #000 25%, transparent 100%); }
+.pk-slot.up.tE > .pk-rays { opacity: .35; animation: pkSpin 12s linear infinite; }
+.pk-slot.up.tL > .pk-rays { opacity: .6; animation: pkSpin 9s linear infinite; }
+@keyframes pkSpin { to { rotate: 360deg; } }
+/* the back of a card: dark teal with a gold frame and the three starters in the middle */
+.pk-back { overflow: hidden; border: 2px solid #f3d27a; box-shadow: 0 0 calc(var(--pw) * .06) var(--t1), 0 4px 8px rgba(0,0,0,.5);
+  background: radial-gradient(circle at 50% 45%, #2f7178 0, #1b4650 50%, #102a33 100%); }
+.pk-back::before { content: ''; position: absolute; inset: 6%; border: 1.5px solid rgba(243,210,122,.6); border-radius: calc(10px * var(--k));
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 5px, transparent 5px 10px); }
+.pk-back i { position: absolute; left: 50%; top: 50%; width: 52%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 2px solid #f3d27a;
+  background: #ffe9a0 url(icons/starters-192.png) center / cover; image-rendering: pixelated; box-shadow: 0 0 0 3px rgba(16,42,51,.8), 0 0 12px rgba(243,210,122,.5); }
+.pk-note { display: flex; justify-content: center; text-align: center; line-height: 1.15; opacity: 0; transition: opacity .3s .35s; }
 .pk-slot.up .pk-note { opacity: 1; }
-.pk-tier { font-weight: 900; text-transform: uppercase; font-size: 10px; letter-spacing: .5px; }
 .pk-new { color: var(--red); }
 .pk-up { color: var(--gold); }
-@media (prefers-reduced-motion: reduce) { .mc-flipin, .bk-slot.shine::before, .mc-star .mc-art::after, .bk-leaf, .pk-pack.big, .pk-slot, .lv5, .lv4 .mc-pic::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mc-flipin, .bk-slot.shine::before, .mc-star .mc-art::after, .bk-leaf, .pk-pack.big, .pk-slot, .pk-slot.up .pk-front, .pk-slot > .pk-rays, .lv5, .lv4 .mc-pic::after { animation: none !important; } }

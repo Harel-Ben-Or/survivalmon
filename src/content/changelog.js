@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.19', date: '5 Dec 2026',
+    notes: [
+      { h: 'Opening card packs', t: "The packs have new art. When you open one, each card turns over into the real card, with a glow in its rarity's colour, from grey for Common to gold for Legendary." },
+      'Fixed the medal cards: their pictures were zoomed in and off-centre. Now you see the whole picture.',
+    ],
+  },
+  {
     v: '1.18', date: '5 Dec 2026',
     notes: [
       { h: 'Medal cards', t: "Every medal a basic mon wins now comes with a trading card: 84 cards, each with its own scene and art style. Each one shows your own record, like the tallest one you've had." },
