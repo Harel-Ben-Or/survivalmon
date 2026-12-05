@@ -1,5 +1,5 @@
 // The Ranch: every survivalmon you own (copies too), the team, Hatchery eggs, species coins and
-// upgrades, Ranch training spots and the Survidex. Saved in this browser.
+// upgrades, Ranch training spots and the Survilection. Saved in this browser.
 import { SPECIES, STONES, STONE_OF, BASE_IDS, petXpFor, MAX_PET_LEVEL, evoLevel, breedResult, rollSize, rollBuild, weightOf, H5, H95, W5, W95, STAT_SHAPE, LEVEL_HP, LEVEL_ATK, MON_DMG, atkType } from '../content/species.js';
 import { BASE_ODDS, rollTier, tierOdds, rollPassive, sameSkill, PASSIVES } from '../content/skills.js';
 import { Meta, cleanName } from './meta.js';
@@ -56,8 +56,8 @@ export const SPIRIT_FOR = { hatch: 10, evolve: 25, medal: 25 };
 const empty = () => ({
   v: 2, nextId: 1, mons: [], team: [], eggs: [], bag: {}, coins: {}, upgrades: {}, training: [],
   seen: {}, caught: {}, discovered: {}, firstHatch: false, rewards: {},
-  dex: {}, // what you've done with each species, for the Survidex (see Box.note)
-  foes: {}, // the monsters you've met and defeated, for the Survidex's Monsters tab (see Box.meetFoe)
+  dex: {}, // what you've done with each species, for the Survilection (see Box.note)
+  foes: {}, // the monsters you've met and defeated, for the Survilection's Monsters tab (see Box.meetFoe)
 });
 
 // Skills a newly caught or hatched survivalmon of this species rolls.
@@ -80,7 +80,7 @@ export const Box = {
     this.fillDex();
     return this;
   },
-  // Saves from before sizes and the Survidex records: every survivalmon gets its size, and each
+  // Saves from before sizes and the Survilection records: every survivalmon gets its size, and each
   // species' record starts from the ones you have (and how many you'd found).
   fillDex() {
     const d = this.data;
@@ -105,7 +105,7 @@ export const Box = {
     d.dexV = 2;
     this.save();
   },
-  // ---------------------------------------------------------- Survidex records
+  // ---------------------------------------------------------- Survilection records
   // For each species, only what you've done: how many you've had (and how: caught, hatched, bred,
   // evolved), the smallest and biggest, the highest level, when you first had one, where you caught
   // them and where you've seen them.
@@ -476,7 +476,7 @@ export const Box = {
     return out;
   },
 
-  // ---------------------------------------------------------- Survidex
+  // ---------------------------------------------------------- Survilection
   linesCaught() { return BASE_IDS.filter((id) => this.data.caught[id]).length; },
   ownedCount(species) { return this.data.mons.filter((m) => m.species === species).length; },
   known(species) { return !!(this.data.caught[species] || this.data.discovered[species]); },

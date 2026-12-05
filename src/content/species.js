@@ -482,7 +482,7 @@ for (const sp of Object.values(SPECIES)) {
 
 // ---------------------------------------------------------------- sizes
 // Each species has an average height (cm) and weight (kg); each survivalmon rolls its own size, a
-// factor (sz) around 1, when it's caught or hatched. Size is only shown (Survidex, its sheet), never
+// factor (sz) around 1, when it's caught or hatched. Size is only shown (Survilection, its sheet), never
 // used in play. Breeds take after their parents and grow on when they evolve; weight goes with height³.
 const BASE_SIZE = { emberpup: [35, 6], leafkit: [30, 3.5], voltowl: [32, 1.8], puddlit: [28, 5], pebblet: [25, 18],
   glimmoth: [18, 0.4], duskit: [30, 4], snowpip: [34, 7], venewt: [26, 2.5], ferrit: [38, 9] };
@@ -529,7 +529,7 @@ export const MIXED_IDS = Object.keys(MIXED);
 // first evolutions (the mixed breeds', then the species' and same-species breeds') and final evolutions
 export const EVOLVED_IDS = [...MIXED_IDS.map((id) => MIXED[id].evo.id), ...Object.values(LINE_EVOS).map(([first]) => first[0])];
 export const FINAL_IDS = Object.keys(SPECIES).filter((id) => SPECIES[id].stage === 4);
-// The Survidex order. The first 175 keep their numbers; each new family follows whole, in the order it went live
+// The Survilection order. The first 175 keep their numbers; each new family follows whole, in the order it went live
 // (a breed of two new basic mons belongs to the one that went live later).
 const family = (id) => Math.max(...SPECIES[id].lines.map((b) => LIVE_NEW.indexOf(b)));
 export const DEX_IDS = [...BASE_IDS, ...PURE_IDS, ...MIXED_IDS, ...EVOLVED_IDS, ...FINAL_IDS]

@@ -578,7 +578,7 @@ export const Combat = {
     // the star's hold breaks: it flashes white, turns back to its own colours, hops for joy and runs to you
     // (or, with no room in the team, floats off to the Ranch as a light)
     // (only your very first one gets the celebration; later ones faint and are caught as before)
-    const first = !Meta.isUnlocked('survidex');
+    const first = !Meta.isUnlocked('survilection');
     const freed = first && e.corrupted && e.art ? this.addEffect({ type: 'monfreed', x: e.x, y: e.y, art: e.art, left: e.face < 0, life: FREED_T }) : null;
     if (!freed && e.art?.anim?.faint) this.addEffect({ type: 'monfaint', x: e.x, y: e.y, art: e.art, left: e.face < 0, life: 1.4, blight: e.corrupted });
     // wild ones met later in a run are further grown
@@ -596,7 +596,7 @@ export const Combat = {
     // Moss explains it once the celebration has played (his box pauses the run)
     const explain = () => this.ui.tip('caught', () => { this.ui.catchUntil = Math.max(this.ui.catchUntil, performance.now() + 3000); }); // the card stays a moment after Moss explains it
     if (freed) this.after(FREED_T, () => { if (this.mode === 'world') explain(); }); else explain();
-    if (Meta.unlock('survidex')) this.toast('The Survidex is open in town!');
+    if (Meta.unlock('survilection')) this.toast('The Survilection is open in town!');
     this.fx?.wild?.();
     if (Math.random() < 0.04 * (this.tierMult?.stone || 1)) this.spawnPickup('stone', e.x, e.y - 8, STONE_OF[SPECIES[species].type]);
     if (Math.random() < 0.12) this.dropGear(e.x + 10, e.y);

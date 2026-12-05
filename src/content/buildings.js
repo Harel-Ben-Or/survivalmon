@@ -36,7 +36,7 @@ export const fmtMins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${
 // When a closed building opens (Enter the Wild, Training Hall, Ranch and Hatchery are open from the start).
 export const UNLOCK_TEXT = {
   clinic: 'Opens when a survivalmon first gets hurt',
-  survidex: 'Opens after your first wild catch',
+  survilection: 'Opens after your first wild catch',
   merchant: 'Opens when your first egg hatches',
   shrine: 'Opens when you own 3 survivalmons',
   workshop: 'Opens when you find your first gear',

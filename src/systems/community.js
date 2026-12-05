@@ -34,7 +34,7 @@ export function bugInfo(g) {
   return [
     `Survivalmon ${gameVersion()}${Update.label() ? ` (${Update.label()})` : ''} · ${where}${app ? ', installed app' : ''}`,
     `Device: ${device()} · screen ${innerWidth}x${innerHeight} @${+devicePixelRatio.toFixed(2)}`,
-    `Save: ${Meta.data.runs || 0} runs · ${Meta.gates ? `${Meta.gates} gates opened (up to ${gateName(Meta.gates)})` : 'first gate'} · ${Box.mons.length} survivalmons · hero ${HEROES.find((h) => h.id === Meta.hero)?.name || Meta.hero}${run}`,
+    `Save: ${Meta.data.runs || 0} runs · ${Meta.gates ? `${Meta.gates} gate levels won (hardest open: ${gateName(Meta.topTier())})` : 'first gate'} · ${Box.mons.length} survivalmons · hero ${HEROES.find((h) => h.id === Meta.hero)?.name || Meta.hero}${run}`,
     `Last error: ${lastError || 'none'}`,
   ].join('\n');
 }

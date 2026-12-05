@@ -581,7 +581,7 @@ const TOWN_ROOMS = {
     items: [['bed_r', 30, 64, { solidH: 28 }], ['bed_b', 56, 64, { solidH: 28 }], ['bed_g', 82, 64, { solidH: 28 }], ['tp_medshelf', 150, BACK], ['tp_herbs', 186, BACK],
       ['tp_bench', 158, 128, { solidH: 8 }], ['plant', 22, 134], ['plant', 190, 104], ['pot', 120, 50]],
   },
-  survidex: {
+  survilection: {
     w: 14, h: 10, floor: 'floor_wood', wall: 'wall_wood', who: 'quill', npc: [112, 82], windows: [],
     rugs: [['rug_b', 112, 124]], painting: { n: 1, x: 140 },
     items: [['bookshelf', 26, BACK], ['bookshelf', 52, BACK], ['tp_case', 112, BACK + 2], ['clock', 82, BACK], ['bookshelf', 172, BACK], ['bookshelf', 198, BACK],

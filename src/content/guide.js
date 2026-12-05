@@ -106,11 +106,11 @@ export const TIPS = {
   b_clinic: ['Doc Poppy heals survivalmons that got hurt or fainted. Resting through a run heals them slowly for free; healing here is quick.'],
   b_shrine: ["Keeper Sol's Spirit Shrine spends Spirit on upgrades for every survivalmon at once. Research takes time and makes better skill grades more likely."],
   b_hall: [
-    "Champion Brann's Hall of Fame ranks everyone who plays: the furthest gate, the best run, the biggest Survidex, Night Lord wins and the strongest survivalmon.",
+    "Champion Brann's Hall of Fame ranks everyone who plays: the furthest gate, the best run, the biggest Survilection, Night Lord wins and the strongest survivalmon.",
     "Your game name shows on the board. Tap Hide me if you'd rather stay off it.",
   ],
-  b_survidex: [
-    "Quill's Survidex fills in as you meet survivalmons and monsters. Beat a monster to learn how to fight it.",
+  b_survilection: [
+    "Quill's Survilection fills in as you meet survivalmons and monsters. Beat a monster to learn how to fight it.",
     'Achievements live here too, and they pay Skyfall Shards. Check in now and then!',
   ],
   b_workshop: [
@@ -128,9 +128,11 @@ export const TIPS = {
     'Wild survivalmons will start turning up in runs now too. Catch as many as you can!',
   ],
   gates: ['A new gate is open! Past each new gate the monsters are much tougher, but they pay more. Pick your gate on the team screen.'],
-  achv: ['An achievement! They pay Skyfall Shards. See them all in the Survidex.'],
-  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survidex binder.'],
-  cards: ['A new card! Every medal a basic mon wins comes with its own trading card. Open the Survidex and tap Cards to see it. Can you collect them all?'],
+  gatelevels: [{ t: "Every gate has its own levels now, from Lv 1 to Lv 4. Pick the gate and the level right here. Win a gate's newest level and its next one opens.", focus: '.t2-gate' }],
+  achv: ['An achievement! They pay Skyfall Shards. See them all in the Survilection.'],
+  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
+  binder: [{ t: 'Your binder has two parts: Medal cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
+  cards: ['A new card! Every medal a basic mon wins comes with its own trading card. Open the Survilection and tap Cards to see it. Can you collect them all?'],
   goals: [{ t: 'A goal is done! Tap Goals up here to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-goals' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)
   td_start: [
@@ -147,4 +149,4 @@ export const TIPS = {
 };
 
 // town pages that have their own tip
-export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survidex: 'b_survidex', workshop: 'b_workshop', merchant: 'b_merchant', team: 'b_team', watchtower: 'b_watchtower' };
+export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', team: 'b_team', watchtower: 'b_watchtower' };

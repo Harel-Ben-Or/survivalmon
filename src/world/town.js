@@ -20,7 +20,7 @@ import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { NPCS, NPC_IDS } from '../content/npcs.js';
 import { buildTownRoom, TOWN_ROOM_IDS } from './interior.js';
-import { gateSide, gateName } from '../content/gates.js';
+import { gateSide, gateName, gateLevel } from '../content/gates.js';
 import { tdOpen } from '../td/td.js';
 
 const GX = 20; // the North Gate's column: the road to the wild runs north from it
@@ -40,7 +40,7 @@ const BUILDINGS = [
   { id: 'shrine', name: 'Spirit Shrine', spr: 'shrine', door: [6, 9], yard: T.STONE },
   { id: 'clinic', name: 'Clinic', spr: 'town_clinic', door: [7, 16], yard: T.DIRT },
   { id: 'merchant', name: 'Merchant', spr: 'town_merchant', door: [28, 14], yard: T.STONE },
-  { id: 'survidex', name: 'Survidex', spr: 'town_library', door: [34, 15], yard: T.STONE },
+  { id: 'survilection', name: 'Survilection', spr: 'town_library', door: [34, 15], yard: T.STONE },
   { id: 'hall', name: 'Hall of Fame', spr: 'town_hall', door: [36, 9], yard: T.STONE, bushes: false }, // the ranking (Champion Brann)
   { id: 'hatchery', name: 'Hatchery', spr: 'town_hatchery', door: [11, 23], always: true, yard: T.DIRT },
   { id: 'ranch', name: 'Ranch', spr: 'town_ranch', door: [25, 23], always: true, yard: T.DIRT }, // the pasture is beside it
@@ -53,7 +53,7 @@ const DECOR = {
   shrine: [['rock_big', -38, 8], ['rock', 40, 10], ['pot', 26, 6]],
   clinic: [['pot', -22, 6], ['pot', 22, 6]],
   merchant: [['barrel', -46, 0], ['barrel_open', -37, 8], ['pot', 44, 6], ['pot_broken', 52, 2]],
-  survidex: [['pot', -20, 6], ['rock', 38, 6]],
+  survilection: [['pot', -20, 6], ['rock', 38, 6]],
   hall: [['lamp', -48, 6], ['lamp', 48, 6]], // clear of the survivalmons leaning out of the castle's sides
   hatchery: [['hay', -58, 2]],
   ranch: [['hay', -50, 3]],
@@ -222,11 +222,11 @@ export class Town {
     this.road(T.DIRT, [[23.5, 10.5], [25.5, 9.5], [27, 9]]);                       // Workshop
     this.road(T.DIRT, [[27, 9], [30.5, 9.8], [34, 10.2], [36, 10]]);              // on past it to the Hall of Fame
     this.road(T.DIRT, [[16.5, 15.5], [12.5, 16.5], [7.5, 17]]);                    // Clinic
-    this.road(T.DIRT, [[24, 15.5], [30, 16.5], [34, 16]]);                         // Survidex
+    this.road(T.DIRT, [[24, 15.5], [30, 16.5], [34, 16]]);                         // Survilection
     this.road(T.DIRT, [[GX + 0.5, 17], [GX, 20.5], [17, 22], [14, 23.5], [11, 24]]); // Hatchery
     this.road(T.DIRT, [[22.5, 17.5], [22.5, 21.5], [24.5, 24]]);                  // Ranch
     this.road(T.DIRT, [[16.5, 22.6], [15.5, 26], [GSX, 30]]);                      // South Gate
-    this.road(T.DIRT, [[34, 16], [37, 16.4], [40.6, 16.4]]);                        // on past the Survidex to the East Gate
+    this.road(T.DIRT, [[34, 16], [37, 16.4], [40.6, 16.4]]);                        // on past the Survilection to the East Gate
     this.road(T.DIRT, [[7.5, 17], [4.5, 16.4], [1.2, 16.4]]);                        // West Gate
     this.road(T.DIRT, [[5.6, 17], [5.9, 21.5], [4.5, 27.4]]);                         // down to the Watchtower
     this.disc(T.STONE, GX, 13, 4.2);                                                // the square
@@ -648,11 +648,12 @@ export const TownMode = {
     // your friends: one is found past each gate, the first time you win at its Lv 1 (old saves keep theirs)
     const found = [];
     for (const [h, tier] of [['rowanf', 0], ['bram', 1], ['lyra', 2], ['pip', 3]]) if (Meta.gates > tier && Meta.unlockHero(h)) found.push(h);
-    const opened = Meta.data.gateNew;
-    if (opened) {
+    const nw = Meta.data.gateNew, opened = Array.isArray(nw) ? nw : nw ? [nw] : []; // the gate levels that just opened
+    if (opened.length) {
       Meta.data.gateNew = 0; Meta.save();
-      const guard = NPC_IDS.find((i) => NPCS[i].gate === gateSide(opened));
-      notes.push(`${guard ? NPCS[guard].name : 'The guard'} will let you through the ${gateName(opened)} now.`);
+      const guard = NPC_IDS.find((i) => NPCS[i].gate === gateSide(opened[0]));
+      if (opened.length > 1) notes.push(`Every gate's Lv ${gateLevel(opened[0])} is open now. Head out by any gate and pick which level to take on.`);
+      else notes.push(`${guard ? NPCS[guard].name : 'The guard'} will let you through the ${gateName(opened[0])} now.`);
     }
     const show = () => {
       for (const n of notes) this.toast(n);
@@ -663,7 +664,7 @@ export const TownMode = {
       else this.ui.tip('town');
       // the beginner's guide: a first survivalmon, a new gate, an achievement earned out in the wild
       if (hatched.length) this.ui.tip('hatched');
-      if (opened) this.ui.tip('gates');
+      if (opened.length) this.ui.tip('gates');
       if (tower) this.ui.tip('watchtower');
       if (this.achvTip) { this.achvTip = false; this.ui.tip('achv'); }
       if (this.cardTip) { this.cardTip = false; this.ui.tip('cards'); }
@@ -702,7 +703,7 @@ export const TownMode = {
       this.ui.prompt(`Talk to ${NPCS[who.id].name}`, who.x, who.y - 34);
       if (act) this.talkTo(who);
     } else if (near) {
-      near.open = near.gate ? near.tier <= Meta.gates : near.always || Meta.isUnlocked(near.id);
+      near.open = near.gate ? Meta.gateOpen(near.gate) > 0 : near.always || Meta.isUnlocked(near.id);
       this.ui.prompt(near.open ? near.name : `${near.name} · ${near.gate ? 'guarded' : 'closed'}`, near.x, near.py);
       if (act) this.enterBuilding(near);
     } else this.ui.prompt(null);
@@ -710,7 +711,7 @@ export const TownMode = {
 
   enterBuilding(d) {
     // a gate you haven't earned yet: its guard stops you
-    if (d.gate && d.tier > Meta.gates) {
+    if (d.gate && !Meta.gateOpen(d.gate)) {
       const guard = this.town.npcs.find((n) => NPCS[n.id].gate === d.gate);
       if (guard) this.talkTo(guard); else this.toast(`${d.name}: beat the Night Lord past the gate before it first.`);
       return;

@@ -135,7 +135,7 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
 - Walk with WASD / arrows or the joystick; stand at a door and press **E** (or tap **!**).
 - **People**: every building has a keeper inside its own room (Granny Wren at the Hatchery, Coach Hale,
   Tamsin the blacksmith, Keeper Sol, Doc Poppy, Quill the archivist, Dell the rancher). Walk in, talk to
-  them (**E**) and pick their button (Eggs, Train, Gear, Upgrades, Heal, Survidex, Ranch) to use the building,
+  them (**E**) and pick their button (Eggs, Train, Gear, Upgrades, Heal, Survilection, Ranch) to use the building,
   or Chat for a line that changes as you get further. Mags serves at the Merchant's stall, Ollie, Tove, Kestrel and Rook
   guard the gates, and five villagers (Tib, Juniper, Old Fen, Barrow, Moss) wander the town and chat too.
 - **Enter the Wild** (talk to Ollie at the North Gate): pick your hero and drag survivalmons into your team, then *Let's run to the wild!*
@@ -178,7 +178,7 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
 - **Hatchery**: 3 nests. Eggs hatch after time spent in the wild. Breed two survivalmons (Lv 5+, both are
   used up) into an egg of their breed: same species gives its grown-up form, two species one of 45 mixes.
 - **Clinic**: heal survivalmons hurt or fainted in a run (resting a run also heals them).
-- **Survidex**: all 175 survivalmons (10 species, 55 breeds, 55 first and 55 final evolutions). Tapping one opens
+- **Survilection**: all 175 survivalmons (10 species, 55 breeds, 55 first and 55 final evolutions). Tapping one opens
   its page, which shows only what you've found out yourself: its attack and size range; how many you have and
   have had (caught, hatched, bred, evolved), the smallest and biggest, the highest level and the first date;
   for a species where it lives, where you caught and saw it and which of its breeds you've found; for a breed
@@ -189,10 +189,10 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
 - **Sizes**: every survivalmon has its own height and its own build (so weight varies too), rolled when it's
   caught or hatched (a bred one leans toward its parents' height); evolving keeps both. Its sheet shows them
   (Tiny, Small, Average height, Tall, Huge; Featherweight, Light, Average weight, Heavy, Heavyweight); they
-  don't change play. The Survidex keeps the tallest, shortest, heaviest and lightest you've had of each.
+  don't change play. The Survilection keeps the tallest, shortest, heaviest and lightest you've had of each.
 - **Medals and achievements** (systems/achievements.js): each species has 6 medals, won the first time you have
   one among the tallest, shortest, heaviest or lightest 5% of its kind, with an S-grade attack, or at Lv 70.
-  Achievements (Survidex, Achievements tab) are goals in tiers (find, catch, breed, evolve, win medals, raise to
+  Achievements (Survilection, Achievements tab) are goals in tiers (find, catch, breed, evolve, win medals, raise to
   Lv 70, a perfect all-S survivalmon, open the gates); each tier pays Skyfall Shards (about 3,900 in all).
   Both pop up as you earn them.
 - **Spirit Shrine**: upgrades for every survivalmon, and timed research that improves skill tier odds.
@@ -314,7 +314,7 @@ See [PLAN.md](PLAN.md) for the full design, content lists and roadmap.
   - `world/` — trees, houses, barn, shrine, props; `decals/decals.png` — flowers, tufts, crops, lily pads (one sheet)
   - `story/` — the opening: `valley.png` and `crash.png` (256x144 scenes) and `props.png` (64px cells: egg cart, tipped cart, crater, star shard and props for later chapters), drawn by `src/ui/story.js`
   - `npcs.png` — the village's 14 people: 4 rows of 88px cells each (8 turns, then an idle or walk cycles), order in `src/content/npcs.js`
-  - `town/` — the town buildings: gate, Training Hall, Clinic, Workshop, Hatchery, Survidex library
+  - `town/` — the town buildings: gate, Training Hall, Clinic, Workshop, Hatchery, Survilection library
   - `interior/` — floors, walls, furniture, chests (`cellar.png` holds the basement props in one sheet: trapdoor,
     ladder, gold piles, candles, pillar, wine rack…; `town_props.png` the furniture of the town's rooms: forge,
     anvil, weapon rack, incubator, nests, medicine shelf, desk…); `icons/` — items, orbs, stones, pickups; `projectiles/`
@@ -357,7 +357,7 @@ town menu. The poster's QR code opens `?src=poster`, so poster visits show as th
 ## Ranking
 
 The ranking lives in the **Hall of Fame**, the trophy castle past the Workshop (it opens after a player's first run). Its keeper, Champion Brann, opens the board (`src/systems/ranking.js`, page in `src/ui/town_ui.js`); his room has four golden statues that `addStatues` in `art.js` makes by recoloring survivalmon sprites. The board compares every player:
-furthest gate, best run (kills), Survidex, Night Lord wins and the strongest survivalmon (by Power,
+furthest gate, best run (kills), Survilection, Night Lord wins and the strongest survivalmon (by Power,
 `monPower` in `collection.js`; tap one for its stats and skills). Each save sends one row with its game
 name after every run, when the game opens and when the page opens. The rows live in a Supabase table set
 up by `tools/ranking.sql`: anyone can read it, but it takes writes only through `submit_rank` and

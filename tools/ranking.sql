@@ -13,7 +13,7 @@ create table if not exists public.ranking (
   top_gate    int  not null default 0,   -- the newest gate opened (0 = only the North Gate)
   best_level  int  not null default 0,   -- the highest level reached in a run
   best_kills  int  not null default 0,   -- the most kills in one run
-  dex         int  not null default 0,   -- Survidex: survivalmons found
+  dex         int  not null default 0,   -- Survilection: survivalmons found
   lord_wins   int  not null default 0,   -- times the Night Lord was beaten
   strongest   jsonb,                     -- the strongest survivalmon: species, nickname, level, stars, skills, stats
   power       int  not null default 0,   -- its Power (monPower in collection.js)

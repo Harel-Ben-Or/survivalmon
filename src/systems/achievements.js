@@ -1,5 +1,5 @@
 // Achievements and medals: reasons to catch, breed and raise as many survivalmons as you can.
-// - Medals belong to a species (in its Survidex record, Box.data.dex[id].medals): won the first time
+// - Medals belong to a species (in its Survilection record, Box.data.dex[id].medals): won the first time
 //   you have one that is among the tallest/shortest/heaviest/lightest 5%, has an S-grade attack, or
 //   reaches Lv 70. Box.noteSize hands them out.
 // - Achievements are goals across your whole collection, each in tiers. Reaching a tier pays
@@ -46,7 +46,7 @@ export const ACHIEVEMENTS = [
   { id: 'star', name: 'Star grades', desc: (n) => (n === 1 ? 'Win your first Star medal' : `Win the Star medal on ${n} different survivalmons`), tiers: [1, 10, 30], pay: [15, 40, 120], have: () => medals('star') },
   { id: 'starborn', name: 'Five stars', desc: (n) => (n === 1 ? 'Raise a survivalmon to all five stars' : `Have ${n} survivalmons with all five stars`), tiers: [1, 5, 15, 40], pay: [25, 60, 150, 350], have: () => Box.mons.filter((m) => (m.stars || 0) >= 5).length },
   { id: 'master', name: 'Master trainer', desc: (n) => (n === 1 ? 'Raise a survivalmon to Lv 70' : `Raise ${n} different survivalmons to Lv 70`), tiers: [1, 5, 20], pay: [30, 100, 300], have: () => medals('master') },
-  { id: 'gates', name: 'Gate opener', desc: (n) => (n === 1 ? 'Open the South Gate Lv 1' : n === 15 ? 'Open every gate, up to the West Gate Lv 4' : `Open ${n} gates past the North Gate Lv 1`),
+  { id: 'gates', name: 'Gate opener', desc: (n) => (n === 1 ? 'Open the South Gate Lv 1' : `Win through ${n} gate levels (each gate has 4)`),
     tiers: [1, 4, 8, 12, 15], pay: [20, 60, 120, 200, 400], have: () => Meta.gates },
   { id: 'perfect', name: 'Perfect', desc: () => 'Have a survivalmon with every skill at S', tiers: [1], pay: [150],
     have: () => (Box.mons.some((m) => m.skills.length > 1 && m.skills.every((k) => k.t === 4)) ? 1 : 0) },

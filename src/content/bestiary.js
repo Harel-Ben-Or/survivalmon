@@ -1,4 +1,4 @@
-// The Survidex's Monsters tab: every monster you can meet, in groups, with what it does (shown once
+// The Survilection's Monsters tab: every monster you can meet, in groups, with what it does (shown once
 // you've met one) and how to beat it (shown once you've defeated one). Stats come from ENEMIES.
 // Your own records (met, defeated, where, darkest gate) are kept by Box.meetFoe / Box.foeKilled.
 export const FOE_GROUPS = [

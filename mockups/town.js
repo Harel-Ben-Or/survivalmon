@@ -117,7 +117,7 @@ function villageSquare() {
   m.rect(T.DIRT, 11, 9, 12, 11); m.rect(T.DIRT, 11, 10, 20, 11);   // training hall
   m.rect(T.DIRT, 33, 9, 34, 11); m.rect(T.DIRT, 26, 10, 34, 11);   // workshop
   m.rect(T.DIRT, 7, 18, 19, 19);                                    // clinic
-  m.rect(T.DIRT, 27, 18, 38, 19);                                   // survidex
+  m.rect(T.DIRT, 27, 18, 38, 19);                                   // survilection
   m.rect(T.DIRT, 22, 20, 23, 29); m.rect(T.DIRT, 12, 28, 23, 29); m.rect(T.DIRT, 12, 27, 13, 28); // nursery
   m.rect(T.DIRT, 24, 25, 28, 26);                                   // ranch gate
   m.forest([{ side: 'n', from: 20, to: 25 }]);
@@ -128,7 +128,7 @@ function villageSquare() {
   m.building('training', 12, 9, 'Training Hall');
   m.building('workshop', 34, 9, 'Workshop');
   m.building('clinic', 8, 18, 'Clinic');
-  m.building('library', 38, 18, 'Survidex');
+  m.building('library', 38, 18, 'Survilection');
   m.building('nursery', 13, 27, 'Nursery');
   m.obj('dummy', 17 * TILE, 8 * TILE + 12); m.obj('dummy', 18 * TILE + 8, 9 * TILE + 6);
   for (const [s, x, y] of [['crate', 38, 9], ['barrel', 39, 10], ['crate', 39, 8]]) m.obj(s, x * TILE + 8, y * TILE + 14);
@@ -156,7 +156,7 @@ function mainStreet() {
   m.building('clinic', 8, 14, 'Clinic');
   m.building('training', 18, 14, 'Training Hall');
   m.building('workshop', 28, 14, 'Workshop');
-  m.building('library', 38, 14, 'Survidex');
+  m.building('library', 38, 14, 'Survilection');
   m.building('nursery', 46, 14, 'Nursery');
   m.building('gate', 53, 8, 'Wilds Gate');
   m.obj('dummy', 22 * TILE + 8, 13 * TILE + 12);
@@ -185,7 +185,7 @@ function ranchHeart() {
   m.flowers(160, 2, 2, 45, 33);
   m.flowers(60, 15, 12, 32, 23);
   m.building('clinic', 11, 8, 'Clinic');
-  m.building('library', 24, 8, 'Survidex');
+  m.building('library', 24, 8, 'Survilection');
   m.building('training', 37, 8, 'Training Hall');
   m.building('workshop', 7, 17, 'Workshop');
   m.building('nursery', 41, 17, 'Nursery');

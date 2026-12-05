@@ -1,18 +1,23 @@
-// The gates out of town: North, South, East and West, each at levels 1 to 4. Win a full run (defeat the
-// Night Lord) through the newest gate and the next one opens: North Lv 1, South Lv 1, East Lv 1, West Lv 1,
-// then North Lv 2 ... up to the West Gate Lv 4, the last. Past each one the Blight is thicker (monsters
-// have more health and hit harder) and it pays a little more.
-// A gate's tier is how many gates came before it: North Lv 1 is 0, South Lv 1 is 1, ... West Lv 4 is 15.
+// The gates out of town: North, South, East and West, each at levels 1 to 4. The first time round they open
+// one after another: win a full run (defeat the Night Lord) through North Lv 1 and South Lv 1 opens, then
+// East Lv 1, then West Lv 1. Once the West Gate Lv 1 is won (1.20, the player's call), every gate has its own
+// levels: win a gate's newest level and that gate's next level opens, so you pick any gate and any level
+// you've opened (Meta.gateOpen). Past each one the Blight is thicker (monsters have more health and hit
+// harder) and it pays a little more.
+// A gate's tier says how hard it is: North Lv 1 is 0, South Lv 1 is 1, ... West Lv 1 is 3, North Lv 2 is 4,
+// ... West Lv 4 is 15.
 import { epicChance, legendChance } from './gear.js';
 
 export const GATE_SIDES = ['north', 'south', 'east', 'west'];
 export const GATE_MAX = 15;
+export const GATE_LEVELS = 4; // every gate has levels 1 to 4
 const SIDE_NAME = { north: 'North', south: 'South', east: 'East', west: 'West' };
 export const GATE_COLOR = { north: '#7fd07a', south: '#ff7a5a', east: '#6ab0ff', west: '#c08aff' };
 export const gateSide = (tier) => GATE_SIDES[tier % 4];
 export const gateLevel = (tier) => Math.floor(tier / 4) + 1;
 export const gateName = (tier) => `${SIDE_NAME[gateSide(tier)]} Gate Lv ${gateLevel(tier)}`;
 export const gateColor = (tier) => GATE_COLOR[gateSide(tier)];
+export const tierOf = (side, lv) => GATE_SIDES.indexOf(side) + 4 * (lv - 1);
 
 // How much tougher the Blight is past a gate: health and damage grow fast over the first gates and
 // more slowly later on (players' power grows that way too). Tuned with simulated runs (see README).

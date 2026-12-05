@@ -2,9 +2,10 @@
 // - Medal cards (content/cards.js): a basic mon's 6 medals, won in the game.
 // - Collection cards (content/packcards.js, systems/cardpacks.js): 100 cards from booster packs, no
 //   stats, levelled up by copies (Bronze -> Rainbow frame).
-// The binder is a book: pages of 9 pockets, two pages side by side on a wide screen, turned with
-// ‹ › or a swipe. Chips filter it (owned, missing, new, set, kind, tier, mon) and sort it. A card you haven't
-// opened yet has a NEW tag and flips in the first time you open it big.
+// The binder is a book in two sections (Medal cards, Collection cards), each with pages of 5 x 5 pockets,
+// two pages side by side when they fit. Every pocket holds the real card, shrunk; tap one and it grows into
+// the big card. Pages turn with ‹ › or a swipe. Chips filter it (owned, missing, new, kind, tier, mon) and
+// sort it. A card you haven't opened yet has a NEW mark and flips in the first time you open it big.
 // Packs are sold on the Merchant's Card packs tab and opened here (openPackModal).
 import { SPECIES, SIZE, fmtH, fmtW, sizeLabel, weightLabel } from '../content/species.js';
 import { MEDALS, MEDAL_IDS } from '../systems/achievements.js';
@@ -25,9 +26,13 @@ const medalNew = (sp, k) => won(sp, k) && !Box.data.cardsSeen?.[`${sp}_${k}`];
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const SHORT = { giant: 'Giant', mini: 'Mini', heavy: 'Heavy', feather: 'Light', star: 'Star', master: 'Master' };
 const MEDAL_TIER = { giant: 'R', mini: 'R', heavy: 'R', feather: 'R', star: 'E', master: 'L' };
-const PER_PAGE = 9;
-// the kinds of cards (the binder's Kind filter), and one of each as the line on top of a card
-const CATS = { medal: 'Medal cards', people: 'People', building: 'Buildings', family: 'Families', place: 'Places', gathering: 'Gatherings', monster: 'Monsters', story: 'Story' };
+const COLS = 5, PER_PAGE = COLS * COLS; // a page is 5 x 5 pockets
+// the book's measures in px, for fitting the pockets to the screen (keep in step with .bk-book, .bk-page and .bk-grid)
+const BK = { pad: 7, padX: 6, padT: 6, padB: 14, gap: 4, spine: 8 };
+const SECS = { medal: 'Medal cards', pack: 'Collection cards' };
+const MEDAL_TIERS = ['R', 'E', 'L'];
+// the kinds of Collection cards (the binder's Kind filter), and one of each as the line on top of a card
+const CATS = { people: 'People', building: 'Buildings', family: 'Families', place: 'Places', gathering: 'Gatherings', monster: 'Monsters', story: 'Story' };
 const CAT_ONE = { people: 'Hearthvale', building: 'A Hearthvale building', family: 'A type family', place: 'A place', gathering: 'Survivalmons together', monster: 'Out in the wild', story: 'The story' };
 
 export const cardsWon = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => won(sp, k)).length, 0);
@@ -38,11 +43,11 @@ function entries() {
   const out = [];
   CARD_MONS.forEach((sp, i) => MEDAL_IDS.forEach((k, j) => {
     const t = won(sp, k);
-    out.push({ key: `m:${sp}:${k}`, set: 'medal', num: i * 6 + j + 1, sp, k, cat: 'medal', mons: [sp], tier: MEDAL_TIER[k], owned: !!t, isNew: !!medalNew(sp, k), at: t || 0, level: t ? 1 : 0 });
+    out.push({ key: `m:${sp}:${k}`, set: 'medal', sec: 'medal', num: i * 6 + j + 1, sp, k, cat: 'medal', mons: [sp], tier: MEDAL_TIER[k], owned: !!t, isNew: !!medalNew(sp, k), at: t || 0, level: t ? 1 : 0 });
   }));
   for (const c of PACK_CARDS) {
     const n = copies(c.id);
-    out.push({ key: `p:${c.id}`, set: 's1', num: CARD_BY_ID[c.id].num, id: c.id, cat: c.cat, mons: c.mons || [], tier: c.tier, owned: n > 0, isNew: isNewCard(c.id), at: Box.data.packCards?.[c.id]?.at || 0, level: cardLevel(c.id) });
+    out.push({ key: `p:${c.id}`, set: 's1', sec: 'pack', num: CARD_BY_ID[c.id].num, id: c.id, cat: c.cat, mons: c.mons || [], tier: c.tier, owned: n > 0, isNew: isNewCard(c.id), at: Box.data.packCards?.[c.id]?.at || 0, level: cardLevel(c.id) });
   }
   return out;
 }
@@ -66,81 +71,122 @@ const packPic = (kind) => `<img class="px" src="assets/cards/pack_${kind}.png" a
 
 export const CardsUI = {
   // ------------------------------------------------------------ small cards
-  // a pocket in the binder (or the strip on a dex page): the card if it's yours, an empty sleeve if not
+  // a pocket in the binder (or the strip on a dex page): the real card shrunk if it's yours, an empty sleeve if not.
+  // The card is drawn at its full size (315 x 440) and scaled by --k, which bndFit / fitStrip set.
   slotCard(e) {
     const T = TIERS[e.tier];
     if (!e.owned) {
       const hint = e.set === 'medal' ? SHORT[e.k] : T.name;
-      return `<span class="bk-slot empty" style="--t1:${T.color}" data-mact="bnd-card" data-key="${e.key}" title="${esc(e.set === 'medal' ? `To win: ${MEDALS[e.k].desc}` : `${T.name} card from packs`)}"><small>${numTag(e)}</small><b>${e.set === 'medal' ? CARD_LOOK[e.k].badge : '?'}</b><small>${esc(hint)}</small></span>`;
+      return `<span class="bk-slot empty" style="--t1:${T.color}" data-mact="bnd-card" data-key="${e.key}" role="button" aria-label="${esc(`${numTag(e)}, not yours yet`)}" title="${esc(e.set === 'medal' ? `To win: ${MEDALS[e.k].desc}` : `${T.name} card from packs`)}"><small>${numTag(e)}</small><b>${e.set === 'medal' ? CARD_LOOK[e.k].badge : '?'}</b><small class="bk-hint">${esc(hint)}</small></span>`;
     }
-    const look = e.set === 'medal' ? `--c1:${CARD_LOOK[e.k].c1};--c2:${CARD_LOOK[e.k].c2}` : `--c1:${T.color};--c2:${T.dark}`;
-    return `<span class="bk-slot on lv${e.set === 'medal' ? 'm' : e.level} ${e.isNew ? 'new' : ''} ${e.tier === 'L' || (e.set === 'medal' && e.k === 'star') ? 'shine' : ''}" style="${look}" data-mact="bnd-card" data-key="${e.key}" title="${esc(entryName(e))}">${art(e)}<em>${e.set === 'medal' ? CARD_LOOK[e.k].badge : `<i class="gem" style="--t1:${T.color}"></i>`}</em></span>`;
+    const card = e.set === 'medal' ? this.medalCardHTML(e.sp, e.k) : this.packCardHTML(e.id);
+    return `<span class="bk-slot on ${e.isNew ? 'new' : ''}" style="--t1:${T.color}" data-mact="bnd-card" data-key="${e.key}" role="button" aria-label="${esc(`${entryName(e)}${e.isNew ? ', new' : ''}`)}" title="${esc(entryName(e))}"><span class="bk-mini" aria-hidden="true">${card}</span></span>`;
   },
-  // a basic mon's 6 medal cards (its Survidex page)
+  // a basic mon's 6 medal cards (its Survilection page)
   cardStrip(sp) {
     const list = entries().filter((e) => e.set === 'medal' && e.sp === sp);
     return `<div class="mc-strip">${list.map((e) => this.slotCard(e)).join('')}</div>`;
   },
+  // the strip's pockets share the width, so its cards are scaled to fit once it's on screen
+  fitStrip() {
+    for (const st of this.el.modal.querySelectorAll('.mc-strip')) {
+      const w = st.querySelector('.bk-slot')?.clientWidth;
+      if (w) st.style.setProperty('--k', (w / 315).toFixed(4));
+    }
+  },
 
   // ------------------------------------------------------------ the binder
-  bndView() { return (this.bnd ||= { show: 'all', set: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num', page: 0, open: false }); },
+  bndView() { return (this.bnd ||= { sec: 'medal', show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num', pg: { medal: 0, pack: 0 }, open: false }); },
   bndList() {
     const v = this.bndView(), tierRank = (t) => TIER_IDS.indexOf(t);
-    const list = entries().filter((e) => (v.show === 'all' || (v.show === 'owned' && e.owned) || (v.show === 'missing' && !e.owned) || (v.show === 'new' && e.isNew))
-      && (v.set === 'all' || e.set === v.set) && (v.cat === 'all' || e.cat === v.cat) && (v.mon === 'all' || e.mons.includes(v.mon)) && (v.tier === 'all' || e.tier === v.tier));
-    const by = { num: (a, b) => (a.set === b.set ? a.num - b.num : a.set === 'medal' ? -1 : 1),
+    const list = entries().filter((e) => e.sec === v.sec && (v.show === 'all' || (v.show === 'owned' && e.owned) || (v.show === 'missing' && !e.owned) || (v.show === 'new' && e.isNew))
+      && (v.sec !== 'pack' || v.cat === 'all' || e.cat === v.cat) && (v.mon === 'all' || e.mons.includes(v.mon)) && (v.tier === 'all' || e.tier === v.tier));
+    const by = { num: (a, b) => a.num - b.num,
       tier: (a, b) => tierRank(b.tier) - tierRank(a.tier) || by.num(a, b),
       newest: (a, b) => b.at - a.at || by.num(a, b),
       level: (a, b) => b.level - a.level || by.num(a, b) };
     return list.sort(by[v.sort] || by.num);
   },
-  // two pages side by side when there's room for them
-  bndTwoPages() { return (this.el.select?.clientWidth || innerWidth) >= 620; },
+  // two pages side by side when they fit about as big as one would (bndFit decides; until then, on a wide screen)
+  bndTwoPages() { return this.bndTwo ?? innerWidth > innerHeight; },
   cardsTab() {
     const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), per = two ? PER_PAGE * 2 : PER_PAGE;
-    const spreads = Math.max(1, Math.ceil(list.length / per)), pages = Math.ceil(list.length / PER_PAGE);
-    v.page = Math.min(v.page, spreads - 1);
+    const spreads = Math.max(1, Math.ceil(list.length / per)), pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+    const page = (v.pg[v.sec] = Math.min(v.pg[v.sec], spreads - 1));
     const chip = (f, val, label) => `<button class="lv-chip ${v[f] === val ? 'on' : ''}" data-mact="bnd-set" data-f="${f}" data-v="${val}">${esc(label)}</button>`;
-    const fresh = cardsNew(), ownedAll = cardsWon() + packOwnedCount();
-    const nFilters = (v.set !== 'all') + (v.cat !== 'all') + (v.mon !== 'all') + (v.tier !== 'all') + (v.sort !== 'num');
+    const all = entries(), mine = all.filter((e) => e.sec === v.sec), fresh = mine.filter((e) => e.isNew).length;
+    // the two sections, as tabs: how many you have of each, and a red dot for new ones
+    const tab = (s) => {
+      const of = all.filter((e) => e.sec === s), nw = of.filter((e) => e.isNew).length;
+      return `<button class="bk-tab ${v.sec === s ? 'on' : ''}" data-mact="bnd-sec" data-s="${s}" aria-pressed="${v.sec === s}"><b>${SECS[s]}${nw ? ` <i class="mc-dot">${nw}</i>` : ''}</b><small>${of.filter((e) => e.owned).length} / ${of.length}</small></button>`;
+    };
+    const pack = v.sec === 'pack', tiers = pack ? TIER_IDS : MEDAL_TIERS;
+    const nFilters = (pack && v.cat !== 'all') + (v.mon !== 'all') + (v.tier !== 'all') + (v.sort !== 'num');
     const more = v.open ? `<div class="bk-more panel">
-        <div class="lv-grp"><div class="lv-h">Sort</div><div class="lv-chips">${chip('sort', 'num', 'Number')}${chip('sort', 'tier', 'Rarest first')}${chip('sort', 'newest', 'Newest')}${chip('sort', 'level', 'Highest level')}</div></div>
-        <div class="lv-grp"><div class="lv-h">Set</div><div class="lv-chips">${chip('set', 'all', 'Every set')}${chip('set', 'medal', 'Medal cards')}${chip('set', 's1', 'Hearthvale')}</div></div>
-        <div class="lv-grp"><div class="lv-h">Tier</div><div class="lv-chips">${chip('tier', 'all', 'Every tier')}${TIER_IDS.map((t) => chip('tier', t, TIERS[t].name)).join('')}</div></div>
-        <div class="lv-grp"><div class="lv-h">Kind</div><div class="lv-chips">${chip('cat', 'all', 'Every kind')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div></div>
+        <div class="lv-grp"><div class="lv-h">Sort</div><div class="lv-chips">${chip('sort', 'num', 'Number')}${chip('sort', 'tier', 'Rarest first')}${chip('sort', 'newest', 'Newest')}${pack ? chip('sort', 'level', 'Highest level') : ''}</div></div>
+        <div class="lv-grp"><div class="lv-h">Tier</div><div class="lv-chips">${chip('tier', 'all', 'Every tier')}${tiers.map((t) => chip('tier', t, TIERS[t].name)).join('')}</div></div>
+        ${pack ? `<div class="lv-grp"><div class="lv-h">Kind</div><div class="lv-chips">${chip('cat', 'all', 'Every kind')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div></div>` : ''}
         <div class="lv-grp"><div class="lv-h">With this mon</div><div class="lv-chips">${chip('mon', 'all', 'Any')}${CARD_MONS.map((sp) => chip('mon', sp, Box.known(sp) ? SPECIES[sp].name : '???')).join('')}</div></div>
         <div class="bk-more-foot"><button class="btn small secondary" data-mact="bnd-reset">Reset</button><button class="btn small" data-mact="bnd-more">Done</button></div></div>` : '';
-    const pageTxt = !list.length ? 'No cards match' : two ? `Pages ${v.page * 2 + 1}–${Math.min(v.page * 2 + 2, pages)} of ${pages}` : `Page ${v.page + 1} of ${pages}`;
+    const empty = !list.length ? `<div class="bk-none small">No ${SECS[v.sec].toLowerCase()} match.${nFilters || v.show !== 'all' ? ' Try fewer filters.' : ''}</div>` : '';
     return `<div class="bk-wrap">
-      <div class="bk-bar"><div class="lv-chips">${chip('show', 'all', 'All')}${chip('show', 'owned', 'Owned')}${chip('show', 'missing', 'Missing')}${chip('show', 'new', `New${fresh ? ` ${fresh}` : ''}`)}</div>
-        <button class="pg-tool ${nFilters ? 'on' : ''}" data-mact="bnd-more">⇅ Sort &amp; filter${nFilters ? ` <b>${nFilters}</b>` : ''}</button>
-        <span class="small bk-count">${ownedAll} / ${CARD_MONS.length * 6 + PACK_CARDS.length} cards</span>
-        <button class="btn small bk-shop" data-mact="bnd-shop">Card packs</button></div>
+      <div class="bk-side">
+        <div class="bk-tabs">${tab('medal')}${tab('pack')}</div>
+        <div class="bk-tools"><div class="bk-show">${chip('show', 'all', 'All')}${chip('show', 'owned', 'Owned')}${chip('show', 'missing', 'Missing')}${chip('show', 'new', `New${fresh ? ` ${fresh}` : ''}`)}</div>
+          <button class="pg-tool ${nFilters ? 'on' : ''}" data-mact="bnd-more">⇅ Sort &amp; filter${nFilters ? ` <b>${nFilters}</b>` : ''}</button>
+          <button class="btn small bk-shop" data-mact="bnd-shop">Card packs</button></div></div>
       ${more}
-      <div class="bk-nav"><button class="btn small secondary" data-mact="bnd-page" data-d="-1" ${v.page > 0 ? '' : 'disabled'} aria-label="Previous page">‹</button>
-        <div class="bk-book ${two ? 'two' : 'one'}" data-bk>${this.bndPagesHTML(list, v.page)}</div>
-        <button class="btn small secondary" data-mact="bnd-page" data-d="1" ${v.page < spreads - 1 ? '' : 'disabled'} aria-label="Next page">›</button></div>
-      <div class="small bk-pages">${pageTxt}</div></div>`;
+      <div class="bk-nav"><button class="btn small secondary" data-mact="bnd-page" data-d="-1" ${page > 0 ? '' : 'disabled'} aria-label="Previous page">‹</button>
+        <div class="bk-book ${two ? 'two' : 'one'}" data-bk data-pages="${pages}">${this.bndPagesHTML(list, page)}${empty}</div>
+        <button class="btn small secondary" data-mact="bnd-page" data-d="1" ${page < spreads - 1 ? '' : 'disabled'} aria-label="Next page">›</button></div></div>`;
   },
   bndPageHTML(list, p) {
-    const cards = list.slice(p * PER_PAGE, (p + 1) * PER_PAGE);
+    const cards = list.slice(p * PER_PAGE, (p + 1) * PER_PAGE), pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
     const pockets = [...cards.map((e) => this.slotCard(e)), ...Array.from({ length: PER_PAGE - cards.length }, () => '<span class="bk-slot blank"></span>')];
-    return `<div class="bk-grid">${pockets.join('')}</div><div class="bk-pn">${p + 1}</div>`;
+    return `<div class="bk-grid">${pockets.join('')}</div><div class="bk-pn">${p < pages ? `${p + 1} / ${pages}` : ''}</div>`;
   },
   bndPagesHTML(list, spread) {
     if (!this.bndTwoPages()) return `<div class="bk-page r">${this.bndPageHTML(list, spread)}</div>`;
     return `<div class="bk-page l">${this.bndPageHTML(list, spread * 2)}</div><div class="bk-spine"></div><div class="bk-page r">${this.bndPageHTML(list, spread * 2 + 1)}</div>`;
   },
+  // Sizes the pockets so a page of 5 x 5 fills the room left under the tabs, and picks one page or two:
+  // two side by side when their cards come out at least 80% as big as one page's would.
+  // Sets --sw (a pocket's width) and --k (the full-size card shrunk to it) on the book.
+  bndFit() {
+    const book = this.el.select.querySelector('[data-bk]'), body = book?.closest('.pg-body'), nav = book?.parentElement;
+    if (!book || !body) return;
+    const top = book.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+    const roomH = body.clientHeight - parseFloat(getComputedStyle(body).paddingBottom) - top - 2 * BK.pad - BK.padT - BK.padB - (COLS - 1) * BK.gap;
+    const arrows = [...nav.children].filter((c) => c !== book).reduce((w, c) => w + c.offsetWidth, 0) + 2 * (parseFloat(getComputedStyle(nav).columnGap) || 0);
+    const roomW = nav.clientWidth - arrows - 2 * BK.pad;
+    const byH = (roomH / COLS) * (63 / 88);
+    const one = Math.min(byH, (roomW - 2 * BK.padX - (COLS - 1) * BK.gap) / COLS);
+    const twoW = Math.min(byH, (roomW - BK.spine - 4 * BK.padX - 2 * (COLS - 1) * BK.gap) / (2 * COLS));
+    const two = twoW >= one * 0.8;
+    if (two !== this.bndTwoPages() && !this.bndRefit) {
+      const v = this.bndView();
+      v.pg[v.sec] = two ? Math.floor(v.pg[v.sec] / 2) : v.pg[v.sec] * 2; // keep the same cards in view
+      this.bndTwo = two;
+      this.bndRefit = true;
+      try { this.showSurvilection(); } finally { this.bndRefit = false; }
+      return;
+    }
+    this.bndTwo = two;
+    const sw = Math.max(24, Math.min(110, Math.floor(two ? twoW : one)));
+    book.style.setProperty('--sw', `${sw}px`);
+    book.style.setProperty('--k', (sw / 315).toFixed(4));
+    book.classList.toggle('small', sw < 56);
+  },
   // turns a page: a leaf swings over the spine, its front the old page and its back the new one
   bndTurn(d) {
     const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), per = two ? PER_PAGE * 2 : PER_PAGE;
-    const next = v.page + d;
+    const next = v.pg[v.sec] + d;
     if (next < 0 || next >= Math.ceil(list.length / per)) return;
     const book = this.el.select.querySelector('[data-bk]');
     const oldL = book?.querySelector('.bk-page.l')?.innerHTML, oldR = book?.querySelector('.bk-page.r')?.innerHTML;
-    v.page = next;
+    v.pg[v.sec] = next;
     Audio.play('click');
-    this.showSurvidex();
+    this.showSurvilection();
     const nb = this.el.select.querySelector('[data-bk]');
     if (!nb || oldR == null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const L = nb.querySelector('.bk-page.l'), R = nb.querySelector('.bk-page.r');
@@ -160,8 +206,16 @@ export const CardsUI = {
     }
     nb.appendChild(leaf);
   },
-  // swipes on the book turn its pages (set up after each Survidex render)
+  // after each Survilection render: size the pockets, and let swipes on the book turn its pages
   bndHook() {
+    this.bndFit();
+    if (!this.bndResizeHooked) {
+      this.bndResizeHooked = true;
+      addEventListener('resize', () => {
+        if (this.screen === 'survilection' && this.dexTab === 'cards') this.bndFit();
+        if (this.modalKind === 'dexsheet') this.fitStrip();
+      });
+    }
     const book = this.el.select.querySelector('[data-bk]');
     if (!book || book.dataset.hooked) return;
     book.dataset.hooked = 1;
@@ -173,10 +227,12 @@ export const CardsUI = {
       x0 = null;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { this.bndSwiped = Date.now(); this.bndTurn(dx < 0 ? 1 : -1); }
     });
+    this.tip('binder');
   },
 
   // ------------------------------------------------------------ one card, big
-  showCardKey(key, from) {
+  // `src`: the pocket that was tapped; the big card grows out of it
+  showCardKey(key, from, src) {
     if (this.bndSwiped && Date.now() - this.bndSwiped < 300) return; // the end of a swipe, not a tap
     const e = entries().find((x) => x.key === key);
     if (!e) return;
@@ -194,14 +250,28 @@ export const CardsUI = {
     if (e.set === 'medal') { (Box.data.cardsSeen ||= {})[`${e.sp}_${e.k}`] = 1; Box.save(); } else markSeen(e.id);
     const body = e.set === 'medal' ? this.medalCardHTML(e.sp, e.k) : this.packCardHTML(e.id);
     const i = this.cardPool.indexOf(key), many = this.cardPool.length > 1;
+    const a = src?.isConnected ? src.getBoundingClientRect() : null; // before the modal replaces a dex page's strip
     this.openModal(`<div class="mc-view"><div class="mc-row-big">
       ${many ? '<button class="btn small secondary mc-step" data-mact="card-step" data-d="-1" aria-label="Previous card">‹</button>' : ''}
-      <div class="${flip ? 'mc-flipin' : ''}">${body}</div>
+      <div class="mc-big ${flip ? 'mc-flipin' : ''}">${body}</div>
       ${many ? '<button class="btn small secondary mc-step" data-mact="card-step" data-d="1" aria-label="Next card">›</button>' : ''}</div>
       <div class="loot-actions"><span class="small">${many ? `${i + 1} / ${this.cardPool.length}` : ''}</span><button class="btn small secondary" data-mact="card-close">${from ? 'Back' : 'Close'} <span class="key">Esc</span></button></div></div>`);
     this.modalKind = 'card';
     this.el.modal.classList.add('card-modal');
     if (flip) Audio.play('chest');
+    this.cardZoom(a, flip);
+  },
+  // the big card grows from the pocket's spot to the middle of the screen (a new one turns over as it comes)
+  cardZoom(a, flip) {
+    const big = this.el.modal.querySelector('.mc-big');
+    if (!a?.width || !big || !big.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const b = big.getBoundingClientRect();
+    if (!b.width) return;
+    const from = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${a.width / b.width})`;
+    big.classList.remove('mc-flipin');
+    big.animate(flip
+      ? [{ transform: `${from} perspective(800px) rotateY(180deg)`, filter: 'brightness(2.2)' }, { filter: 'brightness(1.4)', offset: 0.6 }, { transform: 'none', filter: 'none' }]
+      : [{ transform: from }, { transform: 'none' }], { duration: flip ? 650 : 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
   },
   cardStep(d) {
     const pool = this.cardPool || [], i = pool.indexOf(this.cardKey);
@@ -244,7 +314,7 @@ export const CardsUI = {
     const from = this.cardFrom;
     this.cardFrom = null;
     if (from) this.showDexSheet(from);
-    else if (this.screen === 'survidex') this.showSurvidex(); // the NEW tags go
+    else if (this.screen === 'survilection') this.showSurvilection(); // the NEW tags go
   },
 
   // ------------------------------------------------------------ packs
@@ -322,15 +392,24 @@ export const CardsUI = {
         this.closeModal(); this.openPackModal(kind, false); return true;
       }
       case 'pack-done': this.el.modal.classList.remove('card-modal'); this.closeModal(); this.packGot = null; if (this.screen === 'merchant') this.showMerchant(); return true;
-      case 'bnd-card': this.showCardKey(el.dataset.key, this.modalKind === 'dexsheet' ? this.dexSel : null); return true;
+      case 'bnd-card': this.showCardKey(el.dataset.key, this.modalKind === 'dexsheet' ? this.dexSel : null, el); return true;
       case 'card-step': this.cardStep(+el.dataset.d); return true;
       case 'card-close': this.closeCard(); return true;
-      case 'bnd-set': { const v = this.bndView(); v[el.dataset.f] = el.dataset.v; v.page = 0; this.showSurvidex(); return true; }
-      case 'bnd-more': { const v = this.bndView(); v.open = !v.open; this.showSurvidex(); return true; }
-      case 'bnd-reset': Object.assign(this.bndView(), { show: 'all', set: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num', page: 0 }); this.showSurvidex(); return true;
+      case 'bnd-set': { const v = this.bndView(); v[el.dataset.f] = el.dataset.v; v.pg[v.sec] = 0; this.showSurvilection(); return true; }
+      case 'bnd-sec': { // a section of the binder: its own page stays where you left it; filters it can't use go
+        const v = this.bndView(), s = el.dataset.s;
+        if (v.sec === s || !SECS[s]) return true;
+        v.sec = s;
+        if (s === 'medal' && !MEDAL_TIERS.includes(v.tier)) v.tier = 'all';
+        if (s === 'medal' && v.sort === 'level') v.sort = 'num';
+        Audio.play('click');
+        this.showSurvilection(); return true;
+      }
+      case 'bnd-more': { const v = this.bndView(); v.open = !v.open; this.showSurvilection(); return true; }
+      case 'bnd-reset': { const v = this.bndView(); Object.assign(v, { show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num' }); v.pg[v.sec] = 0; this.showSurvilection(); return true; }
       case 'bnd-page': this.bndTurn(+el.dataset.d); return true;
       case 'bnd-shop': this.shopTab = 'packs'; this.showMerchant(); return true;
-      case 'bnd-open': this.dexTab = 'cards'; this.showSurvidex(); return true;
+      case 'bnd-open': this.dexTab = 'cards'; this.bndView().sec = 'pack'; this.showSurvilection(); return true;
     }
     return false;
   },

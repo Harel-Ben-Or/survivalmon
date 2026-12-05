@@ -31,7 +31,7 @@ export const PACK_CARDS = [
   {"id": "c026", "name": "The Clinic", "tier": "C", "cat": "building", "style": "soft watercolour", "flav": "Quiet, please. Patients resting.", "mons": ["emberpup", "puddlit", "snowpip"], "face": "bld:clinic"},
   {"id": "c027", "name": "Mags’ Stall", "tier": "C", "cat": "building", "style": "isometric diorama", "flav": "Open early, closes late.", "face": "bld:merchant"},
   {"id": "c028", "name": "The Ranch", "tier": "C", "cat": "building", "style": "sunny countryside painting", "flav": "Home sweet home.", "mons": ["leafkit", "lumilamb", "emberpup", "pebblet"], "face": "bld:ranch"},
-  {"id": "c029", "name": "The Survidex Library", "tier": "U", "cat": "building", "style": "detailed pen-and-ink with sepia wash", "flav": "Every mon has a page.", "face": "bld:library"},
+  {"id": "c029", "name": "The Survilection Library", "tier": "U", "cat": "building", "style": "detailed pen-and-ink with sepia wash", "flav": "Every mon has a page.", "face": "bld:library"},
   {"id": "c030", "name": "The Spirit Shrine", "tier": "R", "cat": "building", "style": "mystical stained-glass window", "flav": "The spirits are listening."},
   {"id": "c031", "name": "The Watchtower", "tier": "R", "cat": "building", "style": "old war-map illustration", "flav": "Someone always keeps watch.", "face": "bld:watchtower"},
   {"id": "c032", "name": "The Hall of Fame", "tier": "E", "cat": "building", "style": "heroic vintage travel poster", "flav": "Only the best get their name here.", "face": "bld:hall"},

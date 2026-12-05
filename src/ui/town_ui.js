@@ -21,7 +21,7 @@ import { TIERS } from '../content/skills.js';
 import { HERO_BOOST, HERO_UNLOCK } from '../content/gear.js';
 
 import { Meta, TRAINING } from '../systems/meta.js';
-import { GATE_SIDES, gateName, gateColor, gateBlurb } from '../content/gates.js';
+import { GATE_SIDES, GATE_COLOR, GATE_LEVELS, gateName, gateColor, gateLevel, tierOf, tierMult } from '../content/gates.js';
 import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
 import { Update, appVersion } from '../core/update.js';
@@ -37,7 +37,7 @@ const RANK_SHOW = 50;
 const RANK_TABS = [
   { id: 'gate', name: 'Furthest gate', by: (r) => [r.gate, r.level], val: (r) => gateName(r.gate), sub: (r) => `Best level ${r.level}`, empty: 'No one is in the ranking yet.' },
   { id: 'run', name: 'Best run', by: (r) => [r.kills, r.level], val: (r) => `${r.kills.toLocaleString()} kills`, sub: (r) => `Best level ${r.level}`, empty: 'No one is in the ranking yet.' },
-  { id: 'dex', name: 'Survidex', by: (r) => [r.dex], val: (r) => `${r.dex} / ${DEX_IDS.length}`, sub: () => 'survivalmons found', empty: 'No one is in the ranking yet.' },
+  { id: 'dex', name: 'Survilection', by: (r) => [r.dex], val: (r) => `${r.dex} / ${DEX_IDS.length}`, sub: () => 'survivalmons found', empty: 'No one is in the ranking yet.' },
   { id: 'lord', name: 'Night Lord', has: (r) => r.wins > 0, by: (r) => [r.wins, r.gate], val: (r) => `${r.wins} ${r.wins === 1 ? 'win' : 'wins'}`, sub: (r) => gateName(r.gate), empty: 'No one has beaten the Night Lord yet. Be the first!' },
   { id: 'mon', name: 'Strongest', has: (r) => !!r.mon, by: (r) => [r.power], title: (r) => r.mon.nick || SPECIES[r.mon.sp].name, val: (r) => `Power ${r.power.toLocaleString()}`,
     sub: (r) => `${r.name} · Lv ${r.mon.level}${r.mon.stars ? ` · ${'★'.repeat(r.mon.stars)}` : ''}`, empty: 'No survivalmons in the ranking yet.' },
@@ -186,7 +186,7 @@ export const TownUI = {
       <div class="modal-box panel goals-box">
         <div class="ms-bar"><h2>Goals</h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
         ${act.length ? act.map(card).join('') : '<p>Every goal is done. You are a true ranger!</p>'}
-        <p class="small goals-note">Goal ${act.length ? Goals.number(act[0]) : Goals.total} of ${Goals.total}. A new one comes up each time you claim one. (Achievements in the Survidex pay Skyfall Shards.)</p>
+        <p class="small goals-note">Goal ${act.length ? Goals.number(act[0]) : Goals.total} of ${Goals.total}. A new one comes up each time you claim one. (Achievements in the Survilection pay Skyfall Shards.)</p>
       </div>`);
     this.modalKind = 'goals';
   },
@@ -300,12 +300,13 @@ export const TownUI = {
   },
 
   // ------------------------------------------------------------ Enter the Wild: choose your team
-  // side: the gate you came in by picks its newest tier (Ollie and "Run again" keep the last one)
+  // side: the gate you head out by picks its newest level ("Run again" keeps the last one)
   showTeam(side) {
-    const i = GATE_SIDES.indexOf(side);
-    if (i >= 0 && i <= Meta.gates) { Meta.data.gateTier = i + 4 * Math.floor((Meta.gates - i) / 4); Meta.save(); }
+    const lv = GATE_SIDES.includes(side) ? Meta.gateOpen(side) : 0;
+    if (lv) { Meta.data.gateTier = tierOf(side, lv); Meta.save(); }
     this.heroOpen = false;
     this.renderTeam();
+    if (Meta.gates >= GATE_SIDES.length) this.tip('gatelevels');
   },
   // Left: the hero (tap to change), the gate, and the team's slots as rows. Right: every survivalmon as
   // a tile (tap one to put it in the first empty slot or take it out; drag onto a slot to place it).
@@ -326,7 +327,7 @@ export const TownUI = {
     this.sheetList = pool.map((m) => m.id);
     const heroes = this.heroOpen ? `<div class="hero-pick t2-heroes">${HEROES.map((h) => `<button class="hero-chip ${h.id === hero ? 'sel' : ''} ${Meta.isHeroUnlocked(h.id) ? '' : 'locked'}" data-pickhero="${h.id}">
         <img class="px" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""><span>${Meta.isHeroUnlocked(h.id) ? esc(Meta.heroName(h.id)) : '🔒'}</span></button>`).join('')}</div>` : '';
-    const gate = Meta.gates ? `<label class="t2-gate"><span class="small">Gate</span><select data-mact-change="gate-tier" aria-label="Gate">${Array.from({ length: Meta.gates + 1 }, (_, t) => `<option value="${t}" ${t === Math.min(Meta.data.gateTier || 0, Meta.gates) ? 'selected' : ''}>${esc(gateName(t))}</option>`).join('')}</select></label>` : '';
+    const gate = Meta.gates ? this.gateChooser() : '';
     const col = `<aside class="t2-col">
         <button class="t2-hero" data-mact="hero-toggle"><img class="px" src="${artURL('hero', hero) || iconURL('hero', hero, 2)}" alt=""><span><b>${esc(Meta.heroName(hero))} ›</b><span class="small">${esc(HERO_BOOST[hero].text)}</span></span></button>
         ${heroes}${gate}
@@ -337,7 +338,7 @@ export const TownUI = {
     const tiles = pool.map((m) => gridTile(m, { act: 'team-tap', cls: `team-pick ${Box.inTeam(m.id) ? 'picked' : ''}`, attrs: `data-mon="${m.id}"` })).join('');
     const right = `<section class="t2-pool">${Box.mons.length ? `${tiles ? `<div class="g-grid team-pool">${tiles}</div>` : '<p class="sub-note">None match these filters.</p>'}`
       : `<p class="sub-note">${Box.eggs.length ? 'Your first egg is still warming in the Hatchery. Run alone for now!' : 'No survivalmons yet'}</p>`}</section>`;
-    const tier = Math.min(Meta.data.gateTier || 0, Meta.gates);
+    const tier = Meta.pickedTier();
     this.page('team', `<div class="team-screen team2">${col}${right}</div>`, {
       title: `Team ${team.length}/${size}`, noBuilding: true,
       tools: Box.mons.length ? listTools('team') : '',
@@ -346,7 +347,6 @@ export const TownUI = {
       drawer: lvDrawer('team', this.lvOpen === 'team'),
     });
     this.bindTeamDrag();
-    this.el.select.querySelector('.t2-gate select')?.addEventListener('change', (e) => { Meta.data.gateTier = +e.target.value; Meta.save(); Audio.play('click'); this.renderTeam(); });
   },
   // A short drag lifts a survivalmon onto the slot under your finger; a tap adds or removes it.
   bindTeamDrag() {
@@ -403,11 +403,24 @@ export const TownUI = {
       this.renderTeam();
     }));
   },
-  // Every gate opened so far, the one picked lit up, with what it does
-  gatePicker() {
-    const sel = Math.min(Meta.data.gateTier || 0, Meta.gates);
-    const chips = Array.from({ length: Meta.gates + 1 }, (_, t) => `<button class="gate-chip ${t === sel ? 'sel' : ''}" data-mact="gate-tier" data-tier="${t}" style="--gc:${gateColor(t)}">${gateName(t)}${t === Meta.gates ? '<small>newest</small>' : ''}</button>`).join('');
-    return `<div class="gate-pick panel"><div class="team-label">Gate</div><div class="gate-chips">${chips}</div><div class="small gate-blurb">${gateBlurb(sel)}</div></div>`;
+  // The gate and the level for the next run: a button for each gate (a guarded one is locked) and for each
+  // of the picked gate's levels (the ones not open yet are locked; the newest one not won yet is marked)
+  gateChooser() {
+    const t = Meta.pickedTier(), side = GATE_SIDES[t % 4], lv = gateLevel(t), open = Meta.gateOpen(side), won = Meta.gateWon(side);
+    const sides = GATE_SIDES.map((s) => {
+      const o = Meta.gateOpen(s), name = s[0].toUpperCase() + s.slice(1);
+      return `<button class="gc-b ${s === side ? 'sel' : ''}" data-mact="gate-side" data-side="${s}" style="--gc:${GATE_COLOR[s]}" ${o ? '' : 'disabled'} aria-label="${name} Gate${o ? '' : ' (locked)'}">${o ? name : '🔒'}</button>`;
+    }).join('');
+    const lvs = Array.from({ length: GATE_LEVELS }, (_, i) => {
+      const L = i + 1, o = L <= open;
+      return `<button class="gc-b gc-lv ${L === lv ? 'sel' : ''} ${o && L > won ? 'next' : ''}" data-mact="gate-lv" data-lv="${L}" style="--gc:${GATE_COLOR[side]}" ${o ? '' : 'disabled'} aria-label="Level ${L}${o ? '' : ' (locked)'}">${o ? `Lv ${L}` : '🔒'}</button>`;
+    }).join('');
+    const m = tierMult(t), x = (v) => `×${v >= 10 ? Math.round(v).toLocaleString() : +v.toFixed(1)}`;
+    const lap1 = Meta.gates < GATE_SIDES.length, last = t === GATE_SIDES.length - 1;
+    const goal = lap1 ? (last ? "open every gate's Lv 2" : 'open the next gate') : lv < GATE_LEVELS ? `open Lv ${lv + 1}` : 'conquer this gate';
+    const note = `${lv <= won ? 'Won ✓' : `Win it to ${goal}`}${t ? ` · monsters ${x(m.hp)} health · ${x(m.coins)} coins` : ''}`;
+    // in the first lap every gate has only Lv 1, so the level row shows up once the West Gate is won
+    return `<div class="t2-gate"><span class="small">Gate</span><div class="gc-row">${sides}</div>${lap1 ? '' : `<span class="small">Level</span><div class="gc-row">${lvs}</div>`}<div class="small gc-note">${note}</div></div>`;
   },
   heroToggle() { this.heroOpen = !this.heroOpen; Audio.play('click'); this.renderTeam(); },
   pickHero(id) {
@@ -456,7 +469,7 @@ export const TownUI = {
   // ------------------------------------------------------------ talking to the villagers
   // The talk box: their face, name and a line, with the building's button (keepers), Chat and Bye
   // A gate's guard turns you back until you've beaten the Night Lord past the gate before
-  gateBlocked(id) { const def = NPCS[id]; return !!def.blocked && def.tier > Meta.gates; },
+  gateBlocked(id) { const def = NPCS[id]; return !!def.blocked && !Meta.gateOpen(def.gate); },
   talkLines(id) { return this.gateBlocked(id) ? NPCS[id].blocked : npcLines(id, this.talkStage()); },
   openTalk(n) {
     const def = NPCS[n.id], lines = this.talkLines(n.id), blocked = this.gateBlocked(n.id);

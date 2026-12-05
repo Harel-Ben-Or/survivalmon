@@ -10,12 +10,15 @@ import { Profiles } from './profiles.js';
 import { armorPct } from './armor.js';
 import { HEROES } from '../content/heroes.js';
 import { Analytics } from './analytics.js';
+import { GATE_SIDES, GATE_LEVELS, GATE_MAX, gateSide, gateLevel, tierOf } from '../content/gates.js';
 
 const KEY = Profiles.key('meta'); // this player's save
 export const SPIRIT_START = 100;
 export const MAT_KEYS = ['wood', 'stone', 'clay', 'iron'];
-// gates: the newest gate opened (0 = only the North Gate, see content/gates.js); gateTier: the one
-// picked for the next run; gateNew: a gate just earned, not yet told in town
+// gateWon: the highest level won at each gate, { north, south, east, west } (1.20); gates: how many gate
+// levels have been won in all (before 1.20 the gates opened in a line and this was the newest one's tier,
+// which is the same number). gateTier: the gate picked for the next run (see content/gates.js); gateNew:
+// the gate levels just opened, not yet told in town
 // gear[hero][slot] = { own: { set: true }, on: set, lv: { set: level } } (the pieces found for that
 // slot, the one worn, and each piece's own level). gearV: 2 once a save has per-piece levels (1.08);
 // `slots` held the old per-slot levels and is only read by that migration.
@@ -85,6 +88,19 @@ export const Meta = {
   migrate(noGuide = false) {
     const D = this.data;
     if (noGuide) D.guide = { on: !(D.runs > 0 || D.named), seen: {} };
+    // 1.20: each gate keeps its own level. Before, the gates opened in a line (North Lv 1, South Lv 1, ...
+    // West Lv 1, North Lv 2 ...) and `gates` was the newest one's tier, so every tier below it was won
+    if (!D.gateWon) {
+      const g = D.allGates ? GATE_MAX + 1 : D.gates || 0;
+      D.gateWon = Object.fromEntries(GATE_SIDES.map((s, i) => [s, g - 1 >= i ? Math.min(GATE_LEVELS, Math.floor((g - 1 - i) / 4) + 1) : 0]));
+      D.gates = GATE_SIDES.reduce((n, s) => n + D.gateWon[s], 0);
+      if (typeof D.gateNew === 'number') D.gateNew = D.gateNew ? [D.gateNew] : 0;
+    }
+    // 1.20: the Survidex was renamed the Survilection, and so was its id ('survidex' -> 'survilection'):
+    // the opened building, the town arrow's stops and Moss's seen tip move over to the new name
+    if (D.unlocked?.survidex) { D.unlocked.survilection = true; delete D.unlocked.survidex; }
+    for (const k of ['tour', 'newPlaces']) if (Array.isArray(D[k])) D[k] = D[k].map((x) => (x === 'survidex' ? 'survilection' : x));
+    if (D.guide?.seen?.b_survidex) { D.guide.seen.b_survilection = true; delete D.guide.seen.b_survidex; }
     for (const [hero, slots] of Object.entries(D.gear || {})) {
       for (const s of SLOTS) if (slots[s] === true) slots[s] = { own: { [HERO_SETS[hero]?.[0]]: true }, on: HERO_SETS[hero]?.[0] };
     }
@@ -136,6 +152,38 @@ export const Meta = {
   heroName(id) { return id === 'rowan' ? this.playerName : HEROES.find((h) => h.id === id)?.name || id; },
   get coins() { return this.data.coins; },
   get gates() { return this.data.gates || 0; },
+  gateWon(side) { return this.data.gateWon?.[side] || 0; },
+  // The highest level you can take a gate at (0: its guard won't let you through yet). The first time
+  // round they open in a line, North to West at Lv 1; after that each gate's next level opens when you
+  // win its newest one.
+  gateOpen(side) {
+    if (this.gates < GATE_SIDES.length) return GATE_SIDES.indexOf(side) <= this.gates ? 1 : 0;
+    return Math.min(GATE_LEVELS, this.gateWon(side) + 1);
+  },
+  tierOpen(t) { return t >= 0 && t <= GATE_MAX && gateLevel(t) <= this.gateOpen(gateSide(t)); },
+  openTiers() { return Array.from({ length: GATE_MAX + 1 }, (_, t) => t).filter((t) => this.tierOpen(t)); },
+  topTier() { return Math.max(0, ...this.openTiers()); }, // the hardest gate you can take (the Hall of Fame's "furthest gate")
+  // the gate picked for the next run; one that isn't open becomes that gate's newest level (or North Lv 1)
+  pickedTier() {
+    const t = this.data.gateTier || 0;
+    if (this.tierOpen(t)) return t;
+    const lv = this.gateOpen(gateSide(t));
+    return lv ? tierOf(gateSide(t), lv) : 0;
+  },
+  // A full run won through a gate: if it was that gate's newest level, the next one opens. Returns the gate
+  // levels that just opened (all four Lv 2s at once when the West Gate Lv 1 is won).
+  winGate(t) {
+    const side = gateSide(t), lv = gateLevel(t);
+    if (lv <= this.gateWon(side)) return [];
+    const before = new Set(this.openTiers());
+    (this.data.gateWon ||= {})[side] = lv;
+    this.data.gates = GATE_SIDES.reduce((n, s) => n + this.gateWon(s), 0);
+    const opened = this.openTiers().filter((x) => !before.has(x));
+    if (opened.length) this.data.gateNew = opened;
+    this.save();
+    return opened;
+  },
+  allGatesWon() { return GATE_SIDES.every((s) => this.gateWon(s) >= GATE_LEVELS); },
   get spirit() { return Math.floor(this.data.spirit || 0); },
   addSpirit(n) { this.data.spirit = (this.data.spirit || 0) + n; this.save(); },
   get shards() { return Math.floor(this.data.shards || 0); },

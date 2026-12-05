@@ -314,7 +314,7 @@ function blank(c) {
 
 // ---------------------------------------------------------------- loading
 // A big page of the Claude link's pack that is fetched on demand (the new families' sheets and effects).
-// Many of its pictures are often wanted at once (a Survidex page, a team joining a fight), so the page is
+// Many of its pictures are often wanted at once (a Survilection page, a team joining a fight), so the page is
 // kept for a few seconds after its last use instead of being fetched and decoded again for each one.
 const PAGE_KEEP = 8000, pageCache = new Map();
 function lazyPage(url) {

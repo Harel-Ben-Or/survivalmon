@@ -1,5 +1,5 @@
 // Survivalmon screens, mixed into UI: starter eggs, hatching, the Ranch, the Hatchery (eggs and
-// breeding), the Clinic, the Survidex and the Spirit Shrine.
+// breeding), the Clinic, the Survilection and the Spirit Shrine.
 import { iconURL } from '../gfx/assets.js';
 import { artURL } from '../gfx/art.js';
 import { SPECIES, TYPES, STONES, STONE_OF, STARTERS, DEX_IDS, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, evoLevel, BREED_LEVEL, MAX_PET_LEVEL, petXpFor, breedResult, ATK_TYPES, atkType,
@@ -8,7 +8,7 @@ import { MEDALS, MEDAL_IDS, ACHIEVEMENTS, tierName, tiersReached } from '../syst
 import { ZONES } from '../world/world.js';
 import { ENEMIES } from '../content/creatures.js';
 import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES } from '../content/bestiary.js';
-import { gateName } from '../content/gates.js';
+import { gateName, gateSide, gateLevel, tierOf } from '../content/gates.js';
 import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
 import { Box, STARTER_HATCH, EGG_SLOTS, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
@@ -508,10 +508,10 @@ export const MonsUI = {
     });
   },
 
-  // ------------------------------------------------------------ Survidex
+  // ------------------------------------------------------------ Survilection
   // Every survivalmon as a cell (had one: in colour; seen in the wild: a shadow; never met: faint).
   // Tapping one opens its page, which tells only what you've found out yourself.
-  showSurvidex(sel) {
+  showSurvilection(sel) {
     const cell = (id) => {
       const known = Box.known(id), seen = Box.data.seen[id];
       const md = Object.keys(Box.data.dex[id]?.medals || {}).length;
@@ -537,8 +537,8 @@ export const MonsUI = {
         ${done ? '<div class="small achv-done">Done!</div>' : `<div class="achv-bar"><i style="width:${Math.min(100, (have / goal) * 100).toFixed(0)}%"></i></div><div class="small achv-prog"><span>${Math.min(have, goal)} / ${goal}</span><span>Reward: ${a.pay[t]} <img class="px inline-ic" src="${icon('shard', 2)}" alt="Skyfall Shards"></span></div>`}</div>`;
     }).join('');
     const medalKey = MEDAL_IDS.map((k) => `<span class="medal on" style="--c:${MEDALS[k].color}" title="${esc(MEDALS[k].desc)}">${esc(MEDALS[k].name)}</span>`).join('');
-    this.page('survidex', `
-      <h2>Survidex</h2>
+    this.page('survilection', `
+      <h2>Survilection</h2>
       <div class="box-meta panel"><span>${found} / ${DEX_IDS.length} found</span><span>${metN} / ${FOE_IDS.length} monsters met</span><span>${medalsWon} medals</span><span>${tiersGot} / ${tiersAll} achievements</span></div>
       <div class="dex-tabs"><button class="btn small ${tab === 'mons' ? '' : 'secondary'}" data-mact="dex-tab" data-t="mons">Survivalmons</button><button class="btn small ${tab === 'foes' ? '' : 'secondary'}" data-mact="dex-tab" data-t="foes">Monsters</button><button class="btn small ${tab === 'cards' ? '' : 'secondary'}" data-mact="dex-tab" data-t="cards">Cards${cardsNew() ? ` <b class="mc-dot">${cardsNew()}</b>` : ''}</button><button class="btn small ${tab === 'achv' ? '' : 'secondary'}" data-mact="dex-tab" data-t="achv">Achievements</button></div>
       ${tab === 'mons' ? `<div class="journal panel"><div class="small">Tap one for everything you know about it. The number on an entry is its medals.</div>${group('Species', BASE_IDS)}${group('Same-species breeds', PURE_IDS)}${group('Mixed breeds', MIXED_IDS)}${group('First evolutions · Lv 30', EVOLVED_IDS)}${group('Final evolutions · Lv 55', FINAL_IDS)}</div>`
@@ -548,7 +548,7 @@ export const MonsUI = {
     if (tab === 'cards') this.bndHook();
     if (sel) this.showDexSheet(sel);
   },
-  // One survivalmon's Survidex page
+  // One survivalmon's Survilection page
   showDexSheet(id) {
     const sp = SPECIES[id];
     if (!sp) return;
@@ -587,7 +587,7 @@ export const MonsUI = {
       const medals = `<div class="dex-sec"><b>Medals</b> <span class="small">${Object.keys(won).length} of ${MEDAL_IDS.length}</span>${this.hasCards(id) ? `${this.cardStrip(id)}` : `<div class="medals">${MEDAL_IDS.map((k) => `<span class="medal ${won[k] ? 'on' : ''}" style="--c:${MEDALS[k].color}" title="${esc(won[k] ? `Won on ${new Date(won[k]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : `To win: ${MEDALS[k].desc}`)}">${esc(MEDALS[k].name)}</span>`).join('')}</div>`}
           <div class="small">Win one when you have one that is among the tallest, shortest, heaviest or lightest 5% of its kind, has an S-grade attack, or reaches Lv 70.${this.hasCards(id) ? ' Each medal comes with its card: tap one to see it.' : ''}</div></div>`;
       const total = r.n || Box.data.caught[id] || 0, parts = [['wild', 'caught'], ['egg', 'hatched'], ['bred', 'bred'], ['evolved', 'evolved']].filter(([k]) => r.how[k]);
-      const rest = total - parts.reduce((t, [k]) => t + r.how[k], 0); // ones from before the Survidex kept records
+      const rest = total - parts.reduce((t, [k]) => t + r.how[k], 0); // ones from before the Survilection kept records
       const how = [...parts.map(([k, w]) => `${r.how[k]} ${w}`), ...(rest > 0 ? [`${rest} more`] : [])].join(', ');
       const when = r.first ? new Date(r.first).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       const records = `<div class="dex-sec"><b>Your records</b><div class="dex-rows">
@@ -631,10 +631,11 @@ export const MonsUI = {
     this.openModal(`<div class="modal-box panel mon-sheet dex-sheet">${body}${nav}</div>`);
     this.modalKind = 'dexsheet';
     this.el.modal.classList.add('sheet-modal', 'drawer');
+    this.fitStrip(); // its medal cards are real cards, scaled to the strip
     this.el.select.querySelectorAll('.j-cell.pick').forEach((c) => c.classList.remove('pick'));
     this.el.select.querySelector(`.j-cell[data-sp="${id}"]`)?.classList.add('pick');
   },
-  // One monster's Survidex page: only what you've found out yourself
+  // One monster's Survilection page: only what you've found out yourself
   showFoeSheet(id) {
     const def = ENEMIES[id], info = FOES[id], gr = FOE_GROUP_OF[id];
     if (!def || !info) return;
@@ -754,7 +755,9 @@ export const MonsUI = {
       case 'hero-toggle': this.heroToggle(); break;
       case 'train-sel': this.trainSel = el.dataset.u; Audio.play('click'); this.renderTraining(); break;
       case 'use-pair': this.breedPick = [+el.dataset.a, +el.dataset.b]; this.hatchTab = 'pair'; Audio.play('click'); this.showHatchery(); break;
-      case 'gate-tier': Meta.data.gateTier = +el.dataset.tier; Meta.save(); this.renderTeam(); break;
+      // the team screen's gate and level buttons: another gate keeps the level if it's open there
+      case 'gate-side': { const s = el.dataset.side, o = Meta.gateOpen(s); if (o) { Meta.data.gateTier = tierOf(s, Math.min(gateLevel(Meta.pickedTier()), o)); Meta.save(); this.renderTeam(); } break; }
+      case 'gate-lv': { const t = tierOf(gateSide(Meta.pickedTier()), +el.dataset.lv); if (Meta.tierOpen(t)) { Meta.data.gateTier = t; Meta.save(); this.renderTeam(); } break; }
       case 'hatch-next': this.hatchNext(); break;
       case 'train':
         if (!Box.toggleTraining(id)) this.toast(`All ${Box.trainSpots()} training spots are taken.`);
@@ -837,7 +840,7 @@ export const MonsUI = {
       case 'dex-open': this.showDexSheet(el.dataset.sp); break;
       case 'dex-step': this.stepDex(+el.dataset.d); break;
       case 'dex-close': this.closeDexSheet(); break;
-      case 'dex-tab': this.dexTab = el.dataset.t; this.showSurvidex(); break;
+      case 'dex-tab': this.dexTab = el.dataset.t; this.showSurvilection(); break;
       case 'foe': this.showFoeSheet(el.dataset.foe); break;
       case 'shrine-buy': if (Shrine.buy(el.dataset.node)) Audio.play('levelup'); this.showShrine(); break;
       case 'research': if (Shrine.startResearch()) this.toast('Research started. It keeps going while the game is closed.'); this.showShrine(); break;

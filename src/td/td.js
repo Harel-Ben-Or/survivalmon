@@ -32,8 +32,8 @@ function rootBreed(id) {
   for (const s of Object.values(SPECIES)) if (s.stage === 2 && (s.evo === id || SPECIES[s.evo]?.evo === id)) return s.id;
   return id;
 }
-// Have you owned it in the main game (it's in your Survidex)?
-// Evolving one only marks the new form discovered (and in the Survidex), it doesn't count as caught,
+// Have you owned it in the main game (it's in your Survilection)?
+// Evolving one only marks the new form discovered (and in the Survilection), it doesn't count as caught,
 // so look at all of them: caught, hatched, bred, evolved, or one you have right now.
 export const tdUnlocked = (id) => {
   const d = Box.data;

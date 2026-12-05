@@ -8,6 +8,15 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.20', date: '5 Dec 2026',
+    notes: [
+      { h: 'Pick your gate and level', t: "Once you've beaten all four gates at Lv 1, each gate has its own levels. On the team screen, choose which gate and which level to take on. Win a gate's newest level and its next one opens." },
+      { h: 'A new card binder', t: 'The binder has two parts now: Medal cards and Collection cards. Each page holds 25 cards, shown as the real cards. Tap one to see it big.' },
+      'The Survidex has a new name: it is the Survilection now. Everything in it is right where it was.',
+      'When you open a card pack, the shop no longer shows through behind your cards.',
+    ],
+  },
+  {
     v: '1.19', date: '5 Dec 2026',
     notes: [
       { h: 'Opening card packs', t: "The packs have new art. When you open one, each card turns over into the real card, with a glow in its rarity's colour, from grey for Common to gold for Legendary." },
@@ -19,7 +28,7 @@ export const CHANGELOG = [
     notes: [
       { h: 'Medal cards', t: "Every medal a basic mon wins now comes with a trading card: 84 cards, each with its own scene and art style. Each one shows your own record, like the tallest one you've had." },
       { h: 'Card packs', t: "Mags now sells card packs: a Hearthvale Pack for coins and a Premium Pack for Skyfall Shards, with better odds. They hold 100 Collection cards: groups of survivalmons, whole type families, Hearthvale's people and buildings, places, monsters and the story, from Common to Legendary. They give no stats, they're just for collecting. Copies of a card raise its frame from Bronze to Silver, Gold, Holo and Rainbow. Your first pack is free!" },
-      { h: 'The Card Binder', t: "All your cards live in a binder in the Survidex. Turn its pages, and show only the cards you own, the ones you're missing or the new ones. Sort them by number, rarity, newest or level, and filter by set, tier or mon." },
+      { h: 'The Card Binder', t: "All your cards live in a binder in the Survilection. Turn its pages, and show only the cards you own, the ones you're missing or the new ones. Sort them by number, rarity, newest or level, and filter by set, tier or mon." },
       'A new app icon: Emberpup, Leafkit and Puddlit.',
       'If you play the game as an installed app on Android, the back button now pauses the game or closes a menu instead of closing the game.',
     ],
@@ -79,10 +88,10 @@ export const CHANGELOG = [
     v: '1.10', date: '22 Nov 2026',
     notes: [
       { h: 'Four new survivalmons, four new types', img: 'assets/news/new_four.png', t: "Meet Lumilamb (Light), Drakling (Dragon), Psylotl (Mind) and Cometail (Cosmic). They live in the wild and hatch from eggs like the other species: Lumilamb in the Leafy Meadow, Drakling in the Ember Fields, Psylotl in the Blossom Glades and Cometail in the Windy Highlands." },
-      { h: '154 new survivalmons to find', t: "Each of the four breeds with every other species, and every new breed evolves twice. That is 50 new breeds and 100 new evolutions. The Survidex now holds 329 survivalmons." },
+      { h: '154 new survivalmons to find', t: "Each of the four breeds with every other species, and every new breed evolves twice. That is 50 new breeds and 100 new evolutions. The Survilection now holds 329 survivalmons." },
       { h: 'New ways to fight', t: "Lumilamb is the first Support species: every few seconds it heals you and the team, and everyone hits a little harder for a while. Drakling's roar hurts every foe around it and throws them back. Psylotl's thought jumps between foes and dazes them. Cometail drops a star that leaves stardust on the ground, and foes in it are hurt and slowed." },
       { h: 'Four new evolution stones', icons: ['stone_light', 'stone_dragon', 'stone_mind', 'stone_cosmic'], t: "The Sun Stone, Dragon Stone, Dream Stone and Comet Stone evolve the new breeds. They drop the same way as the other stones." },
-      'More to earn: the Collector, Every species, Breeder, Evolver and Final forms achievements each have one more tier for the bigger Survidex.',
+      'More to earn: the Collector, Every species, Breeder, Evolver and Final forms achievements each have one more tier for the bigger Survilection.',
       { h: 'Animation fixes', t: "Scaldfrog, Zapgill, Lotusage and Blossomwisp no longer walk backwards. 13 survivalmons whose attack or faint was cut off at the edges were redrawn, and Eclipsar's sun ring no longer flickers." },
     ],
   },
@@ -121,7 +130,7 @@ export const CHANGELOG = [
   {
     v: '1.06', date: '20 Nov 2026',
     notes: [
-      { h: 'Hall of Fame', t: "A trophy castle has risen past the Workshop! Inside, among golden statues, Champion Brann ranks everyone who plays: the furthest gate, the best run, the biggest Survidex, Night Lord wins and the strongest survivalmon (tap one to see its stats). The board shows your game name and best results; you can hide yourself there." },
+      { h: 'Hall of Fame', t: "A trophy castle has risen past the Workshop! Inside, among golden statues, Champion Brann ranks everyone who plays: the furthest gate, the best run, the biggest Survilection, Night Lord wins and the strongest survivalmon (tap one to see its stats). The board shows your game name and best results; you can hide yourself there." },
     ],
   },
   {

@@ -71,7 +71,7 @@ export const NPCS = {
     ],
   },
   quill: {
-    name: 'Quill', role: 'Survidex archivist', home: 'survidex', act: ['Survidex', 'showSurvidex'],
+    name: 'Quill', role: 'Survilection archivist', home: 'survilection', act: ['Survilection', 'showSurvilection'],
     hello: 'Ah, {name}! Have you seen anything new out there?',
     lines: [
       { text: 'One hundred and ten kinds of survivalmon, and I mean to draw every one.' },
@@ -211,7 +211,7 @@ export const NPCS = {
     lines: [
       { text: 'Every breed evolves twice, at Lv 30 and Lv 55, with a stone of its type. I have read every page!' },
       { text: 'Your team looks strong, {name}! Mine would be all Glimmoths.' },
-      { text: 'Quill lets me sort the drawings in the Survidex sometimes.' },
+      { text: 'Quill lets me sort the drawings in the Survilection sometimes.' },
       { text: 'I shout a tip the first time you see something new. Talking too much? Turn my tips off in the menu.' },
     ],
   },

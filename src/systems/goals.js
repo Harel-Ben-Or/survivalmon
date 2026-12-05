@@ -2,7 +2,7 @@
 // three at a time. When one is done you're told at once (in a run, in the feed), and you claim its
 // reward on the Goals page in town: coins, Spirit, materials, and now and then something rarer (an
 // evolution stone, an egg, a Merchant item). The next goal on the track then takes its place.
-// Separate from the Survidex achievements, which pay Skyfall Shards.
+// Separate from the Survilection achievements, which pay Skyfall Shards.
 // Saved in Meta.data.goals: { claimed: [ids], told: [ids] }.
 import { Box, rollSkills, FOUND_HATCH, STAR_MAX } from './collection.js';
 import { Meta } from './meta.js';
@@ -13,6 +13,7 @@ import { runLengthAt, TRAINING } from './meta.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { FOE_IDS } from '../content/bestiary.js';
 import { TIERS } from '../content/skills.js';
+import { GATE_SIDES } from '../content/gates.js';
 import { Profiles } from './profiles.js';
 import { Analytics } from './analytics.js';
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -26,7 +27,7 @@ const shrineLevels = () => Object.values(Shrine.data?.nodes || {}).reduce((s, l)
 const stars = (m) => m.stars || 0;
 // Run time reaches this many seconds at Training Hall level L (meta.js runLengthAt)
 const runtimeFor = (sec) => { let L = 0; while (20 + 10 * L + L * L < sec) L++; return L; };
-// monsters defeated in all (the Survidex's Monsters tab keeps every kill), and kinds met
+// monsters defeated in all (the Survilection's Monsters tab keeps every kill), and kinds met
 const kills = () => Object.values(Box.data.foes || {}).reduce((s, r) => s + (r.kills || 0), 0);
 const foesMet = () => FOE_IDS.filter((id) => (Box.data.foes?.[id]?.seen || 0) + (Box.data.foes?.[id]?.kills || 0) > 0).length;
 const trainLv = (id) => () => Meta.level(id);
@@ -51,6 +52,8 @@ const best = () => { try { return JSON.parse(localStorage.getItem(Profiles.key('
 // unit (how progress reads): 's' run time m:ss, 'rt' Run time levels as m:ss, 'lv' levels, '★' stars,
 //      'gate' gates, 'grade' skill grade letters, 'play' hours and minutes; none: plain numbers
 // The order is the track: goals come up three at a time, roughly in the order a player gets to them.
+// the highest gate level won at any gate (each gate climbs on its own once all four Lv 1s are won)
+const gateBest = () => Math.max(0, ...GATE_SIDES.map((s) => Meta.gateWon(s)));
 export const GOALS = [
   // ---------------------------------------------------------------- your first hour
   { id: 'rt1', text: 'Buy Run time at the Training Hall', need: 1, have: () => Meta.level('runtime'), rew: { coins: 40, spirit: 5 } },
@@ -133,7 +136,7 @@ export const GOALS = [
   { id: 'gateE', text: "Defeat the East Gate's Night Lord", need: 3, have: () => Meta.gates, unit: 'gate', rew: { coins: 1500, spirit: 60, egg: 1, evo: 1 } },
   { id: 'team4', text: 'Take 4 survivalmons on a run (build up the gate)', need: 4, have: () => Box.teamSize(), rew: { coins: 800, spirit: 30 } },
   { id: 'lv40', text: 'Raise a survivalmon to Lv 40', need: 40, have: () => most((m) => m.level), unit: 'lv', rew: { coins: 1000, evo: 1 } },
-  { id: 'medal1', text: 'Win a medal (see the Survidex)', need: 1, have: medals, rew: { coins: 800, spirit: 30 } },
+  { id: 'medal1', text: 'Win a medal (see the Survilection)', need: 1, have: medals, rew: { coins: 800, spirit: 30 } },
   { id: 'heroes2', text: 'Find a friend to fight beside you', need: 2, have: heroes, rew: { coins: 1000, spirit: 40 } },
   { id: 'build4', text: 'Build up any building to Lv 4', need: 4, have: topBuilding, unit: 'lv', rew: { coins: 1200, mats: { wood: 25, stone: 25, iron: 10 } } },
   { id: 'kills2500', text: 'Defeat 2,500 monsters', need: 2500, have: kills, rew: { coins: 1000, spirit: 40 } },
@@ -168,7 +171,7 @@ export const GOALS = [
   { id: 'heroes3', text: 'Have 3 heroes to choose from', need: 3, have: heroes, rew: { coins: 2500, spirit: 80 } },
   { id: 'medals10', text: 'Win 10 medals', need: 10, have: medals, rew: { coins: 2500, spirit: 80 } },
   // ---------------------------------------------------------------- the later gates
-  { id: 'gate2', text: 'Win through a Lv 2 gate', need: 5, have: () => Meta.gates, unit: 'gate', rew: { coins: 3000, spirit: 100, evo: 2 } },
+  { id: 'gate2', text: 'Win through a Lv 2 gate', need: 2, have: gateBest, unit: 'lv', rew: { coins: 3000, spirit: 100, evo: 2 } },
   { id: 'dex50', text: 'Find 50 different survivalmons', need: 50, have: () => known(DEX_IDS), rew: { coins: 3000, egg: 1, evo: 1 } },
   { id: 'types10', text: 'Have a survivalmon of every type', need: 10, have: types, rew: { coins: 3000, spirit: 100, egg: 1 } },
   { id: 'finals5', text: 'Find 5 final evolutions', need: 5, have: () => known(FINAL_IDS), rew: { coins: 3000, evo: 2 } },
@@ -178,7 +181,7 @@ export const GOALS = [
   { id: 'up20', text: 'Upgrade one species line to Lv 20', need: 20, have: upTop, unit: 'lv', rew: { coins: 3000, spirit: 100 } },
   { id: 'train100', text: 'Buy 100 Training Hall levels in all', need: 100, have: trainSum, rew: { coins: 4000, spirit: 100 } },
   { id: 'kills10k', text: 'Defeat 10,000 monsters', need: 10000, have: kills, rew: { coins: 4000, spirit: 120 } },
-  { id: 'gate3', text: 'Win through a Lv 3 gate', need: 9, have: () => Meta.gates, unit: 'gate', rew: { coins: 5000, spirit: 150, item: ['feather', 3] } },
+  { id: 'gate3', text: 'Win through a Lv 3 gate', need: 3, have: gateBest, unit: 'lv', rew: { coins: 5000, spirit: 150, item: ['feather', 3] } },
   { id: 'star5x3', text: 'Have 3 survivalmons with all five stars', need: 3, have: () => count((m) => stars(m) >= STAR_MAX), rew: { coins: 5000, spirit: 150, egg: 1 } },
   { id: 'lv70x3', text: 'Have 3 survivalmons at Lv 70', need: 3, have: () => count((m) => m.level >= 70), rew: { coins: 5000, evo: 2 } },
   { id: 'dex75', text: 'Find 75 different survivalmons', need: 75, have: () => known(DEX_IDS), rew: { coins: 5000, egg: 1, evo: 1 } },
@@ -191,7 +194,7 @@ export const GOALS = [
   { id: 'heroes5', text: 'Find all your friends (every hero)', need: 5, have: heroes, rew: { coins: 6000, spirit: 150 } },
   { id: 'medals25', text: 'Win 25 medals', need: 25, have: medals, rew: { coins: 5000, spirit: 150 } },
   { id: 'achv15', text: 'Reach 15 achievement tiers', need: 15, have: achvTiers, rew: { coins: 5000, spirit: 150 } },
-  { id: 'gate4', text: 'Win through a Lv 4 gate', need: 13, have: () => Meta.gates, unit: 'gate', rew: { coins: 8000, spirit: 200, evo: 3 } },
+  { id: 'gate4', text: 'Win through a Lv 4 gate', need: 4, have: gateBest, unit: 'lv', rew: { coins: 8000, spirit: 200, evo: 3 } },
   // ---------------------------------------------------------------- the end of the road
   { id: 'star5x6', text: 'Have 6 survivalmons with all five stars', need: 6, have: () => count((m) => stars(m) >= STAR_MAX), rew: { coins: 8000, spirit: 200 } },
   { id: 'finals15', text: 'Find 15 final evolutions', need: 15, have: () => known(FINAL_IDS), rew: { coins: 8000, evo: 3 } },
@@ -203,7 +206,7 @@ export const GOALS = [
   { id: 'trainMax', text: 'Max out every Training Hall upgrade', need: TRAIN_MAX, have: trainSum, rew: { coins: 12000, spirit: 250 } },
   { id: 'shrine50', text: 'Learn 50 levels at the Spirit Shrine', need: 50, have: shrineLevels, rew: { coins: 8000, spirit: 250 } },
   { id: 'dex150', text: 'Find 150 different survivalmons', need: 150, have: () => known(DEX_IDS), rew: { coins: 12000, egg: 2, evo: 2 } },
-  { id: 'gateAll', text: 'Win through every gate, up to the West Gate Lv 4', need: 1, have: () => (Meta.data.allGates ? 1 : 0), rew: { coins: 15000, spirit: 400, egg: 2, evo: 3 } },
+  { id: 'gateAll', text: 'Win through every gate at Lv 4', need: 1, have: () => (Meta.data.allGates ? 1 : 0), rew: { coins: 15000, spirit: 400, egg: 2, evo: 3 } },
   { id: 'play24h', text: 'Play for 24 hours in all', need: 24 * 3600, have: played, unit: 'play', rew: { coins: 10000, spirit: 300 } },
   { id: 'kills50k', text: 'Defeat 50,000 monsters', need: 50000, have: kills, rew: { coins: 12000, spirit: 300 } },
   { id: 'allS', text: 'Have a survivalmon with every skill at S', need: 1, have: () => count((m) => m.skills.length > 0 && m.skills.every((k) => (k.t || 0) >= 4)), rew: { coins: 15000, spirit: 400 } },

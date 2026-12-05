@@ -38,7 +38,7 @@ import { SPECIES, BASE_IDS, STONES, BERRY_XP, ATK_TYPES, ATK_TYPE_IDS, TYPES } f
 import { BASE_ODDS, TIERS, PASSIVES } from '../content/skills.js';
 import { rollSkills, FOUND_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
-import { tierMult, gateName, gateColor, gateSide, gateBlurb, GATE_MAX } from '../content/gates.js';
+import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
 import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, itemName, parseKey } from '../content/shop.js';
@@ -228,7 +228,7 @@ export class Game {
     this.resetRunState();
     this.time = 0;
     // the gate this run goes through (picked at the gate): how thick the Blight is, and how it pays
-    this.tier = Math.max(0, Math.min(Meta.data.gateTier || 0, Meta.gates));
+    this.tier = Meta.pickedTier();
     this.tierMult = tierMult(this.tier);
     this.blessing = { dmg: 0, haste: 0, def: 0, end: 0 };
     this.runId = (this.runId || 0) + 1;
@@ -276,7 +276,7 @@ export class Game {
     for (const mon of Box.team()) if (mon.hp > 0) this.addPet(mon, true);
     this.applyTeamPassives();
     // until you've freed your first one, a wild survivalmon turns up 10 s into the run
-    this.director.catchT = Meta.isUnlocked('survidex') ? 75 / (this.wildMult || 1) : 10;
+    this.director.catchT = Meta.isUnlocked('survilection') ? 75 / (this.wildMult || 1) : 10;
     this.runStart = { petLv: new Map(P.pets.map((p) => [p.mon.id, p.mon.level])) };
     this.evolveAsked = new Set();
     this.evolveQueue = [];
@@ -340,13 +340,11 @@ export class Game {
     Meta.bankMats(P.mats);
     Meta.addShards(P.shards || 0);
     Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, this.time);
-    // won through the newest gate: the next gate's guard will let you through
-    this.gateOpened = 0;
+    // won through a gate's newest level: its next level opens (the first time round, the next gate's Lv 1;
+    // with the West Gate Lv 1, every gate's Lv 2)
+    this.gateOpened = won ? Meta.winGate(this.tier || 0) : [];
     this.allGates = false;
-    if (won && this.tier >= Meta.gates && this.tier < GATE_MAX) {
-      Meta.data.gates = this.tier + 1; Meta.data.gateNew = this.tier + 1;
-      this.gateOpened = this.tier + 1;
-    } else if (won && this.tier >= GATE_MAX && !Meta.data.allGates) { Meta.data.allGates = true; this.allGates = true; }
+    if (won && !Meta.data.allGates && Meta.allGatesWon()) { Meta.data.allGates = true; this.allGates = true; }
     const earned = Math.floor(P.coins);
     Meta.bank(earned);
     this.spiritEarned = Math.floor(P.spirit);
@@ -362,7 +360,7 @@ export class Game {
     Ranking.submit(this.best); // the ranking (systems/ranking.js): this save's newest results
     this.clearPending();
     Analytics.track('run_end', { kind, seconds: Math.round(this.time), level: P.level, kills: P.kills, gate: this.tier || 0, coins: earned, caught: P.caught.length, team: P.pets.length, story: !!this.storyRun, best: newBest });
-    if (this.gateOpened) Analytics.track('gate_open', { gate: this.gateOpened });
+    if (this.gateOpened.length) Analytics.track('gate_open', { gate: this.gateOpened[0], opened: this.gateOpened.length, won: this.tier || 0 });
     Analytics.person({ runs: Meta.data.runs || 0, best_seconds: Math.round(this.best.time), gates: Meta.gates || 0, mons: Box.mons.length });
     if (kind === 'arrived') { this.storyRun = false; this.fromRoad = true; this.toTown(true); return; } // through the gate: Ollie is waiting
     this.ui.showEnd(kind, rec, newBest, earned);
@@ -1051,7 +1049,7 @@ export class Game {
   spawnEnemy(type, x, y, opts) {
     const e = new Enemy(this, type, x, y, opts);
     Box.markSeen(opts?.wild || type, opts?.wild && this.mode === 'world' ? this.world.zoneAtPx(x, y) : null);
-    if (!opts?.wild && this.mode === 'world') Box.meetFoe(type, this.world.zoneAtPx(x, y), this.tier || 0); // for the Survidex's Monsters tab
+    if (!opts?.wild && this.mode === 'world') Box.meetFoe(type, this.world.zoneAtPx(x, y), this.tier || 0); // for the Survilection's Monsters tab
     this.enemies.push(e);
     return e;
   }
@@ -1089,7 +1087,7 @@ export class Game {
   }
   // One Box.news entry as a { title, sub, color } line
   newsLine(n) {
-    if (n.medal && hasCards(n.species)) return { title: `New card: ${MEDALS[n.medal].name} ${SPECIES[n.species].name}!`, sub: `You won its ${MEDALS[n.medal].name} medal. See the card in the Survidex`, color: MEDALS[n.medal].color };
+    if (n.medal && hasCards(n.species)) return { title: `New card: ${MEDALS[n.medal].name} ${SPECIES[n.species].name}!`, sub: `You won its ${MEDALS[n.medal].name} medal. See the card in the Survilection`, color: MEDALS[n.medal].color };
     if (n.medal) return { title: `${MEDALS[n.medal].name} medal: ${SPECIES[n.species].name}!`, sub: `You ${MEDALS[n.medal].desc}`, color: MEDALS[n.medal].color };
     if (n.kind === 'built') return { title: `${BUILDINGS[n.id].name} is now Lv ${Meta.buildingLevel(n.id)}!`, sub: BUILDINGS[n.id].levelText(Meta.buildingLevel(n.id)), color: '#ffe07a' };
     if (n.kind === 'research') return { title: `Research done: tier odds level ${n.level}!`, sub: 'New catches and eggs roll better skills', color: '#c8a8ff' };

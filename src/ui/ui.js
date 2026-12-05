@@ -14,7 +14,7 @@ import { playEvolve as playEvolveScene } from './cutscene.js';
 import { CAT_LABEL, itemDef, nameOf, iconOf } from '../systems/loot.js';
 import { SLOTS } from '../entities/player.js';
 import { formatTime } from '../core/util.js';
-import { gateName, gateColor } from '../content/gates.js';
+import { gateName, gateColor, gateLevel } from '../content/gates.js';
 import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
 import { TouchControls } from './touch.js';
@@ -890,8 +890,8 @@ export class UI {
             <div class="end-title">
               <h2 style="color:${color}">${title}</h2>
               <div class="end-sub">${esc(Meta.heroName(P.hero.id))} · ${formatTime(rec.time)} survived${g.tier ? ` · <span style="color:${gateColor(g.tier)}">${gateName(g.tier)}</span>` : ''}${newBest ? ' <span class="end-best">New best!</span>' : ''}</div>
-              ${g.gateOpened ? `<div class="end-gate" style="color:${gateColor(g.gateOpened)}">You beat the Night Lord! The ${gateName(g.gateOpened)} is open to you now.</div>` : ''}
-              ${g.allGates ? '<div class="end-gate" style="color:#ffd84a">You beat the West Gate Lv 4: every gate is conquered!</div>' : ''}
+              ${g.gateOpened?.length ? `<div class="end-gate" style="color:${gateColor(g.gateOpened[0])}">${g.gateOpened.length > 1 ? `You beat the Night Lord! Every gate's Lv ${gateLevel(g.gateOpened[0])} is open now: pick any gate and level.` : `You beat the Night Lord! The ${gateName(g.gateOpened[0])} is open to you now.`}</div>` : ''}
+              ${g.allGates ? '<div class="end-gate" style="color:#ffd84a">You beat every gate at Lv 4: every gate is conquered!</div>' : ''}
               <div class="end-coins"><img class="px" src="${icon('coin', 2)}" alt="">+${earned.toLocaleString()} coins · ${Meta.coins.toLocaleString()} in the bank · <img class="px" src="${icon('spirit', 2)}" alt="">+${(this.g.spiritEarned || 0).toLocaleString()} Spirit${P.shards ? ` · <img class="px" src="${icon('shard', 2)}" alt="">+${P.shards} Skyfall Shards` : ''}${Object.entries(P.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => ` · <img class="px" src="${icon(MATERIALS[k].icon, 2)}" alt="">+${n}`).join('')}</div>
             </div>
           </div>
@@ -1114,7 +1114,7 @@ export class UI {
     if (this.screen === 'team' && !this.modalKind && k === 'Escape') { this.showTown(); return; }
     if (this.screen === 'team' && !this.modalKind && k === 'Enter') { Box.save(); this.g.startRun(Meta.hero); return; }
     if (this.screen === 'title' && !this.modalKind && k === 'Enter' && this.g.mode === 'title') { Audio.unlock(); if (Box.isEmpty && !Box.eggs.length) this.startOpening(); else this.g.toTown(); return; }
-    if (['ranch', 'starter', 'hatchery', 'clinic', 'survidex', 'shrine', 'workshop', 'merchant', 'training'].includes(this.screen) && k === 'Escape' && !this.modalKind) { this.back(); return; }
+    if (['ranch', 'starter', 'hatchery', 'clinic', 'survilection', 'shrine', 'workshop', 'merchant', 'training'].includes(this.screen) && k === 'Escape' && !this.modalKind) { this.back(); return; }
     if (this.screen === 'select' && this.g.mode !== 'world') {
       const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(k);
       if (i >= 0) { Audio.unlock(); this.g.startRun(HEROES[i].id); return; }

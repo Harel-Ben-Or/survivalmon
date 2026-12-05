@@ -32,7 +32,7 @@ const wallet = () => `<span class="pg-chip"><img class="px inline-ic" src="${ico
 const PAGE_BUILDING = { ranch: 'ranch', hatchery: 'hatchery', clinic: 'clinic', shrine: 'shrine', workshop: 'workshop', merchant: 'merchant', team: 'gate' };
 // A piece's stars as a small badge on its picture (nothing at 0 stars)
 const starTag = (n) => (n ? `<em class="pstar">${n}★</em>` : '');
-const REDRAW = { ranch: 'showRanch', hatchery: 'showHatchery', clinic: 'showClinic', shrine: 'showShrine', survidex: 'showSurvidex', workshop: 'showWorkshop', merchant: 'showMerchant', team: 'renderTeam' };
+const REDRAW = { ranch: 'showRanch', hatchery: 'showHatchery', clinic: 'showClinic', shrine: 'showShrine', survilection: 'showSurvilection', workshop: 'showWorkshop', merchant: 'showMerchant', team: 'renderTeam' };
 const tabBtn = (act, cur, t, label) => `<button class="pg-tool ${cur === t ? 'on' : ''}" data-mact="${act}" data-t="${t}">${label}</button>`;
 
 export const ShopUI = {

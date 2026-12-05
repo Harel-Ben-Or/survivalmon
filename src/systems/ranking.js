@@ -1,5 +1,5 @@
 // The ranking: every player's best results, kept in a small online table (Supabase) that all players
-// read. Each save sends one row, its own: its game name, furthest gate, best run, Survidex count, Night
+// read. Each save sends one row, its own: its game name, furthest gate, best run, Survilection count, Night
 // Lord wins and its strongest survivalmon. A random id and secret per save (never the play-stats id)
 // make sure only that save can change or remove its row: the table takes writes only through two
 // database functions that check the secret (submit_rank, leave_rank; see README).
@@ -84,7 +84,7 @@ export const Ranking = {
       };
     }
     return {
-      p_name: Meta.playerName, p_hero: Meta.hero, p_top_gate: Meta.gates || 0, p_best_level: best.level || 0,
+      p_name: Meta.playerName, p_hero: Meta.hero, p_top_gate: Meta.topTier(), p_best_level: best.level || 0,
       p_best_kills: best.kills || 0, p_dex: DEX_IDS.filter((id) => Box.known(id)).length, p_lord_wins: best.wins || 0,
       p_strongest: strongest, p_power: power, p_version: globalThis.SURVIVALMON_VERSION || '',
     };
