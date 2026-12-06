@@ -92,7 +92,7 @@ export const Ranking = {
   // Send this save's row when it has changed since the last send: after each run, when the game opens
   // and when the Ranking page opens. A save that hasn't finished a run yet isn't listed.
   async submit(best) {
-    if (!this.on || !(Meta.data.runs > 0)) return false;
+    if (!this.on || !(Meta.data.runs > 0) || Meta.data.tester) return false; // (a test player is never listed)
     const me = this.me(), row = this.row(best), sig = JSON.stringify(row);
     if (sig === me.sent && !me.leaving) return true;
     try {

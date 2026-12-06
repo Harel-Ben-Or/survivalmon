@@ -26,6 +26,7 @@ import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
 import { Update, appVersion } from '../core/update.js';
 import { Analytics } from '../systems/analytics.js';
+import { xBtn } from './xbtn.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
@@ -174,19 +175,21 @@ export const TownUI = {
       if (r.egg) out.push(chip('egg', r.egg > 1 ? `${r.egg} eggs` : 'An egg'));
       return out.join('');
     };
+    // one line per goal: number, what to do over its bar, rewards, then Claim (or how far along) in a column of its own
     const card = (g) => {
       const done = Goals.done(g), pct = Math.min(100, Math.round((Goals.have(g) / g.need) * 100));
       return `<div class="goal ${done ? 'done' : ''}">
-        <div class="goal-top"><span class="goal-n">${Goals.number(g)}</span><b>${esc(g.text)}</b><span class="goal-p">${done ? 'Done!' : Goals.progressText(g)}</span></div>
-        <div class="goal-bar"><i style="width:${pct}%"></i></div>
-        <div class="goal-foot"><span class="goal-rews">${rew(g.rew)}</span>${done ? `<button class="btn small" data-act="goal-claim" data-id="${g.id}">Claim</button>` : ''}</div>
+        <span class="goal-n">${Goals.number(g)}</span>
+        <div class="goal-mid"><b>${esc(g.text)}</b><div class="goal-bar"><i style="width:${pct}%"></i></div></div>
+        <span class="goal-rews">${rew(g.rew)}</span>
+        <span class="goal-end">${done ? `<button class="btn small" data-act="goal-claim" data-id="${g.id}">Claim</button>` : `<span class="goal-p">${Goals.progressText(g)}</span>`}</span>
       </div>`;
     };
     this.openModal(`
       <div class="modal-box panel goals-box">
-        <div class="ms-bar"><h2>Goals</h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
-        ${act.length ? act.map(card).join('') : '<p>Every goal is done. You are a true ranger!</p>'}
-        <p class="small goals-note">Goal ${act.length ? Goals.number(act[0]) : Goals.total} of ${Goals.total}. A new one comes up each time you claim one. (Achievements in the Survilection pay Skyfall Shards.)</p>
+        <div class="ms-bar"><h2>Goals <small class="goals-of">${act.length ? Goals.number(act[0]) : Goals.total} of ${Goals.total}</small></h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
+        ${act.length ? `<div class="goals-list">${act.map(card).join('')}</div>` : '<p>Every goal is done. You are a true ranger!</p>'}
+        <p class="small goals-note">Claim a goal to get the next one. Achievements in the Survilection pay Skyfall Shards.</p>
       </div>`);
     this.modalKind = 'goals';
   },
@@ -484,7 +487,7 @@ export const TownUI = {
   renderTalk() {
     const { n, text } = this.talk, def = NPCS[n.id];
     this.openModal(`
-      <div class="talk-box panel">
+      <div class="talk-box panel">${xBtn('data-talk="bye"', { label: 'Bye' })}
         <img class="px talk-face" src="${npcFaceURL(n.id)}" alt="">
         <div class="talk-main">
           <div class="talk-name"><b>${esc(def.name)}</b><span>${esc(def.role)}</span></div>
@@ -584,7 +587,7 @@ export const TownUI = {
     const look = (gd, label) => `<button class="creator-look ${this.creatorLook === gd ? 'sel' : ''}" data-talk="look-${gd}"><img class="px" src="${artURL('hero', gd === 'girl' ? 'you_girl' : 'you_boy')}" alt=""><span>${label}</span></button>`;
     const name = this.el.modal.querySelector('.name-input')?.value ?? (Meta.data.name || '');
     this.openModal(`
-      <div class="modal-box panel creator-box">
+      <div class="modal-box panel creator-box">${this.creatorFromMenu ? xBtn('data-talk="creator-cancel"') : ''}
         <h2>${this.creatorFromMenu ? 'Your character' : 'Who are you?'}</h2>
         <div class="lvl-sub">A ranger trainee from Brightnest. Are you a boy or a girl?</div>
         <div class="creator-looks">${look('boy', 'Boy')}${look('girl', 'Girl')}</div>
@@ -739,7 +742,7 @@ export const TownUI = {
     Analytics.track('bug_info');
     const done = () => this.toast('Bug info copied. Paste it into your bug report.');
     const show = () => {
-      this.openModal(`<div class="modal-box panel bug-box"><h2>Bug info</h2><p class="pg-note">Select these lines and copy them into your bug report:</p>
+      this.openModal(`<div class="modal-box panel bug-box">${xBtn('data-act="close"')}<h2>Bug info</h2><p class="pg-note">Select these lines and copy them into your bug report:</p>
         <textarea class="bug-info" readonly rows="5">${esc(text)}</textarea><div class="loot-actions"><button class="btn" data-act="close">Close</button></div></div>`);
       this.el.modal.querySelector('.bug-info')?.select();
     };
@@ -750,9 +753,9 @@ export const TownUI = {
     this.g.modal = 'townmenu';
     this.prompt(null);
     this.openModal(`
-      <div class="modal-box panel town-menu">
+      <div class="modal-box panel town-menu">${xBtn('data-act="leave"', { label: 'Back to town' })}
         <h2>Survivalmon</h2>
-        <div class="loot-actions">
+        <div class="loot-actions tm-set">
           <button class="btn small secondary" data-act="controls">📱 ${this.controlsLabel()}</button>
           ${document.fullscreenEnabled ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
           ${this.iosCanAdd() ? '<button class="btn small secondary" data-act="iosfs">📲 Full screen</button>' : ''}
@@ -760,16 +763,16 @@ export const TownUI = {
           <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>
           <button class="btn small secondary" data-act="stats" title="Anonymous stats (no names) help make the game better">${this.statsLabel()}</button>
         </div>
-        <div class="loot-actions">
+        <div class="tm-main">
           <button class="btn" data-act="leave">Back to town <span class="key">Esc</span></button>
           <button class="btn secondary" data-act="help">How to play</button>
           <button class="btn secondary" data-act="opening">▶ Watch the opening</button>
           <button class="btn secondary" data-act="news">✨ What's new</button>
           <button class="btn secondary" data-act="rename-player">✎ Your character: ${esc(Meta.playerName)}</button>
           <button class="btn secondary" data-act="profiles">👤 Players</button>
-          <button class="btn secondary" data-act="title">Title screen</button>
         </div>
         <div class="menu-foot">
+          <button class="btn small secondary" data-act="title">Title screen</button>
           <a class="btn small secondary" href="${COMMUNITY_URL}" target="_blank" rel="noopener" data-act="community">💬 Community</a>
           <button class="btn small secondary" data-act="buginfo">🐞 Copy bug info</button>
           ${appVersion() ? `<span class="app-version">Version ${esc(appVersion())}</span>` : ''}

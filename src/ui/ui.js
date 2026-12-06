@@ -5,7 +5,7 @@ import { HEROES } from '../content/heroes.js';
 import { WEAPONS } from '../content/weapons.js';
 import { wName, wIcon, ELEMENTS, MAX_WLV } from '../content/evolve.js';
 import { SPECIES, STONES, TYPES, petXpFor, MAX_PET_LEVEL, ATK_TYPES, atkType } from '../content/species.js';
-import { MonsUI, atkTag } from './mons_ui.js';
+import { MonsUI } from './mons_ui.js';
 import { ShopUI } from './shop_ui.js';
 import { MATERIALS } from '../content/buildings.js';
 import { Box, monName } from '../systems/collection.js';
@@ -31,10 +31,12 @@ import { T, ZONES } from '../world/world.js';
 import { Meta } from '../systems/meta.js';
 import { TIERS, TIER_COLOR, PASSIVES } from '../content/skills.js';
 import { armorPct } from '../systems/armor.js';
-import { cardRowsHTML } from './card_preview.js';
+import { cardRows, cardText, changeHTML, HERO_STATS, statNum } from './card_preview.js';
+import { cardPattern } from './card_art.js';
 import { itemName, itemText } from '../content/shop.js';
 import { unseenUpdates, gameVersion } from '../content/changelog.js';
 import { COMMUNITY_URL } from '../systems/community.js';
+import { xBtn } from './xbtn.js';
 // "1:05:12" / "4:30": time left on a town timer
 const countdown = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = Math.floor(sec % 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 
@@ -169,7 +171,7 @@ export class UI {
     this.hideScreens();
     this.screen = 'select';
     this.selIdx = this.selIdx ?? 0;
-    this.el.select.innerHTML = `
+    this.el.select.innerHTML = `${xBtn('data-act="back"', { label: 'Back', screen: true })}
       <h2>Choose your hero</h2>
       <div class="hero-grid">
         ${HEROES.map((h, i) => `
@@ -220,7 +222,7 @@ export class UI {
   showIosFullscreen() {
     const share = '<svg class="ios-share" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 2v13M5.5 6.5 10 2l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10H3.5v12h13V10H14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
     this.openModal(`
-      <div class="modal-box panel ios-fs">
+      <div class="modal-box panel ios-fs">${xBtn('data-act="close"')}
         <h2>Play full screen on iPhone</h2>
         <p>Safari can't hide its bars for a game, but on your Home Screen Survivalmon opens full screen, like an app.</p>
         <ol>
@@ -243,7 +245,7 @@ export class UI {
           <span class="key">E</span> — enter houses, search chests, crates, shelves &nbsp;·&nbsp; walk out the door to leave<br>
           <span class="key">Esc</span> — pause, team & stats &nbsp;·&nbsp; <span class="key">M</span> — mute<br><br>`;
     this.openModal(`
-      <div class="modal-box panel">
+      <div class="modal-box panel">${xBtn('data-act="close"')}
         <h2>How to play</h2>
         <div class="help">
           ${controls}
@@ -527,46 +529,43 @@ export class UI {
   renderLevelUp() {
     const g = this.g, P = g.player;
     const cost = 10 + 5 * (g.rerolls || 0);
+    // Every card: a band on top saying who it's for (the hero, the team, a survivalmon, the weapon), the
+    // card's color for its rarity (gold for a weapon), a faint pattern of every hero / mon / weapon, its
+    // name and icon, and the change as "140% ──+8%──▶ 148%". No rarity label: the color says it.
+    const face = (src) => (src ? `<img class="px" src="${src}" alt="">` : '');
+    const heroFace = artURL('hero', P.hero.id), monFace = P.pets[0] ? artURL('creature', P.pets[0].species) : '';
+    const card = (i, { who, cls = '', style = '', title, img, lv = '', mid = '', num = '' }) => {
+      const pat = cardPattern(who) ? '<div class="xc-pat"></div>' : '';
+      return `<div class="card up-card k-${who} ${cls} clickable" data-pick="${i}" ${style ? `style="${style}"` : ''}>${pat}${mid.band || ''}
+        <div class="title">${esc(title)}</div>${img ? `<img class="px xc-ic" src="${img}" alt="">` : ''}${lv ? `<span class="xc-lv">${esc(lv)}</span>` : ''}
+        ${mid.html || ''}${num ? `<div class="xc-num">${num}</div>` : ''}<span class="key kb">${i + 1}</span></div>`;
+    };
+    const band = (inner, bg = '') => ({ band: `<div class="xc-band"${bg ? ` style="background:${bg}"` : ''}>${inner}</div>` });
+    const text = (t) => (t ? `<div class="xc-txt">${esc(t)}</div>` : '');
     const cards = this.levelCards.map((c, i) => {
       if (c.kind === 'wcard') {
-        const w = c.w, ev = c.next.evolve;
-        return `<div class="card wpn-card ${ev ? 'evo-card' : ''} clickable" data-pick="${i}">
-          <span class="rar" style="background:${ev ? '#ff9a3a' : '#ffd84a'}">${ev ? 'Evolve' : 'Weapon'}</span>
-          <img class="px" src="${icon(wIcon(w), 4)}">
-          <div class="title">${esc(wName(w))}</div><div class="cat">Lv ${w.level} → ${c.next.to}</div>
-          <div class="val">${ev ? (ev === 3 ? 'Evolve the weapon: choose its element' : 'Evolve the weapon') : esc(c.next.text)}</div>
-          ${ev ? '' : cardRowsHTML(g, c)}
-          <span class="key kb">${i + 1}</span></div>`;
+        const w = c.w, ev = c.next.evolve, rows = ev ? [] : cardRows(g, c);
+        return card(i, { who: 'wpn', cls: ev ? 'evo' : 'wpn', title: wName(w), img: icon(wIcon(w), 4), lv: `Lv ${w.level} → ${c.next.to}`,
+          mid: { ...band(`${face(icon(wIcon(w), 2))}${ev ? 'Evolve' : 'Weapon'}`), html: ev ? text(ev === 3 ? 'Evolve the weapon: choose its element' : 'Evolve the weapon') : rows.length ? '' : text(c.next.text) },
+          num: changeHTML(rows) });
       }
       if (c.kind === 'wpath') {
         const el = c.el ? ELEMENTS[c.el] : null;
-        return `<div class="card wpn-card evo-card clickable" data-pick="${i}">
-          <span class="rar" style="background:${el ? el.color : '#ff9a3a'};color:#1a1a1a">${el ? el.name : `Evolve ${c.tier}`}</span>
-          <img class="px" src="${icon(wIcon(c.w), 4)}">
-          <div class="title">${esc(c.name)}</div><div class="cat">${esc(wName(c.w))} · Lv ${[4, 8, 12][c.tier - 1]}</div>
-          <div class="val">${esc(c.desc)}</div>
-          <span class="key kb">${i + 1}</span></div>`;
+        return card(i, { who: 'wpn', cls: 'evo', style: el ? `--rc:${el.color}` : '', title: c.name, img: icon(wIcon(c.w), 4), lv: `${wName(c.w)} · Lv ${[4, 8, 12][c.tier - 1]}`,
+          mid: { ...band(`${face(icon(wIcon(c.w), 2))}${el ? el.name : `Evolve ${c.tier}`}`, el ? el.color : ''), html: text(el ? c.desc.replace(`${el.name}: `, '') : c.desc) } });
       }
       if (c.kind === 'skill') {
-        const s = c.skill, name = s.k === 'u' ? SPECIES[s.sp].unique.name : PASSIVES[s.id].name;
-        return `<div class="card mon-card clickable" data-pick="${i}">
-          <span class="rar" style="background:${TIER_COLOR[c.from + 1]}">Skill up</span>
-          <img class="px" src="${artURL('creature', c.pet.species)}">
-          <div class="title">${esc(c.pet.name)}</div><div class="cat">${esc(name)}</div>
-          ${s.k === 'u' ? `<div class="tags">${atkTag(atkType(s.sp))}</div>` : ''}
-          <div class="grade-up"><b class="tier t${c.from}${s.k === 'u' ? ' u' : ''}">${TIERS[c.from]}</b><i>➜</i><b class="tier t${c.from + 1}${s.k === 'u' ? ' u' : ''}">${TIERS[c.from + 1]}</b><span>for this run</span></div>
-          ${cardRowsHTML(g, c)}
-          <span class="key kb">${i + 1}</span></div>`;
+        const s = c.skill, name = s.k === 'u' ? SPECIES[s.sp].unique.name : PASSIVES[s.id].name, u = s.k === 'u' ? ' u' : '';
+        return card(i, { who: 'team', cls: 'skill', style: `--rc:${TIER_COLOR[c.from + 1]}`, title: name, img: artURL('creature', c.pet.species),
+          mid: { ...band(`${face(artURL('creature', c.pet.species))}${esc(c.pet.name)}`),
+            html: `<div class="grade-up"><b class="tier t${c.from}${u}">${TIERS[c.from]}</b><i>➜</i><b class="tier t${c.from + 1}${u}">${TIERS[c.from + 1]}</b></div>` },
+          num: changeHTML(cardRows(g, c)) });
       }
-      const team = c.kind === 'team';
-      return `<div class="card ${c.rarity.id} ${team ? 'mon-card' : ''} clickable" data-pick="${i}">
-        <span class="rar" style="background:${c.rarity.color}">${team ? (c.up.noRarity ? 'Survivalmons' : `${c.rarity.name} · Team`) : c.rarity.name}</span>
-        <img class="px" src="${icon(c.up.icon, 4)}">
-        <div class="title">${c.up.name}</div>
-        ${c.up.atk ? `<div class="tags">${atkTag(c.up.atk)}</div>` : ''}
-        <div class="val">${esc(c.up.fmt(c.value))}</div>
-        ${cardRowsHTML(g, c)}
-        <span class="key kb">${i + 1}</span></div>`;
+      // a stat card: named after the stat it raises; its change in the same words
+      const team = c.kind === 'team', txt = cardText(g, c);
+      return card(i, { who: team ? 'team' : 'hero', cls: c.rarity.id, title: txt.title, img: icon(c.up.icon, 4),
+        mid: { ...band(team ? `${face(monFace)}Team` : `${face(heroFace)}${esc(Meta.heroName(P.hero.id))}`), html: text(txt.note || (txt.rows.length ? '' : txt.val)) },
+        num: changeHTML(txt.rows, txt.title) });
     }).join('');
     const kind = this.levelKind || 'hero';
     const head = kind === 'team' ? `Team upgrade! <small>Berry bar ${this.levelNum}</small>`
@@ -586,7 +585,7 @@ export class UI {
         <div class="lvl-sub">${sub}</div>
         <div class="cards">${cards}</div>
         <div class="reroll ${kind === 'evolve' ? 'hidden' : ''}"><button class="btn small secondary" data-act="reroll" ${P.coins < cost ? 'disabled' : ''}>Reroll — ${cost} coins</button>
-        <span style="font-size:14px;color:var(--muted)">You have ${Math.floor(P.coins)} coins<span class="hint-keys"> · press <span class="key">1</span><span class="key">2</span><span class="key">3</span></span></span></div>
+        <span style="font-size:calc(14px * var(--ts));color:var(--muted)">You have ${Math.floor(P.coins)} coins<span class="hint-keys"> · press <span class="key">1</span><span class="key">2</span><span class="key">3</span></span></span></div>
       </div>`);
     this.modalKind = 'levelup';
   }
@@ -646,7 +645,7 @@ export class UI {
     let actions;
     if (owned) actions = `<button class="btn" data-act="take">Upgrade to Lv ${to} <span class="key">E</span></button>`;
     else if (!full) actions = `<button class="btn" data-act="take">Take it <span class="key">E</span></button>`;
-    else actions = `<div style="font-size:15px">Your ${CAT_LABEL[it.cat].toLowerCase()} slots are full (${SLOTS[it.cat]}). Swap with:</div>
+    else actions = `<div style="font-size:calc(15px * var(--ts))">Your ${CAT_LABEL[it.cat].toLowerCase()} slots are full (${SLOTS[it.cat]}). Swap with:</div>
       <div class="swap-list">${P.list(it.cat).map((o) => { const d = itemDef(it.cat, o.id); return `<button data-swap="${o.id}"><img class="px" src="${icon(d.icon, 3)}">${esc(d.name)}<span>Lv ${o.level}</span></button>`; }).join('')}</div>`;
     this.openModal(`
       <div class="modal-box panel">
@@ -697,7 +696,7 @@ export class UI {
     const sp = SPECIES[mon.species], evo = Box.evoInfo(mon), into = SPECIES[evo.into];
     this.modalKind = 'evolve';
     this.openModal(`
-      <div class="modal-box panel evo-box">
+      <div class="modal-box panel evo-box">${xBtn('data-act="evolve-later"', { label: 'Not now' })}
         <h2>${esc(monName(mon))} is ready to evolve!</h2>
         <div class="evo-stage">
           <img class="px creature-big" src="${artURL('creature', mon.species)}">
@@ -756,51 +755,52 @@ export class UI {
     const row = (cat, list) => list.length ? list.map((i) => {
       const d = itemDef(cat, i.id);
       return `<div class="inv-item"><img class="px" src="${icon(d.icon, 2)}">${esc(d.name)} <b>Lv ${i.level}</b></div>`;
-    }).join('') : '<span style="color:var(--muted);font-size:14px">— empty —</span>';
+    }).join('') : '<span style="color:var(--muted);font-size:calc(14px * var(--ts))">— empty —</span>';
     const pets = P.pets.length ? P.pets.map((p) => {
       const need = petXpFor(p.mon.level);
       const ready = Box.canEvolve(p.mon);
       const skills = p.mon.skills.map((k) => { const t = p.tierOf(k); return `${esc(k.k === 'u' ? SPECIES[k.sp].unique.name : PASSIVES[k.id].name)} <b style="color:${TIER_COLOR[t]}">${TIERS[t]}</b>${k.k === 'u' ? ` <small style="color:${ATK_TYPES[atkType(k.sp)].color}">${ATK_TYPES[atkType(k.sp)].name}</small>` : ''}`; }).join(' · ');
       return `<div class="inv-item pet-item ${p.fainted ? 'fainted' : ''}"><img class="px" src="${artURL('creature', p.species)}"><div><div class="pet-name"><b>${esc(p.name)}</b><span>Lv ${p.mon.level}${p.fainted ? ' · fainted' : ''}</span></div><div class="pet-skills">${skills}</div><div class="xp"><div style="width:${Math.min(100, (p.mon.xp / need) * 100).toFixed(0)}%"></div></div></div>${ready ? `<button class="btn small" data-evolve="${p.mon.id}">Evolve</button>` : ''}</div>`;
-    }).join('') : '<span style="color:var(--muted);font-size:14px">— hatch your egg or catch wild survivalmons —</span>';
+    }).join('') : '<span style="color:var(--muted);font-size:calc(14px * var(--ts))">— hatch your egg or catch wild survivalmons —</span>';
     const pct = (v) => `${Math.round(v * 100)}%`;
+    // the same names and numbers as the level-up cards (HERO_STATS in card_preview.js)
+    const hs = (k) => { const st = HERO_STATS[k]; return [st.name, st.show(statNum(st, S, g))]; };
     const stats = [
-      ['Max HP', S.maxHp], ['Regen', `${S.regen.toFixed(1)}/s`], ['Armor', `${Math.round(S.armor)} (-${armorPct(S.armor)}% damage)`], ['Move speed', pct(S.speed / 64)],
-      ['Damage', pct(S.might)], ['Cooldowns', pct(S.cooldown)], ['Area', pct(S.area)], ['Projectiles', `+${S.amount}`],
-      ['Crit chance', pct(S.crit)], ['Crit damage', pct(S.critMult)], ['Pickup range', pct(S.magnet / 30)],
-      ['EXP gain', pct(S.growth)], ['Team damage', `+${pct(T.dmg + S.petPower - 1)}`], ['Team attack speed', `+${pct(T.haste)}`],
+      hs('maxHp'), hs('regen'), ['Armor', `${Math.round(S.armor)} (-${armorPct(S.armor)}% damage)`], hs('speed'),
+      hs('might'), hs('haste'), hs('area'), hs('amount'),
+      hs('crit'), hs('critMult'), hs('magnet'),
+      hs('growth'), hs('petPower'), ['Team attack speed', `+${pct(T.haste)}`],
       ['Team defense', `+${pct(T.def)}`], ['Team max HP', `+${pct(T.hp)}`],
     ].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
     const st = g.settings;
     this.openModal(`
-      <div class="modal-box panel pause-box">
-        <h2>Paused</h2>
+      <div class="modal-box panel pause-box">${xBtn('data-act="resume"', { label: 'Resume' })}
+        <div class="pause-head"><h2>Paused</h2>
         <div class="pause-run">${(() => {
           // this run so far: what the HUD strip leaves out (Spirit, materials, the zone, what you caught)
           const mats = Object.entries(P.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => `<span><img class="px" src="${icon(MATERIALS[k].icon, 2)}" alt="${esc(MATERIALS[k].name)}">${n}</span>`).join('');
           const caught = P.caught.map((id) => `<img class="px" title="${esc(SPECIES[id].name)}" src="${artURL('creature', id)}" alt="">`).join('');
           return `<span><img class="px" src="${icon('coin', 2)}" alt="Coins">${Math.floor(P.coins)}</span><span><img class="px" src="${icon('spirit', 2)}" alt="Spirit">${Math.floor(P.spirit || 0)}</span>${P.shards ? `<span><img class="px" src="${icon('shard', 2)}" alt="Skyfall Shards">${P.shards}</span>` : ''}<span>KO ${P.kills}</span>${mats}${ZONES[g.zoneNow] ? `<span style="color:${ZONES[g.zoneNow].color}">${esc(ZONES[g.zoneNow].name)}</span>` : ''}${caught ? `<span class="pr-caught">Caught: ${caught}</span>` : ''}`;
-        })()}</div>
+        })()}</div></div>
         <div class="pause-body">
         <div class="pause-grid">
           <div class="pause-sec">
             <h3>Weapons</h3><div class="inv-row">${mainRow}${P.weapons.length ? row('weapon', P.weapons) : ''}</div>
-            <h3 style="margin-top:10px">Team ${P.pets.length}/${Box.teamSize()}</h3><div class="inv-row pet-row">${pets}</div>
+            <h3 class="pause-team-h">Team ${P.pets.length}/${Box.teamSize()}</h3><div class="inv-row pet-row">${pets}</div>
           </div>
-          <div class="pause-sec"><h3>Stats</h3><div class="stat-list">${stats}</div>
-            <div class="toggles" style="margin-top:12px"><h3>Options</h3>
-              <label><input type="checkbox" data-set="shake" ${st.shake ? 'checked' : ''}> Screen shake</label>
-              <label><input type="checkbox" data-set="music" ${st.music ? 'checked' : ''}> Music</label>
-              <div class="loot-actions" style="justify-content:flex-start;margin-top:6px">
-                <button class="btn small secondary" data-act="controls">📱 ${this.controlsLabel()}</button>
-                ${document.fullscreenEnabled ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
-                <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>
-              </div>
-            </div>
-          </div>
+          <div class="pause-sec pause-stats"><h3>Stats</h3><div class="stat-list">${stats}</div></div>
         </div>
         </div>
-        <div class="loot-actions pause-actions"><button class="btn" data-act="resume">Resume <span class="key">Esc</span></button><button class="btn secondary" data-act="quit">End run</button></div>
+        <div class="pause-foot">
+          <div class="loot-actions pause-actions"><button class="btn" data-act="resume">Resume <span class="key">Esc</span></button><button class="btn secondary" data-act="quit">End run</button></div>
+          <div class="toggles pause-opts">
+            <label><input type="checkbox" data-set="shake" ${st.shake ? 'checked' : ''}> Shake</label>
+            <label><input type="checkbox" data-set="music" ${st.music ? 'checked' : ''}> Music</label>
+            <button class="btn small secondary" data-act="controls">📱 ${this.controlsLabel()}</button>
+            ${document.fullscreenEnabled ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
+            <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>
+          </div>
+        </div>
       </div>`);
     this.modalKind = 'pause';
     this.el.modal.querySelectorAll('[data-set]').forEach((cb) => cb.addEventListener('change', () => {

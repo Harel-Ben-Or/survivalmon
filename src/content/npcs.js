@@ -44,7 +44,7 @@ export const NPCS = {
     lines: [
       { text: 'Bring me what you find out there and I will make it sing.' },
       { text: 'Each gear slot grows on its own. Level them all and the whole set wakes up.' },
-      { text: 'Four sets for every hero. Wear four pieces of one and it starts to hum. Six, and it sings.' },
+      { text: 'Four sets for every hero. Equip four pieces of one and it starts to hum. Six, and it sings.' },
       { text: 'A sharp axe brings home twice the wood. Let me fix your tools.' },
       { text: 'Iron from the crater glows at night. I do not touch it with bare hands.' },
       { min: 1, text: 'Star rock is the hardest thing I have ever hammered. Bring me more of it.' },

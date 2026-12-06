@@ -1,6 +1,7 @@
-// What a level-up card would change, as short "now → after" rows: [label, now, after].
+// What a level-up card says: its title and rise (cardText), and what it would change as short
+// "now → after" rows: [label, now, after].
 // Shown under each card, e.g. "Crit chance 9% → 13%" or, for a skill, "Hit 21 → 25".
-import { SPECIES } from '../content/species.js';
+import { SPECIES, ATK_TYPES } from '../content/species.js';
 import { TYPE_PERK } from '../entities/pet.js';
 import { TIER_POWER, PASSIVES } from '../content/skills.js';
 import { armorCut } from '../systems/armor.js';
@@ -9,22 +10,85 @@ import { wStats } from '../content/evolve.js';
 const pct = (v) => `${Math.round(v * 100)}%`;
 const plus = (v) => `+${Math.round(v * 100)}%`;
 
-// hero stats: how each one reads
-const HERO_ROWS = {
-  maxHp: ['Max HP', (s) => `${s.maxHp}`],
-  might: ['Damage', (s) => pct(s.might)],
-  speed: ['Move speed', (s) => pct(s.speed / 64)],
-  haste: ['Attack speed', (s) => pct(1 / s.cooldown)],
-  area: ['Area', (s) => pct(s.area)],
-  amount: ['Projectiles', (s) => `+${s.amount}`],
-  crit: ['Crit chance', (s) => pct(s.crit)],
-  critMult: ['Crit damage', (s) => pct(s.critMult)],
-  regen: ['Regen', (s) => `${+s.regen.toFixed(2)} HP/s`],
-  armor: ['Damage taken', (s) => pct(armorCut(s.armor))],
-  magnet: ['Pickup range', (s) => pct(s.magnet / 30)],
-  growth: ['EXP gain', (s) => pct(s.growth)],
-  luck: ['Luck', (s) => pct(s.luck)],
+// The hero's stats, each with ONE name used everywhere: the card's title, its "+6% attack" line, its
+// "Attack 175% → 181%" line and the pause menu. get: the stat as the number shown; show: how that reads;
+// gain: how a rise reads. A card's gain is worked out from the two numbers shown, so they always agree.
+const P100 = (n) => `${n}%`;
+const stat = (name, get, unit = '%', word = name.toLowerCase()) => ({ name, get, show: unit === '%' ? P100 : (n) => `${n}`, gain: (d) => `+${d}${unit === '%' ? '%' : ''} ${word}` });
+export const HERO_STATS = {
+  maxHp: stat('Max HP', (s) => s.maxHp, '', 'max HP'),
+  might: stat('Attack', (s) => s.might * 100),
+  haste: stat('Attack speed', (s) => 100 / s.cooldown),
+  speed: stat('Move speed', (s) => (s.speed / 64) * 100),
+  area: stat('Area', (s) => s.area * 100),
+  amount: { name: 'Extra projectiles', get: (s) => s.amount, show: (n) => `${n}`, gain: (d) => `+${d} extra projectile${d > 1 ? 's' : ''}` },
+  crit: stat('Crit chance', (s) => s.crit * 100),
+  critMult: stat('Crit damage', (s) => s.critMult * 100),
+  regen: { name: 'Regen', dec: true, get: (s) => s.regen, show: (n) => `${n} HP/s`, gain: (d) => `+${d} regen` },
+  armor: stat('Armor', (s) => s.armor, ''),
+  magnet: stat('Pickup range', (s) => (s.magnet / 30) * 100),
+  growth: stat('EXP gain', (s) => s.growth * 100, '%', 'EXP gain'),
+  luck: stat('Luck', (s) => s.luck * 100),
+  projSpeed: stat('Projectile speed', (s) => s.projSpeed * 100),
+  duration: stat('Effect duration', (s) => s.duration * 100),
+  // Bond: the survivalmons' damage, as the pause menu shows it ("Team damage +20%")
+  petPower: { name: 'Team damage', get: (s, g) => ((1 + (g.team?.dmg || 0) + (g.cry || 0)) * s.petPower - 1) * 100, show: (n) => `+${n}%`, gain: (d) => `+${d}% team damage` },
 };
+// the number a stat shows: whole numbers, or two decimals for regen
+export const statNum = (st, s, g) => { const v = st.get(s, g); return st.dec ? +v.toFixed(2) : Math.round(v); };
+// the team's stats on the survivalmon cards (T = g.team), named as the pause menu names them
+const plusPct = (n) => `+${n}%`;
+const TEAM_STATS = {
+  dmg: { name: 'Team damage', get: (T, s, g) => ((1 + T.dmg + (g.cry || 0)) * s.petPower - 1) * 100, show: plusPct },
+  haste: { name: 'Team attack speed', get: (T) => T.haste * 100, show: plusPct },
+  def: { name: 'Team defense', get: (T) => T.def * 100, show: plusPct },
+  hp: { name: 'Team max HP', word: 'team max HP', get: (T) => T.hp * 100, show: plusPct },
+  crit: { name: 'Team crit chance', get: (T, s) => (s.crit + T.crit) * 100, show: P100 },
+};
+
+// A level-up card's words: { title, val, rows }. The title is the stat it raises, val is the rise
+// ("+6% attack") and rows are "now → after" with the same name. Weapon and skill cards keep their own.
+export function cardText(g, c) {
+  const P = g.player, S = P.stats;
+  if (c.kind === 'stat') {
+    const st = HERO_STATS[c.up.key];
+    if (!st) return { title: c.up.name, val: c.up.fmt(c.value), rows: [] };
+    const after = P.statsWith({ [c.up.key]: c.value });
+    const a = statNum(st, S, g), b = statNum(st, after, g);
+    const rows = [[st.name, st.show(a), st.show(b)]];
+    if (c.up.key === 'armor') rows.push(['Damage taken', pct(armorCut(S.armor)), pct(armorCut(after.armor))]);
+    return { title: st.name, val: st.gain(+(b - a).toFixed(2)), rows };
+  }
+  if (c.kind === 'team') {
+    const T = { dmg: 0, haste: 0, def: 0, hp: 0, crit: 0, ...g.team }, v = c.value;
+    if (c.up.id === 't_heal') {
+      const hp = P.pets.reduce((s, p) => s + (p.fainted ? 0 : p.hp / p.maxHp), 0) / Math.max(1, P.pets.length);
+      return { title: 'Team heal', val: 'Heals every survivalmon fully. Fainted ones get back up.', note: 'Heals every survivalmon fully. Fainted ones get back up.', rows: [['Team HP', pct(hp), '100%']] };
+    }
+    if (c.up.atk && c.up.atk !== 'all') {
+      // one attack type: more damage, plus that type's perk
+      // the rise is read off the rows, so "+9% attack speed" and "100% → 109%" agree
+      const t = c.up.atk, u = g.typeUp?.[t] || { dmg: 0, n: 0 }, n = u.n;
+      const r100 = (x) => Math.round(x * 100);
+      const rows = [['Damage', `${r100(1 + u.dmg)}%`, `${r100(1 + u.dmg + v)}%`]];
+      let perk;
+      if (t === 'chain') { rows.push(['Jumps', `+${n}`, `+${n + 1}`]); perk = '+1 jump'; } else {
+        const [label, a, b] = t === 'area' ? ['Size', 1 + TYPE_PERK.area * n, 1 + TYPE_PERK.area * (n + 1)]
+          : [t === 'shot' ? 'Attack speed' : t === 'support' ? 'Blessing rate' : 'Charge rate', Math.pow(TYPE_PERK[t], -n), Math.pow(TYPE_PERK[t], -(n + 1))];
+        rows.push([label, `${r100(a)}%`, `${r100(b)}%`]);
+        perk = `+${r100(b) - r100(a)}% ${label.toLowerCase()}`;
+      }
+      return { title: `${ATK_TYPES[t].name} attacks`, val: `+${r100(1 + u.dmg + v) - r100(1 + u.dmg)}% damage, ${perk}`, rows };
+    }
+    const st = TEAM_STATS[c.up.key];
+    if (!st) return { title: c.up.name, val: c.up.fmt(v), rows: [] };
+    const a = Math.round(st.get(T, S, g)), b = Math.round(st.get({ ...T, [c.up.key]: T[c.up.key] + v }, S, g));
+    const rows = [[st.name, st.show(a), st.show(b)]];
+    if (c.up.key === 'def') rows.push(['Damage taken', pct(1 - T.def), pct(1 - T.def - v)]);
+    return { title: st.name, val: `+${b - a}% ${st.word || st.name.toLowerCase()}`, rows };
+  }
+  return null;
+}
 // passive skills: [label, how a value reads]
 const PASSIVE_ROWS = {
   swift: ['Attack speed', plus], hide: ['Damage taken', (v) => pct(1 - v)], vamp: ['Lifesteal', pct],
@@ -37,14 +101,32 @@ const S_TWIST = { shooter: '+1 shot', lobber: '+1 shot', zapper: '+2 jumps', rol
 export function cardRows(g, c) {
   const P = g.player, S = P.stats;
   if (c.kind === 'wcard') {
-    // a weapon step: what changes between this level and the next
-    const w = c.w, a = wStats(w), b = wStats({ id: w.id, level: c.next.to, path: w.path });
+    // a weapon step: what changes between this level and the next, each named so it reads on its own
+    // ("Arrows in each rain 8 → 12", "Goes through 1 foe → 2 foes"). A 4th item is the gain to show
+    // ('' for none: "every 4 volleys → 3 volleys" is better but not a "+").
+    const w = c.w, a = wStats(w), b = wStats({ id: w.id, level: c.next.to, path: w.path, gs: w.gs });
     const rows = [];
-    const num = (v) => (v === Infinity ? 'all' : `${Math.round(v * 10) / 10}`);
-    const keys = [['dmg', 'Damage'], ['n', 'Shots'], ['pierce', 'Pierce'], ['shards', 'Shards'], ['rainN', 'Falling arrows'], ['ringN', 'Ring arrows'], ['bounces', 'Bounces'], ['blastR', 'Blast'], ['luckyN', 'Free arrows']];
-    for (const [k, label] of keys) if (a[k] !== b[k] && b[k] != null) rows.push([label, a[k] == null ? '' : num(a[k]), num(b[k])]);
-    if (a.cd !== b.cd) rows.push(['Shots a second', (1 / a.cd).toFixed(2), (1 / b.cd).toFixed(2)]);
-    if (a.critAdd !== b.critAdd) rows.push(['Weapon crit', pct(a.critAdd), pct(b.critAdd)]);
+    // past level 4 every level trims damage a little (wStats): only a step that adds damage gets a row
+    const trim = (L) => (L > 4 ? 1 - 0.02 * (L - 4) : 1);
+    if (Math.abs(a.dmg / trim(w.level) - b.dmg / trim(c.next.to)) > 0.01) rows.push(['Damage', `${Math.round(a.dmg)}`, `${Math.round(b.dmg)}`]);
+    const num = (v) => `${Math.round(v * 10) / 10}`;
+    const foes = (v) => (v === Infinity ? 'every foe' : `${num(v)} foe${v === 1 ? '' : 's'}`);
+    const secs = (v) => `${num(v)} s`;
+    const keys = [['n', 'Shots per attack'], ['pierce', 'Goes through', foes], ['shards', 'Shards per hit'],
+      ['shardK', 'Shard damage', pct], ['shardPierce', 'Shards go through', foes], ['rainN', 'Arrows in each rain'],
+      ['rainEvery', 'Arrow rain every', (v) => `${num(v)} volleys`, ''], ['ringN', w.id === 'emberwand' ? 'Orbs around you' : 'Arrows in each ring'],
+      ['ringEvery', 'Arrow ring every', secs, ''], ['ringPierce', 'Ring arrows go through', foes], ['ringBack', 'Orbs come back in', secs, ''],
+      ['blades', 'Blades'], ['bladePierce', 'Blades go through', foes], ['bounces', 'Bounces'], ['luckyN', 'Free arrows per crit']];
+    for (const [k, label, f = num, gain] of keys) {
+      if (a[k] === b[k] || b[k] == null) continue;
+      const row = [label, a[k] == null ? '' : f(a[k]), f(b[k])];
+      if (gain != null) row.push(gain);
+      rows.push(row);
+    }
+    if (a.blastR && b.blastR && a.blastR !== b.blastR) rows.push(['Blast size', '100%', `${Math.round((b.blastR / a.blastR) * 100)}%`]);
+    if (a.cd !== b.cd) rows.push(['Attacks per second', (1 / a.cd).toFixed(2), (1 / b.cd).toFixed(2)]);
+    if ((a.critAdd || 0) !== (b.critAdd || 0)) rows.push(['Crit chance', plus(a.critAdd || 0), plus(b.critAdd || 0)]);
+    if ((a.critMultAdd || 0) !== (b.critMultAdd || 0)) rows.push(['Crit damage', plus(a.critMultAdd || 0), plus(b.critMultAdd || 0)]);
     return rows.slice(0, 3);
   }
   if (c.kind === 'skill') {
@@ -66,37 +148,32 @@ export function cardRows(g, c) {
     if (to === 4 && S_TWIST[sp.arch]) rows.push(['At S', '', S_TWIST[sp.arch]]);
     return rows;
   }
-  if (c.kind === 'team') {
-    const T = g.team, v = c.value;
-    if (c.up.id === 't_heal') {
-      const hp = P.pets.reduce((a, p) => a + (p.fainted ? 0 : p.hp / p.maxHp), 0) / Math.max(1, P.pets.length);
-      return [['Team HP', pct(hp), '100%']];
-    }
-    if (c.up.atk && c.up.atk !== 'all') {
-      const t = c.up.atk, u = g.typeUp?.[t] || { dmg: 0, n: 0 }, n = u.n;
-      const rows = [['Damage', pct(1 + u.dmg), pct(1 + u.dmg + v)]];
-      if (t === 'chain') rows.push(['Jumps', `+${n}`, `+${n + 1}`]);
-      else if (t === 'area') rows.push(['Size', pct(1 + TYPE_PERK.area * n), pct(1 + TYPE_PERK.area * (n + 1))]);
-      else rows.push([t === 'shot' ? 'Attack speed' : t === 'support' ? 'Blessings' : 'Charges', pct(Math.pow(TYPE_PERK[t], -n)), pct(Math.pow(TYPE_PERK[t], -(n + 1)))]);
-      return rows;
-    }
-    const base = 1 + T.dmg + (g.cry || 0);
-    const rows = {
-      dmg: ['Damage', pct(base * S.petPower), pct((base + v) * S.petPower)],
-      haste: ['Attack speed', plus(T.haste), plus(T.haste + v)], // same terms as the card: "8% faster"
-      def: ['Damage taken', pct(1 - T.def), pct(1 - T.def - v)],
-      hp: ['Max HP', pct(1 + T.hp), pct(1 + T.hp + v)],
-      crit: ['Crit chance', pct(S.crit + T.crit), pct(S.crit + T.crit + v)],
-    };
-    return rows[c.up.key] ? [rows[c.up.key]] : [];
-  }
-  const row = HERO_ROWS[c.up.key];
-  if (!row) return [];
-  const after = P.statsWith({ [c.up.key]: c.value });
-  return [[row[0], row[1](S), row[1](after)]];
+  return cardText(g, c)?.rows || [];
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+// The rise between two shown values, worked out from the numbers in them: "140%" → "148%" is "+8%",
+// "1 foe" → "2 foes" is "+1". '' when there is no number to compare.
+export function gainOf(a, b) {
+  const n = (s) => { const m = String(s).match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+  const x = n(a), y = n(b);
+  if (x == null || y == null) return '';
+  const d = +(y - x).toFixed(2);
+  if (!d) return '';
+  return `${d > 0 ? '+' : '−'}${Math.abs(d)}${/%$/.test(String(b)) ? '%' : / s$/.test(String(b)) ? ' s' : ''}`;
+}
+// A level-up card's change: the first row big, as "140% ──+8%──▶ 148%" (with its name above it unless
+// the card's title already names it), and the other rows small under it.
+export function changeHTML(rows, title = '') {
+  if (!rows.length) return '';
+  const [[label, a, b, g = gainOf(a, b)], ...rest] = rows;
+  const main = a === ''
+    ? `<div class="xc-chg one"><span class="b">${esc(b)}</span></div>`
+    : `<div class="xc-chg"><span class="a">${esc(a)}</span><span class="ar">${g ? `<b>${esc(g)}</b>` : ''}</span><span class="b">${esc(b)}</span></div>`;
+  return `${label === title ? '' : `<div class="xc-lbl">${esc(label)}</div>`}${main}${rest.map(([l, x, y]) =>
+    `<div class="xc-sub"><span>${esc(l)}</span>${x === '' ? '' : `<em>${esc(x)}</em><i>→</i>`}<b>${esc(y)}</b></div>`).join('')}`;
+}
 export function cardRowsHTML(g, c) {
   const rows = cardRows(g, c);
   if (!rows.length) return '';

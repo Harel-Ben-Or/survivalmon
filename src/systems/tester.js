@@ -1,0 +1,90 @@
+// The test player: a new profile with everything in it, for trying the game out. Only on the private
+// test link and the dev page (never on the live site, where the button isn't shown). "Who's playing?"
+// has a "Make a test player" button: it adds a profile called Tester, switches to it (the page reloads)
+// and, as the game opens, fills its save: the story done, every gate level open, all heroes, every
+// building at Lv 5, every survivalmon (basic mons and breeds) at Lv 50, every gear piece of every hero
+// (Lv 10, the first set worn), stones, goods, cards, and coins, Skyfall Shards, Spirit and materials by
+// the thousand. A test player's save never goes to the Hall of Fame ranking (Meta.data.tester).
+import { Profiles } from './profiles.js';
+import { Meta, MAT_KEYS } from './meta.js';
+import { Box } from './collection.js';
+import { MEDAL_IDS } from './achievements.js';
+import { SPECIES, BASE_IDS, STONES } from '../content/species.js';
+import { HEROES } from '../content/heroes.js';
+import { HERO_SETS, SLOTS } from '../content/gear.js';
+import { BUILDINGS } from '../content/buildings.js';
+import { GATE_SIDES, GATE_LEVELS } from '../content/gates.js';
+import { ITEMS } from '../content/shop.js';
+import { FOE_IDS } from '../content/bestiary.js';
+import { CARD_MONS } from '../content/cards.js';
+import { PACK_CARDS } from '../content/packcards.js';
+
+const FLAG = 'survivelmon.makeTester'; // the id of a test player whose save is still to be filled
+export const TESTER_ON = !/\.github\.io$/i.test(location.hostname);
+// the run team: level 3 breeds
+const TEAM = ['cerberix', 'stormphoenix', 'emberlord', 'coronaram', 'skyrend'];
+
+export const Tester = {
+  // Adds the test player and switches to it; its save is filled as the game opens again
+  make() {
+    if (!TESTER_ON) return;
+    const p = Profiles.add('Tester');
+    try { localStorage.setItem(FLAG, String(p.id)); } catch { /* no storage */ }
+    Profiles.use(p.id);
+    location.reload();
+  },
+  // As the game opens, once the save is read: fills the test player's save if it was just made
+  fillIfAsked() {
+    let id = 0;
+    try { id = +localStorage.getItem(FLAG) || 0; } catch { /* no storage */ }
+    if (!TESTER_ON || !id || id !== Profiles.data.active) return false;
+    try { localStorage.removeItem(FLAG); } catch { /* no storage */ }
+    this.fill();
+    return true;
+  },
+  fill() {
+    const D = Meta.data, now = Date.now();
+    Object.assign(D, { tester: true, gender: 'boy', named: true, name: 'Tester', sawOpening: true, metWren: true, sawEnding: true, tour: [], newPlaces: [], intro: 4, introAt: 0,
+      runs: 25, coins: 10_000_000, shards: 100_000, spirit: 100_000, gateTier: 0, gateNew: 0 });
+    for (const k of MAT_KEYS) D.mats[k] = 99_999;
+    // every gate's levels open (each gate's Lv 4 still to win)
+    D.gateWon = Object.fromEntries(GATE_SIDES.map((s) => [s, GATE_LEVELS - 1]));
+    D.gates = GATE_SIDES.length * (GATE_LEVELS - 1);
+    for (const id of ['clinic', 'hall', 'merchant', 'shrine', 'survilection', 'watchtower', 'workshop']) D.unlocked[id] = true;
+    for (const id of Object.keys(BUILDINGS)) D.buildings[id] = 5;
+    for (const h of HEROES) D.heroes[h.id] = true;
+    // the Training Hall half way (runs of about 2 minutes)
+    D.training = { runtime: 6, maxHp: 15, might: 15, speed: 5, haste: 5, magnet: 5, armor: 5, coins: 10, wild: 5 };
+    D.guide = { on: false, seen: {} };
+    D.seenVersion = globalThis.SURVIVALMON_VERSION;
+    // every gear piece of every hero at Lv 10, the first set worn
+    for (const h of Object.keys(HERO_SETS)) {
+      const sets = HERO_SETS[h];
+      D.gear[h] = Object.fromEntries(SLOTS.map((s) => [s, { own: Object.fromEntries(sets.map((x) => [x, true])), on: sets[0], lv: Object.fromEntries(sets.map((x) => [x, 10])) }]));
+    }
+    D.gearV = 2;
+    for (const it of ITEMS) Meta.addItem(it.id, 1, 5, false);
+
+    // every survivalmon at Lv 50 (one save at the end, not one for each)
+    const save = Box.save;
+    Box.save = () => {};
+    try {
+      for (const sp of Object.keys(SPECIES)) Box.add(sp, { level: 50, joinTeam: false });
+      const team = TEAM.filter((sp) => SPECIES[sp]).map((sp) => Box.data.mons.find((m) => m.species === sp)?.id).filter(Boolean);
+      Box.data.team = team.slice(0, Box.teamSize());
+      Box.data.firstHatch = true;
+      for (const id of BASE_IDS) Box.data.coins[id] = 5000; // for star levels
+      for (const id of Object.keys(STONES)) Box.data.bag[id] = 20;
+      // the Survilection's monsters, all met and beaten
+      for (const f of FOE_IDS) Object.assign(Box.foeRec(f), { seen: 50, kills: 40, first: now - 86400000, gate: 11, gateKill: 11 });
+      // medal cards all won; Collection cards: three in four, with copies for every frame
+      CARD_MONS.forEach((sp, i) => { const r = Box.dexRec(sp); MEDAL_IDS.forEach((k, j) => { r.medals[k] ||= now - (i * 6 + j) * 60000; }); });
+      Box.data.cardsSeen = Object.fromEntries(CARD_MONS.flatMap((sp) => MEDAL_IDS.map((k) => [`${sp}_${k}`, 1])));
+      Box.data.packCards = {};
+      PACK_CARDS.forEach((c, i) => { if (i % 4 !== 3) Box.data.packCards[c.id] = { n: [1, 2, 4, 8, 16][i % 5], at: now - i * 1000, seen: true }; });
+      Box.data.packsOpened = 30;
+    } finally { Box.save = save; }
+    Box.save();
+    Meta.save();
+  },
+};

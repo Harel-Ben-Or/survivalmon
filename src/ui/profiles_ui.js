@@ -3,6 +3,8 @@
 import { Profiles } from '../systems/profiles.js';
 import { Ranking } from '../systems/ranking.js';
 import { Audio } from '../core/audio.js';
+import { xBtn } from './xbtn.js';
+import { Tester, TESTER_ON } from '../systems/tester.js';
 // Total time played: "45 min", "3 h 12 min"
 const playTime = (sec) => { const m = Math.floor((sec || 0) / 60), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
 
@@ -43,12 +45,13 @@ export const ProfilesUI = {
       </div>`;
     }).join('');
     this.el.select.innerHTML = `
-      <div class="mons-page prof-page">
+      <div class="mons-page prof-page">${xBtn('data-act="back"', { label: 'Back', screen: true })}
         <h2>Who's playing?</h2>
         <p class="sub-note">Each player has their own progress. Reset a player to start over as a brand-new player.</p>
         <div class="prof-grid">${cards}</div>
         <div class="team-actions">
           <button class="btn secondary" data-pact="new">+ New player</button>
+          ${TESTER_ON ? '<button class="btn secondary" data-pact="tester" title="Test link only: a new player with every survivalmon, all gear and lots of coins and shards">🧪 Make a test player</button>' : ''}
           <button class="btn secondary" data-act="back">Back</button>
         </div>
       </div>`;
@@ -72,6 +75,10 @@ export const ProfilesUI = {
         this.showProfiles(p.id);
         return;
       }
+      case 'tester': // (test link only) a new player with everything: see systems/tester.js
+        try { sessionStorage.setItem(PICKED, '1'); } catch { /* ignore */ }
+        Tester.make();
+        return;
       case 'rename': this.showProfiles(id); return;
       case 'save-name': {
         const input = this.el.select.querySelector('.prof-input');

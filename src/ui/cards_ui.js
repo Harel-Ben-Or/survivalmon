@@ -18,6 +18,7 @@ import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { artURL, npcFaceURL } from '../gfx/art.js';
 import { Audio } from '../core/audio.js';
+import { xBtn } from './xbtn.js';
 
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -122,7 +123,7 @@ export const CardsUI = {
     };
     const pack = v.sec === 'pack', tiers = pack ? TIER_IDS : MEDAL_TIERS;
     const nFilters = (pack && v.cat !== 'all') + (v.mon !== 'all') + (v.tier !== 'all') + (v.sort !== 'num');
-    const more = v.open ? `<div class="bk-more panel">
+    const more = v.open ? `<div class="bk-more panel">${xBtn('data-mact="bnd-more"')}
         <div class="lv-grp"><div class="lv-h">Sort</div><div class="lv-chips">${chip('sort', 'num', 'Number')}${chip('sort', 'tier', 'Rarest first')}${chip('sort', 'newest', 'Newest')}${pack ? chip('sort', 'level', 'Highest level') : ''}</div></div>
         <div class="lv-grp"><div class="lv-h">Tier</div><div class="lv-chips">${chip('tier', 'all', 'Every tier')}${tiers.map((t) => chip('tier', t, TIERS[t].name)).join('')}</div></div>
         ${pack ? `<div class="lv-grp"><div class="lv-h">Kind</div><div class="lv-chips">${chip('cat', 'all', 'Every kind')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div></div>` : ''}
@@ -251,7 +252,7 @@ export const CardsUI = {
     const body = e.set === 'medal' ? this.medalCardHTML(e.sp, e.k) : this.packCardHTML(e.id);
     const i = this.cardPool.indexOf(key), many = this.cardPool.length > 1;
     const a = src?.isConnected ? src.getBoundingClientRect() : null; // before the modal replaces a dex page's strip
-    this.openModal(`<div class="mc-view"><div class="mc-row-big">
+    this.openModal(`${xBtn('data-mact="card-close"', { label: from ? 'Back' : 'Close', screen: true })}<div class="mc-view"><div class="mc-row-big">
       ${many ? '<button class="btn small secondary mc-step" data-mact="card-step" data-d="-1" aria-label="Previous card">‹</button>' : ''}
       <div class="mc-big ${flip ? 'mc-flipin' : ''}">${body}</div>
       ${many ? '<button class="btn small secondary mc-step" data-mact="card-step" data-d="1" aria-label="Next card">›</button>' : ''}</div>
@@ -338,7 +339,7 @@ export const CardsUI = {
     Audio.play('chest');
     this.packGot = got; this.packKind = kind;
     const P = PACKS[kind];
-    this.openModal(`<div class="pk-open"><div class="pk-pack big ${kind}" data-mact="pack-tear" role="button" aria-label="Open the ${esc(P.name)}">${packPic(kind)}</div>
+    this.openModal(`${xBtn('data-mact="pack-done"', { screen: true })}<div class="pk-open"><div class="pk-pack big ${kind}" data-mact="pack-tear" role="button" aria-label="Open the ${esc(P.name)}">${packPic(kind)}</div>
       <div class="small pk-hint">${esc(P.name)} · tap it to open</div></div>`);
     this.modalKind = 'pack';
     this.el.modal.classList.add('card-modal');

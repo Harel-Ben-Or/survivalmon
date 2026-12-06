@@ -8,6 +8,18 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.21', date: '6 Dec 2026',
+    notes: [
+      { h: 'Easier gear', t: 'In the Workshop, all your gear now sits beside your hero, sorted by set. Drag a piece onto your hero to equip it, or tap Equip set to equip every piece of a set you have at once. Tap a piece to level it up, or a set\'s name to read its bonuses.' },
+      { h: 'Tidier menus', t: 'Every menu and pop-up now closes with an ✕ in its top-right corner, and the ✕ stays there while you scroll.' },
+      { h: 'New upgrade cards', t: 'Upgrade cards have a new look. A strip on top shows who the upgrade is for: your hero, your team, a survivalmon or your weapon. The color of the card shows how rare it is, and the change is drawn as an arrow, like Attack 175% → 181% (+6%). Weapon cards say what each level adds, like Arrows in each rain 8 → 12. The pause menu, the Training Hall and your gear use the same stat names.' },
+      { h: 'More room on screen', t: 'Text across the whole game is a little smaller, and windows are only as big as what is in them. Goals take one line each, and the pause menu shows your whole team with your stats beside it.' },
+      { h: 'Less scrolling', t: 'On the Watchtower, all the basic mons fit on one screen as small tiles. Tap one to pick it and see what it does. The Clinic, Hatchery and Shrine are smaller too.' },
+      'The first egg pick shows all five eggs in one row.',
+      'Level-up cards and the pause menu now fit on small phone screens.',
+    ],
+  },
+  {
     v: '1.20', date: '5 Dec 2026',
     notes: [
       { h: 'Pick your gate and level', t: "Once you've beaten all four gates at Lv 1, each gate has its own levels. On the team screen, choose which gate and which level to take on. Win a gate's newest level and its next one opens." },
@@ -108,9 +120,9 @@ export const CHANGELOG = [
     notes: [
       { h: 'The big gear update', img: 'assets/news/gear_heroes.png', t: "Gear has been rebuilt from the ground up. Every hero now has 6 sets: 3 Regular, 2 Epic and 1 Legendary. That is 30 sets and 180 pieces, and every piece has its own name and its own picture. Every piece you already found is still yours." },
       { h: 'Epic and Legendary gear', icons: ['gear_ranger_main', 'gear_gale_main', 'gear_prospector_main', 'gear_hawkeye_main', 'gear_nightstalker_main', 'gear_skyfall_main'], t: "Epic pieces are stronger than Regular ones. They start dropping past the South Gate, a little more often with every gate. Legendary pieces are the strongest. In runs only a Night Lord leaves one, from the East Gate on, and more often at harder gates. A full Legendary set also charges every 5th attack with 3 times the damage, each in its own way: a falling star, scorched ground, a quake, a burst of sparks or a roar." },
-      { h: 'Every set plays its own way', t: "Wear 2, 4 or 6 pieces of a set to turn on its effects, and no two sets do the same thing. A few of them: the Gale set's dash blows foes away, the Sabertooth boomerang makes foes bleed, the Bulwark shield blocks a hit every 10 seconds, the Stormcaller wand calls lightning, and the Tinkerer sets down a turret that shoots for you." },
-      { h: 'Set weapons and outfits', t: "Every set has its own weapon. Your six sets hold six kinds of bow, and each one shoots its own kind of arrow. Wear all 6 pieces of one set and your hero changes into that set's outfit, in town and in runs." },
-      { h: 'A new Workshop', img: 'assets/news/workshop.jpg', t: "Your hero stands in the middle with the six gear slots around them. Tap a slot to see every piece that exists for it, and tap a piece to wear it or level it up. Under your hero, Active bonuses adds up everything you are wearing, whatever mix of sets it is. A level now belongs to the piece itself: every piece you had keeps the level its slot was at." },
+      { h: 'Every set plays its own way', t: "Equip 2, 4 or 6 pieces of a set to turn on its effects, and no two sets do the same thing. A few of them: the Gale set's dash blows foes away, the Sabertooth boomerang makes foes bleed, the Bulwark shield blocks a hit every 10 seconds, the Stormcaller wand calls lightning, and the Tinkerer sets down a turret that shoots for you." },
+      { h: 'Set weapons and outfits', t: "Every set has its own weapon. Your six sets hold six kinds of bow, and each one shoots its own kind of arrow. Equip all 6 pieces of one set and your hero changes into that set's outfit, in town and in runs." },
+      { h: 'A new Workshop', img: 'assets/news/workshop.jpg', t: "Your hero stands in the middle with the six gear slots around them. Tap a slot to see every piece that exists for it, and tap a piece to equip it or level it up. Under your hero, Active bonuses adds up everything you have equipped, whatever mix of sets it is. A level now belongs to the piece itself: every piece you had keeps the level its slot was at." },
       { h: 'Blueprints and stars', t: "A gear piece you already have can drop again, and it comes as a blueprint of that piece. 5 blueprints give the piece its first star, and each star after that takes one more: 6, 7, 8, then 9. Every star makes the piece's own stat 10% stronger, up to 5 stars. A piece that already has 5 stars turns into materials when it drops again: the higher its tier, the more." },
       { h: 'The Skyfall counter: lower prices, breed eggs and gear', t: "Eggs cost far fewer Skyfall Shards now: a Mystery Egg is 20, an egg of the day's species 40, a Bright Egg 60 and a Star Egg 120. Three breed eggs are new: a random breed for 500, a random breed with a skill of A or better for 800, and the day's breed with every skill at least A for 1,000. The counter also sells gear for the hero you play: a random Regular piece for 40, Epic for 100, Legendary for 400, and the day's Legendary piece for 800." },
       { h: 'Gear drops you can spot', img: 'assets/news/drops.png', t: "Gear on the ground shines with a beam of light: pale blue for Regular, purple for Epic, gold for Legendary." },

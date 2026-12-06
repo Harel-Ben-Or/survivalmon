@@ -222,9 +222,9 @@ const pct = (v) => +(v * 100).toFixed(1);
 export const SLOT_STAT = {
   helmet: { key: 'maxHp', val: (L) => 15 + 5 * L, fmt: (v) => `+${Math.round(v)} max HP`, round: true },
   armor: { key: 'armor', val: (L) => 1 + 0.25 * L, fmt: (v) => `+${+v.toFixed(2)} armor` },
-  gloves: { key: 'haste', val: (L) => 0.06 + 0.01 * L, fmt: (v) => `${pct(v)}% faster weapon` },
+  gloves: { key: 'haste', val: (L) => 0.06 + 0.01 * L, fmt: (v) => `+${Math.round(100 / Math.max(0.4, 1 - v) - 100)}% attack speed` }, // as the pause menu reads it (weapons fire 1 / (1 - v) as often)
   boots: { key: 'speed', val: (L) => 0.05 + 0.005 * L, fmt: (v) => `+${pct(v)}% move speed` },
-  main: { key: 'might', val: (L) => 0.1 + 0.02 * L, fmt: (v) => `+${pct(v)}% damage` },
+  main: { key: 'might', val: (L) => 0.1 + 0.02 * L, fmt: (v) => `+${pct(v)}% attack` },
   off: { key: 'crit', val: (L) => 0.03 + 0.005 * L, fmt: (v) => `+${pct(v)}% crit chance` },
 };
 // Stars, a piece's second way to grow (beside its level): a drop of a piece you already have is a

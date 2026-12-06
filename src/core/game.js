@@ -45,6 +45,7 @@ import { ITEM, BOOST_TIME, itemName, parseKey } from '../content/shop.js';
 import { UI } from '../ui/ui.js';
 const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
+import { Tester } from '../systems/tester.js';
 
 const MAX_STEP = 1 / 60;
 // Icons that only exist as PixelLab art (no code-drawn version)
@@ -155,6 +156,7 @@ export class Game {
     this.dressHeroes();
     Shrine.load();
     Box.load();
+    if (Tester.fillIfAsked()) { setHeroLook(Meta.gender); this.dressHeroes(); } // a just-made test player (test link only)
     this.bankClosedRun();
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear this save
     this.ui.init();

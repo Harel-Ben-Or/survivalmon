@@ -18,6 +18,7 @@ import { playHatch } from './cutscene.js';
 import { Analytics } from '../systems/analytics.js';
 import { eggURL } from '../gfx/eggs.js';
 import { cardsNew } from './cards_ui.js';
+import { xBtn } from './xbtn.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
@@ -63,7 +64,7 @@ export const statBars = (s) => {
 // Every list of survivalmons (Ranch, team picker, Hatchery, Clinic) has the same bar: how to sort it,
 // and filters by type, group and attack type. Each list remembers its own choice on this device.
 const SORTS = { name: 'Name A to Z', grade: 'Best skills first', level: 'Highest level first', stars: 'Most stars first', new: 'Newest first', old: 'Oldest first', stage: 'Most evolved first' };
-const GROUPS = { all: 'All groups', species: 'Species', breed: 'Breeds', evo1: 'First evolutions', evo2: 'Final evolutions' };
+const GROUPS = { all: 'All groups', species: 'Basic mons', breed: 'Breeds', evo1: 'First evolutions', evo2: 'Final evolutions' };
 const LIST_SORT = { ranch: 'level', team: 'name', hatchery: 'name', clinic: 'level' };
 const groupOf = (m) => ['', 'species', 'breed', 'evo1', 'evo2'][SPECIES[m.species].stage];
 const bestTier = (m) => Math.max(...m.skills.map((k) => k.t));
@@ -123,7 +124,7 @@ export function lvDrawer(key, open, { groups = true } = {}) {
   const v = listView(key);
   const chip = (field, val, label, style = '') => `<button class="lv-chip ${v[field] === val ? 'on' : ''}" data-mact="lv-set" data-list="${key}" data-f="${field}" data-v="${val}" ${style}>${esc(label)}</button>`;
   const row = (title, field, opts) => `<div class="lv-grp"><div class="lv-h">${title}</div><div class="lv-chips">${opts.map(([val, label, st]) => chip(field, val, label, st)).join('')}</div></div>`;
-  return `<div class="lv-scrim" data-mact="lv-close"></div><aside class="lv-drawer panel" aria-label="Sort and filter">
+  return `<div class="lv-scrim" data-mact="lv-close"></div><aside class="lv-drawer panel" aria-label="Sort and filter">${xBtn(`data-mact="lv-close"`)}
     ${row('Sort', 'sort', Object.entries(SORTS))}
     ${row('Type', 'type', [['', 'All'], ...Object.entries(TYPES).map(([k, t]) => [k, t.name, `style="--c:${t.color}"`])])}
     ${groups ? row('Group', 'group', Object.entries(GROUPS).map(([k, t]) => [k, k === 'all' ? 'All' : t])) : ''}
@@ -162,10 +163,10 @@ export const MonsUI = {
     const back = this.g.mode === 'town' ? 'Town' : 'Back';
     this.el.select.innerHTML = `<div class="pg pg-${screen} ${o.foot ? 'has-foot' : ''}">
       <header class="pg-head">
-        <button class="pg-back" data-act="back" aria-label="Back to ${back.toLowerCase()}">‹ ${back}</button>
         <h2 class="pg-title">${esc(title)}</h2>
         <div class="pg-chips">${chips}</div>
         <div class="pg-tools">${o.tools || ''}</div>
+        <button class="pg-x" data-act="back" aria-label="Back to ${back.toLowerCase()}">✕</button>
       </header>
       <div class="pg-body">${note}${html}${this.g.mode === 'town' && !o.noBuilding ? this.pageBuilding(screen) : ''}</div>
       ${o.foot ? `<div class="pg-foot">${o.foot}</div>` : ''}
@@ -182,7 +183,7 @@ export const MonsUI = {
   showStarter() {
     this.hideScreens();
     this.screen = 'starter';
-    this.el.select.innerHTML = `
+    this.el.select.innerHTML = `${xBtn('data-act="back"', { label: 'Back', screen: true })}
       <h2>Choose your first egg</h2>
       <p class="sub-note">It hatches after a minute in the wild. Until then you run alone, and only after it hatches can you meet wild survivalmons.</p>
       <div class="starter-grid">
@@ -462,7 +463,7 @@ export const MonsUI = {
     }
     const combos = pv.combos.map((c) => `<div class="bp-combo"><span class="sk-row">${c.skills.length ? c.skills.map(chip).join('') : '<span class="small">nothing extra</span>'}</span><b>${pctTxt(c.p)}</b></div>`).join('');
     this.openModal(`
-      <div class="modal-box panel breed-preview">
+      <div class="modal-box panel breed-preview">${xBtn('data-mact="breed-cancel"')}
         <h2>Breed these two?</h2>
         <div class="bp-parents">${pickTile(a, 'bp')}<span class="bp-op">+</span>${pickTile(b, 'bp')}<span class="bp-op">→</span>
           <div class="bp-egg"><img class="px" src="${eggURL(known ? pv.species : null, 3)}" alt=""><b>${known ? esc(sp.name) : 'Mystery breed'}</b>${known ? atkTag(atkType(pv.species)) : '<span class="small">a breed you have not found yet</span>'}</div></div>
@@ -496,10 +497,10 @@ export const MonsUI = {
     const total = hurt.reduce((s, m) => s + healCost(m), 0);
     const shown = viewMons('clinic', hurt);
     this.sheetList = shown.map((m) => m.id);
-    const rows = shown.map((m) => `<div class="clinic-row panel"><img class="px" src="${pic(m.species)}" alt=""><div><b>${esc(monName(m))}</b> Lv ${m.level}${m.hp <= 0 ? ' · <span class="out-txt">Fainted</span>' : ''}${hpBar(m)}</div>
-      <button class="btn small" data-mact="heal" data-id="${m.id}" ${Meta.coins >= healCost(m) ? '' : 'disabled'}>Heal · ${healCost(m)}</button></div>`).join('');
+    // the Ranch's small tiles (with their HP bar), a heal button with its price under each
+    const rows = shown.map((m) => `<div class="cl-cell">${gridTile(m)}<button class="cl-heal" data-mact="heal" data-id="${m.id}" ${Meta.coins >= healCost(m) ? '' : 'disabled'} aria-label="Heal ${esc(monName(m))} for ${healCost(m)} coins">Heal <img class="px" src="${icon('coin', 2)}" alt="">${healCost(m)}</button></div>`).join('');
     this.page('clinic', `<p class="pg-note">Survivalmons that stay home heal ${Math.round((0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest')) * 100)}% each run for free.</p>
-      ${hurt.length ? `<div class="clinic-list">${rows || '<p class="sub-note">None match these filters.</p>'}</div>` : '<p class="sub-note">Everyone is healthy.</p>'}`, {
+      ${hurt.length ? (rows ? `<div class="g-grid cl-grid">${rows}</div>` : '<p class="sub-note">None match these filters.</p>') : '<p class="sub-note">Everyone is healthy.</p>'}`, {
       title: 'Clinic',
       chips: `<span class="pg-chip"><img class="px inline-ic" src="${icon('coin', 2)}" alt="Coins"> ${Meta.coins}</span>`,
       tools: hurt.length ? listTools('clinic') : '',
@@ -541,7 +542,7 @@ export const MonsUI = {
       <h2>Survilection</h2>
       <div class="box-meta panel"><span>${found} / ${DEX_IDS.length} found</span><span>${metN} / ${FOE_IDS.length} monsters met</span><span>${medalsWon} medals</span><span>${tiersGot} / ${tiersAll} achievements</span></div>
       <div class="dex-tabs"><button class="btn small ${tab === 'mons' ? '' : 'secondary'}" data-mact="dex-tab" data-t="mons">Survivalmons</button><button class="btn small ${tab === 'foes' ? '' : 'secondary'}" data-mact="dex-tab" data-t="foes">Monsters</button><button class="btn small ${tab === 'cards' ? '' : 'secondary'}" data-mact="dex-tab" data-t="cards">Cards${cardsNew() ? ` <b class="mc-dot">${cardsNew()}</b>` : ''}</button><button class="btn small ${tab === 'achv' ? '' : 'secondary'}" data-mact="dex-tab" data-t="achv">Achievements</button></div>
-      ${tab === 'mons' ? `<div class="journal panel"><div class="small">Tap one for everything you know about it. The number on an entry is its medals.</div>${group('Species', BASE_IDS)}${group('Same-species breeds', PURE_IDS)}${group('Mixed breeds', MIXED_IDS)}${group('First evolutions · Lv 30', EVOLVED_IDS)}${group('Final evolutions · Lv 55', FINAL_IDS)}</div>`
+      ${tab === 'mons' ? `<div class="journal panel"><div class="small">Tap one for everything you know about it. The number on an entry is its medals.</div>${group('Basic mons', BASE_IDS)}${group('Same-mon breeds', PURE_IDS)}${group('Mixed breeds', MIXED_IDS)}${group('First evolutions · Lv 30', EVOLVED_IDS)}${group('Final evolutions · Lv 55', FINAL_IDS)}</div>`
         : tab === 'cards' ? this.cardsTab()
         : tab === 'foes' ? `<div class="journal panel"><div class="small">Every monster you've met. Tap one for what you know about it; defeat one (✓) to learn how it fights and how to beat it.</div>${foes}</div>`
         : `<div class="journal panel"><div class="small">Each tier you reach pays gold coins. Medals are won per survivalmon: ${medalKey}</div><div class="achv-grid">${achv}</div></div>`}`);
@@ -555,7 +556,7 @@ export const MonsUI = {
     this.dexSel = id; this.dexList = 'mons';
     const known = Box.known(id), seen = Box.data.seen[id], r = Box.data.dex[id] || { n: 0, how: {}, where: {}, seenIn: {} };
     const num = `#${String(DEX_IDS.indexOf(id) + 1).padStart(3, '0')}`;
-    const group = sp.stage === 1 ? 'Species' : sp.stage === 2 ? (sp.kind === 'pure' ? 'Same-species breed' : 'Mixed breed') : sp.stage === 3 ? 'First evolution' : 'Final evolution';
+    const group = sp.stage === 1 ? 'Basic mon' : sp.stage === 2 ? (sp.kind === 'pure' ? 'Same-mon breed' : 'Mixed breed') : sp.stage === 3 ? 'First evolution' : 'Final evolution';
     const zoneList = (o, counts) => Object.entries(o).map(([z, n]) => `${esc(ZONES[z]?.name || z)}${counts && n > 1 ? ` ×${n}` : ''}`).join(', ');
     const head = (show) => `<div class="dex-head">
         <div class="ms-pic ${show ? '' : 'unknown'}"><img class="px" src="${pic(id)}" alt=""></div>
@@ -563,10 +564,10 @@ export const MonsUI = {
           <div class="ms-name"><b>${show ? esc(sp.name) : '???'}</b></div>
           ${show ? `<div class="ms-sub">${types(sp)} ${atkTag(atkType(id))}</div>` : ''}
           ${known ? `<div class="small dex-desc">${esc(sp.desc)}</div>` : ''}</div></div>`;
-    const nav = `<div class="loot-actions ms-actions">
+    const nav = `<div class="ms-bar"><div class="ms-step">
         <button class="btn small secondary" data-mact="dex-step" data-d="-1" aria-label="Previous">‹</button>
-        <button class="btn small secondary" data-mact="dex-close">Close <span class="key">Esc</span></button>
-        <button class="btn small secondary" data-mact="dex-step" data-d="1" aria-label="Next">›</button></div>`;
+        <button class="btn small secondary" data-mact="dex-step" data-d="1" aria-label="Next">›</button></div>
+        <button class="btn small secondary ms-x" data-mact="dex-close" aria-label="Close">✕</button></div>`;
     let body;
     if (!known && !seen) {
       const hint = sp.stage === 1 ? 'You have not met it yet. Species live in the wild: explore every zone.'
@@ -628,7 +629,7 @@ export const MonsUI = {
           <div class="small">${esc(ATK_TYPES[atkType(id)]?.name || '')} survivalmons ${STAT_BLURB[atkType(id)] || ''}.</div></div>`;
       body = `${head(true)}${atk}${size}${medals}${records}${origin}${line}`;
     }
-    this.openModal(`<div class="modal-box panel mon-sheet dex-sheet">${body}${nav}</div>`);
+    this.openModal(`<div class="modal-box panel mon-sheet dex-sheet">${nav}${body}</div>`);
     this.modalKind = 'dexsheet';
     this.el.modal.classList.add('sheet-modal', 'drawer');
     this.fitStrip(); // its medal cards are real cards, scaled to the strip
@@ -660,10 +661,10 @@ export const MonsUI = {
           <div class="ms-name"><b>${met ? esc(def.name) : '???'}</b></div>
           ${met ? `<div class="ms-sub">${tags.map((t) => `<span class="foe-tag">${esc(t)}</span>`).join('')}</div>` : ''}
           ${met ? `<div class="small dex-desc">${esc(info.desc)}</div>` : ''}</div></div>`;
-    const nav = `<div class="loot-actions ms-actions">
+    const nav = `<div class="ms-bar"><div class="ms-step">
         <button class="btn small secondary" data-mact="dex-step" data-d="-1" aria-label="Previous">‹</button>
-        <button class="btn small secondary" data-mact="dex-close">Close <span class="key">Esc</span></button>
-        <button class="btn small secondary" data-mact="dex-step" data-d="1" aria-label="Next">›</button></div>`;
+        <button class="btn small secondary" data-mact="dex-step" data-d="1" aria-label="Next">›</button></div>
+        <button class="btn small secondary ms-x" data-mact="dex-close" aria-label="Close">✕</button></div>`;
     let body;
     if (!met) {
       const hint = gr.id === 'night' ? 'You haven\'t met it yet. Some monsters only come out after dark.'
@@ -690,7 +691,7 @@ export const MonsUI = {
           ${r.gateKill > 0 ? `<span>Darkest gate defeated</span><span>${esc(gateName(r.gateKill))}</span>` : ''}</div></div>`;
       body = `${head}${when}${fight}${records}`;
     }
-    this.openModal(`<div class="modal-box panel mon-sheet dex-sheet">${body}${nav}</div>`);
+    this.openModal(`<div class="modal-box panel mon-sheet dex-sheet">${nav}${body}</div>`);
     this.modalKind = 'dexsheet';
     this.el.modal.classList.add('sheet-modal', 'drawer');
     this.el.select.querySelectorAll('.j-cell.pick').forEach((c) => c.classList.remove('pick'));
@@ -709,11 +710,12 @@ export const MonsUI = {
   showShrine() {
     const done = Shrine.settle();
     if (done) this.toast(`Research done: tier odds improved (level ${done})!`);
-    const branches = ['Power', 'Guard', 'Wild'].map((b) => `<div class="panel shrine-branch"><div class="team-label">${b}</div>${SHRINE_NODES.filter((n) => n.branch === b).map((n) => {
+    // all eight upgrades in one list, two to a row; a small tag says its branch (Power ones work for every attack)
+    const branches = `<div class="panel shrine-branch">${['Power', 'Guard', 'Wild'].flatMap((b) => SHRINE_NODES.filter((n) => n.branch === b)).map((n) => {
       const L = Shrine.level(n.id), c = Shrine.cost(n.id);
-      return `<div class="train-row"><img class="px" src="${icon(n.icon, 3)}" alt=""><div class="train-info"><b>${n.name}</b> <span class="lvl">Lv ${L}</span>${n.branch === 'Power' ? ` ${atkTag('all')}` : ''}<div class="now">${L ? esc(n.desc(Shrine.value(n.id))) : 'Not started'}</div><div class="next">Next: ${esc(n.desc(Shrine.value(n.id, L + 1)))}</div></div>
+      return `<div class="train-row"><img class="px" src="${icon(n.icon, 3)}" alt=""><div class="train-info"><span class="sh-br">${n.branch}${n.branch === 'Power' ? ' · all attacks' : ''}</span><b>${n.name}</b> <span class="lvl">Lv ${L}</span>${L ? `<div class="now">Now: ${esc(n.desc(Shrine.value(n.id)))}</div>` : ''}<div class="next">Next: ${esc(n.desc(Shrine.value(n.id, L + 1)))}</div></div>
         ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small buy-btn" data-mact="shrine-buy" data-node="${n.id}" ${c <= Meta.spirit ? '' : 'disabled'}><img class="px" src="${icon('spirit', 2)}" alt="Spirit">${c}</button>`}</div>`;
-    }).join('')}</div>`).join('');
+    }).join('')}</div>`;
     const odds = (o) => o.map((v, i) => `<span><b class="tier t${i}">${TIERS[i]}</b>${v}%</span>`).join('');
     const r = Shrine.data.researching, next = Shrine.nextResearch();
     const rush = Shrine.rushCost();

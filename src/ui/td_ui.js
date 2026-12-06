@@ -14,6 +14,7 @@ import { STONES } from '../content/species.js';
 import { TD_MAPS, TD_WAVES, NEED_BASICS, TD_REWARD } from '../td/td_data.js';
 import { TD_TEXT } from '../td/td_text.js';
 import { tdLevel, tdBasics, tdOpen, mergeResult, tdStats, tdUnlocked } from '../td/td.js';
+import { xBtn } from './xbtn.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
@@ -56,24 +57,22 @@ export const TDUI = {
       return;
     }
     const sel = (this.tdSel ||= new Set((Meta.data.tdPicks || []).filter((id) => own.includes(id))));
-    // what each card adds: picked ones, the unlocked breeds they're part of in this team; the others,
-    // what they'd make with the team you've picked so far
+    // all your basic mons as small tiles (a tick on the picked ones; a green +n: the unlocked breeds it
+    // would add to the team you've picked so far); the one you tapped last shows its skill in the line below
     const picked = [...sel];
-    const cards = own.map((id) => {
-      const sp = SPECIES[id], on = sel.has(id);
-      const mine = teamBreeds(on ? picked : [...picked, id]).filter((o) => o.a === id || o.b === id);
-      const n = breedScore(mine);
-      const badge = on ? `<div class="td-pick-breeds ${n ? '' : 'none'}">${n ? `Part of ${n} unlocked breed${n === 1 ? '' : 's'}` : 'No unlocked breeds in this team'}</div>`
-        : picked.length ? `<div class="td-pick-breeds add ${n ? '' : 'none'}">${n ? `+${n} unlocked breed${n === 1 ? '' : 's'} with your team` : 'No unlocked breeds with your team'}</div>` : '';
-      return `<div class="td-pick panel clickable ${on ? 'on' : ''}" data-mact="td-pick" data-id="${id}">
-        <img class="px" src="${artURL('creature', id)}" alt="">
-        <div class="td-pick-name">${esc(sp.name)} <span class="rar type-pill" style="background:${TYPES[sp.type].color}">${TYPES[sp.type].name}</span></div>
-        <div class="td-pick-skill"><b>${esc(sp.unique?.name || '')}:</b> ${esc(TD_TEXT[id] || '')}</div>
-        <div class="td-pick-area">Hit area: ${HIT[sp.arch]}</div>
-        ${badge}
-        ${on ? '<i class="td-check">✓</i>' : ''}
-      </div>`;
+    const adds = (id) => breedScore(teamBreeds(sel.has(id) ? picked : [...picked, id]).filter((o) => o.a === id || o.b === id));
+    const tiles = own.map((id) => {
+      const sp = SPECIES[id], on = sel.has(id), n = picked.length || on ? adds(id) : 0;
+      return `<button class="tdp ${on ? 'on' : ''} ${this.tdInfo === id ? 'focus' : ''}" data-mact="td-pick" data-id="${id}" style="--c:${TYPES[sp.type].color}" aria-pressed="${on}">
+        <img class="px" src="${artURL('creature', id)}" alt=""><span class="tdp-name">${esc(sp.name)}</span>
+        ${on ? '<i class="tdp-ck">✓</i>' : ''}${n ? `<i class="tdp-n" title="${on ? `Part of ${n} unlocked breed${n === 1 ? '' : 's'} in this team` : `+${n} unlocked breed${n === 1 ? '' : 's'} with your team`}">${on ? n : `+${n}`}</i>` : ''}</button>`;
     }).join('');
+    const fid = own.includes(this.tdInfo) ? this.tdInfo : null, fsp = fid && SPECIES[fid];
+    const fn = fid ? adds(fid) : 0;
+    const info = fid ? `<div class="tdp-info panel"><img class="px" src="${artURL('creature', fid)}" alt="">
+        <div><b>${esc(fsp.name)}</b> <span class="rar type-pill" style="background:${TYPES[fsp.type].color}">${TYPES[fsp.type].name}</span> <b>${esc(fsp.unique?.name || '')}:</b> ${esc(TD_TEXT[fid] || '')}
+        <span class="tdp-meta">Hit area: ${HIT[fsp.arch]}${fn ? ` · ${sel.has(fid) ? `part of ${fn} unlocked breed${fn === 1 ? '' : 's'} in this team` : `+${fn} unlocked breed${fn === 1 ? '' : 's'} with your team`}` : picked.length ? ' · no unlocked breeds with this team' : ''}</span></div></div>`
+      : '<div class="tdp-info panel tdp-hint">Pick 5 basic mons to bring: tap one to pick it and see its skill. On the road, drag one onto the board to summon it, and drop one tower on another to merge them into a breed you have unlocked.</div>';
     const best = Meta.data.tdBest?.meadow || 0, sv = Meta.data.tdSave;
     const cont = sv ? `<div class="td-map panel td-continue"><b>A run in progress</b><span>wave ${sv.wave} cleared · ${sv.lives} lives · ${sv.towers.length} towers</span><button class="btn small" data-mact="td-continue">Continue</button></div>` : '';
     const map = `<div class="td-map panel"><b>${TD_MAPS.meadow.name}</b><span>30 waves · 20 lives${best ? ` · best: wave ${best}` : ''}</span></div>`;
@@ -92,15 +91,16 @@ export const TDUI = {
       const lockRow = locked.length ? `<div class="td-breeds-locked"><span>🔒 Still locked:</span>${locked.map((o) => `<img class="px off" src="${artURL('creature', o.id)}" alt="" title="${esc(SPECIES[o.id].name)} (${esc(SPECIES[o.a].name)} + ${esc(SPECIES[o.b].name)})">`).join('')}</div>` : '';
       breeds = `<div class="td-breeds panel"><div class="td-breeds-head"><b>Breeds this team can make</b><span>${have} of ${list.length} unlocked · ${breedScore(list)} towers counting level 2 and 3</span></div>${have ? `<div class="td-breeds-list">${items}</div>` : '<div class="td-breeds-none">None unlocked yet with this team. Breed them in the Hatchery, or swap a mon.</div>'}${lockRow}</div>`;
     }
-    this.page('watchtower', `${cont}${map}<p class="pg-note">Pick 5 basic mons to bring. On the road, drag one onto the board to summon it, and drop one tower on another to merge them into a breed you have unlocked.</p>${breeds}<div class="td-picks">${cards}</div>`, {
+    this.page('watchtower', `${cont}${map}<div class="tdp-grid">${tiles}</div>${info}${breeds}`, {
       title: 'Watchtower', chips: `<span class="pg-chip">${sel.size} / 5 picked</span>`,
-      foot: `<button class="btn go-btn" data-mact="td-start" ${sel.size === 5 ? '' : 'disabled'}>Defend the road</button>`,
+      foot: `<button class="btn go-btn" data-mact="td-start" ${sel.size === 5 ? '' : 'disabled'}>${sel.size === 5 ? 'Defend the road' : `Pick ${5 - sel.size} more`}</button>`,
     });
   },
   tdAct(act, t) {
     if (act === 'td-pick') {
       const id = t.dataset.id, sel = this.tdSel;
       if (sel.has(id)) sel.delete(id); else if (sel.size < 5) sel.add(id);
+      this.tdInfo = id;
       this.showWatchtower();
       return true;
     }
@@ -289,7 +289,7 @@ export const TDUI = {
     const g = this.g;
     if (g.modal) return;
     g.modal = 'pause';
-    this.openModal(`<div class="modal-box panel td-pause-box">
+    this.openModal(`<div class="modal-box panel td-pause-box">${xBtn('data-mact="td-resume"', { label: 'Resume' })}
       <h2>Paused</h2>
       <p>Wave ${g.td.wave} of ${TD_WAVES} · ${g.td.lives} lives left</p>
       <p class="small">Leaving ends the run. You keep the rewards for the waves you cleared.</p>

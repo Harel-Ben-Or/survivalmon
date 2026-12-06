@@ -112,18 +112,17 @@ export const WEAPON_CARD_CHANCE = 0.35;
 const pct = (v) => `${Math.round(v * 100)}%`;
 // Survivalmon cards: boosts for the whole team for this run
 export const TEAM_CARDS = [
-  { id: 't_power', name: 'Team Power', icon: 'team_power', base: 0.10, key: 'dmg', w: 10, atk: 'all', fmt: (v) => `Your survivalmons deal +${pct(v)} damage` },
-  { id: 't_haste', name: 'Team Haste', icon: 'team_haste', base: 0.07, key: 'haste', w: 8, cap: 0.4, atk: 'all', fmt: (v) => `Your survivalmons attack ${pct(v)} faster` },
-  { id: 't_guard', name: 'Team Guard', icon: 'team_guard', base: 0.06, key: 'def', w: 7, cap: 0.5, fmt: (v) => `Your survivalmons take ${pct(v)} less damage` },
-  { id: 't_vigor', name: 'Team Vigor', icon: 'team_vigor', base: 0.12, key: 'hp', w: 7, fmt: (v) => `Your survivalmons get +${pct(v)} max HP` },
-  { id: 't_focus', name: 'Team Focus', icon: 'team_focus', base: 0.04, key: 'crit', w: 5, cap: 0.4, atk: 'all', fmt: (v) => `Your survivalmons get +${pct(v)} crit chance` },
-  { id: 't_heal', name: 'Second Breath', icon: 'team_heal', w: 6, noRarity: true, fmt: () => 'Heal your survivalmons fully. Fainted ones get back up.' },
+  { id: 't_power', name: 'Team damage', icon: 'team_power', base: 0.10, key: 'dmg', w: 10, atk: 'all', fmt: (v) => `Your survivalmons deal +${pct(v)} damage` },
+  { id: 't_haste', name: 'Team attack speed', icon: 'team_haste', base: 0.07, key: 'haste', w: 8, cap: 0.4, atk: 'all', fmt: (v) => `Your survivalmons attack ${pct(v)} faster` },
+  { id: 't_guard', name: 'Team defense', icon: 'team_guard', base: 0.06, key: 'def', w: 7, cap: 0.5, fmt: (v) => `Your survivalmons take ${pct(v)} less damage` },
+  { id: 't_vigor', name: 'Team max HP', icon: 'team_vigor', base: 0.12, key: 'hp', w: 7, fmt: (v) => `Your survivalmons get +${pct(v)} max HP` },
+  { id: 't_focus', name: 'Team crit chance', icon: 'team_focus', base: 0.04, key: 'crit', w: 5, cap: 0.4, atk: 'all', fmt: (v) => `Your survivalmons get +${pct(v)} crit chance` },
+  { id: 't_heal', name: 'Team heal', icon: 'team_heal', w: 6, noRarity: true, fmt: () => 'Heal your survivalmons fully. Fainted ones get back up.' },
 ];
 // Attack type cards: more damage for one attack type, plus that type's perk (see ATK_TYPES and
 // typedUp in pet.js). Only offered for types someone on the team has; up to 4 of each per run.
-const TYPE_NAMES = { shot: 'Sharp Shots', chain: 'Chain Surge', area: 'Wide Blast', charge: 'Stampede', support: 'Kind Hearts' };
 export const TYPE_CARDS = ATK_TYPE_IDS.map((t) => ({
-  id: `t_${t}`, name: TYPE_NAMES[t], icon: ATK_TYPES[t].icon, base: 0.15, atk: t, w: 7,
+  id: `t_${t}`, name: `${ATK_TYPES[t].name} attacks`, icon: ATK_TYPES[t].icon, base: 0.15, atk: t, w: 7,
   fmt: (v) => `${ATK_TYPES[t].name} attacks: +${pct(v)} damage, ${ATK_TYPES[t].perk}`,
 }));
 const TYPE_MAX = 4;

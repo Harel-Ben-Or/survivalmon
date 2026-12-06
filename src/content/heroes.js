@@ -24,7 +24,7 @@ export const HEROES = [
   {
     id: 'lyra', name: 'Lyra', title: 'Ranger trainee', weapon: 'emberwand', color: '#6c4bc4',
     desc: 'Studied three spells. Mastered one: her magic wand.',
-    perks: ['-10% cooldowns', '+10% area', '-5 max HP'],
+    perks: ['+11% attack speed', '+10% area', '-5 max HP'],
     mods: { haste: 0.10, area: 0.10, maxHp: -5 },
   },
   {
@@ -35,26 +35,27 @@ export const HEROES = [
   },
 ];
 
-// Level-up cards. `v` is the rolled value (scaled by rarity). Every level-up is the hero's since
+// Level-up cards, each named after the stat it raises (the card's words come from cardText in
+// ui/card_preview.js). `v` is the rolled value (scaled by rarity). Every level-up is the hero's since
 // the Nov 18 update (the team has its own berry bar), so the hero's seven cards were trimmed by about
 // a quarter to keep the hero's growth near what it was.
 export const UPGRADES = [
-  { id: 'vitality', name: 'Vitality', icon: 'up_hp', base: 12, fmt: (v) => `+${v} Max HP`, key: 'maxHp', round: true, w: 10 },
-  { id: 'power', name: 'Power', icon: 'up_damage', base: 0.06, fmt: (v) => `+${pct(v)} damage`, key: 'might', w: 12 },
-  { id: 'swift', name: 'Swiftness', icon: 'up_speed', base: 0.06, fmt: (v) => `+${pct(v)} move speed`, key: 'speed', w: 8, cap: 0.7 },
-  { id: 'haste', name: 'Haste', icon: 'up_haste', base: 0.04, fmt: (v) => `-${pct(v)} cooldowns`, key: 'haste', w: 9, cap: 0.45 },
-  { id: 'reach', name: 'Reach', icon: 'up_area', base: 0.08, fmt: (v) => `+${pct(v)} area`, key: 'area', w: 8 },
-  { id: 'multi', name: 'Multishot', icon: 'up_multi', base: 1, fmt: (v) => `+${v} projectile`, key: 'amount', round: true, w: 2, cap: 2, noRarity: true },
-  { id: 'precision', name: 'Precision', icon: 'up_crit', base: 0.035, fmt: (v) => `+${pct(v)} crit chance`, key: 'crit', w: 7, cap: 0.4 },
-  { id: 'ferocity', name: 'Ferocity', icon: 'up_critdmg', base: 0.12, fmt: (v) => `+${pct(v)} crit damage`, key: 'critMult', w: 6 },
-  { id: 'regen', name: 'Regrowth', icon: 'up_regen', base: 0.2, fmt: (v) => `+${+v.toFixed(2)} HP/sec`, key: 'regen', w: 7 },
-  { id: 'armor', name: 'Toughness', icon: 'up_armor', base: 1.4, fmt: (v) => `+${v} armor`, key: 'armor', round: true, w: 7, cap: 16 },
-  { id: 'magnet', name: 'Magnetism', icon: 'up_magnet', base: 0.25, fmt: (v) => `+${pct(v)} pickup range`, key: 'magnet', w: 6 },
-  { id: 'luck', name: 'Fortune', icon: 'up_luck', base: 0.10, fmt: (v) => `+${pct(v)} luck`, key: 'luck', w: 5 },
-  { id: 'wisdom', name: 'Wisdom', icon: 'up_exp', base: 0.08, fmt: (v) => `+${pct(v)} EXP gain`, key: 'growth', w: 6 },
-  { id: 'velocity', name: 'Velocity', icon: 'bow', base: 0.15, fmt: (v) => `+${pct(v)} projectile speed`, key: 'projSpeed', w: 4 },
-  { id: 'endurance', name: 'Endurance', icon: 'hourglass', base: 0.12, fmt: (v) => `+${pct(v)} effect duration`, key: 'duration', w: 4 },
-  { id: 'bond', name: 'Bond', icon: 'collar', base: 0.15, fmt: (v) => `+${pct(v)} pet power`, key: 'petPower', w: 6, needsPet: true },
+  { id: 'vitality', name: 'Max HP', icon: 'up_hp', base: 12, fmt: (v) => `+${v} Max HP`, key: 'maxHp', round: true, w: 10 },
+  { id: 'power', name: 'Attack', icon: 'up_damage', base: 0.06, fmt: (v) => `+${pct(v)} attack`, key: 'might', w: 12 },
+  { id: 'swift', name: 'Move speed', icon: 'up_speed', base: 0.06, fmt: (v) => `+${pct(v)} move speed`, key: 'speed', w: 8, cap: 0.7 },
+  { id: 'haste', name: 'Attack speed', icon: 'up_haste', base: 0.04, fmt: (v) => `Weapons fire ${pct(v)} faster`, key: 'haste', w: 9, cap: 0.45 },
+  { id: 'reach', name: 'Area', icon: 'up_area', base: 0.08, fmt: (v) => `+${pct(v)} area`, key: 'area', w: 8 },
+  { id: 'multi', name: 'Extra projectiles', icon: 'up_multi', base: 1, fmt: (v) => `+${v} extra projectile`, key: 'amount', round: true, w: 2, cap: 2, noRarity: true },
+  { id: 'precision', name: 'Crit chance', icon: 'up_crit', base: 0.035, fmt: (v) => `+${pct(v)} crit chance`, key: 'crit', w: 7, cap: 0.4 },
+  { id: 'ferocity', name: 'Crit damage', icon: 'up_critdmg', base: 0.12, fmt: (v) => `+${pct(v)} crit damage`, key: 'critMult', w: 6 },
+  { id: 'regen', name: 'Regen', icon: 'up_regen', base: 0.2, fmt: (v) => `+${+v.toFixed(2)} HP/sec`, key: 'regen', w: 7 },
+  { id: 'armor', name: 'Armor', icon: 'up_armor', base: 1.4, fmt: (v) => `+${v} armor`, key: 'armor', round: true, w: 7, cap: 16 },
+  { id: 'magnet', name: 'Pickup range', icon: 'up_magnet', base: 0.25, fmt: (v) => `+${pct(v)} pickup range`, key: 'magnet', w: 6 },
+  { id: 'luck', name: 'Luck', icon: 'up_luck', base: 0.10, fmt: (v) => `+${pct(v)} luck`, key: 'luck', w: 5 },
+  { id: 'wisdom', name: 'EXP gain', icon: 'up_exp', base: 0.08, fmt: (v) => `+${pct(v)} EXP gain`, key: 'growth', w: 6 },
+  { id: 'velocity', name: 'Projectile speed', icon: 'bow', base: 0.15, fmt: (v) => `+${pct(v)} projectile speed`, key: 'projSpeed', w: 4 },
+  { id: 'endurance', name: 'Effect duration', icon: 'hourglass', base: 0.12, fmt: (v) => `+${pct(v)} effect duration`, key: 'duration', w: 4 },
+  { id: 'bond', name: 'Team damage', icon: 'collar', base: 0.15, fmt: (v) => `+${pct(v)} team damage`, key: 'petPower', w: 6, needsPet: true },
 ];
 
 export const RARITIES = [

@@ -26,7 +26,7 @@ export const BOW = {
         rain: {
           name: 'Arrow Rain', desc: 'Every 4th volley, 8 arrows also rain down on the biggest group.',
           apply: (s) => { s.rainEvery = 4; s.rainN = 8; },
-          steps: { 9: step('+4 falling arrows', (s) => { s.rainN += 4; }), 10: step('Rain every 3rd volley', (s) => { s.rainEvery = 3; }), 11: step('+4 damage per arrow', (s) => { s.dmg += 4; }) },
+          steps: { 9: step('+4 arrows in each rain', (s) => { s.rainN += 4; }), 10: step('Rain every 3rd volley', (s) => { s.rainEvery = 3; }), 11: step('+4 damage per arrow', (s) => { s.dmg += 4; }) },
           finals: {
             fire: { name: 'Meteor Rain', desc: 'Each falling arrow leaves fire on the ground for 3 s.' },
             ice: { name: 'Hailstorm', desc: 'Hail falls instead, and the rain circle stays icy for 3 s.' },

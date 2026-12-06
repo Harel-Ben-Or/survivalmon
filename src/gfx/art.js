@@ -545,15 +545,21 @@ const urlCache = new Map();
 export function artURL(kind, id) {
   const key = `${kind}:${id}`;
   if (urlCache.has(key)) return urlCache.get(key);
-  const src = kind === 'hero' ? HERO_ART[id]?.dirs.south : CREATURE[id]?.R;
-  if (!src) return '';
+  const c = artCanvas(kind, id);
+  if (!c) return '';
+  const url = c.toDataURL();
+  urlCache.set(key, url);
+  return url;
+}
+// the same picture as a canvas: a hero (facing you) or a creature, trimmed and squared, feet at the bottom
+export function artCanvas(kind, src0) {
+  const src = typeof src0 === 'string' ? (kind === 'hero' ? HERO_ART[src0]?.dirs.south : CREATURE[src0]?.R) : src0;
+  if (!src) return null;
   const b = bbox(src);
   const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, s = Math.max(w, h) + 2;
   const c = canvasOf(s, s);
   c.getContext('2d').drawImage(src, b.x0, b.y0, w, h, Math.floor((s - w) / 2), s - h - 1, w, h);
-  const url = c.toDataURL();
-  urlCache.set(key, url);
-  return url;
+  return c;
 }
 export const hasArt = (id) => !!CREATURE[id];
 // The Blight's dark tint, cached per frame
