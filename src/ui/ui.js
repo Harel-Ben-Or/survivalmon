@@ -691,7 +691,8 @@ export class UI {
   }
 
   // ------------------------------------------------------------ evolution
-  showEvolve(mon, onDone) {
+  // ask: the one-time question after a run, which says it won't come again
+  showEvolve(mon, onDone, ask = false) {
     this.evoMon = mon; this.evoDone = onDone;
     const sp = SPECIES[mon.species], evo = Box.evoInfo(mon), into = SPECIES[evo.into];
     this.modalKind = 'evolve';
@@ -708,6 +709,7 @@ export class UI {
           <button class="btn" data-act="evolve-go">Evolve! <span class="key">E</span></button>
           <button class="btn secondary" data-act="evolve-later">Not now</button>
         </div>
+        ${ask ? '<div class="small evo-note">Not now keeps it as it is, and you won&#39;t be asked again. You can evolve it any time from its page at the Ranch.</div>' : ''}
       </div>`);
   }
   playEvolve() {
@@ -877,6 +879,10 @@ export class UI {
         </div>`;
       }).join('') + (P.pets.length ? '' : '<em>No critters came along</em>');
     // what was caught, each with its skill dots (an older run that only kept the species shows just the picture)
+    // what was left on the ground and picked up for you as the run ended (game.sweepGround)
+    const sw = g.swept || {}, pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+    const swept = [sw.gear && `${pl(sw.gear, 'piece')} of gear${sw.legend ? ` <b style="color:#ffc83c">(${sw.legend} Legendary)</b>` : ''}`,
+      sw.stones && pl(sw.stones, 'evolution stone'), sw.eggs && pl(sw.eggs, 'egg')].filter(Boolean).join(', ');
     const caughtMons = (P.caughtMons || []).map((id) => Box.get(id)).filter(Boolean);
     const caught = caughtMons.length
       ? caughtMons.map((m) => `<span class="end-pic" title="${esc(monName(m))}"><img class="px" src="${artURL('creature', m.species)}" alt="">${skillDots(m)}</span>`).join('')
@@ -893,6 +899,7 @@ export class UI {
               ${g.gateOpened?.length ? `<div class="end-gate" style="color:${gateColor(g.gateOpened[0])}">${g.gateOpened.length > 1 ? `You beat the Night Lord! Every gate's Lv ${gateLevel(g.gateOpened[0])} is open now: pick any gate and level.` : `You beat the Night Lord! The ${gateName(g.gateOpened[0])} is open to you now.`}</div>` : ''}
               ${g.allGates ? '<div class="end-gate" style="color:#ffd84a">You beat every gate at Lv 4: every gate is conquered!</div>' : ''}
               <div class="end-coins"><img class="px" src="${icon('coin', 2)}" alt="">+${earned.toLocaleString()} coins · ${Meta.coins.toLocaleString()} in the bank · <img class="px" src="${icon('spirit', 2)}" alt="">+${(this.g.spiritEarned || 0).toLocaleString()} Spirit${P.shards ? ` · <img class="px" src="${icon('shard', 2)}" alt="">+${P.shards} Skyfall Shards` : ''}${Object.entries(P.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => ` · <img class="px" src="${icon(MATERIALS[k].icon, 2)}" alt="">+${n}`).join('')}</div>
+              ${swept ? `<div class="end-swept">Picked up from the ground for you: ${swept}</div>` : ''}
             </div>
           </div>
           <div class="end-body">

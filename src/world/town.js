@@ -678,6 +678,7 @@ export const TownMode = {
   },
 
   updateTown(dt) {
+    if (this.nextEvolveAsk()) return; // back from a run: a survivalmon that just became ready to evolve
     if (this.townRoom) { this.updateTownRoom(dt); return; }
     const P = this.player, town = this.town;
     P.update(dt, town.solids);

@@ -554,6 +554,7 @@ img.creature-big { width: 112px; height: 112px; object-fit: contain; image-rende
 @keyframes wob { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-22deg); } 75% { transform: rotate(18deg); } }
 
 .evo-box { max-width: 560px; }
+.evo-note { text-align: center; color: var(--muted); max-width: 34em; margin: 2px auto 0; }
 .evo-stage { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .evo-arrow { font-size: calc(40px * var(--ts-big)); color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
 img.mystery { filter: brightness(0) drop-shadow(0 0 6px rgba(255,255,255,.6)); }
@@ -778,6 +779,7 @@ body.in-town .pause-btn { top: calc(10px + env(safe-area-inset-top)); }
 .buy-btn img { width: 18px; height: 18px; }
 .end-coins { display: flex; align-items: center; gap: 6px; font-size: calc(16px * var(--ts)); color: var(--gold); }
 .end-coins img { width: 20px; height: 20px; }
+.end-swept { margin-top: 2px; font-size: calc(14px * var(--ts)); color: var(--muted); }
 .town-menu { max-width: 520px; }
 /* even rows, no button left alone in a row: settings stretch to fill their rows, the main buttons are a 3-across grid */
 .town-menu .tm-set, .town-menu .menu-foot { align-self: stretch; margin-top: 0; }

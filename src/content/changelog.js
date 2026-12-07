@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.22', date: '7 Dec 2026',
+    notes: [
+      { h: 'Evolve when you want', t: 'A survivalmon that can evolve no longer stops your run to ask. When a run ends, you are asked once, back in town. Tap Not now and it stays as it is for good, so you can raise it all the way to Lv 70 in this form. You can evolve it any time from its page at the Ranch.' },
+      { h: 'A Legendary for every win', t: 'From the North Gate Lv 2 on, the Night Lord always leaves a Legendary piece, and the bosses before him have a small chance of one too. It is still a random piece of your hero\'s Legendary set, and one you already have becomes a blueprint.' },
+      { h: 'Nothing left behind', t: 'When a run ends, the gear, coins, evolution stones, Skyfall Shards, eggs and berries still on the ground are picked up for you, even if you fell or left the run. The run summary says what was picked up.' },
+    ],
+  },
+  {
     v: '1.21', date: '6 Dec 2026',
     notes: [
       { h: 'Easier gear', t: 'In the Workshop, all your gear now sits beside your hero, sorted by set. Drag a piece onto your hero to equip it, or tap Equip set to equip every piece of a set you have at once. Tap a piece to level it up, or a set\'s name to read its bonuses.' },

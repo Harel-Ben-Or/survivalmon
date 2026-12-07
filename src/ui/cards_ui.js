@@ -1,5 +1,5 @@
 // The Card Binder (mixed into UI). Two kinds of cards live in it:
-// - Medal cards (content/cards.js): a basic mon's 6 medals, won in the game.
+// - Achievement cards (content/cards.js; the code calls them medal cards): a basic mon's 6 medals, won in the game.
 // - Collection cards (content/packcards.js, systems/cardpacks.js): 100 cards from booster packs, no
 //   stats, levelled up by copies (Bronze -> Rainbow frame).
 // The binder is a book in two sections (Medal cards, Collection cards), each with pages of 5 x 5 pockets,
@@ -30,7 +30,7 @@ const MEDAL_TIER = { giant: 'R', mini: 'R', heavy: 'R', feather: 'R', star: 'E',
 const COLS = 5, PER_PAGE = COLS * COLS; // a page is 5 x 5 pockets
 // the book's measures in px, for fitting the pockets to the screen (keep in step with .bk-book, .bk-page and .bk-grid)
 const BK = { pad: 7, padX: 6, padT: 6, padB: 14, gap: 4, spine: 8 };
-const SECS = { medal: 'Medal cards', pack: 'Collection cards' };
+const SECS = { medal: 'Achievement cards', pack: 'Collection cards' };
 const MEDAL_TIERS = ['R', 'E', 'L'];
 // the kinds of Collection cards (the binder's Kind filter), and one of each as the line on top of a card
 const CATS = { people: 'People', building: 'Buildings', family: 'Families', place: 'Places', gathering: 'Gatherings', monster: 'Monsters', story: 'Story' };

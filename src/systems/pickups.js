@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { SPR, ICON } from '../gfx/assets.js';
 import { ICON_ART, snap } from '../gfx/art.js';
 import { STONES } from '../content/species.js';
+import { Box } from './collection.js';
 import { GEAR_SETS, TIERS, gearIcon } from '../content/gear.js';
 import { TILE } from '../world/world.js';
 
@@ -129,6 +130,28 @@ export const Pickups = {
         this.particles.burst(k.x, k.y - 6, { n: 14, colors: ['#c8a8ff', '#8fd0ff', '#ffffff'], speed: 60, life: 0.5, up: 20 });
         Audio.play('gem'); break;
     }
+  },
+  // (1.22) When a run ends, what still lies on the ground comes home with you: gear, coins, evolution
+  // stones, Skyfall Shards, eggs, and the survivalmon EXP of berries. What only matters during the run
+  // (EXP gems, hearts, magnets, bombs, treasure chests) stays behind. this.swept counts it for the run
+  // summary; no tips pop up while it runs (this.sweeping).
+  sweepGround() {
+    const P = this.player, s = (this.swept ||= { gear: 0, legend: 0, stones: 0, eggs: 0 });
+    this.sweeping = true;
+    try {
+      for (const k of this.pickups) {
+        if (k.taken) continue;
+        switch (k.kind) {
+          case 'gear': k.taken = true; s.gear++; if (GEAR_SETS[k.value.set]?.tier === 'l') s.legend++; this.collectGear(k.value); break;
+          case 'coin': { k.taken = true; const v = k.value * (this.tierMult?.coins || 1); P.coins += v; this.runStats.coins += v; break; }
+          case 'stone': k.taken = true; Box.addItem(k.value); s.stones++; break;
+          case 'shard': k.taken = true; P.shards = (P.shards || 0) + k.value; break;
+          case 'egg': k.taken = true; this.findEgg(k.x, k.y); s.eggs++; break;
+          case 'berry': k.taken = true; if (P.pets.length) this.monPool = (this.monPool || 0) + P.pets.length * (this.tierMult?.petXp || 1); break;
+        }
+      }
+    } finally { this.sweeping = false; }
+    this.pickups = this.pickups.filter((k) => !k.taken);
   },
   drawPickups(ctx, cam) {
     for (const k of this.pickups) {

@@ -8,7 +8,8 @@ export const SLOTS = ['helmet', 'armor', 'gloves', 'boots', 'main', 'off'];
 export const SLOT_NAME = { helmet: 'Helmet', armor: 'Body armor', gloves: 'Gloves', boots: 'Boots', main: 'Weapon', off: 'Off hand' };
 
 // Tiers: stat = how much stronger a piece's own stat is. Epic drops past the South Gate, Legendary only
-// from Night Lords from the East Gate on (see epicChance / legendChance). The Skyfall counter sells all three.
+// from Night Lords: sometimes at the East and West Gates' Lv 1, always from the North Gate Lv 2 on (see
+// epicChance / legendChance). The Skyfall counter sells all three.
 export const TIERS = {
   r: { name: 'Regular', color: '#cfe6ff', stat: 1 },
   e: { name: 'Epic', color: '#b46cff', stat: 1.25 },
@@ -18,9 +19,15 @@ export const TIERS = {
 // the first gate, 8% at the South Gate, rising evenly to 45% at the last gate (the player's numbers: a
 // run has several gear drops, so it stays under half).
 export const epicChance = (tier) => (tier < 1 ? 0 : Math.min(0.45, 0.08 + (0.37 * (tier - 1)) / 14));
-// How often a Night Lord leaves a Legendary piece: nothing before the East Gate, 10% there, rising
-// evenly to 70% at the last gate.
-export const legendChance = (tier) => (tier < 2 ? 0 : Math.min(0.7, 0.1 + (0.6 * (tier - 2)) / 13));
+// How often a Night Lord leaves a Legendary piece: nothing at the North and South Gates' Lv 1, 10% at the
+// East Gate Lv 1 and 15% at the West Gate Lv 1, and every time from the North Gate Lv 2 on (tier 4; the
+// player's call, 1.22: a sure Legendary for beating a level, still a random piece). It was 10% rising to 70%.
+export const LEGEND_SURE = 4;
+export const legendChance = (tier) => (tier < 2 ? 0 : tier >= LEGEND_SURE ? 1 : 0.1 + (0.6 * (tier - 2)) / 13);
+// The bosses before the Night Lord (2, 4 and 6 minutes) have a very small chance of a Legendary piece
+// from the same gates on (the player's call, 1.22; 3% is my number)
+export const BOSS_LEGEND = 0.03;
+export const bossLegendChance = (tier) => (tier >= LEGEND_SURE ? BOSS_LEGEND : 0);
 
 // The hero's weapon (mainW: its icon and tree). Every set's main-hand piece is a variation of it.
 export const SETS = {

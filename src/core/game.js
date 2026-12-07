@@ -39,7 +39,7 @@ import { BASE_ODDS, TIERS, PASSIVES } from '../content/skills.js';
 import { rollSkills, FOUND_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
-import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, pieceName, SALVAGE } from '../content/gear.js';
+import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, itemName, parseKey } from '../content/shop.js';
 import { UI } from '../ui/ui.js';
@@ -266,7 +266,7 @@ export class Game {
     this.team = this.teamBonus();
     // the berry bar: berries you pick up fill it; when it's full the team gets an upgrade
     P.berries = 0; P.teamNext = 5; P.teamLevel = 0; P.teamPicks = 0; P.houseBonus = 0; P.evolvePicks = 0;
-    this.monPool = 0; this.poolShare = null; this.beacon = null; this.evolveTier = 0;
+    this.monPool = 0; this.poolShare = null; this.beacon = null; this.evolveTier = 0; this.swept = null;
     // type cards picked this run (n), and their damage, which starts at what the hero's sets give
     this.typeUp = Object.fromEntries(ATK_TYPE_IDS.map((t) => [t, { dmg: this.heroBonus.types[t] || 0, n: 0 }]));
     this.tierOdds = Shrine.odds();
@@ -280,8 +280,6 @@ export class Game {
     // until you've freed your first one, a wild survivalmon turns up 10 s into the run
     this.director.catchT = Meta.isUnlocked('survilection') ? 75 / (this.wildMult || 1) : 10;
     this.runStart = { petLv: new Map(P.pets.map((p) => [p.mon.id, p.mon.level])) };
-    this.evolveAsked = new Set();
-    this.evolveQueue = [];
     this.world.flowFrom = -1;
     this.world.updateFlow(P.x, P.y);
     this.snapCamera();
@@ -327,6 +325,7 @@ export class Game {
     this.mode = 'end'; this.modal = null; this.endWon = won;
     this.timers = []; this.shakeT = 0; // attacks still on their way don't land (or shake) after the run
     this.fx = null; // (and the gear sets' effects end with it)
+    this.sweepGround(); // whatever was left on the ground comes along (systems/pickups.js)
     // the mon EXP pool (what your survivalmons defeated) is split evenly between everyone on the team
     const pool = Math.round((this.monPool || 0) * P.stats.petXp);
     if (pool > 0 && P.pets.length) {
@@ -334,8 +333,8 @@ export class Game {
       const before = new Map(P.pets.map((p) => [p.mon.id, { level: p.mon.level, xp: p.mon.xp }])); // the run summary fills their EXP bars from here
       for (const p of P.pets) Box.addXp(p.mon, share);
       this.poolShare = { pool, share, before };
-      this.checkEvolve();
     }
+    this.checkEvolve(P.pets.map((p) => p.mon)); // asked in town, once each (see checkEvolve)
     const hurt = Box.afterRun(P.pets, 0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest'));
     if (hurt && Meta.unlock('clinic')) this.unlockNote = 'The Clinic is open: heal your hurt survivalmons there.';
     Box.warmEggs(this.time * this.hatchMult());
@@ -393,6 +392,7 @@ export class Game {
     const mons = (r.pets || []).map((p) => Box.get(p.id)).filter(Boolean);
     const share = r.pool > 0 && mons.length ? Math.max(1, Math.floor(r.pool / mons.length)) : 0;
     for (const mon of mons) if (share) Box.addXp(mon, share);
+    this.checkEvolve(mons);
     Box.warmEggs(r.time || 0);
     Box.save();
     Meta.bankMats(r.mats || {});
@@ -529,7 +529,6 @@ export class Game {
     } else this.ui.prompt(null);
 
     this.updateGathering(dt);
-    if (!this.modal && !this.runOver && this.evolveQueue.length) this.openEvolve(this.evolveQueue.shift());
     this.openPicks();
     Box.saveIfDirty();
   }
@@ -578,7 +577,6 @@ export class Game {
       this.ui.prompt('Leave', room.doorX, room.ph + 16);
     } else this.ui.prompt(null);
     if (room.doorX != null && P.y > room.ph - 13 && Math.abs(P.x - room.doorX) < 14) this.exitHouse();
-    if (!this.modal && !this.runOver && this.evolveQueue.length) this.openEvolve(this.evolveQueue.shift());
     this.openPicks();
   }
 
@@ -780,7 +778,7 @@ export class Game {
       }
       if (r.up) { this.feed(`${'★'.repeat(r.stars)} ${heroName}'s ${name} now has ${r.stars} star${r.stars > 1 ? 's' : ''}!`, '#ffd84a'); Audio.play('levelup'); }
       else { this.feed(`Blueprint: ${heroName}'s ${name} (${r.bp}/${r.need})`, T.color); Audio.play('chest'); }
-      this.ui.tip('blueprint');
+      if (!this.sweeping) this.ui.tip('blueprint');
       return;
     }
     Meta.addGear(v.hero, v.slot, set);
@@ -788,7 +786,7 @@ export class Game {
     this.feed(`${T.name} gear: ${heroName}'s ${name}${locked ? ` (waits until you unlock ${heroName})` : ''}`, T.color);
     if (Meta.unlock('workshop')) this.toast('The Workshop is open in town!');
     Audio.play('chest');
-    this.ui.tip('gear');
+    if (!this.sweeping) this.ui.tip('gear');
   }
 
   // ------------------------------------------------------------ survivalmons: team, eggs, evolving
@@ -921,7 +919,7 @@ export class Game {
     const species = choice([...BASE_IDS, ...BASE_IDS.slice(0, 5)]);
     if (Box.addEgg({ species, skills: rollSkills(species, { odds: this.tierOdds }), need: FOUND_HATCH, kind: 'found' })) {
       this.feed('An egg! It waits in your Hatchery', '#ffe07a');
-      this.ui.tip('egg');
+      if (!this.sweeping) this.ui.tip('egg');
     } else {
       const v = Math.round(30 * (this.tierMult?.coins || 1));
       this.player.coins += v;
@@ -951,25 +949,33 @@ export class Game {
     this.feed(`Rare find: ${STONES[id].name}! Kept at your Ranch`, '#c88aff');
     Audio.play('chest');
     this.ui.tip('stone');
-    this.checkEvolve();
   }
   rollStone() { return rollStone(this.player); }
 
-  // Queue an evolution prompt for any party member that is ready.
-  checkEvolve() {
-    const P = this.player;
-    if (!P || !this.evolveQueue) return;
-    for (const pet of P.pets) {
-      const m = pet.mon;
-      if (Box.canEvolve(m) && !this.evolveAsked.has(m.id) && !this.evolveQueue.includes(m)) this.evolveQueue.push(m);
-    }
+  // (1.22) "Ready to evolve" is asked once per survivalmon, when a run ends (or a closed run is banked),
+  // and the question waits for town: never in the middle of a run. Asked once means once: Not now keeps
+  // it as it is for good (so it can be raised to Lv 70 in this form), and it is evolved by hand from its
+  // page at the Ranch or the pause menu. mon.evoAsked holds the form it was asked about, so its next
+  // evolve (Lv 55) gets its own one question.
+  checkEvolve(mons) {
+    const q = (this.evolveQueue ||= []);
+    for (const m of mons) if (Box.canEvolve(m) && m.evoAsked !== m.species && !q.includes(m)) q.push(m);
   }
-  openEvolve(mon) {
-    this.evolveAsked.add(mon.id);
+  // town: the next one waiting, if it is still ready (and still in this player's box)
+  nextEvolveAsk() {
+    while (this.evolveQueue?.length) {
+      const mon = this.evolveQueue.shift();
+      if (Box.get(mon.id) === mon && Box.canEvolve(mon) && mon.evoAsked !== mon.species) { this.openEvolve(mon, true); return true; }
+    }
+    return false;
+  }
+  // ask: the one-time question after a run (the pause menu's Evolve button opens it by hand)
+  openEvolve(mon, ask = false) {
     if (!Box.canEvolve(mon)) return;
+    if (ask) { mon.evoAsked = mon.species; Box.save(); }
     this.modal = 'evolve';
     this.ui.prompt(null);
-    this.ui.showEvolve(mon, () => { this.modal = null; });
+    this.ui.showEvolve(mon, () => { this.modal = null; }, ask);
   }
   doEvolve(mon) {
     if (!Box.evolve(mon)) return false;
@@ -1014,8 +1020,10 @@ export class Game {
     this.spawnPickup('chest', e.x - 10, e.y, 2);
     if (Math.random() < 0.35) this.spawnPickup('egg', e.x + 10, e.y);
     this.dropGear(e.x - 14, e.y + 6);
-    // a Night Lord from the East Gate on may leave a Legendary piece (more often with every gate)
-    if (e.type === 'night_lord' && Math.random() < legendChance(this.tier || 0)) { const g = this.rollGear('l'); if (g) this.spawnPickup('gear', e.x + 16, e.y + 8, g); }
+    // a Night Lord may leave a Legendary piece: sometimes at the East and West Gates' Lv 1, always from the
+    // North Gate Lv 2 on (1.22); the bosses before him, rarely (bossLegendChance)
+    const lgc = e.type === 'night_lord' ? legendChance(this.tier || 0) : bossLegendChance(this.tier || 0);
+    if (Math.random() < lgc) { const g = this.rollGear('l'); if (g) this.spawnPickup('gear', e.x + 16, e.y + 8, g); }
     this.addMats({ wood: 4, stone: 4, clay: 2, iron: 2 });
     for (let i = 0; i < 12; i++) this.spawnPickup('coin', e.x + rand(-20, 20), e.y + rand(-14, 14), 3);
     for (let i = 0; i < 10; i++) this.spawnPickup('berry', e.x + rand(-20, 20), e.y + rand(-14, 14));
@@ -1037,8 +1045,8 @@ export class Game {
     else if (this.modal === 'bag') this.ui.closeBag();
     else if (this.modal) this.ui.closeModal();
     this.modal = null;
-    // gear still on the ground comes along (the Night Lord's own drops land as the run ends)
-    for (const k of this.pickups) if (k.kind === 'gear' && !k.taken) { k.taken = true; this.collectGear(k.value); }
+    // what is still on the ground comes along (the Night Lord's own drops land as the run ends)
+    this.sweepGround();
     const id = FRIEND_AT_TIER[this.tier || 0];
     if (id && (this.tier || 0) === Meta.gates && !Meta.isHeroUnlocked(id)) {
       this.clearEnemies();

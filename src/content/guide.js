@@ -65,9 +65,9 @@ export const TIPS = {
   skillpick: ['A skill pick! One survivalmon skill goes up a grade for the rest of this run: D, C, B, A, then S.'],
   sunset: ["The sun is setting. The Blight grows stronger in the dark, and night creatures come out. They hate light: stay close to your lantern's glow."],
   swarm: ['A swarm of dark creatures! They come in a pack from one side. Keep moving and let them bunch up.'],
-  gear: ['Gear for your hero! Tamsin at the Workshop in town levels it up. Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on. Purple light is Epic gear, gold is Legendary.'],
+  gear: ['Gear for your hero! Tamsin at the Workshop in town levels it up. Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on. Purple light is Epic gear, gold is Legendary. From the North Gate Lv 2 on, every Night Lord leaves a Legendary piece, and other bosses sometimes do.'],
   blueprint: ['A blueprint! A gear piece you already have comes as a blueprint of it. 5 blueprints add a star to that piece, and each star makes it 10% stronger, up to 5 stars. After that it turns into materials. Tamsin keeps count at the Workshop.'],
-  stone: ['An evolution stone! Breeds evolve at Lv 30 and Lv 55 with a stone of their type. It waits at your Ranch.'],
+  stone: ['An evolution stone! Breeds evolve at Lv 30 and Lv 55 with a stone of their type. It waits at your Ranch. When a run ends, you are asked once about each survivalmon that can evolve, or evolve it yourself from its page at the Ranch.'],
   bag: [{ t: 'You have items in your bag! Open it with {bag} and tap one to use it. The run waits while the bag is open.', focus: '.bag-btn' }],
   shard: ["A Skyfall Shard! They're rare. Spend them at Mags' Skyfall counter, or to finish building upgrades right away."],
   end: [
@@ -132,7 +132,7 @@ export const TIPS = {
   gatelevels: [{ t: "Every gate has its own levels now, from Lv 1 to Lv 4. Pick the gate and the level right here. Win a gate's newest level and its next one opens.", focus: '.t2-gate' }],
   achv: ['An achievement! They pay Skyfall Shards. See them all in the Survilection.'],
   cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
-  binder: [{ t: 'Your binder has two parts: Medal cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
+  binder: [{ t: 'Your binder has two parts: Achievement cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
   cards: ['A new card! Every medal a basic mon wins comes with its own trading card. Open the Survilection and tap Cards to see it. Can you collect them all?'],
   goals: [{ t: 'A goal is done! Tap Goals up here to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-goals' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)
