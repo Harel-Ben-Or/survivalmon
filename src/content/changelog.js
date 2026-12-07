@@ -12,6 +12,7 @@ export const CHANGELOG = [
     notes: [
       { h: 'The Guide', t: 'Everything about the game in one book: runs, your hero, weapons and evolves, survivalmon levels and EXP, eggs and hatching, breeding, evolving, stars, buildings, every currency, gates and difficulty, gear, Infiniwild, cards, Tower Defense and the Hall of Fame. Tap 📖 Guide in town (next to Goals), on the title screen or in the pause menu, and search it for any word.' },
       { h: 'The Starfall Tower', t: 'The night the star fell, a piece of it hit a tower past the Ranch. Keeper Vesper sealed the door, and the shard in its roof still glows. Win every gate at Lv 4 and you find out why: it beats with the heart of the Scar. The tower opens, and its portal takes you into Infiniwild. Pick the Depth to start at and step through. The gate guards now only take you through the gates.' },
+      'Fixed the movement stick: on some phones, after lots of dashes, it could get stuck walking one way and stop answering for the rest of the run.',
       'Some tips and townsfolk lines gave old or wrong information. They are fixed.',
     ],
   },

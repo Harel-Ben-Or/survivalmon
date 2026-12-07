@@ -41,10 +41,13 @@ export class TouchControls {
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); fn(); });
   }
 
+  // (1.24) Some phones lose the stick's finger: its lift never reaches the stick, which then kept walking
+  // the hero one way and ignored every new touch, for the rest of the run (Ofek's bug, after lots of
+  // dashes). So: a new finger on the stick side always takes the stick over, the lift is heard anywhere
+  // on the page, no finger left on the screen always lets go, and so does the app going to the background.
   bindStick() {
     const z = this.zone;
     z.addEventListener('pointerdown', (e) => {
-      if (this.pid !== null) return;
       e.preventDefault();
       Audio.unlock();
       this.pid = e.pointerId;
@@ -55,15 +58,23 @@ export class TouchControls {
       this.moveKnob(e.clientX, e.clientY);
     });
     z.addEventListener('pointermove', (e) => { if (e.pointerId === this.pid) this.moveKnob(e.clientX, e.clientY); });
-    const end = (e) => {
-      if (e.pointerId !== this.pid) return;
-      this.pid = null;
-      Input.setStick(0, 0);
-      this.restStick();
-    };
+    const end = (e) => { if (e.pointerId === this.pid) this.release(); };
     z.addEventListener('pointerup', end);
     z.addEventListener('pointercancel', end);
     z.addEventListener('lostpointercapture', end);
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', end, true);
+    const none = (e) => { if (this.pid !== null && !e.touches.length) this.release(); };
+    window.addEventListener('touchend', none, { capture: true, passive: true });
+    window.addEventListener('touchcancel', none, { capture: true, passive: true });
+    window.addEventListener('blur', () => this.release());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
+  }
+  // nobody holds the stick: the hero stops, the stick goes back to its corner
+  release() {
+    this.pid = null;
+    Input.setStick(0, 0);
+    this.restStick();
   }
 
   placeStick(x, y) { this.stick.style.left = `${x}px`; this.stick.style.top = `${y}px`; }
@@ -94,9 +105,7 @@ export class TouchControls {
 
   setVisible(on) {
     this.el.classList.toggle('hidden', !on);
-    this.pid = null;
-    Input.setStick(0, 0);
-    this.restStick();
+    this.release();
   }
   setAction(label) {
     this.act.classList.toggle('ready', !!label);
