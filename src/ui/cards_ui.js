@@ -13,7 +13,8 @@ import { CARD_MONS, CARD_LOOK, CARD_STYLE, cardSheet, cardIndex, cardFlavour, ha
 import { PACK_CARDS } from '../content/packcards.js';
 import { PACK_ART_READY } from '../content/packart.js'; // cards whose art is in (s1_0.jpg = cards 1-10, ...); the rest show a stand-in
 import { NPCS } from '../content/npcs.js';
-import { TIERS, TIER_IDS, PACKS, LEVEL_NAMES, CARD_BY_ID, copies, cardLevel, toNext, isNewCard, markSeen, openPack, freePackReady, packOwnedCount } from '../systems/cardpacks.js';
+import { TIERS, TIER_IDS, PACKS, LEVEL_NAMES, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, openPack, freePackReady, packOwnedCount,
+  STAMP_COPY, STAMP_TRADE, stamps, stampTotal, nextTier, stampCopiesMax, useStamps, tradeStamps, allLegendRainbow, mythicTradeReady, tradeForMythic } from '../systems/cardpacks.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { artURL, npcFaceURL } from '../gfx/art.js';
@@ -135,7 +136,8 @@ export const CardsUI = {
         <div class="bk-tabs">${tab('medal')}${tab('pack')}</div>
         <div class="bk-tools"><div class="bk-show">${chip('show', 'all', 'All')}${chip('show', 'owned', 'Owned')}${chip('show', 'missing', 'Missing')}${chip('show', 'new', `New${fresh ? ` ${fresh}` : ''}`)}</div>
           <button class="pg-tool ${nFilters ? 'on' : ''}" data-mact="bnd-more">⇅ Sort &amp; filter${nFilters ? ` <b>${nFilters}</b>` : ''}</button>
-          <button class="btn small bk-shop" data-mact="bnd-shop">Card packs</button></div></div>
+          <button class="btn small bk-shop" data-mact="bnd-shop">Card packs</button>
+          ${pack && stampTotal() ? `<button class="pg-tool bk-stamps" data-mact="stamps-open"><i class="stp"></i>Stamps <b>${stampTotal()}</b></button>` : ''}</div></div>
       ${more}
       <div class="bk-nav"><button class="btn small secondary" data-mact="bnd-page" data-d="-1" ${page > 0 ? '' : 'disabled'} aria-label="Previous page">‹</button>
         <div class="bk-book ${two ? 'two' : 'one'}" data-bk data-pages="${pages}">${this.bndPagesHTML(list, page)}${empty}</div>
@@ -229,6 +231,75 @@ export const CardsUI = {
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { this.bndSwiped = Date.now(); this.bndTurn(dx < 0 ? 1 : -1); }
     });
     this.tip('binder');
+    if (this.bndView().sec === 'pack' && stampTotal()) this.tip('stamps');
+  },
+
+  // ------------------------------------------------------------ stamps (systems/cardpacks.js)
+  // your stamps by rarity, each with its trade up to the next rarity
+  openStamps() {
+    const row = (t) => {
+      const T = TIERS[t], n = stamps(t), up = nextTier(t), cp = Math.floor(n / STAMP_COPY);
+      return `<div class="stp-row"><i class="stp big" style="--t1:${T.color}"></i>
+        <span class="stp-nm"><b>${n} ${T.name}</b><small>${cp ? `${cp} ${cp === 1 ? 'copy' : 'copies'} for your ${T.name} cards` : `${STAMP_COPY} make a copy`}</small></span>
+        ${up ? `<button class="btn small secondary" data-mact="stamp-trade" data-t="${t}" ${n >= STAMP_TRADE ? '' : 'disabled'}>Trade ${STAMP_TRADE} for 1 ${TIERS[up].name}</button>`
+    // (1.23) Legendary stamps: a Mythic gear piece, once every Legendary card is Rainbow
+    : `<button class="btn small secondary stp-myth" data-mact="stamp-mythic" ${mythicTradeReady() ? '' : 'disabled'} title="${allLegendRainbow() ? '' : 'Every Legendary card must be Rainbow first'}">Trade ${STAMP_TRADE} for Mythic gear${allLegendRainbow() ? '' : '<small>when every Legendary card is Rainbow</small>'}</button>`}</div>`;
+    };
+    this.openModal(`<div class="modal-box panel stp-box">
+      <div class="ms-bar"><h2>Stamps</h2><button class="btn small secondary ms-x" data-mact="stamps-close" aria-label="Close">✕</button></div>
+      <p class="small stp-how">A copy of a card that is already Rainbow becomes a stamp of its rarity. ${STAMP_COPY} stamps make a copy of any card of that rarity you have: tap the card, then Use stamps.</p>
+      <div class="stp-list">${TIER_IDS.map(row).join('')}</div></div>`);
+    this.modalKind = 'stamps';
+  },
+  // the big card's buttons; with stamps of its rarity, Use stamps opens a picker: how many copies, what they cost, the frame they reach
+  cardActsHTML(e) {
+    const many = this.cardPool.length > 1, i = this.cardPool.indexOf(e.key), from = this.cardFrom;
+    const count = `<span class="small">${many ? `${i + 1} / ${this.cardPool.length}` : ''}</span>`;
+    const close = `<button class="btn small secondary" data-mact="card-close">${from ? 'Back' : 'Close'} <span class="key">Esc</span></button>`;
+    const max = e.sec === 'pack' ? stampCopiesMax(e.id) : 0;
+    if (!max) return `${count}${close}`;
+    const c = CARD_BY_ID[e.id], T = TIERS[c.tier], have = stamps(c.tier), pick = this.stampPick?.id === e.id ? this.stampPick : null;
+    const glyph = `<i class="stp" style="--t1:${T.color}"></i>`;
+    if (!pick) return `${count}<button class="btn small" data-mact="stamp-pick">${glyph}Use stamps <small>${have}</small></button>${close}`;
+    const n = Math.min(pick.n, max), L = cardLevel(e.id), to = levelOf(copies(e.id) + n);
+    return `<div class="stp-use">
+      <span class="stp-line">${glyph}<button class="btn small secondary" data-mact="stamp-n" data-d="-1" ${n > 1 ? '' : 'disabled'} aria-label="One copy fewer">−</button>
+        <b class="stp-n">${n} ${n === 1 ? 'copy' : 'copies'}</b>
+        <button class="btn small secondary" data-mact="stamp-n" data-d="1" ${n < max ? '' : 'disabled'} aria-label="One copy more">+</button>
+        <button class="btn small secondary" data-mact="stamp-n" data-d="max" ${n < max ? '' : 'disabled'}>Max</button></span>
+      <span class="small stp-cost">${n * STAMP_COPY} of ${have} ${T.name} stamps${to > L ? ` · <b>${LEVEL_NAMES[to - 1]} frame</b>` : ''}</span>
+      <span class="stp-line"><button class="btn small" data-mact="stamp-go">Use</button><button class="btn small secondary" data-mact="stamp-pick">Cancel</button></span></div>`;
+  },
+  renderCardActs() {
+    const e = entries().find((x) => x.key === this.cardKey), box = this.el.modal.querySelector('.mc-view > .loot-actions');
+    if (e && box) box.innerHTML = this.cardActsHTML(e);
+  },
+  stampAct(act, el) {
+    const e = entries().find((x) => x.key === this.cardKey);
+    if (act === 'stamp-pick') {
+      if (this.stampPick || !e) this.stampPick = null;
+      else { const max = stampCopiesMax(e.id); this.stampPick = { id: e.id, n: Math.max(1, Math.min(max, toNext(e.id) || 1)) }; }
+      Audio.play('click');
+      this.renderCardActs();
+    } else if (act === 'stamp-n' && this.stampPick && e) {
+      const max = stampCopiesMax(e.id), d = el.dataset.d;
+      this.stampPick.n = d === 'max' ? max : Math.max(1, Math.min(max, this.stampPick.n + +d));
+      this.renderCardActs();
+    } else if (act === 'stamp-go' && this.stampPick && e) {
+      const got = useStamps(e.id, this.stampPick.n);
+      this.stampPick = null;
+      if (!got) { this.renderCardActs(); return; }
+      Audio.play(got.after > got.before ? 'levelup' : 'coin');
+      const big = this.el.modal.querySelector('.mc-big');
+      if (big) { big.innerHTML = this.packCardHTML(e.id); big.classList.remove('stp-glow'); void big.offsetWidth; big.classList.add('stp-glow'); }
+      this.renderCardActs();
+    } else if (act === 'stamp-mythic') {
+      const line = tradeForMythic(Meta.hero);
+      if (line) { Audio.play('levelup'); this.toast(`${Meta.heroName(Meta.hero)}: ${line}`); this.openStamps(); }
+    } else if (act === 'stamp-trade') {
+      if (tradeStamps(el.dataset.t)) { Audio.play('coin'); this.openStamps(); }
+    } else if (act === 'stamps-open') { Audio.play('click'); this.openStamps(); }
+    else if (act === 'stamps-close') { this.closeModal(); if (this.screen === 'survilection') this.showSurvilection(); }
   },
 
   // ------------------------------------------------------------ one card, big
@@ -247,16 +318,17 @@ export const CardsUI = {
     const pool = from ? entries().filter((x) => x.set === 'medal' && x.sp === from && x.owned) : this.bndList().filter((x) => x.owned);
     this.cardPool = pool.map((x) => x.key);
     this.cardKey = key;
+    this.stampPick = null;
     const flip = e.isNew;
     if (e.set === 'medal') { (Box.data.cardsSeen ||= {})[`${e.sp}_${e.k}`] = 1; Box.save(); } else markSeen(e.id);
     const body = e.set === 'medal' ? this.medalCardHTML(e.sp, e.k) : this.packCardHTML(e.id);
-    const i = this.cardPool.indexOf(key), many = this.cardPool.length > 1;
+    const many = this.cardPool.length > 1;
     const a = src?.isConnected ? src.getBoundingClientRect() : null; // before the modal replaces a dex page's strip
     this.openModal(`${xBtn('data-mact="card-close"', { label: from ? 'Back' : 'Close', screen: true })}<div class="mc-view"><div class="mc-row-big">
       ${many ? '<button class="btn small secondary mc-step" data-mact="card-step" data-d="-1" aria-label="Previous card">‹</button>' : ''}
       <div class="mc-big ${flip ? 'mc-flipin' : ''}">${body}</div>
       ${many ? '<button class="btn small secondary mc-step" data-mact="card-step" data-d="1" aria-label="Next card">›</button>' : ''}</div>
-      <div class="loot-actions"><span class="small">${many ? `${i + 1} / ${this.cardPool.length}` : ''}</span><button class="btn small secondary" data-mact="card-close">${from ? 'Back' : 'Close'} <span class="key">Esc</span></button></div></div>`);
+      <div class="loot-actions">${this.cardActsHTML(e)}</div></div>`);
     this.modalKind = 'card';
     this.el.modal.classList.add('card-modal');
     if (flip) Audio.play('chest');
@@ -287,14 +359,16 @@ export const CardsUI = {
       heavy: [["Heaviest you've had", fmtW(S.w * r.maxW), 1], ['Build', weightLabel(r.maxW)], ['Among the', '5% heaviest']],
       feather: [["Lightest you've had", fmtW(S.w * r.minW), 1], ['Build', weightLabel(r.minW)], ['Among the', '5% lightest']],
       star: [[`${atk} grade`, 'S', 1], ['S is', 'the top grade']],
-      master: [['Highest level', `Lv ${r.maxLv}`, 1], ['Raised to', 'Lv 70']],
+      master: [['Highest level', `Lv ${r.maxLv}`, 1], ['Raised to', r.gold ? 'Lv 100: limit broken' : 'Lv 70', r.gold ? 1 : 0]],
     }[k];
-    return `<article class="mc-card mc-${k}" style="--c1:${L.c1};--c2:${L.c2}">
-      <div class="mc-top"><div class="mc-nm"><small>${esc(M.name)} medal</small>${esc(M.name)} ${esc(name)}</div><div class="mc-badge">${L.badge}</div></div>
+    // (1.23) a survivalmon of its kind raised to Lv 100 turns its Master card gold
+    const gold = k === 'master' && r.gold;
+    return `<article class="mc-card mc-${k}${gold ? ' mc-gold' : ''}" style="--c1:${gold ? '#ffd84a' : L.c1};--c2:${gold ? '#7a5200' : L.c2}">
+      <div class="mc-top"><div class="mc-nm"><small>${gold ? 'Achievement card · Lv 100' : 'Achievement card'}</small>${esc(M.name)} ${esc(name)}</div><div class="mc-badge">${L.badge}</div></div>
       <div class="mc-art">${medalArt(sp, k)}<span class="mc-tag">${esc(CARD_STYLE[sp][i])}</span></div>
       <div class="mc-stats">${rows.map(([a, b, rec]) => `<div class="mc-r ${rec ? '' : 'mc-x'}"><span>${esc(a)}</span><b class="${rec ? 'rec' : ''}">${esc(b)}</b></div>`).join('')}
         <div class="mc-r"><span>Won</span><b>${day(won(sp, k))}</b></div>
-        <div class="mc-flav">${esc(cardFlavour(k, name, atk))}</div></div>
+        <div class="mc-flav">${esc(gold ? `Raised past the limit to Lv 100. Nothing out there scares it now.` : cardFlavour(k, name, atk))}</div></div>
       <div class="mc-foot"><span>M${String(CARD_MONS.indexOf(sp) * 6 + i + 1).padStart(2, '0')} · ${esc(name)}</span><span>${L.rar}</span></div></article>`;
   },
   packCardHTML(id) {
@@ -328,7 +402,7 @@ export const CardsUI = {
         <div class="pk-info"><b>${esc(P.name)}</b><span class="small">${esc(P.text)}</span><div class="pk-odds small">${odds}</div>
           <button class="btn small" data-mact="pack-open" data-p="${kind}" ${free ? 'data-free="1"' : ''} ${free || Meta.canAfford(P.cost) ? '' : 'disabled'}>${free ? 'Open your free pack' : `Open · ${price}`}</button></div></div>`;
     };
-    return `<p class="pg-note">Collection cards give no stats: they are just for your binder. A copy of a card you have raises its frame: Bronze, Silver (2 copies), Gold (4), Holo (8) and Rainbow (16). Past Rainbow a copy pays coins.</p>
+    return `<p class="pg-note">Collection cards give no stats: they are just for your binder. A copy of a card you have raises its frame: Bronze, Silver (2 copies), Gold (4), Holo (8) and Rainbow (16). Past Rainbow a copy becomes a stamp of its rarity: ${STAMP_COPY} stamps make a copy of any card of that rarity you choose.</p>
       <div class="pk-offers">${pack('basic')}${pack('premium')}</div>
       <div class="pk-foot"><span class="small">You have ${packOwnedCount()} of ${PACK_CARDS.length} Hearthvale cards.</span><button class="btn small secondary" data-mact="bnd-open">Open the binder</button></div>`;
   },
@@ -359,7 +433,8 @@ export const CardsUI = {
     box.classList.remove('tearing');
     box.innerHTML = `<div class="pk-row">${this.packGot.map((g, i) => {
       const c = CARD_BY_ID[g.id], T = TIERS[c.tier];
-      const note = g.isNew ? '<b class="pk-new">NEW!</b>' : g.lvAfter > g.lvBefore ? `<b class="pk-up">${LEVEL_NAMES[g.lvAfter - 1]} frame!</b>` : g.coins ? `<b class="pk-up">+${g.coins} coins</b>` : '<span>+1 copy</span>';
+      const note = g.isNew ? '<b class="pk-new">NEW!</b>' : g.lvAfter > g.lvBefore ? `<b class="pk-up">${LEVEL_NAMES[g.lvAfter - 1]} frame!</b>`
+        : g.stamp ? `<b class="pk-up"><i class="stp" style="--t1:${TIERS[g.stamp].color}"></i>+1 ${TIERS[g.stamp].name} stamp</b>` : '<span>+1 copy</span>';
       return `<div class="pk-slot t${c.tier}" style="--t1:${T.color};--i:${i}" data-mact="pack-flip" data-i="${i}" aria-label="${esc(`${T.name} card`)}">
         <i class="pk-rays"></i><div class="pk-in"><div class="pk-back"><i></i></div><div class="pk-front"><div class="pk-scale">${this.packCardHTML(g.id)}</div></div></div>
         <div class="pk-note small">${note}</div></div>`;
@@ -411,6 +486,7 @@ export const CardsUI = {
       case 'bnd-page': this.bndTurn(+el.dataset.d); return true;
       case 'bnd-shop': this.shopTab = 'packs'; this.showMerchant(); return true;
       case 'bnd-open': this.dexTab = 'cards'; this.bndView().sec = 'pack'; this.showSurvilection(); return true;
+      case 'stamps-open': case 'stamps-close': case 'stamp-trade': case 'stamp-mythic': case 'stamp-pick': case 'stamp-n': case 'stamp-go': this.stampAct(act, el); return true;
     }
     return false;
   },

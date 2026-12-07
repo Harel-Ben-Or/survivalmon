@@ -255,6 +255,17 @@ export const Combat = {
           ctx.fillStyle = poison ? (i % 2 ? '#b8f070' : '#4a8a2a') : (i % 2 ? '#ffffff' : '#c8eeff');
           ctx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.75 - (poison ? (this.time * 6 + i * 2) % 5 : 0)), 1, 1);
         }
+      } else if (z.kind === 'pool') {
+        // (1.23) a Mythic set's patch: starlight, a nebula cloud. z.color fills it, z.dots twinkle in it
+        ctx.globalAlpha = 0.24 * fade; ctx.fillStyle = z.color;
+        ctx.beginPath(); ctx.ellipse(x, y, z.r, z.r * 0.75, 0, 0, TAU); ctx.fill();
+        const n = Math.max(4, Math.floor(z.r / 2.5));
+        for (let i = 0; i < n; i++) {
+          const a = i * 2.4 + (z.seed || 0), d = z.r * (0.2 + ((i * 41) % 75) / 100);
+          ctx.globalAlpha = fade * (0.45 + 0.55 * Math.abs(Math.sin(this.time * 3 + i)));
+          ctx.fillStyle = z.dots[i % z.dots.length];
+          ctx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.75), 1, 1);
+        }
       } else if (z.kind === 'hazard') {
         const k = Math.min(1, z.age / (z.firstTick || 0.8));
         ctx.globalAlpha = 0.25 + 0.35 * k; ctx.strokeStyle = '#ff4a4a'; ctx.fillStyle = '#ff4a4a';

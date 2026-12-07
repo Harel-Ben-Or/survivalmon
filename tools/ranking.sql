@@ -80,3 +80,59 @@ revoke all on function public.submit_rank(text, text, text, text, int, int, int,
 revoke all on function public.leave_rank(text, text) from public;
 grant execute on function public.submit_rank(text, text, text, text, int, int, int, int, int, jsonb, int, text) to anon, authenticated;
 grant execute on function public.leave_rank(text, text) to anon, authenticated;
+
+-- ------------------------------------------------------------ 1.23: the Hall of Fame's five boards
+-- New columns: the hero's look (boy or girl, the set outfit), the best Team Power and the team it had,
+-- the best Infiniwild Depth and the time its boss fell, and the card score. The 1.21 game keeps calling
+-- submit_rank (it never touches these); 1.23 calls submit_rank2, which sends everything.
+alter table public.ranking add column if not exists look       jsonb;
+alter table public.ranking add column if not exists team_power int not null default 0;
+alter table public.ranking add column if not exists team       jsonb;
+alter table public.ranking add column if not exists depth      int not null default 0;
+alter table public.ranking add column if not exists depth_time int not null default 0;
+alter table public.ranking add column if not exists cards      int not null default 0;
+grant select (look, team_power, team, depth, depth_time, cards) on public.ranking to anon, authenticated;
+
+create or replace function public.submit_rank2(
+  p_id text, p_secret text, p_name text, p_hero text, p_top_gate int, p_best_level int, p_best_kills int,
+  p_dex int, p_lord_wins int, p_strongest jsonb, p_power int, p_version text,
+  p_look jsonb, p_team_power int, p_team jsonb, p_depth int, p_depth_time int, p_cards int)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  h text := encode(sha256(convert_to(coalesce(p_secret, ''), 'UTF8')), 'hex');
+  n text := left(btrim(regexp_replace(regexp_replace(coalesce(p_name, ''), '[<>"&]', '', 'g'), '\s+', ' ', 'g')), 14);
+  s jsonb := case when p_strongest is not null and jsonb_typeof(p_strongest) = 'object' and octet_length(p_strongest::text) <= 2000 then p_strongest end;
+  lk jsonb := case when p_look is not null and jsonb_typeof(p_look) = 'object' and octet_length(p_look::text) <= 300 then p_look end;
+  tm jsonb := case when p_team is not null and jsonb_typeof(p_team) = 'object' and octet_length(p_team::text) <= 600 then p_team end;
+  clamp_int constant int := 100000000;
+begin
+  if p_id is null or char_length(p_id) not between 8 and 40 or char_length(coalesce(p_secret, '')) < 16 then
+    raise exception 'bad id';
+  end if;
+  if n = '' then n := 'Ranger'; end if;
+  insert into public.ranking as r (id, secret_hash, name, hero, top_gate, best_level, best_kills, dex, lord_wins, strongest, power, version,
+                                   look, team_power, team, depth, depth_time, cards)
+  values (p_id, h, n, left(coalesce(p_hero, ''), 20),
+          least(greatest(coalesce(p_top_gate, 0), 0), 10000), least(greatest(coalesce(p_best_level, 0), 0), 10000),
+          least(greatest(coalesce(p_best_kills, 0), 0), clamp_int), least(greatest(coalesce(p_dex, 0), 0), 10000),
+          least(greatest(coalesce(p_lord_wins, 0), 0), 1000000), s,
+          case when s is null then 0 else least(greatest(coalesce(p_power, 0), 0), clamp_int) end,
+          left(coalesce(p_version, ''), 12),
+          lk, case when tm is null then 0 else least(greatest(coalesce(p_team_power, 0), 0), clamp_int) end, tm,
+          least(greatest(coalesce(p_depth, 0), 0), 100000), least(greatest(coalesce(p_depth_time, 0), 0), clamp_int),
+          least(greatest(coalesce(p_cards, 0), 0), 1000000))
+  on conflict (id) do update set
+    name = excluded.name, hero = excluded.hero, top_gate = excluded.top_gate, best_level = excluded.best_level,
+    best_kills = excluded.best_kills, dex = excluded.dex, lord_wins = excluded.lord_wins, strongest = excluded.strongest,
+    power = excluded.power, version = excluded.version, look = excluded.look, team_power = excluded.team_power,
+    team = excluded.team, depth = excluded.depth, depth_time = excluded.depth_time, cards = excluded.cards, updated_at = now()
+  where r.secret_hash = excluded.secret_hash;
+end;
+$$;
+
+revoke all on function public.submit_rank2(text, text, text, text, int, int, int, int, int, jsonb, int, text, jsonb, int, jsonb, int, int, int) from public;
+grant execute on function public.submit_rank2(text, text, text, text, int, int, int, int, int, jsonb, int, text, jsonb, int, jsonb, int, int, int) to anon, authenticated;

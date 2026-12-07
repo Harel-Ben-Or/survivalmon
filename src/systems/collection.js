@@ -1,6 +1,6 @@
 // The Ranch: every survivalmon you own (copies too), the team, Hatchery eggs, species coins and
 // upgrades, Ranch training spots and the Survilection. Saved in this browser.
-import { SPECIES, STONES, STONE_OF, BASE_IDS, petXpFor, MAX_PET_LEVEL, evoLevel, breedResult, rollSize, rollBuild, weightOf, H5, H95, W5, W95, STAT_SHAPE, LEVEL_HP, LEVEL_ATK, MON_DMG, atkType } from '../content/species.js';
+import { SPECIES, STONES, STONE_OF, BASE_IDS, petXpFor, MAX_PET_LEVEL, LIMIT_LEVEL, seedsFor, evoLevel, breedResult, rollSize, rollBuild, weightOf, H5, H95, W5, W95, STAT_SHAPE, LEVEL_HP, LEVEL_ATK, MON_DMG, atkType } from '../content/species.js';
 import { BASE_ODDS, rollTier, tierOdds, rollPassive, sameSkill, PASSIVES } from '../content/skills.js';
 import { Meta, cleanName } from './meta.js';
 import { Profiles } from './profiles.js';
@@ -128,6 +128,7 @@ export const Box = {
     if (wf <= W5) win('feather');
     if (m.skills.some((k) => k.k === 'u' && k.t === 4)) win('star');
     if (m.level >= MAX_PET_LEVEL) win('master');
+    if (m.level >= LIMIT_LEVEL && !r.gold) r.gold = Date.now(); // its Master achievement card turns gold
   },
   note(m, how, where) {
     const r = this.dexRec(m.species);
@@ -249,6 +250,24 @@ export const Box = {
     if (levels.length) this.noteSize(this.dexRec(mon.species), mon); // its highest level, and maybe the Master medal
     if (levels.length) this.save(); else this.dirty = true;
     return levels;
+  },
+
+  // Break the limit (1.23): n levels past 70 for Starseeds. How many it can take now, and buying them.
+  limitMax(mon) {
+    if (mon.level < MAX_PET_LEVEL || mon.level >= LIMIT_LEVEL) return 0;
+    let n = 0;
+    while (mon.level + n < LIMIT_LEVEL && seedsFor(mon.level, n + 1) <= Meta.starseeds) n++;
+    return n;
+  },
+  breakLimit(mon, n) {
+    if (n < 1 || mon.level < MAX_PET_LEVEL || mon.level + n > LIMIT_LEVEL) return false;
+    const cost = seedsFor(mon.level, n);
+    if (cost > Meta.starseeds) return false;
+    Meta.addStarseeds(-cost);
+    mon.level += n; mon.xp = 0;
+    this.noteSize(this.dexRec(mon.species), mon);
+    this.save();
+    return true;
   },
 
   // ---------------------------------------------------------- after a run

@@ -14,6 +14,7 @@ export const TIERS = {
   r: { name: 'Regular', color: '#cfe6ff', stat: 1 },
   e: { name: 'Epic', color: '#b46cff', stat: 1.25 },
   l: { name: 'Legendary', color: '#ffc83c', stat: 1.5 },
+  m: { name: 'Mythic', color: '#ff4f6d', stat: 1.8 }, // (1.23) only from Infiniwild's Night Lords
 };
 // How often a gear drop is Epic, by gate (tier 0 = North Gate Lv 1 ... 15 = West Gate Lv 4): nothing at
 // the first gate, 8% at the South Gate, rising evenly to 45% at the last gate (the player's numbers: a
@@ -28,6 +29,10 @@ export const legendChance = (tier) => (tier < 2 ? 0 : tier >= LEGEND_SURE ? 1 : 
 // from the same gates on (the player's call, 1.22; 3% is my number)
 export const BOSS_LEGEND = 0.03;
 export const bossLegendChance = (tier) => (tier >= LEGEND_SURE ? BOSS_LEGEND : 0);
+// (1.23) Mythic gear: two sets per hero, made from the fallen star. Only an Infiniwild Night Lord leaves a
+// piece, from Depth 10 on: 10% there, 2% more every Depth, up to 50% (the player's numbers).
+export const MYTHIC_FROM = 10;
+export const mythicChance = (depth) => (depth < MYTHIC_FROM ? 0 : Math.min(0.5, 0.1 + 0.02 * (depth - MYTHIC_FROM)));
 
 // The hero's weapon (mainW: its icon and tree). Every set's main-hand piece is a variation of it.
 export const SETS = {
@@ -49,6 +54,10 @@ const B = (text, mods = {}) => ({ text, ...mods });
 // (a Volley fires 3 charged arrows, the element still applies). Each Legendary set adds its own twist
 // to the charged attack (setfx.js).
 export const POWER = { every: 5, mult: 3 };
+// The Mythic power: every 4th attack, 4 times the damage, and +25% for the team (1.23)
+export const MYTHIC_POWER = { every: 4, mult: 4 };
+const mythic = (name, what, twist) => B(`+25% damage and HP for every survivalmon. ${name}: every 4th ${what} is charged, with 4 times the damage, and ${twist}. It keeps everything your weapon evolved into`,
+  { team: { dmg: 0.25, hp: 0.25 }, power: name, ...MYTHIC_POWER });
 const power = (name, what, twist) => B(`+15% damage and HP for every survivalmon. ${name}: every 5th ${what} is charged, with 3 times the damage, and ${twist}. It keeps everything your weapon evolved into`, { team: { dmg: 0.15, hp: 0.15 }, power: name });
 
 // shot: how the set's weapon looks in a run (worn in the main hand): tint = the colour its shots take,
@@ -210,6 +219,59 @@ export const GEAR_SETS = {
     B("King's Call: wild survivalmons appear 25% more often. When an elite or a boss falls, every survivalmon heals 20% of its HP", { wild: 0.25 }),
     power("King's Stone", 'shot', 'when it hits, your survivalmons roar and attack 20% faster for 4 s')],
     pieces: { helmet: 'Wildking Mane', armor: 'Wildking Mantle', gloves: 'Wildking Bracers', boots: 'Wildking Boots', main: 'Wildking Sling', off: "King's Stones" } },
+
+  // ==== (1.23) Mythic: two sets per hero, one bright (starlight) and one dark (the star's corruption).
+  // Design: mockups/mythic/sets.md. What they do: setfx.js.
+  comet: { hero: 'rowan', name: 'Comet set', tier: 'm', color: '#ff4f6d', shot: { tint: '#c8f4ff', lum: 0.35, trail: '#ffe9a0', glow: '#e8fbff' }, bonus: [
+    B("Comet Trail: where your arrows hit, they leave starlight for 1 s. Foes in it take 30% of the arrow's damage each second"),
+    B("Every 6 s a comet crashes on the biggest group of foes near you, for 4 times your bow's damage"),
+    mythic('Comet Arrow', 'shot', 'it splits into 3 comets where it lands')],
+    pieces: { helmet: 'Comet Hood', armor: 'Comet Coat', gloves: 'Comet Bracers', boots: 'Comet Striders', main: 'Comet Longbow', off: 'Comet Quiver' } },
+  eclipse: { hero: 'rowan', name: 'Eclipse set', tier: 'm', color: '#ff4f6d', shot: { tint: '#3a1030', lum: -0.4, trail: '#ff3050', glow: '#ff4f6d' }, bonus: [
+    B('Umbra Mark: your arrows mark foes for 4 s. Marked foes take 20% more damage from everyone'),
+    B('After a dash you vanish for 1.5 s: nothing can hurt you, and your next 3 arrows are critical hits'),
+    mythic('Eclipse Arrow', 'shot', 'a foe it defeats bursts into darkness that marks every foe near it')],
+    pieces: { helmet: 'Eclipse Mask', armor: 'Eclipse Cloak', gloves: 'Eclipse Gloves', boots: 'Eclipse Boots', main: 'Eclipse Bow', off: 'Eclipse Quiver' } },
+  orbit: { hero: 'rowanf', name: 'Orbit set', tier: 'm', color: '#ff4f6d', shot: { icon: true, trail: '#bfe0ff', glow: '#dff0ff' }, bonus: [
+    B("Little Moon: a small moon circles you, hitting foes it touches for 50% of your boomerang's damage"),
+    B('Each boomerang you catch adds another moon for 5 s (up to 3 more)'),
+    mythic('Gravity Throw', 'throw', 'it pulls foes toward it as it flies')],
+    pieces: { helmet: 'Orbit Circlet', armor: 'Orbit Jacket', gloves: 'Orbit Gloves', boots: 'Orbit Boots', main: 'Orbit Ringblade', off: 'Moonstone Charm' } },
+  nova: { hero: 'rowanf', name: 'Nova set', tier: 'm', color: '#ff4f6d', shot: { icon: true, trail: '#ff8a30', glow: '#ffb050' }, bonus: [
+    B('Heat Up: your boomerang hits 20% harder on its way back'),
+    B('Supernova: every 10th boomerang you catch sets off a blast around you, for 3 times its damage'),
+    mythic('Nova Throw', 'throw', 'it leaves a trail of small stars that burst')],
+    pieces: { helmet: 'Nova Helm', armor: 'Nova Vest', gloves: 'Nova Grips', boots: 'Nova Boots', main: 'Nova Chakram', off: 'Nova Core' } },
+  starwall: { hero: 'bram', name: 'Starwall set', tier: 'm', color: '#ff4f6d', shot: { icon: true, slash: '#fff0b0', glow: '#ffe9a0' }, bonus: [
+    B('+30 max HP. Survivalmons take 15% less damage', { hero: { maxHp: 30 }, team: { def: 0.15 } }),
+    B('Star Dome: every 10 s a dome of starlight shields you and your survivalmons for 2 s: nothing hurts them inside'),
+    mythic('Starfall Strike', 'attack', 'it heals your survivalmons 5% of their HP for each foe it hits (up to 5)')],
+    pieces: { helmet: 'Starwall Helm', armor: 'Starwall Plate', gloves: 'Starwall Gauntlets', boots: 'Starwall Greaves', main: 'Starwall Halberd', off: 'Starwall Aegis' } },
+  meteor: { hero: 'bram', name: 'Meteor set', tier: 'm', color: '#ff4f6d', shot: { icon: true, slash: '#ff6a2a', glow: '#ff8a40' }, bonus: [
+    B('Impact: your dash leaves a burning crater for 2 s'),
+    B("Every 8 s your shield is ready to block a hit. When it blocks one, a meteor falls on the nearest foe for 3 times your spear's damage"),
+    mythic('Meteor Strike', 'attack', 'a meteor falls on the foe it hits and stuns the foes around it for 1.5 s')],
+    pieces: { helmet: 'Meteor Helm', armor: 'Meteor Plate', gloves: 'Meteor Gauntlets', boots: 'Meteor Greaves', main: 'Meteor Lance', off: 'Meteor Shield' } },
+  constellation: { hero: 'lyra', name: 'Constellation set', tier: 'm', color: '#ff4f6d', shot: { tint: '#ffd84a', lum: 0.3, glow: '#ffe9a0', trail: '#fff4c0' }, bonus: [
+    B('Starlines: the last 5 foes your sparks hit are linked for 4 s. When a spark hits one, the others take 30% of that damage'),
+    B("Every 5th spark draws a constellation: lightning strikes 5 foes at once, for your wand's damage"),
+    mythic('Star Ring', 'spark', 'it bursts into a ring of 8 stars')],
+    pieces: { helmet: 'Constellation Crown', armor: 'Constellation Robe', gloves: 'Constellation Gloves', boots: 'Constellation Slippers', main: 'Constellation Staff', off: 'Star Chart' } },
+  nebula: { hero: 'lyra', name: 'Nebula set', tier: 'm', color: '#ff4f6d', shot: { tint: '#e070ff', lum: 0.15, glow: '#ff9ae0', trail: '#b070ff' }, bonus: [
+    B('Your sparks leave a small nebula cloud for 3 s that slows foes in it'),
+    B('A foe defeated inside a cloud leaves a new cloud, and your survivalmons heal 2% of their HP'),
+    mythic('Black Hole', 'spark', 'it becomes a black hole that pulls foes in for 2 s')],
+    pieces: { helmet: 'Nebula Hood', armor: 'Nebula Robe', gloves: 'Nebula Gloves', boots: 'Nebula Slippers', main: 'Nebula Rod', off: 'Nebula Orb' } },
+  starherd: { hero: 'pip', name: 'Starherd set', tier: 'm', color: '#ff4f6d', shot: { tint: '#fff0b0', lum: 0.35, trail: '#ffe07a', glow: '#fff4c0' }, bonus: [
+    B('Your survivalmons attack 15% faster', { team: { haste: 0.15 } }),
+    B('Lantern Flash: every 12 s all your survivalmons heal 8% of their HP and deal 20% more damage for 5 s'),
+    mythic('Guiding Star', 'stone', 'it marks the foe it hits for 6 s: your survivalmons deal double damage to it')],
+    pieces: { helmet: 'Starherd Hat', armor: 'Starherd Cloak', gloves: 'Starherd Mitts', boots: 'Starherd Boots', main: 'Starherd Sling', off: 'Star Lantern' } },
+  skybeast: { hero: 'pip', name: 'Skybeast set', tier: 'm', color: '#ff4f6d', shot: { tint: '#40f0c8', lum: 0.1, trail: '#2ad8b0', glow: '#6affd8' }, bonus: [
+    B('Beast Mark: foes your stones hit take 25% more damage from survivalmons for 3 s'),
+    B('When a survivalmon defeats a marked foe, it heals 3% of its HP and you attack 5% faster for 5 s (up to 5 times)'),
+    mythic('Spirit Beast', 'stone', 'it calls a spirit beast that runs through foes for 4 times the damage')],
+    pieces: { helmet: 'Skybeast Hood', armor: 'Skybeast Pelt', gloves: 'Skybeast Claws', boots: 'Skybeast Paws', main: 'Skybeast Sling', off: 'Fang Stones' } },
 };
 // Every set in the order of the icon sheet (assets/sprites/icons/gear.png: a row per set, a column per slot)
 export const GEAR_ORDER = Object.keys(GEAR_SETS);
@@ -241,7 +303,7 @@ export const STARS = { max: 5, need: [5, 6, 7, 8, 9], stat: 0.1 };
 export const starNeed = (stars) => (stars < STARS.max ? STARS.need[stars] : null); // blueprints for the next star
 // A piece that already has all its stars still drops like any other (drops are fully random): it turns
 // into materials then, more of them the higher its tier.
-export const SALVAGE = { r: { wood: 3, iron: 2 }, e: { wood: 6, stone: 4, iron: 4 }, l: { wood: 12, stone: 8, iron: 8 } };
+export const SALVAGE = { r: { wood: 3, iron: 2 }, e: { wood: 6, stone: 4, iron: 4 }, l: { wood: 12, stone: 8, iron: 8 }, m: { wood: 20, stone: 14, iron: 14 } };
 // A piece's own stat at level L with its stars: { text, mods }. Epic and Legendary pieces are stronger (TIERS.stat).
 export function pieceStat(set, slot, L, stars = 0) {
   const S = SLOT_STAT[slot];

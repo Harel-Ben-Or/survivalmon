@@ -42,7 +42,7 @@ export class Enemy {
     const tier = g.tierMult || { hp: 1, dmg: 1, xp: 1 }; // the gate this run went through
     const tough = this.blight ? TOUGH : { hp: 1, dmg: 1 }; // (wild survivalmons stay as they were)
     this.maxHp = this.hp = def.hp * hpMul * (this.elite ? 9 : 1) * dk * tier.hp * tough.hp;
-    this.baseSpeed = def.speed * (this.boss ? 1 : rand(0.9, 1.1)) * (this.elite ? 1.08 : 1);
+    this.baseSpeed = def.speed * (this.boss ? 1 : rand(0.9, 1.1) * (tier.speed || 1)) * (this.elite ? 1.08 : 1); // (tier.speed: Infiniwild's Depths)
     this.baseDmg = def.dmg * (this.boss ? 1 : 1 + g.stage / 1200) * (this.elite ? 1.4 : 1) * tier.dmg * tough.dmg;
     this.xp = def.xp * (this.elite ? 12 : 1) * XP_PACE * tier.xp;
     this.knockRes = this.elite ? Math.max(0.6, def.knockRes || 0) : def.knockRes || 0;

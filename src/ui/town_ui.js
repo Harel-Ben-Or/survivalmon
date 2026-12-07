@@ -1,7 +1,7 @@
 // Town screens, mixed into UI: the town HUD, "Choose your team" at Enter the Wild (drag or tap
 // survivalmons into the slots), the Training Hall and the town menu.
 import { iconURL } from '../gfx/assets.js';
-import { artURL, npcFaceURL, setHeroLook } from '../gfx/art.js';
+import { artURL, npcFaceURL, setHeroLook, heroLookURL } from '../gfx/art.js';
 import { NPCS, npcLines, npcStage } from '../content/npcs.js';
 import { playOpening, playEnding } from './story.js';
 import { gateArrivalScene, friendTownScene, endingScene } from '../content/story_scenes.js';
@@ -16,7 +16,7 @@ import { COMMUNITY_URL, bugInfo } from '../systems/community.js';
 import { MATERIALS } from '../content/buildings.js';
 import { ITEMS } from '../content/shop.js';
 import { pickTile, skillName, viewMons, listBar, gridTile, listTools, lvDrawer, starBadge, stars, skillChips, statBars } from './mons_ui.js';
-import { Ranking } from '../systems/ranking.js';
+import { Ranking, CARD_SCORE_MAX } from '../systems/ranking.js';
 import { TIERS } from '../content/skills.js';
 import { HERO_BOOST, HERO_UNLOCK } from '../content/gear.js';
 
@@ -27,21 +27,26 @@ import { Input } from '../core/input.js';
 import { Update, appVersion } from '../core/update.js';
 import { Analytics } from '../systems/analytics.js';
 import { xBtn } from './xbtn.js';
+import { Infini, buildLine } from '../systems/infini.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
 const runTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-// The ranking's tabs: what orders the players (bigger first; later numbers break ties), what each row
-// shows, and which players are listed at all
+// The Hall of Fame's boards (1.23): what orders the players (bigger first; later numbers break ties),
+// what each row shows, and which players are listed at all. The top 3 stand on a podium.
 const RANK_SHOW = 50;
 const RANK_TABS = [
-  { id: 'gate', name: 'Furthest gate', by: (r) => [r.gate, r.level], val: (r) => gateName(r.gate), sub: (r) => `Best level ${r.level}`, empty: 'No one is in the ranking yet.' },
-  { id: 'run', name: 'Best run', by: (r) => [r.kills, r.level], val: (r) => `${r.kills.toLocaleString()} kills`, sub: (r) => `Best level ${r.level}`, empty: 'No one is in the ranking yet.' },
-  { id: 'dex', name: 'Survilection', by: (r) => [r.dex], val: (r) => `${r.dex} / ${DEX_IDS.length}`, sub: () => 'survivalmons found', empty: 'No one is in the ranking yet.' },
-  { id: 'lord', name: 'Night Lord', has: (r) => r.wins > 0, by: (r) => [r.wins, r.gate], val: (r) => `${r.wins} ${r.wins === 1 ? 'win' : 'wins'}`, sub: (r) => gateName(r.gate), empty: 'No one has beaten the Night Lord yet. Be the first!' },
-  { id: 'mon', name: 'Strongest', has: (r) => !!r.mon, by: (r) => [r.power], title: (r) => r.mon.nick || SPECIES[r.mon.sp].name, val: (r) => `Power ${r.power.toLocaleString()}`,
-    sub: (r) => `${r.name} · Lv ${r.mon.level}${r.mon.stars ? ` · ${'★'.repeat(r.mon.stars)}` : ''}`, empty: 'No survivalmons in the ranking yet.' },
+  { id: 'player', name: 'Strongest player', has: (r) => r.teamPower > 0, by: (r) => [r.teamPower], val: (r) => `Team Power ${r.teamPower.toLocaleString()}`,
+    sub: (r) => `${r.team.hero === 'rowan' ? 'Their hero' : HEROES[r.team.hero]?.name || 'Hero'} + ${r.team.team.length} survivalmons`, empty: 'No one has a Team Power yet: it counts from your next run.' },
+  // Infiniwild's deepest boss beaten, quickest first; players not there yet follow by their furthest gate
+  { id: 'depth', name: 'Best Depth', by: (r) => [r.depth, r.depth ? -r.depthT : 0, r.gate, r.level], val: (r) => (r.depth ? `Depth ${r.depth}` : gateName(r.gate)),
+    sub: (r) => (r.depth ? `its boss fell at ${runTime(r.depthT)}` : 'not in Infiniwild yet'), empty: 'No one is in the Hall of Fame yet.' },
+  { id: 'mon', name: 'Strongest mon', has: (r) => !!r.mon, by: (r) => [r.power], title: (r) => r.mon.nick || SPECIES[r.mon.sp].name, val: (r) => `Power ${r.power.toLocaleString()}`,
+    sub: (r) => `${r.name} · Lv ${r.mon.level}${r.mon.stars ? ` · ${'★'.repeat(r.mon.stars)}` : ''}`, empty: 'No survivalmons in the Hall of Fame yet.' },
+  { id: 'dex', name: 'Survilection', by: (r) => [r.dex], val: (r) => `${r.dex} / ${DEX_IDS.length}`, sub: () => 'survivalmons found', empty: 'No one is in the Hall of Fame yet.' },
+  { id: 'cards', name: 'Cards', has: (r) => r.cards > 0, by: (r) => [r.cards], val: (r) => `${r.cards.toLocaleString()} / ${CARD_SCORE_MAX.toLocaleString()}`,
+    sub: () => 'card score: rarity x frame', empty: 'No one has a card yet.' },
 ];
 
 // What the arrow says about each stop of the tour
@@ -202,25 +207,31 @@ export const TownUI = {
     this.updateTownHUD?.();
     this.openGoals();
   },
-  // ------------------------------------------------------------ ranking (systems/ranking.js)
-  // Every player's best results, one tab per ranking. Your own row is marked, and shown again under
-  // the list when you're further down. In Strongest, tapping a row opens that survivalmon's card.
+  // ------------------------------------------------------------ Hall of Fame (systems/ranking.js)
+  // Every player's best results, one board per tab, the top 3 on a podium with their hero and team.
+  // Your own row is marked, and shown again under the list when you're further down. In Strongest mon,
+  // tapping a player opens that survivalmon's card. A copy that can't reach the board shows a preview
+  // with made-up players around you.
   openRanking(force = false) {
     if (this.g.mode === 'town') this.g.modal = 'ranking';
     this.prompt?.(null);
-    this.rankTab ||= 'gate';
-    this.rankMon = null; this.rankRows = null; this.rankState = 'loading';
+    if (!RANK_TABS.some((t) => t.id === this.rankTab)) this.rankTab = 'player';
+    this.rankMon = null; this.rankRows = null; this.rankState = 'loading'; this.rankSample = false;
     this.openModal(`
       <div class="modal-box panel rank-box">
-        <div class="ms-bar"><h2>🏆 Ranking</h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
+        <div class="ms-bar"><h2>🏆 Hall of Fame</h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
         <div class="rank-tabs">${RANK_TABS.map((t) => `<button class="btn small" data-act="rank-tab" data-t="${t.id}">${t.name}</button>`).join('')}</div>
         <div class="rank-body"></div>
         <div class="rank-foot small"></div>
       </div>`);
     this.modalKind = 'ranking';
-    if (!Ranking.ready) { this.rankState = 'off'; this.renderRanking(); return; }
-    this.renderRanking();
     if (this.g.mode === 'town') this.tip('b_hall');
+    if (!Ranking.ready) {
+      this.rankRows = Ranking.sample(this.g.best); this.rankSample = true; this.rankState = 'ok';
+      this.el.modal.querySelector('.rank-box h2').insertAdjacentHTML('beforeend', ' <small class="hf-preview">preview</small>');
+      this.renderRanking(); return;
+    }
+    this.renderRanking();
     const ask = this.rankAsk = (this.rankAsk || 0) + 1;
     const still = () => ask === this.rankAsk && this.modalKind === 'ranking';
     (async () => {
@@ -234,18 +245,15 @@ export const TownUI = {
     if (!box) return;
     const tab = RANK_TABS.find((t) => t.id === this.rankTab) || RANK_TABS[0];
     box.querySelectorAll('[data-act="rank-tab"]').forEach((b) => b.classList.toggle('secondary', b.dataset.t !== tab.id));
-    const body = box.querySelector('.rank-body'), me = Ranking.myId;
+    const body = box.querySelector('.rank-body'), sample = this.rankSample;
+    const me = sample ? this.rankRows.at(-1).id : Ranking.myId;
     const on = Ranking.on, foot = box.querySelector('.rank-foot');
-    if (this.rankState === 'off') {
-      foot.innerHTML = '';
-      body.innerHTML = '<p class="rank-msg">The board is kept in the online game, at harel-ben-or.github.io/survivalmon. This copy of the game can\'t reach it.</p>';
-      return;
-    }
-    foot.innerHTML = `<span>${on ? 'Everyone sees your game name and best results.' : "You're hidden: the others don't see you."}</span>
+    foot.innerHTML = sample ? '<span>A preview with made-up players. The real Hall of Fame is in the online game, at harel-ben-or.github.io/survivalmon.</span>'
+      : `<span>${on ? 'Everyone sees your game name and best results.' : "You're hidden: the others don't see you."}</span>
       <button class="btn small secondary" data-act="rank-toggle">${on ? 'Hide me' : 'Show me'}</button>`;
-    if (this.rankState === 'loading') { body.innerHTML = '<p class="rank-msg">Loading the ranking…</p>'; return; }
-    if (this.rankState === 'error') { body.innerHTML = '<p class="rank-msg">Couldn\'t reach the ranking. Check your connection, then <button class="btn small" data-act="rank-retry">Try again</button></p>'; return; }
-    // a survivalmon's card (Strongest)
+    if (this.rankState === 'loading') { body.innerHTML = '<p class="rank-msg">Loading the Hall of Fame…</p>'; return; }
+    if (this.rankState === 'error') { body.innerHTML = '<p class="rank-msg">Couldn\'t reach the Hall of Fame. Check your connection, then <button class="btn small" data-act="rank-retry">Try again</button></p>'; return; }
+    // a survivalmon's card (Strongest mon)
     const pick = this.rankMon && this.rankRows.find((r) => r.id === this.rankMon);
     if (pick?.mon) {
       const m = pick.mon, name = m.nick || SPECIES[m.sp].name;
@@ -264,16 +272,37 @@ export const TownUI = {
     // equal results share a place: 1, 1, 3
     let pos = 0;
     rows.forEach((r, i) => { if (!i || String(tab.by(r)) !== String(tab.by(rows[i - 1]))) pos = i + 1; r.pos = pos; });
-    const row = (r) => `<div class="rank-row ${r.id === me ? 'me' : ''} ${tab.id === 'mon' ? 'tap' : ''}" ${tab.id === 'mon' ? `data-act="rank-mon" data-id="${esc(r.id)}"` : ''}>
+    if (!rows.length) { body.innerHTML = `<p class="rank-msg">${tab.empty}</p>`; return; }
+    const isMon = tab.id === 'mon', tap = (r) => (isMon ? `data-act="rank-mon" data-id="${esc(r.id)}"` : '');
+    // a player's hero (drawn once the picture is ready: an outfit loads the first time it's shown)
+    const heroImg = (r, cls) => { const h = tab.id === 'player' ? r.team : r; return `<img class="px ${cls}" data-look="${esc(`${h.hero}|${r.gender}|${h.set || ''}`)}" alt="">`; };
+    const monImg = (sp, cls) => `<img class="px ${cls}" src="${artURL('creature', sp) || icon('egg', 2)}" alt="">`;
+    const figure = (r) => {
+      if (isMon) return `<div class="hf-fig">${heroImg(r, 'hf-small')}${monImg(r.mon.sp, 'hf-big')}</div>`;
+      if (tab.id === 'player') return `<div class="hf-fig">${heroImg(r, 'hf-hero')}</div><div class="hf-team">${r.team.team.map((sp) => monImg(sp, '')).join('')}</div>`;
+      return `<div class="hf-fig">${heroImg(r, 'hf-hero')}${r.mon ? monImg(r.mon.sp, 'hf-mon') : ''}</div>`;
+    };
+    const col = (r, place) => (r ? `<div class="hf-col c${place}${r.id === me ? ' me' : ''}${isMon ? ' tap' : ''}" ${tap(r)}>
+        <span class="hf-name">${r.pos === 1 ? '<span class="hf-crown">👑</span>' : ''}${esc(tab.title ? tab.title(r) : r.name)}</span>
+        <span class="hf-val">${esc(tab.val(r))}</span>
+        ${isMon ? `<span class="hf-who">${esc(r.name)} · Lv ${r.mon.level}</span>` : ''}
+        ${figure(r)}
+        <div class="hf-step">${r.pos}</div>
+      </div>` : `<div class="hf-col c${place} empty"><div class="hf-step">${place}</div></div>`);
+    const sparks = [[33, 52], [67, 46], [4, 90], [96, 84], [36, 104], [64, 112]].map(([x, y]) => `<i class="hf-spark" style="left:${x}%;top:${y}px">✦</i>`).join('');
+    const row = (r) => `<div class="rank-row ${r.id === me ? 'me' : ''} ${isMon ? 'tap' : ''}" ${tap(r)}>
         <b class="rank-pos ${r.pos <= 3 ? `p${r.pos}` : ''}">${r.pos}</b>
-        ${tab.id === 'mon' ? `<img class="px rank-pic" src="${artURL('creature', r.mon.sp) || icon('egg', 2)}" alt="">` : ''}
+        ${isMon ? monImg(r.mon.sp, 'rank-pic') : heroImg(r, 'rank-pic')}
         <span class="rank-name"><b>${esc(tab.title ? tab.title(r) : r.name)}${r.id === me ? '<i class="rank-you">you</i>' : ''}</b><small>${esc(tab.sub(r))}</small></span>
         <b class="rank-val">${esc(tab.val(r))}</b>
       </div>`;
-    const top = rows.slice(0, RANK_SHOW), mine = rows.find((r) => r.id === me);
-    body.innerHTML = rows.length
-      ? `${top.map(row).join('')}${mine && mine.pos > RANK_SHOW ? `<div class="rank-gap">⋯</div>${row(mine)}` : ''}`
-      : `<p class="rank-msg">${tab.empty}</p>`;
+    const rest = rows.slice(3, RANK_SHOW), mine = rows.find((r) => r.id === me);
+    body.innerHTML = `<div class="hf-pod">${sparks}${col(rows[1], 2)}${col(rows[0], 1)}${col(rows[2], 3)}</div>
+      ${rest.map(row).join('')}${mine && rows.indexOf(mine) >= RANK_SHOW ? `<div class="rank-gap">⋯</div>${row(mine)}` : ''}`;
+    for (const img of body.querySelectorAll('img[data-look]')) {
+      const [hero, gender, set] = img.dataset.look.split('|');
+      heroLookURL(hero, gender, set || null).then((url) => { if (url) img.src = url; else img.style.visibility = 'hidden'; });
+    }
   },
   rankAct(act, el) {
     if (act === 'rank-tab') { this.rankTab = el.dataset.t; this.rankMon = null; Audio.play('click'); this.renderRanking(); }
@@ -341,15 +370,17 @@ export const TownUI = {
     const tiles = pool.map((m) => gridTile(m, { act: 'team-tap', cls: `team-pick ${Box.inTeam(m.id) ? 'picked' : ''}`, attrs: `data-mon="${m.id}"` })).join('');
     const right = `<section class="t2-pool">${Box.mons.length ? `${tiles ? `<div class="g-grid team-pool">${tiles}</div>` : '<p class="sub-note">None match these filters.</p>'}`
       : `<p class="sub-note">${Box.eggs.length ? 'Your first egg is still warming in the Hatchery. Run alone for now!' : 'No survivalmons yet'}</p>`}</section>`;
-    const tier = Meta.pickedTier();
+    const tier = Meta.pickedTier(), inf = Infini.on, depth = inf ? Infini.start(hero) : 0;
     this.page('team', `<div class="team-screen team2">${col}${right}</div>`, {
       title: `Team ${team.length}/${size}`, noBuilding: true,
       tools: Box.mons.length ? listTools('team') : '',
-      chips: Meta.gates && tier ? `<span class="pg-chip" style="color:${gateColor(tier)}">${esc(gateName(tier))}</span>` : '',
-      foot: `<button class="btn go-btn" data-act="go">${Meta.gates ? `Through the ${esc(gateName(tier))}!` : "Let's run!"} <small>${runTime(Meta.runLength())}</small></button>`,
+      chips: inf ? `<span class="pg-chip" style="color:#ff4f6d">Infiniwild · Depth ${depth}</span>` : Meta.gates && tier ? `<span class="pg-chip" style="color:${gateColor(tier)}">${esc(gateName(tier))}</span>` : '',
+      foot: inf ? `<button class="btn go-btn" data-act="go">Into Infiniwild: Depth ${depth}! <small>endless</small></button>`
+        : `<button class="btn go-btn" data-act="go">${Meta.gates ? `Through the ${esc(gateName(tier))}!` : "Let's run!"} <small>${runTime(Meta.runLength())}</small></button>`,
       drawer: lvDrawer('team', this.lvOpen === 'team'),
     });
     this.bindTeamDrag();
+    if (Infini.open) this.tip('infini');
   },
   // A short drag lifts a survivalmon onto the slot under your finger; a tap adds or removes it.
   bindTeamDrag() {
@@ -410,20 +441,35 @@ export const TownUI = {
   // of the picked gate's levels (the ones not open yet are locked; the newest one not won yet is marked)
   gateChooser() {
     const t = Meta.pickedTier(), side = GATE_SIDES[t % 4], lv = gateLevel(t), open = Meta.gateOpen(side), won = Meta.gateWon(side);
+    const inf = Infini.on;
     const sides = GATE_SIDES.map((s) => {
       const o = Meta.gateOpen(s), name = s[0].toUpperCase() + s.slice(1);
-      return `<button class="gc-b ${s === side ? 'sel' : ''}" data-mact="gate-side" data-side="${s}" style="--gc:${GATE_COLOR[s]}" ${o ? '' : 'disabled'} aria-label="${name} Gate${o ? '' : ' (locked)'}">${o ? name : '🔒'}</button>`;
+      return `<button class="gc-b ${s === side && !inf ? 'sel' : ''}" data-mact="gate-side" data-side="${s}" style="--gc:${GATE_COLOR[s]}" ${o ? '' : 'disabled'} aria-label="${name} Gate${o ? '' : ' (locked)'}">${o ? name : '🔒'}</button>`;
     }).join('');
     const lvs = Array.from({ length: GATE_LEVELS }, (_, i) => {
       const L = i + 1, o = L <= open;
-      return `<button class="gc-b gc-lv ${L === lv ? 'sel' : ''} ${o && L > won ? 'next' : ''}" data-mact="gate-lv" data-lv="${L}" style="--gc:${GATE_COLOR[side]}" ${o ? '' : 'disabled'} aria-label="Level ${L}${o ? '' : ' (locked)'}">${o ? `Lv ${L}` : '🔒'}</button>`;
+      return `<button class="gc-b gc-lv ${L === lv && !inf ? 'sel' : ''} ${o && L > won ? 'next' : ''}" data-mact="gate-lv" data-lv="${L}" style="--gc:${GATE_COLOR[side]}" ${o ? '' : 'disabled'} aria-label="Level ${L}${o ? '' : ' (locked)'}">${o ? `Lv ${L}` : '🔒'}</button>`;
     }).join('');
     const m = tierMult(t), x = (v) => `×${v >= 10 ? Math.round(v).toLocaleString() : +v.toFixed(1)}`;
     const lap1 = Meta.gates < GATE_SIDES.length, last = t === GATE_SIDES.length - 1;
     const goal = lap1 ? (last ? "open every gate's Lv 2" : 'open the next gate') : lv < GATE_LEVELS ? `open Lv ${lv + 1}` : 'conquer this gate';
     const note = `${lv <= won ? 'Won ✓' : `Win it to ${goal}`}${t ? ` · monsters ${x(m.hp)} health · ${x(m.coins)} coins` : ''}`;
     // in the first lap every gate has only Lv 1, so the level row shows up once the West Gate is won
-    return `<div class="t2-gate"><span class="small">Gate</span><div class="gc-row">${sides}</div>${lap1 ? '' : `<span class="small">Level</span><div class="gc-row">${lvs}</div>`}<div class="small gc-note">${note}</div></div>`;
+    // Infiniwild (systems/infini.js), once every gate is won at Lv 4: the road to the Scar, and the Depth to start at
+    const infRow = Infini.open ? `<span class="small">Scar</span><div class="gc-row gc-irow"><button class="gc-b gc-inf ${inf ? 'sel' : ''}" data-mact="gate-inf" style="--gc:#ff4f6d">Infiniwild</button>${inf ? this.depthPicker() : ''}</div>` : '';
+    const infNote = inf ? this.depthNote() : '';
+    return `<div class="t2-gate"><span class="small">Gate</span><div class="gc-row">${sides}</div>${lap1 ? '' : `<span class="small">Level</span><div class="gc-row">${lvs}</div>`}${infRow}<div class="small gc-note">${inf ? infNote : note}</div></div>`;
+  },
+  // Infiniwild's start: Depth 1, or the Depth after any boss this hero beat (with the build saved there)
+  depthPicker() {
+    const hero = Meta.hero, starts = Infini.starts(hero), d = Infini.start(hero), i = starts.indexOf(d);
+    return `<button class="gc-b gc-dp" data-mact="inf-depth" data-d="${starts[i - 1] || ''}" style="--gc:#ff4f6d" ${i > 0 ? '' : 'disabled'} aria-label="Start shallower">−</button>`
+      + `<b class="gc-depth">Depth ${d}</b>`
+      + `<button class="gc-b gc-dp" data-mact="inf-depth" data-d="${starts[i + 1] || ''}" style="--gc:#ff4f6d" ${i < starts.length - 1 ? '' : 'disabled'} aria-label="Start deeper">+</button>`;
+  },
+  depthNote() {
+    const hero = Meta.hero, d = Infini.start(hero), b = Infini.buildFor(hero, d);
+    return `Start: ${esc(buildLine(b))}${b ? ", plus today's gear and Training" : ''} · Record: ${Infini.best ? `Depth ${Infini.best}` : 'none yet'}`;
   },
   heroToggle() { this.heroOpen = !this.heroOpen; Audio.play('click'); this.renderTeam(); },
   pickHero(id) {

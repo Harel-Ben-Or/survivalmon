@@ -9,7 +9,7 @@ import { GEAR_SETS, TIERS, gearIcon } from '../content/gear.js';
 import { TILE } from '../world/world.js';
 
 // A gear drop by tier: [beam half-width, beam height, sparkles, how much bigger the piece floats]
-const GEAR_DROP = { r: [3.5, 32, 4, 1.2], e: [5, 44, 7, 1.3], l: [7, 64, 11, 1.5] };
+const GEAR_DROP = { r: [3.5, 32, 4, 1.2], e: [5, 44, 7, 1.3], l: [7, 64, 11, 1.5], m: [8, 76, 14, 1.6] };
 
 const SPRITE = { xp1: 'gem_s', xp5: 'gem_m', xp25: 'gem_l', coin: 'coin', heart: 'heart', magnet: 'magnet_pick', bomb: 'bomb_pick', chest: 'chest_pick', egg: 'egg' };
 
@@ -42,8 +42,8 @@ export const Pickups = {
     this.pickups.push({ kind, x, y, value, icon, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, magnet: false, bob: rand(0, TAU) });
     if (kind === 'gear') { // it lands with a flash in its tier's colour (an Epic or Legendary one is heard too)
       const T = GEAR_SETS[value.set]?.tier || 'r';
-      this.addEffect({ type: 'flashring', x, y, R: T === 'l' ? 34 : T === 'e' ? 24 : 16, life: 0.35, color: TIERS[T].color });
-      if (T !== 'r') { this.particles.burst(x, y - 6, { n: T === 'l' ? 26 : 14, colors: [TIERS[T].color, '#ffffff'], speed: 70, life: 0.6, up: 30 }); Audio.play(T === 'l' ? 'levelup' : 'chest'); }
+      this.addEffect({ type: 'flashring', x, y, R: T === 'm' ? 40 : T === 'l' ? 34 : T === 'e' ? 24 : 16, life: 0.35, color: TIERS[T].color });
+      if (T !== 'r') { this.particles.burst(x, y - 6, { n: T === 'm' ? 32 : T === 'l' ? 26 : 14, colors: [TIERS[T].color, '#ffffff'], speed: 70, life: 0.6, up: 30 }); Audio.play(T === 'l' || T === 'm' ? 'levelup' : 'chest'); }
     }
   },
   updatePickups(dt) {
@@ -142,7 +142,7 @@ export const Pickups = {
       for (const k of this.pickups) {
         if (k.taken) continue;
         switch (k.kind) {
-          case 'gear': k.taken = true; s.gear++; if (GEAR_SETS[k.value.set]?.tier === 'l') s.legend++; this.collectGear(k.value); break;
+          case 'gear': k.taken = true; s.gear++; if ('lm'.includes(GEAR_SETS[k.value.set]?.tier)) s.legend++; this.collectGear(k.value); break;
           case 'coin': { k.taken = true; const v = k.value * (this.tierMult?.coins || 1); P.coins += v; this.runStats.coins += v; break; }
           case 'stone': k.taken = true; Box.addItem(k.value); s.stones++; break;
           case 'shard': k.taken = true; P.shards = (P.shards || 0) + k.value; break;
@@ -195,7 +195,7 @@ export const Pickups = {
     g = ctx.createLinearGradient(0, gy - bh, 0, gy);
     g.addColorStop(0, '#ffffff00'); g.addColorStop(0.5, '#ffffff60'); g.addColorStop(1, '#ffffffe0');
     ctx.fillStyle = g; ctx.fillRect(cx - Math.max(0.5, bw / 4), gy - bh, Math.max(1, bw / 2), bh);
-    if (T === 'l') { // turning rays behind a Legendary piece
+    if (T === 'l' || T === 'm') { // turning rays behind a Legendary or Mythic piece
       ctx.fillStyle = col + '30';
       for (let i = 0; i < 8; i++) {
         const a = t * 0.5 + (i / 8) * TAU;

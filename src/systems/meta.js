@@ -186,6 +186,9 @@ export const Meta = {
   allGatesWon() { return GATE_SIDES.every((s) => this.gateWon(s) >= GATE_LEVELS); },
   get spirit() { return Math.floor(this.data.spirit || 0); },
   addSpirit(n) { this.data.spirit = (this.data.spirit || 0) + n; this.save(); },
+  // Starseeds (1.23): Infiniwild's bosses drop them; they buy survivalmon levels past 70 (Box.breakLimit)
+  get starseeds() { return Math.floor(this.data.starseeds || 0); },
+  addStarseeds(n) { this.data.starseeds = Math.max(0, (this.data.starseeds || 0) + Math.floor(n)); this.save(); },
   get shards() { return Math.floor(this.data.shards || 0); },
   addShards(n) { this.data.shards = (this.data.shards || 0) + Math.max(0, Math.floor(n)); this.save(); },
   spendShards(n) { if (n > this.shards) return false; this.data.shards -= n; this.save(); return true; },
@@ -400,7 +403,7 @@ export const Meta = {
       for (const [k, v] of Object.entries(x.hero || {})) out.hero[k] = (out.hero[k] || 0) + v;
       for (const [k, v] of Object.entries(x.types || {})) out.types[k] = (out.types[k] || 0) + v;
       for (const k of ['petXp', 'wild', 'coins', 'mats', 'shards']) out[k] += x[k] || 0;
-      if (x.power) out.power = x.power;
+      if (x.power && (!out.power || x.every)) { out.power = x.power; out.powerEvery = x.every || 0; out.powerMult = x.mult || 0; } // (a Mythic power wins over a Legendary one)
     }
     const minL = this.gearCount(hero) === SLOTS.length ? this.minSlotLevel(hero) : 0;
     for (const ms of MILESTONES) if (minL >= ms.level) { add(ms.team); out.coins += ms.coins || 0; }

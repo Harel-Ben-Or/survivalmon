@@ -4,6 +4,8 @@ import { weightedChoice, rand, TAU, dist2 } from '../core/util.js';
 import { Audio } from '../core/audio.js';
 import { SPECIES, LIVE_NEW } from '../content/species.js';
 import { ZONES } from '../world/world.js';
+import { Infini, DEPTH_TIME, depthMult, bossOf, snapshot, seedDrop } from './infini.js';
+import { Meta } from './meta.js';
 
 // The longest run. Waves, bosses and monster scaling were written for a 25 minute run; PACE
 // plays them faster (Game.stage = time * PACE), so the longest run covers their first 20 minutes:
@@ -27,6 +29,53 @@ export class Director {
     this.catchT = 75 / (g.wildMult || 1);
     this.relocateT = 0;
     this.packT = 0; this.witchT = 0; this.nightSeen = {}; // night creatures (nightSpawns)
+    // Infiniwild: a deeper start doesn't set off every event behind its clock at once; past the last one
+    // they come again now and then (evT)
+    if (g.infini) { const i = EVENTS.findIndex((e) => e.t > g.stage); this.eventIdx = i < 0 ? EVENTS.length : i; this.evT = 45; }
+  }
+  // Infiniwild: every DEPTH_TIME the monsters grow a Depth stronger and the Depth that ended sends its boss.
+  // One boss at a time: the next waits in the queue until the one out there falls.
+  infTick(dt) {
+    const g = this.g, I = g.infini;
+    const d = I.start + Math.floor(g.time / DEPTH_TIME);
+    if (d > I.depth) {
+      for (let k = I.depth; k < d; k++) I.queue.push(k);
+      I.depth = d;
+      g.tierMult = depthMult(d); // monsters from now on (and what they pay)
+      if (I.boss && !I.boss.dead) g.banner(`Depth ${d}`, '#ff4f6d', true, `The monsters grow stronger. The next boss waits until ${I.boss.def.name} falls`);
+      else g.feed(`Depth ${d}: the monsters grow stronger`, '#ff8fa3');
+      g.shake(3, 0.3);
+    }
+    if (I.boss?.dead) I.boss = null;
+    if (!I.boss && I.queue.length) {
+      // a boss is as strong as its own Depth, even when it had to wait for the one before
+      const depth = I.queue[0], now = g.tierMult;
+      g.tierMult = depthMult(depth);
+      const boss = this.trigger({ type: 'boss', enemy: bossOf(depth), depth });
+      g.tierMult = now;
+      if (boss) { I.queue.shift(); boss.infDepth = depth; I.boss = boss; }
+    }
+    if (this.eventIdx >= EVENTS.length && (this.evT -= dt) <= 0) {
+      this.evT = rand(40, 60);
+      const pool = EVENTS.filter((e) => e.type !== 'boss');
+      this.trigger(pool[(Math.random() * pool.length) | 0]);
+    }
+  }
+  // A Depth's boss fell (Game.onBossDeath): the record moves, and the build is saved for that Depth
+  infBossDown(e) {
+    const g = this.g, I = g.infini, d = e.infDepth;
+    if (I.boss === e) I.boss = null;
+    if (!d) return;
+    const was = Infini.best;
+    I.beaten = Math.max(I.beaten, d);
+    // Starseeds go straight to the bank (they buy survivalmon levels past 70 at the Ranch)
+    const seeds = seedDrop(d, e.type === 'night_lord');
+    Meta.addStarseeds(seeds); I.seeds = (I.seeds || 0) + seeds;
+    g.feed(`+${seeds} Starseed${seeds > 1 ? 's' : ''}!`, '#ffe9a8');
+    g.ui.tip('starseeds');
+    Infini.beat(g.player.hero.id, d, g.time, snapshot(g));
+    g.feed(`Depth ${d} cleared! Your build is saved: next time you can start at Depth ${d + 1}`, '#ff8fa3');
+    if (d > was) g.feed(`New record: Depth ${d}!`, '#ffd84a');
   }
   // Night creatures come out after dark: Moonfang packs once the sun is down, a Nightshade Witch
   // once it's properly dark (about 6:00 of the 8 minute run). Short runs end before night.
@@ -94,14 +143,15 @@ export class Director {
     const g = this.g;
     const t = g.stage;
     while (this.eventIdx < EVENTS.length && EVENTS[this.eventIdx].t <= t) this.trigger(EVENTS[this.eventIdx++]);
-    if (!this.finalBoss && g.runLength >= RUN_LENGTH && g.time >= FINAL_BOSS_AT) {
+    if (g.infini) this.infTick(dt);
+    else if (!this.finalBoss && g.runLength >= RUN_LENGTH && g.time >= FINAL_BOSS_AT) {
       this.finalBoss = true;
       this.trigger({ type: 'boss', enemy: 'night_lord' });
     }
     const w = this.wave();
     const bossAlive = g.enemies.some((e) => e.boss && !e.dead);
     if (g.enemies.length < MAX_ENEMIES) {
-      this.acc += w.rate * TOUGH.spawns * dt * (bossAlive ? 0.55 : 1);
+      this.acc += w.rate * TOUGH.spawns * (g.tierMult?.spawns || 1) * dt * (bossAlive ? 0.55 : 1); // (Infiniwild: more each Depth)
       const pool = Object.entries(w.pool).map(([type, weight]) => ({ type, weight }));
       while (this.acc >= 1) {
         this.acc -= 1;
@@ -145,16 +195,18 @@ export class Director {
   }
   trigger(ev) {
     const g = this.g, P = g.player;
+    if (ev.type === 'boss' && g.infini && !ev.depth) return null; // Infiniwild's bosses come by Depth (infTick)
     if (ev.type === 'boss' && this.finalBoss && ev.enemy !== 'night_lord') return; // the Night Lord is the run's last boss
     if (ev.type === 'boss' && ev.enemy === 'night_lord' && g.enemies.some((e) => e.type === 'night_lord')) return; // only one at a time
     if (ev.type === 'boss') {
       const p = this.spawnPos(!!ENEMIES[ev.enemy].flying) || { x: P.x + 150, y: P.y };
       const boss = g.spawnEnemy(ev.enemy, p.x, p.y);
       g.bossBar(boss);
-      g.banner(`${ENEMIES[ev.enemy].name} appears!`, '#ff6a5a', true);
+      if (ev.depth) g.banner(`Depth ${ev.depth} boss: ${ENEMIES[ev.enemy].name}!`, '#ff4f6d', true, `Beat it to start at Depth ${ev.depth + 1} next time`);
+      else g.banner(`${ENEMIES[ev.enemy].name} appears!`, '#ff6a5a', true);
       Audio.play('boss');
       g.ui.tip('boss');
-      return;
+      return boss;
     }
     if (ev.type === 'turned') { this.turned(); return; }
     if (ev.msg) g.feed(ev.msg, '#ffd84a');

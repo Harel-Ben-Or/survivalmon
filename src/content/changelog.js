@@ -8,6 +8,17 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.23', date: '7 Dec 2026',
+    notes: [
+      { h: 'Infiniwild', t: 'Win every gate at Lv 4 and the road to the Scar opens: a run that never ends, where the monsters grow a Depth stronger every 2 minutes. Each Depth ends with its boss, and every 5th Depth with a Night Lord. Beat a Depth\'s boss and your build is saved, so next time you can start at the next Depth with it, plus today\'s gear. Pick it on the team screen.' },
+      { h: 'Past Lv 70', t: 'Bosses in the Scar drop Starseeds. At the Ranch, Starseeds take a Lv 70 survivalmon up to Lv 100. At Lv 100 its tile turns gold, and so does the Master achievement card of its kind.' },
+      { h: 'Mythic gear', t: 'Two new sets for every hero, made from the fallen star. Only Night Lords in the Scar leave Mythic pieces, from Depth 10 on. All 6 pieces charge every 4th attack with 4 times the damage. Once every Legendary card is Rainbow, 10 Legendary stamps buy a Mythic piece too.' },
+      { h: 'A new Hall of Fame', t: 'Five boards: Strongest player (your hero and team as a run starts), Best Depth, Strongest mon, Survilection and Cards. The top 3 of each board stand on a podium with their hero and survivalmons.' },
+      { h: 'Card stamps', t: 'A copy of a Collection card that is already Rainbow now becomes a stamp of its rarity, instead of coins. 5 stamps make a copy of any card of that rarity you have: tap the card in the binder, then Use stamps. Save them up to take a new card straight to Rainbow, or trade 10 stamps for 1 of the next rarity.' },
+      'The binder calls its first part Achievement cards now.',
+    ],
+  },
+  {
     v: '1.22', date: '7 Dec 2026',
     notes: [
       { h: 'Evolve when you want', t: 'A survivalmon that can evolve no longer stops your run to ask. When a run ends, you are asked once, back in town. Tap Not now and it stays as it is for good, so you can raise it all the way to Lv 70 in this form. You can evolve it any time from its page at the Ranch.' },

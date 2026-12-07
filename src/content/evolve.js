@@ -85,9 +85,10 @@ export function updateMain(g, w, dt) {
     // a Legendary set's power (all 6 pieces worn): every POWER.every-th attack is charged. It goes
     // through the weapon's own attack with stronger stats, so every evolve and the element still apply.
     // The gear sets worn may change this attack's stats first (every 4th hits harder, say), and hear of it after.
-    const pw = g.power, charged = !!pw && pw.n + 1 >= POWER.every, F = g.fx;
+    // (a Mythic set's power: every 4th, 4 times the damage)
+    const pw = g.power, charged = !!pw && pw.n + 1 >= (pw.every || POWER.every), F = g.fx;
     let s = F?.pre ? F.pre(w, st) : st;
-    if (charged) s = { ...s, dmg: s.dmg * POWER.mult, charged: true };
+    if (charged) s = { ...s, dmg: s.dmg * (pw.mult || POWER.mult), charged: true };
     g.charging = charged;
     const r = T.fire(g, w, s);
     g.charging = false;

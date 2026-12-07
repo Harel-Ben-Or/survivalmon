@@ -14,6 +14,7 @@ import { playEvolve as playEvolveScene } from './cutscene.js';
 import { CAT_LABEL, itemDef, nameOf, iconOf } from '../systems/loot.js';
 import { SLOTS } from '../entities/player.js';
 import { formatTime } from '../core/util.js';
+import { DEPTH_TIME, Infini } from '../systems/infini.js';
 import { gateName, gateColor, gateLevel } from '../content/gates.js';
 import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
@@ -277,7 +278,7 @@ export class UI {
       <div class="xpbar"><div class="fill"></div></div><div class="teambar hidden"><div class="fill"></div></div>
       <div class="hud-strip">
         <div class="hs-left"><span class="hs-lv">Lv 1</span><span class="hs-boosts"></span><span class="hs-items"></span></div>
-        <div class="hs-mid"><span class="timer"><span class="t">00:00</span><small>left</small></span><span class="phase"></span><span class="paused-chip hidden">⏸ paused</span></div>
+        <div class="hs-mid"><span class="timer"><span class="t">00:00</span><small>left</small><i class="dbar hidden"><i></i></i></span><span class="phase"></span><span class="paused-chip hidden">⏸ paused</span></div>
         <div class="hs-right"><span class="cnt"><img class="px" src="${icon('coin', 2)}" alt="Coins"><b class="coins">0</b></span><span class="cnt hs-spirit"><img class="px" src="${icon('spirit', 2)}" alt="Spirit"><b class="spirit">0</b></span><span class="cnt">KO <b class="kills">0</b></span></div>
       </div>
       <div class="bossbar hidden"><div class="name"></div><div class="bar"><div></div></div></div>
@@ -294,7 +295,7 @@ export class UI {
     this.h = {
       xp: q('.xpbar .fill'), lv: q('.hs-lv'), xpbar: q('.xpbar'), team: q('.teambar .fill'), teambar: q('.teambar'), items: q('.hs-items'),
       coins: q('.coins'), spirit: q('.spirit'), kills: q('.kills'),
-      time: q('.timer .t'), phase: q('.phase'), paused: q('.paused-chip'), boss: q('.bossbar'), bossName: q('.bossbar .name'), bossFill: q('.bossbar .bar div'),
+      time: q('.timer .t'), dbar: q('.timer .dbar'), phase: q('.phase'), paused: q('.paused-chip'), boss: q('.bossbar'), bossName: q('.bossbar .name'), bossFill: q('.bossbar .bar div'),
       mini: q('.minimap canvas'), minimap: q('.minimap'), zone: q('.zone-chip'), feed: q('.feed'), catchCard: q('.catch-card'),
       boosts: q('.hs-boosts'), bag: q('.bag-btn'), bagN: q('.bag-n'),
       spells: [...this.el.hud.querySelectorAll('.spell')], dash: q('.dash .pip div'), combos: q('.combos-chip'),
@@ -341,12 +342,22 @@ export class UI {
       H.zone.textContent = Z.name; H.zone.style.setProperty('--zc', Z.color);
       if (!first) { H.zone.classList.remove('pulse'); void H.zone.offsetWidth; H.zone.classList.add('pulse'); }
     }
-    const left = Math.max(0, g.runLength - g.time);
-    // the story's road has no clock: how far it still is to Hearthvale instead
-    this.set('time', H.time, 'text', g.storyRun ? `${g.roadLeft()} m` : formatTime(Math.ceil(left)));
-    H.time.parentElement.classList.toggle('ending', !g.storyRun && left < 5.5 && !g.finalStand);
+    const left = Math.max(0, g.runLength - g.time), I = g.infini;
+    H.dbar.classList.toggle('hidden', !I);
+    H.time.parentElement.classList.toggle('inf', !!I);
+    if (I) {
+      // Infiniwild: how strong the monsters are (their Depth) and a bar to the next one
+      const into = g.time - (I.depth - I.start) * DEPTH_TIME;
+      this.set('time', H.time, 'text', `Depth ${I.depth}`);
+      this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', `${formatTime(Math.ceil(Math.max(0, DEPTH_TIME - into)))} to ${I.depth + 1}`);
+      this.set('dbar', H.dbar.firstChild, 'width', `${Math.min(100, (100 * into) / DEPTH_TIME).toFixed(1)}%`);
+    } else {
+      // the story's road has no clock: how far it still is to Hearthvale instead
+      this.set('time', H.time, 'text', g.storyRun ? `${g.roadLeft()} m` : formatTime(Math.ceil(left)));
+      this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', g.storyRun ? 'to Hearthvale' : g.finalStand ? 'defeat the Night Lord' : 'left');
+    }
+    H.time.parentElement.classList.toggle('ending', !I && !g.storyRun && left < 5.5 && !g.finalStand);
     H.time.parentElement.classList.toggle('final', !!g.finalStand);
-    this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', g.storyRun ? 'to Hearthvale' : g.finalStand ? 'defeat the Night Lord' : 'left');
     const m = g.dayMinute;
     const blight = Math.round(((g.dark?.dmg ?? 1) - 1) * 10) * 10; // how much harder monsters hit, to the nearest 10%
     this.set('phase', H.phase, 'text', `${m < 11 ? '☀' : m < 16 ? '🌅' : '☾'} ${blight === 0 ? '' : `${blight > 0 ? '+' : '−'}${Math.abs(blight)}%`}`.trim());
@@ -360,7 +371,8 @@ export class UI {
 
     if (g.boss && !g.boss.dead) {
       H.boss.classList.remove('hidden');
-      this.set('bossn', H.bossName, 'text', g.boss.def.name);
+      const wait = I?.queue.length ? ` · ${I.queue.length} more waiting` : '';
+      this.set('bossn', H.bossName, 'text', g.boss.infDepth ? `Depth ${g.boss.infDepth} boss: ${g.boss.def.name}${wait}` : g.boss.def.name);
       this.set('bossf', H.bossFill, 'width', `${Math.max(0, (g.boss.hp / g.boss.maxHp) * 100).toFixed(1)}%`);
     } else H.boss.classList.add('hidden');
 
@@ -843,12 +855,13 @@ export class UI {
     this.touch.setVisible(false);
     this.h?.paused.classList.add('hidden');
     const won = kind === 'won', quit = kind === 'quit';
-    const title = { won: 'You defeated the Night Lord!', timeup: 'Time\'s up!', quit: 'Run ended', died: 'You were overwhelmed...' }[kind];
+    const I = g.infini;
+    const title = I ? `Infiniwild: Depth ${I.depth}` : { won: 'You defeated the Night Lord!', timeup: 'Time\'s up!', quit: 'Run ended', died: 'You were overwhelmed...' }[kind];
     const color = won || kind === 'timeup' ? '#9af08a' : quit ? 'var(--gold)' : '#ff8a7a';
     const tiles = [
       ['Survived', formatTime(rec.time)], ['Level', rec.level], ['Defeated', rec.kills.toLocaleString()],
       ['Damage', Math.round((R.heroDmg || 0) + (R.monDmg || 0)).toLocaleString()], // (no overkill, like the team's lines)
-      ['Coins', earned.toLocaleString()], ['Houses', R.houses],
+      ['Coins', earned.toLocaleString()], I ? ['Bosses', I.beaten ? I.beaten - I.start + 1 : 0] : ['Houses', R.houses],
       ['Caught', P.caught.length], ['Team', P.pets.length],
     ].map(([k, v]) => `<div class="end-tile"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
     // Who did what: damage dealt, damage taken and healing given, for your hero and each survivalmon
@@ -895,10 +908,11 @@ export class UI {
             <img class="px end-hero" src="${artURL('hero', P.hero.id) || iconURL('hero', P.hero.id, 5)}">
             <div class="end-title">
               <h2 style="color:${color}">${title}</h2>
-              <div class="end-sub">${esc(Meta.heroName(P.hero.id))} · ${formatTime(rec.time)} survived${g.tier ? ` · <span style="color:${gateColor(g.tier)}">${gateName(g.tier)}</span>` : ''}${newBest ? ' <span class="end-best">New best!</span>' : ''}</div>
+              <div class="end-sub">${esc(Meta.heroName(P.hero.id))} · ${formatTime(rec.time)} survived${I ? ` · <span style="color:#ff4f6d">Infiniwild from Depth ${I.start}</span>` : g.tier ? ` · <span style="color:${gateColor(g.tier)}">${gateName(g.tier)}</span>` : ''}${newBest ? ' <span class="end-best">New best!</span>' : ''}</div>
               ${g.gateOpened?.length ? `<div class="end-gate" style="color:${gateColor(g.gateOpened[0])}">${g.gateOpened.length > 1 ? `You beat the Night Lord! Every gate's Lv ${gateLevel(g.gateOpened[0])} is open now: pick any gate and level.` : `You beat the Night Lord! The ${gateName(g.gateOpened[0])} is open to you now.`}</div>` : ''}
-              ${g.allGates ? '<div class="end-gate" style="color:#ffd84a">You beat every gate at Lv 4: every gate is conquered!</div>' : ''}
-              <div class="end-coins"><img class="px" src="${icon('coin', 2)}" alt="">+${earned.toLocaleString()} coins · ${Meta.coins.toLocaleString()} in the bank · <img class="px" src="${icon('spirit', 2)}" alt="">+${(this.g.spiritEarned || 0).toLocaleString()} Spirit${P.shards ? ` · <img class="px" src="${icon('shard', 2)}" alt="">+${P.shards} Skyfall Shards` : ''}${Object.entries(P.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => ` · <img class="px" src="${icon(MATERIALS[k].icon, 2)}" alt="">+${n}`).join('')}</div>
+              ${g.allGates ? '<div class="end-gate" style="color:#ffd84a">You beat every gate at Lv 4: every gate is conquered! The road to the Scar is open: Infiniwild.</div>' : ''}
+              ${I ? `<div class="end-gate" style="color:#ff8fa3">${I.beaten ? `You beat the Depth ${I.beaten} boss: next time you can start at Depth ${I.beaten + 1} with this build.` : 'No Depth boss beaten this run.'} Your record: Depth ${Infini.best || 0}.</div>` : ''}
+              <div class="end-coins"><img class="px" src="${icon('coin', 2)}" alt="">+${earned.toLocaleString()} coins · ${Meta.coins.toLocaleString()} in the bank · <img class="px" src="${icon('spirit', 2)}" alt="">+${(this.g.spiritEarned || 0).toLocaleString()} Spirit${P.shards ? ` · <img class="px" src="${icon('shard', 2)}" alt="">+${P.shards} Skyfall Shards` : ''}${I?.seeds ? ` · <img class="px" src="${icon('starseed', 2)}" alt="">+${I.seeds} Starseeds` : ''}${Object.entries(P.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => ` · <img class="px" src="${icon(MATERIALS[k].icon, 2)}" alt="">+${n}`).join('')}</div>
               ${swept ? `<div class="end-swept">Picked up from the ground for you: ${swept}</div>` : ''}
             </div>
           </div>

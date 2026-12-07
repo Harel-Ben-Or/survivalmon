@@ -47,9 +47,10 @@ export const Tester = {
     Object.assign(D, { tester: true, gender: 'boy', named: true, name: 'Tester', sawOpening: true, metWren: true, sawEnding: true, tour: [], newPlaces: [], intro: 4, introAt: 0,
       runs: 25, coins: 10_000_000, shards: 100_000, spirit: 100_000, gateTier: 0, gateNew: 0 });
     for (const k of MAT_KEYS) D.mats[k] = 99_999;
-    // every gate's levels open (each gate's Lv 4 still to win)
-    D.gateWon = Object.fromEntries(GATE_SIDES.map((s) => [s, GATE_LEVELS - 1]));
-    D.gates = GATE_SIDES.length * (GATE_LEVELS - 1);
+    // (1.23) every gate won at Lv 4, so Infiniwild is open; Starseeds to try Break the limit
+    D.gateWon = Object.fromEntries(GATE_SIDES.map((s) => [s, GATE_LEVELS]));
+    D.gates = GATE_SIDES.length * GATE_LEVELS;
+    D.allGates = true; D.starseeds = 300;
     for (const id of ['clinic', 'hall', 'merchant', 'shrine', 'survilection', 'watchtower', 'workshop']) D.unlocked[id] = true;
     for (const id of Object.keys(BUILDINGS)) D.buildings[id] = 5;
     for (const h of HEROES) D.heroes[h.id] = true;
@@ -72,6 +73,7 @@ export const Tester = {
       for (const sp of Object.keys(SPECIES)) Box.add(sp, { level: 50, joinTeam: false });
       const team = TEAM.filter((sp) => SPECIES[sp]).map((sp) => Box.data.mons.find((m) => m.species === sp)?.id).filter(Boolean);
       Box.data.team = team.slice(0, Box.teamSize());
+      for (const id of Box.data.team) { const m = Box.get(id); if (m) m.level = 70; } // the team at Lv 70: ready to break the limit
       Box.data.firstHatch = true;
       for (const id of BASE_IDS) Box.data.coins[id] = 5000; // for star levels
       for (const id of Object.keys(STONES)) Box.data.bag[id] = 20;
@@ -83,6 +85,7 @@ export const Tester = {
       Box.data.packCards = {};
       PACK_CARDS.forEach((c, i) => { if (i % 4 !== 3) Box.data.packCards[c.id] = { n: [1, 2, 4, 8, 16][i % 5], at: now - i * 1000, seen: true }; });
       Box.data.packsOpened = 30;
+      Box.data.stamps = { C: 46, U: 23, R: 12, E: 6, L: 2 }; // (1.23) to try Use stamps and trading up
     } finally { Box.save = save; }
     Box.save();
     Meta.save();

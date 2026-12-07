@@ -106,7 +106,7 @@ export const TIPS = {
   b_clinic: ['Doc Poppy heals survivalmons that got hurt or fainted. Resting through a run heals them slowly for free; healing here is quick.'],
   b_shrine: ["Keeper Sol's Spirit Shrine spends Spirit on upgrades for every survivalmon at once. Research takes time and makes better skill grades more likely."],
   b_hall: [
-    "Champion Brann's Hall of Fame ranks everyone who plays: the furthest gate, the best run, the biggest Survilection, Night Lord wins and the strongest survivalmon.",
+    "Champion Brann's Hall of Fame ranks everyone who plays on five boards: the strongest player (hero and team), the best Depth, the strongest mon, the biggest Survilection and the best cards. The top 3 stand on the podium.",
     "Your game name shows on the board. Tap Hide me if you'd rather stay off it.",
   ],
   b_survilection: [
@@ -133,6 +133,13 @@ export const TIPS = {
   achv: ['An achievement! They pay Skyfall Shards. See them all in the Survilection.'],
   cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
   binder: [{ t: 'Your binder has two parts: Achievement cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
+  infini: [{ t: "Every gate is yours, {name}! Now the road to the Scar is open, the crater where the star fell: Infiniwild. It never ends, and every 2 minutes the monsters grow a Depth stronger. Pick it here.", focus: '.gc-inf' },
+    { t: "Each Depth ends with its boss. Beat it and your whole build is saved there: next time you can start at the Depth after it, with that build. Starting at Depth 1 tries a new one.", focus: '.gc-inf' }],
+  infini_run: ['Infiniwild! The Depth at the top is how strong the monsters are, and the bar fills to the next one. One boss at a time: beat each Depth\'s boss to start deeper next time. It is always night here.'],
+  starseeds: ['A Starseed! Only the bosses deep in the Scar drop them. At the Ranch they take a survivalmon past Lv 70: open one at Lv 70 and tap Break the limit.'],
+  mythic: ["Mythic gear, {name}! It's made from the fallen star, and only the Night Lords deep in the Scar leave it, from Depth 10 on. Each hero has two Mythic sets. All 6 pieces charge every 4th attack with 4 times the damage. Equip it at the Workshop."],
+  limit: [{ t: 'This one is Lv 70, as far as EXP goes. Starseeds take it further, up to Lv 100: choose how many levels, see what it gains, then Level up.', focus: '.lim-btn' }],
+  stamps: [{ t: "Stamps! A copy of a card that's already Rainbow becomes a stamp of its rarity. 5 stamps make a copy of any card of that rarity you have: tap the card, then Use stamps. Save them up for a new card, or trade 10 for 1 of the next rarity.", focus: '.bk-stamps' }],
   cards: ['A new card! Every medal a basic mon wins comes with its own trading card. Open the Survilection and tap Cards to see it. Can you collect them all?'],
   goals: [{ t: 'A goal is done! Tap Goals up here to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-goals' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)

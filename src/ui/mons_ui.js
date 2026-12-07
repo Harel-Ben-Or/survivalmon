@@ -2,7 +2,7 @@
 // breeding), the Clinic, the Survilection and the Spirit Shrine.
 import { iconURL } from '../gfx/assets.js';
 import { artURL } from '../gfx/art.js';
-import { SPECIES, TYPES, STONES, STONE_OF, STARTERS, DEX_IDS, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, evoLevel, BREED_LEVEL, MAX_PET_LEVEL, petXpFor, breedResult, ATK_TYPES, atkType,
+import { SPECIES, TYPES, STONES, STONE_OF, STARTERS, DEX_IDS, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, evoLevel, BREED_LEVEL, MAX_PET_LEVEL, LIMIT_LEVEL, seedCost, seedsFor, petXpFor, breedResult, ATK_TYPES, atkType,
   SIZE, sizeLabel, weightLabel, weightOf, monSize, fmtH, fmtW, H5, H95, W5, W95 } from '../content/species.js';
 import { MEDALS, MEDAL_IDS, ACHIEVEMENTS, tierName, tiersReached } from '../systems/achievements.js';
 import { ZONES } from '../world/world.js';
@@ -19,6 +19,7 @@ import { Analytics } from '../systems/analytics.js';
 import { eggURL } from '../gfx/eggs.js';
 import { cardsNew } from './cards_ui.js';
 import { xBtn } from './xbtn.js';
+import { Infini } from '../systems/infini.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
@@ -103,7 +104,7 @@ export function listBar(key, shown, all, { groups = true } = {}) {
 // One survivalmon in a grid: its picture, level and a grade letter per skill, with small flags
 // (team: gold frame; T training; ! ready to evolve; a lock; an HP bar when hurt). The whole tile is
 // the tap target.
-export const gridTile = (m, { act = 'mon-open', cls = '', check = null, attrs = '' } = {}) => `<div class="g-tile ${Box.inTeam(m.id) ? 'in-team' : ''} ${m.hp <= 0 ? 'out' : ''} ${cls}" data-mact="${act}" data-id="${m.id}" ${attrs} title="${esc(monName(m))} · Lv ${m.level}">
+export const gridTile = (m, { act = 'mon-open', cls = '', check = null, attrs = '' } = {}) => `<div class="g-tile ${Box.inTeam(m.id) ? 'in-team' : ''} ${m.hp <= 0 ? 'out' : ''} ${m.level >= LIMIT_LEVEL ? 'lv100' : ''} ${cls}" data-mact="${act}" data-id="${m.id}" ${attrs} title="${esc(monName(m))} · Lv ${m.level}">
     <img class="px" src="${pic(m.species)}" alt="" draggable="false"><b class="g-lv">${m.level}</b>${starBadge(m)}
     <span class="g-grades">${m.skills.map((k) => `<b class="tier t${k.t} ${k.k === 'u' ? 'u' : ''}">${TIERS[k.t]}</b>`).join('')}</span>
     ${Box.isTraining(m.id) ? '<i class="g-flag train" title="Training">T</i>' : Box.canEvolve(m) ? '<i class="g-flag evo" title="Ready to evolve">!</i>' : ''}
@@ -337,7 +338,8 @@ export const MonsUI = {
             ${nameRow}
             <div class="ms-sub">${m.nick ? `${esc(sp.name)} · ` : ''}<b class="lv">Lv ${m.level}</b> ${stars(m)} ${types(sp)} ${atkTag(atkType(m.species))}${Box.inTeam(m.id) ? ' <span class="badge">Team</span>' : ''}${Box.isTraining(m.id) ? ' <span class="badge">Training</span>' : ''}</div>
             <div class="bar-row"><span>HP</span>${hpBar(m)}<span class="num">${Math.round(m.hp * maxHp)}/${maxHp}</span></div>
-            <div class="bar-row"><span>EXP</span><div class="xp"><div style="width:${Math.min(100, (m.xp / need) * 100).toFixed(0)}%"></div></div><span class="num">${Math.floor(m.xp)}/${need}</span></div>
+            ${m.level >= MAX_PET_LEVEL ? `<div class="bar-row"><span>EXP</span><div class="xp"><div style="width:100%"></div></div><span class="num">MAX</span></div>`
+              : `<div class="bar-row"><span>EXP</span><div class="xp"><div style="width:${Math.min(100, (m.xp / need) * 100).toFixed(0)}%"></div></div><span class="num">${Math.floor(m.xp)}/${need}</span></div>`}
             <div class="small ms-size">${(() => { const z = monSize(m.species, m.sz || 1, m.wz || 1); return `<b>${sizeLabel(m.sz || 1)}</b> ${fmtH(z.h)} · <b>${weightLabel(weightOf(m))}</b> ${fmtW(z.w)}`; })()}</div>
             <div class="small">${esc(sp.desc)}</div>
           </div>
@@ -346,6 +348,7 @@ export const MonsUI = {
         ${statBlock(m)}
         <div class="ms-skills">${skills}</div>
         ${evoLine}
+        ${m.level >= MAX_PET_LEVEL ? this.limitHTML(m) : ''}
         ${(() => {
           // star levels, paid with the coins of its kind (from freeing survivalmons)
           const s = Box.stars(m), cost = Box.starCost(m), have = Box.coinsFor(m);
@@ -367,6 +370,58 @@ export const MonsUI = {
     this.modalKind = 'monsheet';
     this.el.modal.classList.add('sheet-modal', 'drawer');
     if (renaming) { const inp = this.el.modal.querySelector('.mon-name-input'); setTimeout(() => { inp?.focus(); inp?.select(); }, 60); }
+    if (m.level >= MAX_PET_LEVEL && m.level < LIMIT_LEVEL && Meta.starseeds) this.tip('limit');
+  },
+  // Break the limit (1.23): Lv 70 is as far as EXP goes; Starseeds buy each level after it, up to Lv 100.
+  // A button first, then (limPick) how many levels, what they cost and what the survivalmon gains.
+  limitHTML(m) {
+    const seed = `<img class="px inline-ic" src="${icon('starseed', 2)}" alt="">`, have = Meta.starseeds;
+    if (m.level >= LIMIT_LEVEL) return `<div class="lim-row lim-done"><b>Lv ${LIMIT_LEVEL}</b><span class="small">The limit is broken: it has a gold frame now.</span></div>`;
+    const P = this.limPick?.id === m.id ? this.limPick : null;
+    if (!P) {
+      return `<div class="lim-row"><span class="small">Past Lv ${MAX_PET_LEVEL} only Starseeds raise it. ${seed} You have ${have.toLocaleString()} · the next level costs ${seedCost(m.level + 1)}</span>
+        <button class="btn small lim-btn" data-mact="lim-open" data-id="${m.id}">Break the limit</button></div>`;
+    }
+    const n = P.n, to = m.level + n, cost = seedsFor(m.level, n), ok = cost <= have;
+    const a = monStats(m), b = monStats({ ...m, level: to });
+    return `<div class="lim-box">
+      <div class="lim-head"><b>Break the limit</b><span>Lv ${m.level} → <b>Lv ${to}</b></span></div>
+      <div class="lim-line">
+        <button class="btn small secondary" data-mact="lim-n" data-id="${m.id}" data-d="-1" ${n > 1 ? '' : 'disabled'} aria-label="One level less">−</button>
+        <b class="lim-n">${n} level${n > 1 ? 's' : ''}</b>
+        <button class="btn small secondary" data-mact="lim-n" data-id="${m.id}" data-d="1" ${to < LIMIT_LEVEL ? '' : 'disabled'} aria-label="One level more">+</button>
+        <button class="btn small secondary" data-mact="lim-n" data-id="${m.id}" data-d="max" ${Box.limitMax(m) > 0 ? '' : 'disabled'}>Max</button>
+      </div>
+      <div class="lim-cost ${ok ? '' : 'short'}">${seed} ${cost.toLocaleString()} of your ${have.toLocaleString()} Starseeds${ok ? '' : ': not enough yet'}</div>
+      <div class="lim-gain">Health ${a.hp.toLocaleString()} → <b>${b.hp.toLocaleString()}</b> · Attack ${a.atk.toLocaleString()} → <b>${b.atk.toLocaleString()}</b></div>
+      <div class="lim-acts"><button class="btn small" data-mact="lim-go" data-id="${m.id}" ${ok ? '' : 'disabled'}>Level up</button><button class="btn small secondary" data-mact="lim-cancel" data-id="${m.id}">Cancel</button></div>
+    </div>`;
+  },
+  // redraws the sheet where it was scrolled to
+  limitRedraw(id) {
+    const box = this.el.modal.querySelector('.mon-sheet'), y = box?.scrollTop || 0;
+    this.showMonSheet(id);
+    const nb = this.el.modal.querySelector('.mon-sheet');
+    if (nb) nb.scrollTop = y;
+  },
+  limitAct(act, el) {
+    const id = +el.dataset.id, m = Box.get(id);
+    if (!m) return;
+    if (act === 'lim-open') this.limPick = { id, n: 1 };
+    else if (act === 'lim-cancel') this.limPick = null;
+    else if (act === 'lim-n' && this.limPick) {
+      const d = el.dataset.d, room = LIMIT_LEVEL - m.level;
+      this.limPick.n = d === 'max' ? Math.max(1, Box.limitMax(m)) : Math.max(1, Math.min(room, this.limPick.n + +d));
+    } else if (act === 'lim-go' && this.limPick) {
+      const n = this.limPick.n;
+      if (!Box.breakLimit(m, n)) { this.toast('Not enough Starseeds yet.'); return; }
+      this.limPick = null;
+      Audio.play('levelup');
+      this.toast(m.level >= LIMIT_LEVEL ? `${monName(m)} broke the limit: Lv ${LIMIT_LEVEL}!` : `${monName(m)} is Lv ${m.level} now!`);
+      this.monsRefresh?.();
+    }
+    Audio.play('click');
+    this.limitRedraw(id);
   },
   closeMonSheet() {
     this.sheetId = null;
@@ -758,8 +813,10 @@ export const MonsUI = {
       case 'train-sel': this.trainSel = el.dataset.u; Audio.play('click'); this.renderTraining(); break;
       case 'use-pair': this.breedPick = [+el.dataset.a, +el.dataset.b]; this.hatchTab = 'pair'; Audio.play('click'); this.showHatchery(); break;
       // the team screen's gate and level buttons: another gate keeps the level if it's open there
-      case 'gate-side': { const s = el.dataset.side, o = Meta.gateOpen(s); if (o) { Meta.data.gateTier = tierOf(s, Math.min(gateLevel(Meta.pickedTier()), o)); Meta.save(); this.renderTeam(); } break; }
-      case 'gate-lv': { const t = tierOf(gateSide(Meta.pickedTier()), +el.dataset.lv); if (Meta.tierOpen(t)) { Meta.data.gateTier = t; Meta.save(); this.renderTeam(); } break; }
+      case 'gate-inf': Infini.on = true; Audio.play('click'); this.renderTeam(); break;
+      case 'inf-depth': if (+el.dataset.d) { Infini.pick(+el.dataset.d); Audio.play('click'); this.renderTeam(); } break;
+      case 'gate-side': { const s = el.dataset.side, o = Meta.gateOpen(s); Infini.on = false; if (o) { Meta.data.gateTier = tierOf(s, Math.min(gateLevel(Meta.pickedTier()), o)); Meta.save(); this.renderTeam(); } break; }
+      case 'gate-lv': { const t = tierOf(gateSide(Meta.pickedTier()), +el.dataset.lv); Infini.on = false; if (Meta.tierOpen(t)) { Meta.data.gateTier = t; Meta.save(); this.renderTeam(); } break; }
       case 'hatch-next': this.hatchNext(); break;
       case 'train':
         if (!Box.toggleTraining(id)) this.toast(`All ${Box.trainSpots()} training spots are taken.`);
@@ -798,7 +855,8 @@ export const MonsUI = {
         this.toast(s >= STAR_MAX ? `${monName(m)} has all five stars, and shines gold!` : s === STAR_GRADE_AT ? `${monName(m)}: ${s} stars! Its attack went up a grade.` : `${monName(m)}: ${s} star${s > 1 ? 's' : ''}!`);
         this.monsRefresh(); break;
       }
-      case 'mon-open': this.showMonSheet(id); break;
+      case 'mon-open': this.limPick = null; this.showMonSheet(id); break;
+      case 'lim-open': case 'lim-n': case 'lim-go': case 'lim-cancel': this.limitAct(act, el); break;
       case 'mon-close': this.closeMonSheet(); break;
       case 'mon-team': {
         const m = Box.get(id);

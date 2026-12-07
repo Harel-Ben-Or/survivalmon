@@ -39,7 +39,8 @@ import { BASE_ODDS, TIERS, PASSIVES } from '../content/skills.js';
 import { rollSkills, FOUND_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
-import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, pieceName, SALVAGE } from '../content/gear.js';
+import { Infini, depthMult, INF_TIER, DEPTH_TIME, STAGE_CAP, baseOf, loadBuild, snapshot } from '../systems/infini.js';
+import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, mythicChance, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, itemName, parseKey } from '../content/shop.js';
 import { UI } from '../ui/ui.js';
@@ -53,7 +54,7 @@ const MAX_STEP = 1 / 60;
 const UP_ICONS = ['hp', 'damage', 'speed', 'haste', 'magnet', 'armor', 'crit', 'critdmg', 'regen', 'area', 'multi', 'luck', 'exp', 'runtime', 'coins', 'wild'].map((k) => `up_${k}`)
   .concat(['power', 'haste', 'guard', 'vigor', 'focus', 'heal'].map((k) => `team_${k}`));
 const EXTRA_ICONS = [...UP_ICONS, ...Object.values(ATK_TYPES).map((t) => t.icon), 'mat_wood', 'mat_stone', 'mat_clay', 'mat_iron', 'gear_helmet', 'gear_armor', 'gear_gloves', 'gear_boots', ...EGG_ICONS,
-  'shard', 'shard_pile', 'bag', 'it_swift', 'it_power', 'it_iron', 'it_heal', 'it_horn', 'it_warm', 'it_frost', 'it_pick', 'egg_star', 'egg_mystery',
+  'shard', 'shard_pile', 'starseed', 'bag', 'it_swift', 'it_power', 'it_iron', 'it_heal', 'it_horn', 'it_warm', 'it_frost', 'it_pick', 'egg_star', 'egg_mystery',
   'tool_axe', 'tool_pick', 'tool_spade', 'hammer', 'anvil', 'stopwatch'];
 const GATHER_TIME = 1.6;  // seconds standing at a gathering spot
 const GATHER = { wood: 3, stone: 3, clay: 2, iron: 1 };
@@ -232,6 +233,15 @@ export class Game {
     // the gate this run goes through (picked at the gate): how thick the Blight is, and how it pays
     this.tier = Meta.pickedTier();
     this.tierMult = tierMult(this.tier);
+    // Infiniwild (systems/infini.js): West Gate Lv 4's monsters and pay, then one Depth stronger every 2 minutes
+    this.infini = null;
+    if (!story && Infini.on) {
+      const start = Infini.start(heroId);
+      this.tier = INF_TIER;
+      this.tierMult = depthMult(start);
+      // a deeper start: the clock behind the waves stands where a climb from Depth 1 would have it
+      this.infini = { start, depth: start, t0: (start - 1) * DEPTH_TIME, queue: [], boss: null, beaten: 0, base: null };
+    }
     this.blessing = { dmg: 0, haste: 0, def: 0, end: 0 };
     this.runId = (this.runId || 0) + 1;
     this.activeCombos = new Set();
@@ -239,10 +249,10 @@ export class Game {
     this.heroBonus = Meta.heroTeamBonus(heroId);
     // the weapon worn: how its shots look (its set's colours), and a Legendary set's charged attack
     this.shot = shotSkin(Meta.worn(heroId, 'main'));
-    this.power = this.heroBonus.power ? { n: 0, name: this.heroBonus.power } : null;
+    this.power = this.heroBonus.power ? { n: 0, name: this.heroBonus.power, every: this.heroBonus.powerEvery || 0, mult: this.heroBonus.powerMult || 0 } : null;
     this.charging = false;
     this.dressHeroes();
-    this.runLength = story ? Infinity : Meta.runLength();
+    this.runLength = story || this.infini ? Infinity : Meta.runLength();
     this.coinMult = Meta.coinMult();
     this.wildMult = Meta.wildMult();
     this.matMult = 1;
@@ -273,10 +283,17 @@ export class Game {
     this.canCatch = Box.data.firstHatch;
     this.storyRun = story;
     this.storyHatched = false;
-    Analytics.track('run_start', { gate: this.tier || 0, hero: heroId, team: Box.team().length, run_no: (Meta.data.runs || 0) + 1, story });
+    Analytics.track('run_start', { gate: this.tier || 0, hero: heroId, team: Box.team().length, run_no: (Meta.data.runs || 0) + 1, story, ...(this.infini ? { depth: this.infini.start } : {}) });
     if (story) this.startStoryRoad();
     for (const mon of Box.team()) if (mon.hp > 0) this.addPet(mon, true);
     this.applyTeamPassives();
+    if (!Meta.data.tester) Ranking.noteTeam(this); // (1.23) the Hall of Fame's Team Power: hero + team as the run starts
+    if (this.infini) {
+      this.infini.base = baseOf(this);
+      const build = Infini.buildFor(heroId, this.infini.start);
+      if (build) loadBuild(this, build);
+      Meta.data.inf.runs = (Meta.data.inf.runs || 0) + 1;
+    }
     // until you've freed your first one, a wild survivalmon turns up 10 s into the run
     this.director.catchT = Meta.isUnlocked('survilection') ? 75 / (this.wildMult || 1) : 10;
     this.runStart = { petLv: new Map(P.pets.map((p) => [p.mon.id, p.mon.level])) };
@@ -285,16 +302,17 @@ export class Game {
     this.snapCamera();
     this.mode = 'world'; this.modal = null;
     this.ui.showHUD();
-    this.darkStep = 0; this.dark = this.darkness(); this.finalStand = false;
+    this.darkStep = this.infini ? 2 : 0; this.dark = this.darkness(); this.finalStand = false; // (the Scar is always night)
     // a full run is won by defeating the Night Lord; a shorter one by lasting until its time is up
     const goal = this.runLength >= RUN_LENGTH ? 'defeat the Night Lord' : `survive ${formatTime(this.runLength)}`;
     const banner = () => {
       if (this.mode !== 'world') return;
       if (story) this.banner('Run to Hearthvale!', '#ffffff', false, 'Follow the road south. Hollis said Granny Wren would help.');
+      else if (this.infini) this.banner(`Infiniwild: Depth ${this.infini.start}`, '#ff4f6d', true, "Every 2 minutes the monsters grow a Depth stronger. Beat each Depth's boss to start deeper next time.");
       else if (this.tier) this.banner(`${gateName(this.tier)}: ${goal}!`, gateColor(this.tier), true, gateBlurb(this.tier));
       else this.banner(`${goal[0].toUpperCase()}${goal.slice(1)}! Every monster you defeat pays coins.`, '#ffffff', false, 'The Blight is weak in daylight. It grows stronger after sunset.');
     };
-    if (!Meta.data.runs) this.ui.tip('run_start', banner); else banner(); // a new player's first run: Moss first
+    if (!Meta.data.runs) this.ui.tip('run_start', banner); else if (this.infini) { if (!this.ui.tip('infini_run', banner)) banner(); } else banner(); // a new player's first run: Moss first
     if (Meta.bagSize()) this.ui.tip('bag');
   }
   gameOver() {
@@ -340,7 +358,7 @@ export class Game {
     Box.warmEggs(this.time * this.hatchMult());
     Meta.bankMats(P.mats);
     Meta.addShards(P.shards || 0);
-    Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, this.time);
+    if (!this.infini) Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, this.time); // (an endless Infiniwild run isn't a gate run's time)
     // won through a gate's newest level: its next level opens (the first time round, the next gate's Lv 1;
     // with the West Gate Lv 1, every gate's Lv 2)
     this.gateOpened = won ? Meta.winGate(this.tier || 0) : [];
@@ -352,15 +370,16 @@ export class Game {
     Meta.addSpirit(this.spiritEarned);
     if (kind !== 'arrived') Audio.play(kind === 'won' || kind === 'timeup' ? 'victory' : kind === 'quit' ? 'door' : 'gameover');
     const rec = { time: this.time, kills: P.kills, level: P.level };
-    const newBest = this.time > this.best.time;
+    const newBest = !this.infini && this.time > this.best.time;
     this.best = {
-      time: Math.max(this.best.time, this.time), kills: Math.max(this.best.kills, P.kills),
+      time: this.infini ? this.best.time : Math.max(this.best.time, this.time), kills: Math.max(this.best.kills, P.kills),
       level: Math.max(this.best.level, P.level), wins: this.best.wins + (won ? 1 : 0),
     };
     save(BEST_KEY, this.best);
     Ranking.submit(this.best); // the ranking (systems/ranking.js): this save's newest results
     this.clearPending();
-    Analytics.track('run_end', { kind, seconds: Math.round(this.time), level: P.level, kills: P.kills, gate: this.tier || 0, coins: earned, caught: P.caught.length, team: P.pets.length, story: !!this.storyRun, best: newBest });
+    Analytics.track('run_end', { kind, seconds: Math.round(this.time), level: P.level, kills: P.kills, gate: this.tier || 0, coins: earned, caught: P.caught.length, team: P.pets.length, story: !!this.storyRun, best: newBest,
+      ...(this.infini ? { depth: this.infini.depth, start: this.infini.start, beaten: this.infini.beaten } : {}) });
     if (this.gateOpened.length) Analytics.track('gate_open', { gate: this.gateOpened[0], opened: this.gateOpened.length, won: this.tier || 0 });
     Analytics.person({ runs: Meta.data.runs || 0, best_seconds: Math.round(this.best.time), gates: Meta.gates || 0, mons: Box.mons.length });
     if (kind === 'arrived') { this.storyRun = false; this.fromRoad = true; this.toTown(true); return; } // through the gate: Ollie is waiting
@@ -786,7 +805,7 @@ export class Game {
     this.feed(`${T.name} gear: ${heroName}'s ${name}${locked ? ` (waits until you unlock ${heroName})` : ''}`, T.color);
     if (Meta.unlock('workshop')) this.toast('The Workshop is open in town!');
     Audio.play('chest');
-    if (!this.sweeping) this.ui.tip('gear');
+    if (!this.sweeping) this.ui.tip(GEAR_SETS[set].tier === 'm' ? 'mythic' : 'gear');
   }
 
   // ------------------------------------------------------------ survivalmons: team, eggs, evolving
@@ -1014,7 +1033,7 @@ export class Game {
 
   onBossDeath(e) {
     // a skill pick for your team (not after the last boss: the run is won then)
-    const skillUp = this.player.pets.length && e.type !== 'night_lord';
+    const skillUp = this.player.pets.length && (e.type !== 'night_lord' || !!this.infini);
     this.banner(`${e.def.name} defeated!`, '#7af08a', true, skillUp ? 'Pick a survivalmon skill to power up' : '');
     if (skillUp) this.player.skillPicks++;
     this.spawnPickup('chest', e.x - 10, e.y, 2);
@@ -1024,6 +1043,8 @@ export class Game {
     // North Gate Lv 2 on (1.22); the bosses before him, rarely (bossLegendChance)
     const lgc = e.type === 'night_lord' ? legendChance(this.tier || 0) : bossLegendChance(this.tier || 0);
     if (Math.random() < lgc) { const g = this.rollGear('l'); if (g) this.spawnPickup('gear', e.x + 16, e.y + 8, g); }
+    // (1.23) an Infiniwild Night Lord from Depth 10 on may leave a Mythic piece, for the hero you play
+    if (this.infini && e.type === 'night_lord' && Math.random() < mythicChance(e.infDepth || 0)) { const g = this.rollGear('m'); if (g) this.spawnPickup('gear', e.x - 18, e.y - 10, g); }
     this.addMats({ wood: 4, stone: 4, clay: 2, iron: 2 });
     for (let i = 0; i < 12; i++) this.spawnPickup('coin', e.x + rand(-20, 20), e.y + rand(-14, 14), 3);
     for (let i = 0; i < 10; i++) this.spawnPickup('berry', e.x + rand(-20, 20), e.y + rand(-14, 14));
@@ -1032,6 +1053,7 @@ export class Game {
     if (this.boss === e) this.boss = null;
     this.ui.bossBar(null);
     const run = this.runId;
+    if (this.infini) { this.director.infBossDown(e); return; } // Infiniwild goes on: a Depth boss moves the record
     if (e.type === 'night_lord') {
       this.runOver = true;
       setTimeout(() => this.mode === 'world' && this.runId === run && this.winRun(), 1500);
@@ -1240,9 +1262,9 @@ export class Game {
   }
 
   // How far along the 25 minute timeline of waves, bosses and monster scaling this run is.
-  get stage() { return this.time * PACE; }
+  get stage() { return this.infini ? Math.min(STAGE_CAP, (this.time + this.infini.t0) * PACE) : this.time * PACE; }
   // Time of day, in the old 25 minute day: the longest run goes from morning to full night.
-  get dayMinute() { return (this.time / RUN_LENGTH) * 25; }
+  get dayMinute() { return this.infini ? 25 : (this.time / RUN_LENGTH) * 25; } // (Infiniwild: always night)
 
   nightLevels() {
     const m = this.dayMinute;

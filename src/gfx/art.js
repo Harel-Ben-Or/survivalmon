@@ -110,6 +110,19 @@ export function setHeroOutfit(hero, art) {
   urlCache.delete(`hero:${hero}`);
 }
 export const heroOutfit = (hero) => HERO_ART[hero]?.outfit || null;
+// (1.23) Any player's hero as a picture, for the Hall of Fame podium: the hero, boy or girl, in the set
+// outfit they had on (null: their own look). Resolves to a data URL ('' when the art isn't there).
+const LOOK_URLS = {};
+export function heroLookURL(hero, gender, set) {
+  const key = `${hero}:${gender}:${set || ''}`;
+  return (LOOK_URLS[key] ||= (async () => {
+    const base = hero === 'rowan' ? HERO_ART[gender === 'girl' ? 'you_girl' : 'you_boy'] : HERO_BASE[hero] || HERO_ART[hero];
+    let src = base?.dirs.south;
+    if (set) { const art = await loadOutfit(hero, set, gender).catch(() => null); if (art) src = art.dirs.south; }
+    const c = src && artCanvas('hero', src);
+    return c ? c.toDataURL() : '';
+  })());
+}
 // Survivalmons with drawn animation: creatures/anim/<id>.png holds one cell per frame (cell = the
 // sprite's own size, 8 cells across): row 0 = moving (8 frames), row 1 = idle (6), row 2 = attack (6,
 // played once each time it attacks), row 3 = faint (8, played once, ending lying down). Frame 0 of

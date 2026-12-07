@@ -120,6 +120,19 @@ export function makeFx(g, hero) {
     around(x, y, R, (e) => hitW(e, k, { knock: 60, ...away(x, y, e) }));
     g.addEffect({ type: 'explosion', x, y, R, life: 0.3, color, glow: true });
   };
+  // (1.23) A coloured patch on the ground (starlight, a nebula cloud): dps damage a second to foes in it, and
+  // touch(e) for each of them twice a second
+  const pool = (x, y, r, life, dps, color, dots, touch) => g.spawnZone({
+    kind: 'pool', x, y, r, life, tick: 0.5, color, dots, seed: (Math.random() * 1000) | 0,
+    onTick: (g2, z) => around(z.x, z.y, z.r, (e) => { if (dps) hitW(e, (dps * 0.5) / Math.max(1, ST().dmg), { knock: 0 }); touch?.(e); }),
+  });
+  // the foe near the hero with the most other foes close around it (the biggest group)
+  const crowd = (r) => {
+    const p = P(), list = g.randomEnemies(p.x, p.y, r, 16).filter(live);
+    let best = null, bn = -1;
+    for (const e of list) { let n = 0; g.enemiesInRadius(e.x, e.y, 40, () => { n++; }); if (n > bn) { bn = n; best = e; } }
+    return best;
+  };
 
   const SETS = {
     // ============================================================ You: the bow
@@ -574,6 +587,264 @@ export function makeFx(g, hero) {
         const h = P();
         ring(h.x, h.y, 60, '#ffcf40', 0.5);
         for (const q of pets()) g.particles.burst(q.x, q.y - 10, { n: 8, colors: ['#ffcf40', '#ffffff'], speed: 34, life: 0.5, up: 18 });
+      });
+    },
+    // ============================================================ (1.23) Mythic: the fallen star's gear
+    // Two sets per hero (content/gear.js). The 6-piece power (every 4th attack, 4 times the damage) is
+    // made in evolve.js; here is each set's twist on it, and its 2- and 4-piece bonuses.
+    comet(L) {
+      // where an arrow hits: starlight for 1 s (at most one patch every 0.2 s, so a volley doesn't carpet the ground)
+      on('hit', (e, res, dmg) => { if (g.time < (s.trailT || 0)) return; s.trailT = g.time + 0.2; pool(e.x, e.y, 14, 1, dmg * 0.3, '#c8f4ff', ['#ffffff', '#ffe9a0', '#8fe8ff']); tally('cometTrail'); });
+      if (L >= 2) every(6, () => { const t = crowd(200); if (t) { star(t.x, t.y, 4, 34, t); tally('comet'); } }, 200);
+      if (L < 3) return;
+      on('fired', (w, st, ok, charged) => { if (charged) s.split = true; });
+      on('hit', (e, res, dmg, st) => {
+        if (!s.split || !st.charged) return;
+        s.split = false; tally('cometArrow');
+        for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + rand(0, 1); star(e.x + Math.cos(a) * 22, e.y + Math.sin(a) * 16, 2, 26); }
+      });
+    },
+    eclipse(L) {
+      const mark = (e) => { if (!(e.fxUmbra > g.time)) ring(e.x, e.y, 9, '#ff3050', 0.25); e.fxUmbra = g.time + 4; pip(e, '#ff3050', 4); };
+      on('hit', (e) => { if (!e.dead) mark(e); });
+      on('dmgK', (e) => (e.fxUmbra > g.time ? 1.2 : 1));
+      if (L >= 2) {
+        on('dash', () => { const p = P(); s.vanish = g.time + 1.5; s.sure = 3; tally('vanish'); g.particles.burst(p.x, p.y - 8, { n: 12, colors: ['#3a1030', '#ff3050', '#7a2a5a'], speed: 40, life: 0.45 }); });
+        on('block', () => g.time < (s.vanish || 0));
+        on('pre', (w, st) => (s.sure > 0 ? { ...st, critAdd: (st.critAdd || 0) + 1 } : null));
+        on('fired', (w, st, ok) => { if (ok && s.sure > 0) s.sure--; });
+        on('draw', (ctx, cam) => {
+          if (!(g.time < s.vanish)) return;
+          const p = P(), x = Math.round(p.x - cam.x), y = Math.round(p.y - cam.y);
+          ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#ff3050'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(x, y - 10, 12, 16, 0, 0, TAU); ctx.stroke(); ctx.restore();
+        });
+      }
+      if (L < 3) return;
+      on('hit', (e, res, dmg, st) => {
+        if (!st.charged || !e.dead) return;
+        tally('eclipseBurst');
+        around(e.x, e.y, 60, mark);
+        g.addEffect({ type: 'explosion', x: e.x, y: e.y, R: 60, life: 0.35, color: '#3a1030', glow: true });
+      });
+    },
+    orbit(L) {
+      // Little Moon: one moon always; each catch adds one for 5 s (up to 3 more)
+      s.moons = [{ a: 0, until: Infinity }];
+      if (L >= 2) on('caught', () => {
+        const extra = s.moons.filter((m) => m.until !== Infinity && m.until > g.time);
+        if (extra.length >= 3) extra.sort((a, b) => a.until - b.until)[0].until = g.time + 5;
+        else s.moons.push({ a: s.moons[0].a + (s.moons.length * TAU) / 4, until: g.time + 5 });
+        tally('moon');
+      });
+      const R = 34, where = (m) => ({ x: P().x + Math.cos(m.a) * R, y: P().y - 6 + Math.sin(m.a) * R * 0.75 });
+      on('tick', (dt) => {
+        s.moons = s.moons.filter((m) => m.until > g.time);
+        for (const m of s.moons) {
+          m.a += dt * 3.2;
+          const c = where(m);
+          around(c.x, c.y, 10, (e) => { if ((e.fxMoonT || 0) > g.time) return; e.fxMoonT = g.time + 0.5; hitW(e, 0.5, { knock: 30, ...away(c.x, c.y, e) }); });
+        }
+      });
+      on('draw', (ctx, cam) => {
+        for (const m of s.moons) {
+          const c = where(m), x = Math.round(c.x - cam.x), y = Math.round(c.y - cam.y);
+          ctx.fillStyle = '#8aa4c8'; ctx.fillRect(x - 3, y - 2, 7, 5); ctx.fillRect(x - 2, y - 3, 5, 7);
+          ctx.fillStyle = '#e8f2ff'; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 2, 2, 2);
+        }
+      });
+      if (L < 3) return;
+      // Gravity Throw: a charged boomerang pulls foes toward it as it flies
+      on('tick', (dt) => {
+        for (const p of W().live || []) {
+          if (!p.charged || p.dead) continue;
+          around(p.x, p.y, 70, (e) => { if (e.boss) return; const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1; e.x += (dx / d) * 70 * dt; e.y += (dy / d) * 70 * dt; });
+        }
+      });
+    },
+    nova(L) {
+      // Heat Up: a boomerang on its way back hits 20% harder
+      on('tick', () => { for (const p of W().live || []) if (p.mode === 'back' && !p.novaHot && !p.blade) { p.novaHot = true; p.dmg *= 1.2; } });
+      if (L >= 2) on('caught', () => {
+        if ((s.caughtN = (s.caughtN || 0) + 1) < 10) return;
+        s.caughtN = 0; tally('supernova');
+        const p = P();
+        blast(p.x, p.y, 70, 3, '#ff8a30'); ring(p.x, p.y, 70, '#ffb050', 0.5); g.shake(4, 0.25); Audio.play('explode');
+      });
+      if (L < 3) return;
+      // Nova Throw: a charged boomerang leaves small stars that burst a moment later
+      on('tick', () => {
+        for (const p of W().live || []) if (p.charged && !p.dead) dropTrail(p, 22, (x, y) => {
+          g.addEffect({ type: 'flashring', x, y, R: 6, life: 0.5, color: '#ffb050' });
+          g.after(0.5, () => { blast(x, y, 20, 0.6, '#ff8a30'); tally('novaStar'); });
+        });
+      });
+    },
+    starwall(L) {
+      if (L >= 2) {
+        // Star Dome every 10 s: 2 s where nothing hurts the hero or the team
+        every(10, () => { const p = P(); s.dome = g.time + 2; tally('dome'); ring(p.x, p.y, 60, '#fff0b0', 0.4); Audio.play('chest'); }, 260);
+        on('block', () => g.time < (s.dome || 0));
+        on('petHurtK', () => (g.time < (s.dome || 0) ? 0 : 1));
+        on('draw', (ctx, cam) => {
+          if (!(g.time < s.dome)) return;
+          const p = P(), x = Math.round(p.x - cam.x), y = Math.round(p.y - cam.y);
+          ctx.save(); ctx.globalAlpha = 0.18 + 0.08 * Math.sin(g.time * 8); ctx.fillStyle = '#fff0b0';
+          ctx.beginPath(); ctx.ellipse(x, y - 6, 60, 44, 0, 0, TAU); ctx.fill();
+          ctx.globalAlpha = 0.6; ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        });
+      }
+      if (L < 3) return;
+      // Starfall Strike: a charged attack heals the team 5% for each foe it hits, up to 5
+      on('fired', (w, st, ok, charged) => { if (charged) { s.swN = 0; s.swT = g.time + 0.4; } });
+      on('hit', (e, res, dmg, st) => {
+        if (!st.charged || g.time > (s.swT || 0) || s.swN >= 5) return;
+        s.swN++; tally('starfall');
+        for (const q of pets()) { q.heal(q.maxHp * 0.05); if (s.swN === 1) g.particles.burst(q.x, q.y - 8, { n: 6, colors: ['#fff0b0', '#ffffff'], speed: 26, life: 0.5, up: 20 }); }
+      });
+    },
+    meteor(L) {
+      const rockPic = (ctx, x, y) => {
+        ctx.globalAlpha = 0.55; ctx.fillStyle = '#ff8a40';
+        for (let i = 1; i <= 5; i++) ctx.fillRect(x + i * 3 - 1, y - i * 8 - 2, 3, 8);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#2a1a14'; ctx.fillRect(x - 6, y - 6, 13, 13);
+        ctx.fillStyle = '#5a3424'; ctx.fillRect(x - 5, y - 5, 10, 10);
+        ctx.fillStyle = '#ff6a2a'; ctx.fillRect(x - 3, y - 1, 6, 2); ctx.fillRect(x, y - 4, 2, 6);
+      };
+      const meteor = (t, k, stun) => fall(t.x, t.y, rockPic, (lx, ly) => {
+        around(lx, ly, 34, (e) => hitW(e, k, { stun, knock: 80, ...away(lx, ly, e) }));
+        g.addEffect({ type: 'explosion', x: lx, y: ly, R: 34, life: 0.3, color: '#ff6a2a', glow: true });
+        g.particles.burst(lx, ly - 4, { n: 14, colors: ['#ff6a2a', '#ffd84a', '#5a3424'], speed: 90, life: 0.5 });
+        g.shake(3, 0.15); Audio.play('explode');
+      }, t);
+      on('dash', () => { const p = P(); fireZone(g, p.x, p.y, 20, 2, ST().dmg * 0.6); tally('crater'); });
+      if (L >= 2) {
+        s.mBlock = g.time + 3;
+        on('block', () => {
+          if (g.time < s.mBlock) return false;
+          s.mBlock = g.time + 8; tally('meteorBlock');
+          const p = P(), t = near(160);
+          g.addEffect({ type: 'flashring', x: p.x, y: p.y, R: 18, life: 0.25, color: '#ff8a40' }); say('Block!', '#ff8a40');
+          if (t) meteor(t, 3, 0);
+          return true;
+        });
+      }
+      if (L < 3) return;
+      on('fired', (w, st, ok, charged) => { if (charged) s.rock = true; });
+      on('hit', (e, res, dmg, st) => { if (!s.rock || !st.charged) return; s.rock = false; tally('meteorStrike'); meteor(e, 1.5, 1.5); });
+    },
+    constellation(L) {
+      // Starlines: the last 5 foes hit stay linked for 4 s
+      s.links = [];
+      on('hit', (e, res, dmg) => {
+        s.links = s.links.filter((o) => live(o) && o.fxLinkT > g.time && o !== e);
+        if (!e.dead) { e.fxLinkT = g.time + 4; s.links.push(e); if (s.links.length > 5) s.links.shift(); }
+        const others = s.links.filter((o) => o !== e);
+        if (others.length && dmg > 0) { tally('starline'); for (const o of others) hitW(o, (dmg * 0.3) / Math.max(1, ST().dmg), { knock: 0 }); }
+      });
+      on('draw', (ctx, cam) => {
+        const L2 = s.links.filter((o) => live(o) && o.fxLinkT > g.time);
+        if (L2.length < 2) return;
+        ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 1;
+        ctx.beginPath(); L2.forEach((o, i) => { const x = Math.round(o.x - cam.x), y = Math.round(o.y - cam.y - 8); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; for (const o of L2) ctx.fillRect(Math.round(o.x - cam.x) - 1, Math.round(o.y - cam.y - 8) - 1, 3, 3);
+        ctx.restore();
+      });
+      if (L >= 2) nth(5, null, () => {
+        const p = P(), list = g.randomEnemies(p.x, p.y, 200, 5).filter(live);
+        if (!list.length) return;
+        tally('constellation');
+        const pts = list.map((e) => [e.x, e.y]);
+        g.zap(pts, 0.3, ['#ffe9a0', '#ffffff']);
+        for (const e of list) { g.strike(e.x, e.y); hitW(e, 1, { knock: 20 }); }
+        Audio.play('zap');
+      });
+      if (L < 3) return;
+      on('fired', (w, st, ok, charged) => { if (charged) s.ring = true; });
+      on('hit', (e, res, dmg, cst) => {
+        if (!s.ring || !cst.charged) return;
+        s.ring = false; tally('starRing');
+        const st = ST();
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; mini('p_imp_fire', st, e.x, e.y, { x: e.x + Math.cos(a) * 100, y: e.y + Math.sin(a) * 100 }, { dmg: st.dmg * 0.6, glow: '#ffe9a0', spread: 0, homing: 0, speed: 170, life: 0.8 }); }
+        g.addEffect({ type: 'flashring', x: e.x, y: e.y, R: 24, life: 0.3, color: '#ffe9a0' });
+      });
+    },
+    nebula(L) {
+      const cloud = (x, y) => { s.clouds.push(pool(x, y, 22, 3, 0, '#b070ff', ['#ff9ae0', '#e8c8ff', '#ffffff'], (e) => { e.chill = Math.max(e.chill || 0, 0.4); })); tally('cloud'); };
+      s.clouds = [];
+      on('tick', () => { s.clouds = s.clouds.filter((z) => z.age < z.life); });
+      on('hit', (e) => { if (g.time < (s.cloudT || 0)) return; s.cloudT = g.time + 0.35; cloud(e.x, e.y); });
+      if (L >= 2) on('kill', (e) => {
+        if (!s.clouds.some((z) => dist2(z.x, z.y, e.x, e.y) < z.r * z.r)) return;
+        cloud(e.x, e.y);
+        if (g.time >= (s.nebHealT || 0)) { s.nebHealT = g.time + 0.5; for (const q of pets()) q.heal(q.maxHp * 0.02); }
+      });
+      if (L < 3) return;
+      // Black Hole: a charged spark pulls foes in for 2 s
+      s.holes = [];
+      on('fired', (w, st, ok, charged) => { if (charged) s.hole = true; });
+      on('hit', (e, res, dmg, st) => { if (!s.hole || !st.charged) return; s.hole = false; s.holes.push({ x: e.x, y: e.y, until: g.time + 2 }); tally('blackHole'); });
+      on('tick', (dt) => {
+        s.holes = s.holes.filter((h) => h.until > g.time);
+        for (const h of s.holes) around(h.x, h.y, 80, (e) => { if (e.boss) return; const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1; if (d > 6) { e.x += (dx / d) * 90 * dt; e.y += (dy / d) * 90 * dt; } });
+      });
+      on('draw', (ctx, cam) => {
+        for (const h of s.holes) {
+          const x = Math.round(h.x - cam.x), y = Math.round(h.y - cam.y), k = 1 + 0.15 * Math.sin(g.time * 10);
+          ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#ff9ae0'; ctx.lineWidth = 1;
+          for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(x, y, (14 + i * 9) * k, (10 + i * 6) * k, g.time * (2 + i), 0, TAU); ctx.stroke(); }
+          ctx.globalAlpha = 0.9; ctx.fillStyle = '#12061e'; ctx.beginPath(); ctx.ellipse(x, y, 7, 5, 0, 0, TAU); ctx.fill();
+          ctx.restore();
+        }
+      });
+    },
+    starherd(L) {
+      if (L >= 2) every(12, () => {
+        tally('lantern');
+        buff('lantern', 'dmg', 0.2, 5);
+        const p = P(); ring(p.x, p.y, 90, '#ffe07a', 0.6);
+        for (const q of pets()) { q.heal(q.maxHp * 0.08); g.particles.burst(q.x, q.y - 8, { n: 6, colors: ['#ffe07a', '#ffffff'], speed: 26, life: 0.5, up: 20 }); }
+      }, 300);
+      if (L < 3) return;
+      on('hit', (e, res, dmg, st) => { if (!st.charged || e.dead) return; e.fxGuide = g.time + 6; pip(e, '#ffe07a', 6); ring(e.x, e.y, 12, '#ffe07a', 0.4); tally('guide'); });
+      on('dmgK', (e, o) => (o.pet && e.fxGuide > g.time ? 2 : 1));
+    },
+    skybeast(L) {
+      on('hit', (e) => { if (!e.dead) { e.fxBeast = g.time + 3; pip(e, '#40f0c8', 3); } });
+      on('dmgK', (e, o) => (o.pet && e.fxBeast > g.time ? 1.25 : 1));
+      if (L >= 2) {
+        on('kill', (e, o) => {
+          if (!(e.fxBeast > g.time) || !o.petRef) return;
+          tally('beastFeast');
+          o.petRef.heal?.(o.petRef.maxHp * 0.03);
+          s.feast = Math.min(5, (g.time < (s.feastT || 0) ? s.feast : 0) + 1); s.feastT = g.time + 5;
+        });
+        on('cdK', () => (g.time < (s.feastT || 0) ? 1 / (1 + 0.05 * s.feast) : 1));
+      }
+      if (L < 3) return;
+      // Spirit Beast: a charged stone calls a beast that runs from the hero through the foe, and on
+      on('fired', (w, st, ok, charged) => { if (charged) s.beast = true; });
+      on('hit', (e, res, dmg, st) => {
+        if (!s.beast || !st.charged) return;
+        s.beast = false; tally('spiritBeast');
+        const p = P(), a = Math.atan2(e.y - p.y, e.x - p.x), sp = 260, k = ST().dmg * 4, seen = new Set();
+        g.spawnProjectile({
+          x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0, dmg: 0, life: 1, noHit: true,
+          update(g2, q) {
+            around(q.x, q.y, 16, (f) => { if (!seen.has(f)) { seen.add(f); wHit(g2, f, k, ST(), { small: true, fx: true, knock: 120, ...away(q.x, q.y, f) }); } });
+            if (Math.random() < 0.6) g2.particles.burst(q.x, q.y - 6, { n: 2, colors: ['#40f0c8', '#6affd8'], speed: 20, life: 0.35 });
+            return true;
+          },
+          draw(ctx, q, cam) {
+            const x = Math.round(q.x - cam.x), y = Math.round(q.y - cam.y) - 8, dir = Math.sign(q.vx) || 1;
+            ctx.save(); ctx.globalAlpha = 0.85;
+            ctx.fillStyle = '#0e3a34'; ctx.fillRect(x - 9, y - 4, 18, 9); ctx.fillRect(x + dir * 7 - 3, y - 8, 7, 7);
+            ctx.fillStyle = '#40f0c8'; ctx.fillRect(x - 7, y - 2, 14, 5); ctx.fillRect(x + dir * 7 - 2, y - 7, 5, 5);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(x + dir * 8, y - 6, 1, 1);
+            ctx.restore();
+          },
+        });
       });
     },
   };

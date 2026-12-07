@@ -86,7 +86,13 @@ export const EVO_LEVELS = [30, 55];
 export const EVO_LEVEL = EVO_LEVELS[0];
 export const evoLevel = (sp) => (sp.stage >= 3 ? EVO_LEVELS[1] : EVO_LEVELS[0]);
 export const BREED_LEVEL = 3;     // both parents need this level to breed
-export const MAX_PET_LEVEL = 70;
+export const MAX_PET_LEVEL = 70;  // the highest EXP takes a survivalmon to
+// Break the limit (1.23): levels 71 to LIMIT_LEVEL are bought with Starseeds (from Infiniwild's bosses), never EXP.
+// The cost of reaching level L: 2 a level for 71-75, then 3, 5, 7, 9 and 12 (96-100): 190 from 70 to 100.
+export const LIMIT_LEVEL = 100;
+const SEED_STEP = [2, 3, 5, 7, 9, 12];
+export const seedCost = (L) => SEED_STEP[Math.min(SEED_STEP.length - 1, Math.floor((L - MAX_PET_LEVEL - 1) / 5))];
+export const seedsFor = (from, n) => { let c = 0; for (let L = from + 1; L <= from + n; L++) c += seedCost(L); return c; };
 export const petXpFor = (L) => Math.floor(14 + L * 8 + L * L);
 export const BERRY_XP = 6;
 

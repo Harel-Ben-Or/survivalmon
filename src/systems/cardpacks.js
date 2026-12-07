@@ -1,6 +1,6 @@
 // Booster packs and the Collection cards (content/packcards.js). Cards give no stats: they are only
 // for the binder. A pack holds 5 cards rolled by tier odds. Copies of a card you already have level it
-// up (Bronze -> Silver -> Gold -> Holo -> Rainbow frame); copies past Rainbow turn into coins.
+// up (Bronze -> Silver -> Gold -> Holo -> Rainbow frame); a copy past Rainbow becomes a stamp (below).
 // Saved in Box.data.packCards = { [cardId]: { n: copies, at: first time, seen: 1 once opened in the binder } }.
 import { PACK_CARDS } from '../content/packcards.js';
 import { Box } from './collection.js';
@@ -19,8 +19,10 @@ export const TIER_IDS = Object.keys(TIERS);
 export const LEVEL_AT = [1, 2, 4, 8, 16];
 export const LEVEL_NAMES = ['Bronze', 'Silver', 'Gold', 'Holo', 'Rainbow'];
 export const MAX_LEVEL = LEVEL_AT.length;
-// a copy past Rainbow pays these coins
-export const EXTRA_COINS = { C: 50, U: 100, R: 250, E: 600, L: 1500 };
+// Stamps (1.23): a copy of a card already at Rainbow becomes a stamp of its rarity. STAMP_COPY stamps make one
+// copy of any card of that rarity you have (you choose which), and STAMP_TRADE stamps trade for 1 of the next
+// rarity, only when you choose. Kept in Box.data.stamps = { C: n, U: n, R: n, E: n, L: n }.
+export const STAMP_COPY = 5, STAMP_TRADE = 10;
 
 // odds per card, in percent (they add up to 100)
 export const PACKS = {
@@ -43,6 +45,48 @@ export const toNext = (id) => { const L = cardLevel(id); return L >= MAX_LEVEL ?
 export const isNewCard = (id) => owned(id) && !rec(id).seen;
 export const markSeen = (id) => { const r = rec(id); if (r && !r.seen) { r.seen = 1; Box.save(); } };
 export const packOwnedCount = () => PACK_CARDS.filter((c) => owned(c.id)).length;
+export const TOP_COPIES = LEVEL_AT[MAX_LEVEL - 1];
+
+// ---- stamps
+export const stamps = (t) => Box.data.stamps?.[t] || 0;
+export const stampTotal = () => TIER_IDS.reduce((s, t) => s + stamps(t), 0);
+const addStamps = (t, n) => { const S = (Box.data.stamps ||= {}); S[t] = (S[t] || 0) + n; };
+export const nextTier = (t) => TIER_IDS[TIER_IDS.indexOf(t) + 1] || null;
+// how many copies your stamps can put on this card now (it must be yours and not yet Rainbow)
+export const stampCopiesMax = (id) => {
+  const c = CARD_BY_ID[id];
+  return c && owned(id) ? Math.max(0, Math.min(Math.floor(stamps(c.tier) / STAMP_COPY), TOP_COPIES - copies(id))) : 0;
+};
+// puts n copies on a card for n x STAMP_COPY stamps: { before, after } frame levels, or null
+export function useStamps(id, n) {
+  const c = CARD_BY_ID[id];
+  n = Math.floor(n);
+  if (!c || !(n >= 1) || n > stampCopiesMax(id)) return null;
+  const r = Box.data.packCards[id], before = levelOf(r.n);
+  Box.data.stamps[c.tier] -= n * STAMP_COPY;
+  r.n += n;
+  Box.save();
+  return { before, after: levelOf(r.n) };
+}
+// STAMP_TRADE stamps of a rarity for 1 of the next one up
+export function tradeStamps(t) {
+  const up = nextTier(t);
+  if (!up || stamps(t) < STAMP_TRADE) return false;
+  Box.data.stamps[t] -= STAMP_TRADE;
+  addStamps(up, 1);
+  Box.save();
+  return true;
+}
+// (1.23) Once every Legendary card is Rainbow, STAMP_TRADE Legendary stamps buy a Mythic gear piece for
+// the hero you play (it lands like a drop: a new piece, a blueprint of one you have, or materials)
+export const allLegendRainbow = () => PACK_CARDS.filter((c) => c.tier === 'L').every((c) => cardLevel(c.id) >= MAX_LEVEL);
+export const mythicTradeReady = () => allLegendRainbow() && stamps('L') >= STAMP_TRADE;
+export function tradeForMythic(hero) {
+  if (!mythicTradeReady()) return null;
+  Box.data.stamps.L -= STAMP_TRADE;
+  Box.save();
+  return Meta.grantGear(hero, 'm');
+}
 // The first pack is on the house
 export const freePackReady = () => !Box.data.freePack;
 
@@ -53,7 +97,8 @@ function rollTier(odds, rnd) {
 }
 
 // Buys (or takes the free one) and opens a pack. Returns the cards in reveal order, rarest last:
-// [{ id, isNew, lvBefore, lvAfter, coins }] or null when it can't be paid.
+// [{ id, isNew, lvBefore, lvAfter, stamp }] (stamp: the rarity of the stamp a card past Rainbow became)
+// or null when it can't be paid.
 export function openPack(kind, free = false, rnd = Math.random) {
   const P = PACKS[kind];
   if (!P) return null;
@@ -67,17 +112,13 @@ export function openPack(kind, free = false, rnd = Math.random) {
   }
   tiers.sort((a, b) => TIER_IDS.indexOf(a) - TIER_IDS.indexOf(b));
   const store = (Box.data.packCards ||= {});
-  let coins = 0;
   const out = tiers.map((t) => {
     const list = BY_TIER[t], c = list[Math.floor(rnd() * list.length)];
     const r = (store[c.id] ||= { n: 0, at: Date.now() });
-    const lvBefore = levelOf(r.n);
-    const extra = r.n >= LEVEL_AT[MAX_LEVEL - 1] ? EXTRA_COINS[t] : 0;
-    r.n++;
-    coins += extra;
-    return { id: c.id, isNew: lvBefore === 0, lvBefore, lvAfter: levelOf(r.n), coins: extra };
+    const lvBefore = levelOf(r.n), top = r.n >= TOP_COPIES;
+    if (top) addStamps(t, 1); else r.n++;
+    return { id: c.id, isNew: lvBefore === 0, lvBefore, lvAfter: levelOf(r.n), stamp: top ? t : null };
   });
-  if (coins) Meta.data.coins += coins;
   Box.data.packsOpened = (Box.data.packsOpened || 0) + 1;
   Box.save(); Meta.save();
   return out;
