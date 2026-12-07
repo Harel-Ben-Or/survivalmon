@@ -22,7 +22,7 @@ import { Director, RUN_LENGTH, PACE } from '../systems/director.js';
 import { rollContainer, levelUpOptions, applyLevelCard, rollStone } from '../systems/loot.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
-import { TownMode } from '../world/town.js';
+import { TownMode, drawPortalGlow } from '../world/town.js';
 import { SceneMode } from '../world/scene.js';
 import { StoryRoad } from '../world/story_road.js';
 import { TDMode } from '../td/td.js';
@@ -1393,6 +1393,7 @@ export class Game {
         if (f.opened && (f.type === 'bookshelf' || f.type === 'cupboard' || f.type === 'altar')) ctx.globalAlpha = 0.8;
         ctx.drawImage(s.frames[0], f.x + ox, f.y + oy + yOff, s.w, s.h);
         ctx.globalAlpha = 1;
+        if (name === 'tp_portal') drawPortalGlow(ctx, f.x + ox + 29, f.y + oy + 56, this.realTime, true); // (1.24) the Starfall Tower's portal
         if (f.container && !f.opened && Math.floor(this.realTime * 3 + f.x) % 4 === 0) {
           ctx.fillStyle = '#fff6c8';
           const sx = f.x + ox + ((f.x * 7 + Math.floor(this.realTime * 3)) % Math.max(1, f.w)), sy = f.y + oy + 2;

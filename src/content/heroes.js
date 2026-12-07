@@ -17,7 +17,7 @@ export const HEROES = [
   },
   {
     id: 'bram', name: 'Bram', title: 'Ranger trainee', weapon: 'pitchfork', color: '#4c7fbf',
-    desc: 'Sturdy as an oak. Her spear hits like a hay cart.',
+    desc: 'Sturdy as an oak. His spear hits like a hay cart.',
     perks: ['+40 max HP', '+2 armor', '-5% move speed'],
     mods: { maxHp: 40, armor: 2, speed: -0.05 },
   },
@@ -30,7 +30,7 @@ export const HEROES = [
   {
     id: 'pip', name: 'Pip', title: 'Ranger trainee', weapon: 'sling', color: '#2fa39a',
     desc: 'Born to befriend survivalmons. Looks after the whole team.',
-    perks: ['+35% pet power', '+50% pet EXP', '+10% luck'],
+    perks: ['+35% team damage', '+50% survivalmon EXP', '+10% luck'],
     mods: { petPower: 0.35, petXp: 0.5, luck: 0.1 }, // pet power 35% (from 50%): at the South Gate Pip lasted 70% longer than the other friends
   },
 ];

@@ -2252,7 +2252,6 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 
 /* Infiniwild's row on the team screen (1.23): the Scar, and the Depth to start at */
 .gc-irow { grid-template-columns: 1.6fr auto auto auto; align-items: center; }
-.gc-inf { letter-spacing: .02em; }
 .gc-dp { min-width: 28px; }
 .gc-depth { font: 800 calc(12px * var(--ts)) var(--font); color: #ffb3c0; padding: 0 4px; white-space: nowrap; }
 
@@ -2313,3 +2312,57 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
   .hf-col.c1 .hf-step { height: 34px; } .hf-col.c2 .hf-step { height: 24px; } .hf-col.c3 .hf-step { height: 16px; } }
 .hf-preview { padding: 1px 6px; border-radius: 6px; background: #4a3f78; color: #e8e0ff; font: 800 calc(11px * var(--ts)) var(--font); vertical-align: 4px; }
 .stp-myth { display: flex; flex-direction: column; align-items: center; line-height: 1.1; } .stp-myth small { font-size: .75em; opacity: .8; font-weight: 600; }
+
+/* ---------- the Guide (handbook_ui.js): chapters left, the page right, a search on top */
+.modal .modal-box.hb-box:has(> .m-x) { height: 100%; max-width: 1000px; overflow: hidden; align-items: stretch; gap: 8px; padding: 12px 14px; }
+.modal-box.hb-box:has(> .m-x) > .hb-main { flex: 1 1 auto; flex-shrink: 1; min-height: 0; } /* beats the windows' flex-shrink: 0, so the page scrolls instead of being cut off */
+.hb-head { display: flex; align-items: center; gap: 12px; padding-right: 46px; }
+.hb-head h2 { margin: 0; white-space: nowrap; }
+.hb-search { flex: 1; min-width: 0; max-width: 280px; font: 700 calc(15px * var(--ts)) var(--font); color: var(--ink); background: #f3eedc; border: 2px solid var(--ink); border-radius: 6px; padding: 3px 8px; user-select: text; -webkit-user-select: text; }
+.hb-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
+.hb-nav { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; touch-action: pan-y; overscroll-behavior: contain; padding-right: 2px; }
+.hb-ch { display: flex; align-items: center; gap: 6px; flex: none; text-align: left; font: 800 calc(14px * var(--ts)) var(--font); color: var(--text); background: var(--panel-2); border: 2px solid var(--ink); border-radius: 6px; padding: 3px 6px; cursor: pointer; touch-action: pan-y; }
+.hb-ch img { width: 24px; height: 24px; flex: none; }
+.hb-ch.on { background: var(--gold); color: var(--ink); }
+.hb-page { min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; background: rgba(0,0,0,.18); border: 2px solid var(--ink); border-radius: 8px; padding: 8px 12px 14px; font-size: calc(14px * var(--ts)); line-height: 1.4; font-weight: 600; }
+.hb-page b { color: #fff4c0; font-weight: 800; }
+.hb-title { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-family: var(--font-title); font-weight: 600; font-size: calc(22px * var(--ts-big)); color: var(--gold); }
+.hb-title img { width: 30px; height: 30px; }
+.hb-where { margin: 0 0 6px; font-size: calc(13px * var(--ts)); color: var(--muted); }
+.hb-toc { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; }
+.hb-link { font: inherit; font-weight: 800; color: var(--xp); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.hb-toc .hb-link { font-size: calc(13px * var(--ts)); text-decoration: none; background: rgba(255,255,255,.08); border: 1px solid rgba(232,240,224,.2); border-radius: 10px; padding: 0 8px; }
+.hb-sec h4 { margin: 12px 0 3px; font-size: calc(17px * var(--ts)); color: var(--gold); }
+.hb-sec p { margin: 3px 0; }
+.hb-sec ul { margin: 3px 0; padding-left: 18px; }
+.hb-sec li { margin: 2px 0; }
+.hb-note { background: rgba(255,216,74,.1); border-left: 3px solid var(--gold); border-radius: 4px; padding: 3px 8px; }
+.hb-ic { width: 18px; height: 18px; vertical-align: -4px; }
+.hb-mon { width: 28px; height: 28px; vertical-align: middle; }
+.hb-tbl-wrap { overflow-x: auto; margin: 4px 0; touch-action: pan-x pan-y; }
+.hb-tbl { border-collapse: collapse; font-size: calc(14px * var(--ts)); }
+.hb-tbl th, .hb-tbl td { border: 1px solid rgba(232,240,224,.22); padding: 2px 7px; text-align: left; vertical-align: top; }
+.hb-tbl th { color: var(--gold); background: rgba(0,0,0,.22); }
+.hb-tbl td:first-child { white-space: nowrap; } /* 'East Lv 1' on one line */
+.hb-hits { display: flex; flex-direction: column; gap: 4px; }
+.hb-hit { display: flex; flex-direction: column; gap: 1px; text-align: left; font: inherit; color: var(--text); background: var(--panel); border: 2px solid var(--ink); border-radius: 6px; padding: 4px 8px; cursor: pointer; touch-action: pan-y; }
+.hb-hit span { font-size: calc(13px * var(--ts)); color: var(--muted); }
+.hb-hit span b { color: var(--text); }
+@media (max-height: 520px) {
+  .modal .modal-box.hb-box:has(> .m-x) { padding: 8px 10px; gap: 6px; }
+  .hb-main { grid-template-columns: 158px minmax(0, 1fr); gap: 8px; }
+  .hb-ch { font-size: calc(13px * var(--ts)); padding: 2px 5px; }
+  .hb-ch img { width: 20px; height: 20px; }
+  .hb-page { padding: 6px 10px 12px; }
+}
+@media (max-width: 600px) {
+  .hb-main { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .hb-nav { flex-direction: row; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; }
+}
+/* the town's chips under Next run: Guide and Goals side by side, What's new under them */
+.t-chips { position: absolute; top: calc(48px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+body.touch .t-chips { right: calc(64px + env(safe-area-inset-right)); }
+.t-chips .t-row { display: flex; gap: 6px; }
+.t-chips .t-goals, .t-chips .t-news { position: static; }
+.t-guide { font: 700 calc(14px * var(--ts)) var(--font); padding: 4px 12px; cursor: pointer; pointer-events: auto; color: var(--text); }
+@media (max-height: 420px) { .t-chips { top: calc(40px + env(safe-area-inset-top)); gap: 4px; } .t-guide { font-size: calc(14px * var(--ts)); padding: 2px 8px 2px 4px; } /* the same size as Goals next to it */ }

@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.24', date: '7 Dec 2026',
+    notes: [
+      { h: 'The Guide', t: 'Everything about the game in one book: runs, your hero, weapons and evolves, survivalmon levels and EXP, eggs and hatching, breeding, evolving, stars, buildings, every currency, gates and difficulty, gear, Infiniwild, cards, Tower Defense and the Hall of Fame. Tap 📖 Guide in town (next to Goals), on the title screen or in the pause menu, and search it for any word.' },
+      { h: 'The Starfall Tower', t: 'The night the star fell, a piece of it hit a tower past the Ranch. Keeper Vesper sealed the door, and the shard in its roof still glows. Win every gate at Lv 4 and you find out why: it beats with the heart of the Scar. The tower opens, and its portal takes you into Infiniwild. Pick the Depth to start at and step through. The gate guards now only take you through the gates.' },
+      'Some tips and townsfolk lines gave old or wrong information. They are fixed.',
+    ],
+  },
+  {
     v: '1.23', date: '7 Dec 2026',
     notes: [
       { h: 'Infiniwild', t: 'Win every gate at Lv 4 and the road to the Scar opens: a run that never ends, where the monsters grow a Depth stronger every 2 minutes. Each Depth ends with its boss, and every 5th Depth with a Night Lord. Beat a Depth\'s boss and your build is saved, so next time you can start at the next Depth with it, plus today\'s gear. Pick it on the team screen.' },

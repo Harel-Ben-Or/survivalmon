@@ -280,9 +280,9 @@ export const MonsUI = {
         ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small" data-mact="sp-up" data-line="${l}" ${have >= c ? '' : 'disabled'}>${c}</button>`}</div>`;
     }).join('');
     const body = Box.isEmpty ? '<p class="sub-note">No survivalmons yet. Your first egg is warming in the Hatchery.</p>'
-      : `${selecting && payTxt ? `<p class="pg-note">Freeing the chosen ones gives ${esc(payTxt)} species coins.${chosen.length > freeable.length ? ` ${chosen.length - freeable.length} locked ${chosen.length - freeable.length === 1 ? 'one stays' : 'ones stay'}.` : ''}</p>` : ''}
+      : `${selecting && payTxt ? `<p class="pg-note">Freeing the chosen ones gives ${esc(payTxt)} coins.${chosen.length > freeable.length ? ` ${chosen.length - freeable.length} locked ${chosen.length - freeable.length === 1 ? 'one stays' : 'ones stay'}.` : ''}</p>` : ''}
         ${list.length ? `<div class="g-grid">${list.map(tile).join('')}</div>` : '<p class="sub-note">None match these filters.</p>'}
-        <details class="panel sp-ups" ${this.upsOpen ? 'open' : ''}><summary class="team-label">Species upgrades · free a survivalmon for its species coins, then make every one of that species (and its breeds) stronger</summary><div class="sp-grid">${ups}</div></details>`;
+        <details class="panel sp-ups" ${this.upsOpen ? 'open' : ''}><summary class="team-label">Basic mon upgrades · free a survivalmon for coins of its kind, then make that basic mon and all its breeds stronger</summary><div class="sp-grid">${ups}</div></details>`;
     this.page('ranch', body, {
       title: 'Ranch', tools,
       chips: `<span class="pg-chip">${list.length === Box.mons.length ? Box.mons.length : `${list.length}/${Box.mons.length}`}</span><span class="pg-chip">Training ${Box.data.training.length}/${Box.trainSpots()}</span>`,
@@ -484,12 +484,12 @@ export const MonsUI = {
     }).join('');
     const tabs = `<button class="pg-tool ${tab === 'pair' ? 'on' : ''}" data-mact="h-tab" data-t="pair">Pair</button><button class="pg-tool ${tab === 'make' ? 'on' : ''}" data-mact="h-tab" data-t="make">What can I make?</button>`;
     const body = tab === 'make'
-      ? `<p class="pg-note">Breeds you can make now from species at Lv ${BREED_LEVEL}+ that you have (not locked). ??? are breeds you haven't found yet. ${recipes.length - makeable.length} more need species you don't have, or two of the same.</p>
-         ${makeable.length ? `<div class="h-makes">${make}</div>` : '<p class="sub-note">Nothing yet: catch more species and raise them to Lv 3.</p>'}`
+      ? `<p class="pg-note">Breeds you can make now from basic mons at Lv ${BREED_LEVEL}+ that you have (not locked). ??? are breeds you haven't found yet. ${recipes.length - makeable.length} more need basic mons you don't have, or two of the same.</p>
+         ${makeable.length ? `<div class="h-makes">${make}</div>` : '<p class="sub-note">Nothing yet: catch more basic mons and raise them to Lv 3.</p>'}`
       : `<div class="h-stage">${parent(A, 0)}${outcome}${parent(B, 1)}</div>
          <div class="h-nests">${nests}</div>
-         ${ready.length ? `<div class="pg-sub"><span class="team-label">Pick parents</span>${listTools('hatchery', { groups: false })}</div>${shown.length ? `<div class="g-grid">${pool}</div>` : '<p class="sub-note">None match these filters.</p>'}` : `<p class="sub-note">You need species at Lv ${BREED_LEVEL} or higher. Catch them in the wild.</p>`}
-         <p class="sub-note">${young ? `${young} more ${young === 1 ? 'species is' : 'species are'} below Lv ${BREED_LEVEL}. ` : ''}${lockedN ? `${lockedN} locked ${lockedN === 1 ? 'one is' : 'ones are'} kept out. ` : ''}Only species breed; breeds and evolutions never do.</p>`;
+         ${ready.length ? `<div class="pg-sub"><span class="team-label">Pick parents</span>${listTools('hatchery', { groups: false })}</div>${shown.length ? `<div class="g-grid">${pool}</div>` : '<p class="sub-note">None match these filters.</p>'}` : `<p class="sub-note">You need basic mons at Lv ${BREED_LEVEL} or higher. Catch them in the wild.</p>`}
+         <p class="sub-note">${young ? `${young} more ${young === 1 ? 'basic mon is' : 'basic mons are'} below Lv ${BREED_LEVEL}. ` : ''}${lockedN ? `${lockedN} locked ${lockedN === 1 ? 'one is' : 'ones are'} kept out. ` : ''}Only basic mons breed; breeds never do.</p>`;
     this.page('hatchery', body, {
       title: 'Hatchery', tools: tabs,
       chips: `<span class="pg-chip">Nests ${Box.eggs.length}/${EGG_SLOTS}</span>`,
@@ -600,7 +600,7 @@ export const MonsUI = {
       ${tab === 'mons' ? `<div class="journal panel"><div class="small">Tap one for everything you know about it. The number on an entry is its medals.</div>${group('Basic mons', BASE_IDS)}${group('Same-mon breeds', PURE_IDS)}${group('Mixed breeds', MIXED_IDS)}${group('First evolutions · Lv 30', EVOLVED_IDS)}${group('Final evolutions · Lv 55', FINAL_IDS)}</div>`
         : tab === 'cards' ? this.cardsTab()
         : tab === 'foes' ? `<div class="journal panel"><div class="small">Every monster you've met. Tap one for what you know about it; defeat one (✓) to learn how it fights and how to beat it.</div>${foes}</div>`
-        : `<div class="journal panel"><div class="small">Each tier you reach pays gold coins. Medals are won per survivalmon: ${medalKey}</div><div class="achv-grid">${achv}</div></div>`}`);
+        : `<div class="journal panel"><div class="small">Each tier you reach pays Skyfall Shards. Medals are won per survivalmon: ${medalKey}</div><div class="achv-grid">${achv}</div></div>`}`);
     if (tab === 'cards') this.bndHook();
     if (sel) this.showDexSheet(sel);
   },
@@ -625,8 +625,8 @@ export const MonsUI = {
         <button class="btn small secondary ms-x" data-mact="dex-close" aria-label="Close">✕</button></div>`;
     let body;
     if (!known && !seen) {
-      const hint = sp.stage === 1 ? 'You have not met it yet. Species live in the wild: explore every zone.'
-        : sp.stage === 2 ? 'Not found yet. Breed two species in the Hatchery to find it.'
+      const hint = sp.stage === 1 ? 'You have not met it yet. Basic mons live in the wild: explore every zone.'
+        : sp.stage === 2 ? 'Not found yet. Breed two basic mons in the Hatchery to find it.'
         : `Not found yet. Evolve a survivalmon at Lv ${sp.stage === 3 ? 30 : 55} to find it.`;
       body = `${head(false)}<p class="sub-note">${hint}</p>`;
     } else if (!known) {
@@ -672,7 +672,7 @@ export const MonsUI = {
       if (sp.stage === 1) {
         const breeds = [...PURE_IDS, ...MIXED_IDS].filter((b) => SPECIES[b].pair.includes(id));
         const got = breeds.filter((b) => Box.known(b));
-        line = `<div class="dex-sec"><b>Breeds into</b><div class="small">Species never evolve. ${got.length} of its ${breeds.length} breeds found.</div>
+        line = `<div class="dex-sec"><b>Breeds into</b><div class="small">Basic mons never evolve. ${got.length} of its ${breeds.length} breeds found.</div>
           <div class="dex-line wrap">${breeds.map((b) => node(b, Box.known(b) ? `with ${esc(SPECIES[SPECIES[b].pair.find((x) => x !== id) || id].name)}` : '')).join('')}</div></div>`;
       } else {
         let root = sp; while (root.from) root = SPECIES[root.from];
@@ -813,7 +813,6 @@ export const MonsUI = {
       case 'train-sel': this.trainSel = el.dataset.u; Audio.play('click'); this.renderTraining(); break;
       case 'use-pair': this.breedPick = [+el.dataset.a, +el.dataset.b]; this.hatchTab = 'pair'; Audio.play('click'); this.showHatchery(); break;
       // the team screen's gate and level buttons: another gate keeps the level if it's open there
-      case 'gate-inf': Infini.on = true; Audio.play('click'); this.renderTeam(); break;
       case 'inf-depth': if (+el.dataset.d) { Infini.pick(+el.dataset.d); Audio.play('click'); this.renderTeam(); } break;
       case 'gate-side': { const s = el.dataset.side, o = Meta.gateOpen(s); Infini.on = false; if (o) { Meta.data.gateTier = tierOf(s, Math.min(gateLevel(Meta.pickedTier()), o)); Meta.save(); this.renderTeam(); } break; }
       case 'gate-lv': { const t = tierOf(gateSide(Meta.pickedTier()), +el.dataset.lv); Infini.on = false; if (Meta.tierOpen(t)) { Meta.data.gateTier = t; Meta.save(); this.renderTeam(); } break; }

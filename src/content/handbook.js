@@ -1,0 +1,706 @@
+// The Guide's words (ui/handbook_ui.js): every rule a player needs, chapter by chapter. Written from the
+// code (1.24): when a rule or number changes in the game, change it here too.
+// A chapter: { id, name, icon (a game icon), where (where it is and when it opens), sections: [{ h, body }] }.
+// A body is a list of blocks: a paragraph (string), { ul: [lines] }, { tbl: [[header], [row], ...] } or
+// { note: line }. In a line: **bold**, {i:coin} a game icon, {m:emberpup} a survivalmon, [[gates]] or
+// [[gates|the gates]] a link to another chapter.
+
+const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here, or back after a break? Read this first. Every other part of the game has its own chapter on the left.', sections: [
+  { h: 'What is Survivalmon?', body: [
+    "You are a ranger trainee, and you live in **Hearthvale**. A star fell, and its Blight turns the land's creatures dark. Head out through the town's gates on **runs**, survive the monsters, free wild **survivalmons** to fight beside you and bring treasure home.",
+    'Back in town you spend what you found to grow stronger: upgrade buildings, train your hero, hatch eggs, raise and evolve survivalmons and level up gear. Then you head out again, a little further each time.',
+  ] },
+  { h: 'One round of the game', body: [
+    { ul: [
+      '**Head out:** talk to a gate guard in town, pick your hero and team, and go. See [[runs]].',
+      '**Survive:** your weapon fires on its own, so keep moving. Grab the blue gems to level up and pick a card each time. See [[hero|Your hero]].',
+      '**Come home:** the run ends when the clock runs out, when you fall, or when you beat the Night Lord. You keep everything you picked up, even if you fell.',
+      '**Grow:** spend coins, Spirit and materials in town. See [[town|Town and buildings]].',
+      '**Win:** with a run time of 8:00, beat the Night Lord to win and open the next gate. See [[gates]].',
+    ] },
+  ] },
+  { h: 'Controls', body: [
+    { tbl: [['To', 'Touch', 'Keyboard'],
+      ['Move', 'Drag anywhere on the left side', 'WASD or the arrow keys'],
+      ['Dash (a quick dodge)', 'DASH', 'Space'],
+      ['Enter, search, talk', '! (or tap the speech bubble)', 'E'],
+      ['Use an item (in a run)', 'The bag button under the map', 'B'],
+      ['Pause or the town menu', 'II', 'Esc'],
+      ['Sound on or off', '', 'M']] },
+    'Walk out of a door to leave a building. The 📱 button in the town menu switches between Auto, Touch and Keyboard controls.',
+  ] },
+  { h: 'The screen in a run', body: [
+    { ul: [
+      '**The top strip:** your level on the left, the clock in the middle (the time left), and the coins, Spirit and monsters defeated this run on the right.',
+      '**The thin blue line:** EXP to your next level. **The teal line under it:** your team\'s berry bar (see [[mons|Survivalmons]]).',
+      '**The small map:** where you are, and the zone you\'re in. Tap it to make it bigger.',
+      '**Health bars** under your hero and under each survivalmon.',
+      'An arrow at the edge of the screen points to a wild survivalmon or a boss.',
+    ] },
+  ] },
+  { h: 'Help is always here', body: [
+    "Moss's tips explain each thing the first time you meet it. Turn them on or off with **💬 Tips** in the town menu or the pause menu.",
+    'This Guide is always one tap away: **📖 Guide** in town, on the title screen and in the pause menu of a run. Use the search box at the top to find any word.',
+  ] },
+] };
+
+const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a gate guard in town (Ollie stands at the North Gate), pick your team and head out.', sections: [
+  { h: 'How long a run lasts', body: [
+    "A run lasts as long as your **Run time**, which Coach Hale trains at the [[training|Training Hall]]. It starts at 30 seconds and goes up to **8:00**. The clock at the top counts down.",
+    { tbl: [['Run time level', '0', '1', '3', '5', '7', '10', '13', '15', '17', '18'], ['Run lasts', '0:30', '0:38', '1:00', '1:35', '2:19', '3:40', '5:19', '6:35', '7:59', '8:00']] },
+    '**The clock stops** inside houses, and while the pause menu, the bag, a card pick or a tip is open.',
+  ] },
+  { h: 'Bosses and the Night Lord', body: [
+    { tbl: [['Time', 'Boss'], ['2:00', 'The Ink King'], ['4:00', 'The Blighted Elder'], ['6:00', 'The Star Colossus'], ['7:30', 'The **Night Lord**']] },
+    'A shorter run only gets the bosses that fit in it: the first boss needs Run time Lv 7, the second Lv 11 and the third Lv 15. **The Night Lord only comes in an 8:00 run.**',
+    'Every boss drops a **gear piece**, a gold chest, coins, berries and materials, often an egg (35%) and an evolution stone. The three bosses before the Night Lord also give a **skill pick**: one survivalmon skill goes up a grade for the rest of the run.',
+    '**Elite** monsters (bigger and tougher) come every 20 seconds. They drop a chest and berries, and sometimes gear.',
+    'Big groups come at set times, sometimes in a ring around you. A ring always leaves a gap to run through.',
+  ] },
+  { h: 'Winning a run', body: [
+    'In an 8:00 run the clock running out does not end it: **the night goes on until the Night Lord falls**. Beat him to win.',
+    'A win opens the next gate or gate level (see [[gates]]). The first win at each gate Lv 1 also brings back one of your friends, a new hero (see [[hero|Your hero]]).',
+  ] },
+  { h: 'How a run ends, and what you keep', body: [
+    'A run ends when the clock runs out (in a run shorter than 8:00), when you beat the Night Lord, when your health runs out, or when you tap **End run** in the pause menu (tap it twice).',
+    '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you.',
+    '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill picks. Only a **won** run opens a new gate level.',
+    'At the end your eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, the run is counted when you open it again.',
+  ] },
+  { h: 'Houses and buildings', body: [
+    'Walk to a door in the wild and use ! (or E) to step inside. **Inside, the clock stops and nothing can hurt you.** Search shelves, crates, barrels, pots, cupboards and chests for coins, berries, materials, hearts and EXP.',
+    { ul: [
+      '**Chests** come in wood, silver and gold. Better chests hold more, and can hold gear, evolution stones and eggs.',
+      'Only chests and altars inside buildings give the **Move speed, Pickup range and EXP gain** cards.',
+      'Shrines in the Blossom Glades have **altars**: gear, a stone or an egg.',
+      'Now and then a building has a trapdoor to a basement full of gold and a gold chest.',
+    ] },
+  ] },
+  { h: 'Gathering materials', body: [
+    'Walk up to a tree, a rock, a clay patch or an iron spot and stay close for a moment to gather {i:mat_wood} wood, {i:mat_stone} stone, {i:mat_clay} clay or {i:mat_iron} iron. You don\'t have to stand still. Materials upgrade buildings, tools and gear.',
+    'The Workshop\'s tools make you gather more, and faster (see [[gear]]).',
+  ] },
+  { h: 'Zones', body: [
+    'Every run makes a new map with all six zones. You always start in the Leafy Meadow.',
+    { tbl: [['Zone', 'Basic mons that live there', 'Materials'],
+      ['Leafy Meadow', '{m:leafkit} Leafkit, {m:lumilamb} Lumilamb', 'wood, stone'],
+      ['Lakelands', '{m:puddlit} Puddlit, {m:venewt} Venewt', 'clay, wood'],
+      ['Stony Quarry', '{m:pebblet} Pebblet, {m:ferrit} Ferrit', 'stone, iron'],
+      ['Ember Fields', '{m:emberpup} Emberpup, {m:duskit} Duskit, {m:drakling} Drakling', 'iron, stone, wood'],
+      ['Windy Highlands', '{m:voltowl} Voltowl, {m:snowpip} Snowpip, {m:cometail} Cometail', 'iron, stone, wood'],
+      ['Blossom Glades', '{m:glimmoth} Glimmoth, {m:psylotl} Psylotl', 'wood, clay']] },
+  ] },
+  { h: 'Wild survivalmons', body: [
+    'Wild survivalmons start turning up once your first egg has hatched. The star has turned them strange: **beat one to free it**. It joins your team if there is room, or waits for you at the Ranch. They never run away, so take your time.',
+    { ul: [
+      'Your first one comes 10 seconds into a run. After that, one comes about 75 seconds in, then every 2 to 3 minutes. An arrow at the edge of the screen shows the way.',
+      'Most come from the zone you\'re in. Its level is 1, plus 1 for every minute of the run, plus 4 for every gate step.',
+      'Freeing one pays 10 coins, 10 Spirit and 5 berries, and sometimes gear or an evolution stone.',
+      'More of them: the Training Hall\'s **Wild survivalmons**, the **Lucky Star** skill, Pip, and the Merchant\'s **Lure Horn**.',
+      'Dark creatures never join you. Only survivalmons can be freed.',
+    ] },
+  ] },
+  { h: 'Sunset and night', body: [
+    'The sun starts to set at about 3:40, and night is full at about 6:35. **Monsters grow stronger in the dark:** up to 1.3× health, 1.4× damage and a little faster (bosses half of that).',
+    { ul: [
+      'Packs of **Moonfangs** come out after sunset, and **Nightshade Witches** once it is dark.',
+      'Night creatures hate light. In daylight they take double damage. At night, close to you (in your lantern\'s glow) they move 25% slower and take more damage. Lightning and Fairy-type survivalmons hurt them more.',
+      'Shorter runs end before night falls. In [[infini|Infiniwild]] it is always night.',
+    ] },
+  ] },
+  { h: 'Monsters grow', body: [
+    'The longer a run goes, the tougher the monsters: by 8:00 they have about 7× the health and hit twice as hard as at the start. Each gate makes them tougher again (see [[gates]]). Fewer monsters come while a boss is out.',
+  ] },
+  { h: 'Health', body: [
+    'Your hero starts with 100 HP and **does not heal on their own** until you take Regen cards or gear. Red {i:heart} hearts heal 20 HP, and every berry heals a little. Right after a hit you are safe for a moment, and you can\'t be hurt while you **dash**.',
+    'The bag holds healing items too (see [[bag|Merchant and bag]]).',
+  ] },
+] };
+
+const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your hero on the team screen before a run.', sections: [
+  { h: 'The heroes', body: [
+    'You start as yourself, a boy or a girl with your own name. Your four friends are lost past the gates: the first win at each gate Lv 1 brings one back, and then you can play as them.',
+    { tbl: [['Hero', 'Weapon', 'Their own perks', 'Boost for your survivalmons', 'Joins'],
+      ['You', 'Bow', 'None', 'Attack 15% faster', 'From the start'],
+      ['Rowan', 'Boomerang', '+10% Move speed, +4% Crit chance', 'Attack 15% faster', 'Win North Gate Lv 1'],
+      ['Bram', 'Spear', '+40 Max HP, +2 Armor, −5% Move speed', '+20% HP, take 10% less damage', 'Win South Gate Lv 1'],
+      ['Lyra', 'Wand', '+11% Attack speed, +10% Area, −5 Max HP', 'Skills hit 15% harder', 'Win East Gate Lv 1'],
+      ['Pip', 'Sling', '+35% Team damage, +50% survivalmon EXP, +10% Luck', '+25% EXP, wild survivalmons 20% more often', 'Win West Gate Lv 1']] },
+    'Each hero has their own gear sets (see [[gear]]).',
+  ] },
+  { h: 'Levels in a run', body: [
+    'Monsters drop blue {i:gem_s} **EXP gems**. Walk near them to pick them up. A full EXP bar is a **level up**: pick 1 of 3 cards. There is no top level.',
+    'Your level only lasts for the run: every run starts again at level 1. Each level also makes your survivalmons hit 2% harder.',
+    'For strength that lasts, train at the [[training|Training Hall]] and level up your [[gear]].',
+  ] },
+  { h: 'Level-up cards', body: [
+    'Most level-up cards make your hero stronger:',
+    { tbl: [['Card', 'Gives (a Common card)'], ['Max HP', '+12 Max HP'], ['Regen', '+0.2 HP every second'], ['Attack', '+6% Attack'], ['Armor', '+1.4 Armor'], ['Attack speed', '+4% (up to 45%)'], ['Crit chance', '+3.5% (up to 40%)'], ['Crit damage', '+12%']] },
+    { ul: [
+      'The color shows how rare a card is: cream is **Common**, blue is **Rare** (1.4× as strong) and purple is **Epic** (1.8×). Luck makes Rare and Epic come more often.',
+      'About 1 level-up in 3 has a gold **weapon card** (see [[weapons]]).',
+      'The strip on top of a card says who it is for: your hero, your team, one survivalmon or your weapon. The change shows as an arrow, like Attack 175% → 181%.',
+      '**Reroll** swaps the cards for new ones. It costs coins from the run, a little more each time.',
+    ] },
+    '**Move speed, Pickup range and EXP gain** cards only come from chests and altars inside buildings.',
+  ] },
+  { h: 'What the stats do', body: [
+    { tbl: [['Stat', 'What it does'],
+      ['Max HP', 'How much damage you can take.'],
+      ['Regen', 'HP you get back every second. It starts at 0.'],
+      ['Armor', 'Less damage taken: 20 Armor is 50% less.'],
+      ['Move speed', 'How fast you walk.'],
+      ['Attack', 'How hard your weapons hit.'],
+      ['Attack speed', 'How often your weapons fire. It also makes your dash ready sooner.'],
+      ['Area', 'How big your weapons\' hits and blasts are.'],
+      ['Extra projectiles', 'More shots each time.'],
+      ['Crit chance / Crit damage', 'The chance of a critical hit, and how much harder it hits.'],
+      ['Pickup range', 'How far away you pick up gems and items.'],
+      ['Luck', 'More Rare and Epic cards, and better drops from chests and bosses.'],
+      ['EXP gain', 'More EXP from every gem.'],
+      ['Team damage', 'How hard your survivalmons hit.']] },
+    'The pause menu shows all your stats during a run.',
+  ] },
+  { h: 'Dash', body: ['A quick dodge in the way you are moving. **You can\'t be hurt while dashing.** It is ready again after about 2 seconds, sooner with more Attack speed.'] },
+] };
+
+const WEAPONS = { id: 'weapons', name: 'Weapons', icon: 'bow', where: "Each hero has one weapon. It fires on its own, so you just move.", sections: [
+  { h: '12 weapon levels', body: [
+    'Gold **weapon cards** come in your level-ups. Each one raises your weapon a level, and the card says what the level adds (like Arrows in each rain 8 → 12). Your weapon starts at level 1 every run.',
+    { tbl: [['Level', 'What happens'], ['2, 3', 'Stronger'], ['4', '**First evolve:** the card at level 3 says Evolve the weapon. Pick 1 of the 2 choices offered.'], ['5 to 7', 'Stronger'], ['8', '**Second evolve:** its choices come from the branch of your first evolve.'], ['9 to 11', 'Stronger'], ['12', '**Element:** pick 1 of 3 elements (out of 5, chosen at random). It works on every hit and names your weapon\'s final form.']] },
+  ] },
+  { h: 'First evolves', body: [
+    { tbl: [['Hero', 'Weapon', 'First evolves'], ['You', 'Hunter Bow', 'Volley, Longshot, Quickdraw'], ['Rowan', 'Boomerang', 'Twin Throw, Big Rang, Seeker Rang'], ['Bram', "Ranger's Spear", 'Sweep, Long Thrust, Flurry'], ['Lyra', 'Magic Wand', 'Spark Trail, Big Burst, Spark Swarm'], ['Pip', 'Pebble Sling', 'Super Bounce, Scatter Shot, Boulder']] },
+    'Each choice changes what the next evolve offers, so every run can play differently.',
+  ] },
+  { h: 'Elements', body: [
+    { tbl: [['Element', 'On every hit'],
+      ['🔥 Fire', 'Burns for 3 seconds: a quarter of the hit\'s damage every second.'],
+      ['❄️ Ice', 'Chills (slows) for 2 seconds. 3 hits within 2 seconds freeze a foe for 1 second. Bosses are only chilled.'],
+      ['☠️ Poison', 'Stacks up to 5 times. Each stack does 15% of the hit every second for 4 seconds.'],
+      ['⚡ Lightning', 'A bolt jumps to 2 foes nearby for a quarter of the hit. It also hurts night creatures more.'],
+      ['✨ Light', 'The foe glows for 3 seconds, and your survivalmons do 25% more damage to it.']] },
+  ] },
+  { h: 'Set weapons', body: ['Every gear set has its own weapon piece, and each one shoots its own way. With all 6 pieces of a Legendary or Mythic set equipped, your weapon also charges a big attack (see [[gear]]).'] },
+] };
+
+const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's **Ranch** keeps every survivalmon you own. Tap one there to see its page.", sections: [
+  { h: 'Your team', body: [
+    'Survivalmons fight beside you on runs. Your team holds **3** at first, and up to **5** as the **Enter the Wild** building levels up (3, 4, 4, 5, 5).',
+    'Pick your team on the team screen before a run (tap a survivalmon, or drag it onto a slot), or tap **Join the team** on its page at the Ranch. A new survivalmon joins the team by itself if there is room. A fainted one can\'t go until it is healed.',
+  ] },
+  { h: 'The berry bar', body: [
+    'Berries drop from monsters, bushes, chests and bosses. Each berry fills the **teal line** under your EXP bar, heals you and your team a little, and gives your survivalmons EXP.',
+    'When the bar is full your team gets an upgrade: pick 1 of 3 **team cards**. The bar needs 5 berries, then 7, 9, 11 and so on.',
+    { tbl: [['Team card', 'Gives (a Common card)'], ['Team damage', '+10%'], ['Team attack speed', '+7% (up to 40%)'], ['Team defense', '+6% (up to 50%)'], ['Team max HP', '+12%'], ['Team crit chance', '+4% (up to 40%)'], ['Team heal', 'Heals and wakes up the whole team (only when one is hurt or fainted)'], ['Attack type cards', '+15% damage and a perk for one attack type on your team (up to 4 each)']] },
+  ] },
+  { h: 'Stats', body: [
+    'A survivalmon\'s page shows **HP**, **Attack**, **Speed** (100 is a normal attack rate), **Defense** (less damage taken) and **Crit**. Every level adds HP and Attack.',
+    'Its attack type shapes its stats: Charge and Area survivalmons are tougher, Projectile and Chain ones hit harder, and Support ones help more than they hit.',
+  ] },
+  { h: 'Attack types', body: [
+    { tbl: [['Type', 'How it fights'], ['Projectile', 'Shoots at foes.'], ['Chain', 'Its attack jumps from foe to foe.'], ['Area', 'Hurts every foe around it or on a patch of ground.'], ['Charge', 'Rushes into foes.'], ['Support', 'Heals and helps the team: Lumilamb heals you and the team every 8 seconds, and everyone hits 10% harder for 4 seconds.']] },
+    'Leafkit\'s Razor Leaf also heals you and the team every 9 seconds.',
+  ] },
+  { h: 'Skills and grades', body: [
+    'Every survivalmon has **its own attack** and **one more skill**. Each has a grade: **D, C, B, A or S**. A better grade is stronger:',
+    { tbl: [['Grade', 'D', 'C', 'B', 'A', 'S'], ['How strong', '70%', '85%', '100%', '120%', '150%'], ['Chance on a new one', '65%', '20%', '10%', '4%', '1%']] },
+    'An **S** attack also gets a twist: one more shot, two more jumps, a faster charge or a bigger area. The [[shrine|Spirit Shrine]]\'s research makes better grades more likely.',
+    { tbl: [['Skill', 'What it does (D → S)'],
+      ['Swift Strike', 'Attacks 8% → 28% faster'],
+      ['Thick Hide', 'Takes 10% → 35% less damage'],
+      ['Vampire Bite', 'Heals 3% → 11% of the damage it deals'],
+      ['Battle Cry', 'The whole team deals 4% → 14% more damage'],
+      ['Second Wind', 'Gets back up once a run with 20% → 70% HP'],
+      ['Big Heart', '10% → 35% more Max HP'],
+      ['Sharp Claws', '6% → 22% chance of a critical hit'],
+      ['Gem Nose', '5% → 18% more coins and materials'],
+      ['Lucky Star', 'Wild survivalmons appear 6% → 22% more often']] },
+    '**Raising a grade:** a boss\'s skill pick (for that run only), 3 stars (its own attack, for good), evolving (its own attack, for good), and a small chance while training at the Ranch (for good). Breeding passes grades on (see [[breeding]]).',
+  ] },
+  { h: 'Types', body: [
+    'There are 14 types: Fire, Water, Grass, Storm, Rock, Fairy, Shadow, Ice, Toxic, Metal, Light, Dragon, Mind and Cosmic. A survivalmon\'s type says which evolution stone it needs (see [[evolving]]). Fairy-type attacks hurt night creatures more.',
+  ] },
+  { h: 'The 14 basic mons', body: [
+    { tbl: [['', 'Basic mon', 'Type', 'Attack'],
+      ['{m:emberpup}', 'Emberpup', 'Fire', 'Projectile'], ['{m:leafkit}', 'Leafkit', 'Grass', 'Projectile, heals'], ['{m:voltowl}', 'Voltowl', 'Storm', 'Chain'], ['{m:puddlit}', 'Puddlit', 'Water', 'Projectile'], ['{m:pebblet}', 'Pebblet', 'Rock', 'Charge'],
+      ['{m:glimmoth}', 'Glimmoth', 'Fairy', 'Area'], ['{m:duskit}', 'Duskit', 'Shadow', 'Projectile'], ['{m:snowpip}', 'Snowpip', 'Ice', 'Projectile'], ['{m:venewt}', 'Venewt', 'Toxic', 'Area'], ['{m:ferrit}', 'Ferrit', 'Metal', 'Projectile'],
+      ['{m:lumilamb}', 'Lumilamb', 'Light', 'Support'], ['{m:drakling}', 'Drakling', 'Dragon', 'Area'], ['{m:psylotl}', 'Psylotl', 'Mind', 'Chain'], ['{m:cometail}', 'Cometail', 'Cosmic', 'Area']] },
+    'Where each one lives is in [[runs|Runs › Zones]]. Two basic mons make a **level 1 breed**, which evolves into a **level 2** and a **level 3 breed**: see [[breeding]] and [[evolving]].',
+  ] },
+  { h: 'Fainting and healing', body: [
+    'A survivalmon whose HP runs out **faints**: it follows you but can\'t fight. A Revive Feather, the Team heal card or its Second Wind skill can wake it up. Otherwise it sits out until it is healed. Fainted ones still share the run\'s EXP.',
+    'A survivalmon that hasn\'t been hit for 3 seconds gets back 3% of its HP every second.',
+    'After a run, Doc Poppy at the **Clinic** heals hurt survivalmons right away for coins. The more hurt and the higher its level, the more it costs, and Clinic levels make it up to 60% cheaper. Survivalmons that stay home heal for free each run: 50% of their HP, more with Clinic levels and the Shrine\'s Restful Ranch.',
+  ] },
+  { h: 'Training at the Ranch', body: [
+    'Survivalmons you leave home can train at the Ranch\'s dummies and earn **6 EXP every minute**, even while the game is closed. Ranch levels add spots (2 up to 6) and make training up to twice as fast.',
+    'Every 2 hours of training there is a small chance (about 1%) that one of its skills goes up a grade for good.',
+  ] },
+] };
+
+const LEVELS = { id: 'levels', name: 'Levels and EXP', icon: 'up_exp', where: 'Your hero\'s level is for one run. Your survivalmons\' levels are for good.', sections: [
+  { h: 'Two kinds of level', body: [
+    { ul: [
+      '**Your hero\'s level** starts at 1 every run and grows with the blue EXP gems (see [[hero|Your hero]]).',
+      '**A survivalmon\'s level** stays. It grows from run to run, up to Lv 70 with EXP and Lv 100 with Starseeds.',
+      'Lasting strength for your hero comes from the [[training|Training Hall]] and [[gear]].',
+    ] },
+  ] },
+  { h: 'How survivalmons earn EXP', body: [
+    'During a run, your team fills an **EXP pool**:',
+    { ul: [
+      'Every monster a survivalmon defeats: 1 EXP for each team member.',
+      'Every wild survivalmon a survivalmon finishes off: 4 EXP for each team member.',
+      'Every berry: 1 EXP for each team member.',
+    ] },
+    'Monsters **your hero** defeats give survivalmons no EXP. When the run ends, however it ends, the pool is **shared evenly** by every survivalmon that came, fainted ones too. The run summary shows their bars filling up.',
+    'Harder gates pay more survivalmon EXP:',
+    { tbl: [['Gate', 'North Lv 1', 'South Lv 1', 'East Lv 1', 'West Lv 1', 'North Lv 2', 'South Lv 2', 'East Lv 2 and after'], ['Survivalmon EXP', '×1', '×1.4', '×2', '×2.7', '×3.8', '×5.4', '×7']] },
+    'More EXP: Pip (+50%, and +25% for the team), the Star Diary gear, and training at the Ranch while they stay home (see [[mons|Survivalmons]]).',
+  ] },
+  { h: 'EXP for each level', body: [
+    'Each level needs a little more EXP than the last: Lv 1 → 2 takes 23 EXP, Lv 10 → 11 takes 194, and Lv 69 → 70 takes 5,327. Every level adds HP and Attack.',
+  ] },
+  { h: 'Past Lv 70: Starseeds', body: [
+    'EXP stops at **Lv 70**. From there, {i:starseed} **Starseeds** take a survivalmon up to **Lv 100**. Open a Lv 70 survivalmon at the Ranch and tap **Break the limit**: choose how many levels, see what it gains, then Level up.',
+    { tbl: [['Levels', '71–75', '76–80', '81–85', '86–90', '91–95', '96–100'], ['Starseeds per level', '2', '3', '5', '7', '9', '12']] },
+    'That is 190 Starseeds from Lv 70 to Lv 100. Starseeds only drop from bosses in [[infini|Infiniwild]]. At Lv 100 its tile at the Ranch turns gold, and so does the Master achievement card of its kind.',
+  ] },
+] };
+
+const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Granny Wren's **Hatchery**. Open from the start.", sections: [
+  { h: 'How eggs hatch', body: [
+    'The Hatchery has **3 nests**. An egg warms up **while you are out on runs**, not while you wait, and it hatches when you come home warm enough.',
+    { tbl: [['Egg', 'Run time it needs'], ['Your first egg, and Moss\'s gift egg', '1 minute'], ['Eggs you find or buy', '2 minutes'], ['Bred eggs and breed eggs', '3 minutes']] },
+    'Hatchery levels make eggs hatch up to 60% faster, and so does the Shrine\'s **Warm nests**. A **Warm Stone** from the Merchant gives eggs extra warmth.',
+  ] },
+  { h: 'Where eggs come from', body: [
+    { ul: [
+      'Bosses (35%), gold and silver chests, altars, and searching houses.',
+      'Goals, Tower Defense, and Moss\'s starter bundle.',
+      'The Skyfall counter at the Merchant (below).',
+      'Breeding two basic mons (see [[breeding]]).',
+    ] },
+    'An egg you find holds a random basic mon (Emberpup, Leafkit, Puddlit, Voltowl and Pebblet are twice as likely). If all 3 nests are full, a found egg turns into coins instead.',
+    'A new survivalmon\'s skill grades are rolled when it hatches. The Shrine\'s research makes good grades more likely (see [[shrine|Spirit Shrine]]).',
+  ] },
+  { h: 'Eggs for Skyfall Shards', body: [
+    { tbl: [['Egg', 'Price', 'What hatches'],
+      ['Mystery Egg', '20 {i:shard}', 'A random basic mon'],
+      ['The day\'s basic mon eggs (2 a day)', '40', 'That basic mon'],
+      ['Bright Egg', '60', 'A basic mon with every skill B or better'],
+      ['Star Egg', '120', 'A basic mon with one S skill (one a day)'],
+      ['Breed Egg', '500', 'A random level 1 breed'],
+      ['Fine Breed Egg', '800', 'A level 1 breed with a skill of A or better'],
+      ['Grand Egg', '1,000', 'The day\'s level 1 breed, every skill A or better']] },
+    'The day\'s offers change at midnight.',
+  ] },
+] };
+
+const BREEDING = { id: 'breeding', name: 'Breeding', icon: 'egg_mystery', where: "The **Hatchery**: tap Combine.", sections: [
+  { h: 'Two basic mons make a breed', body: [
+    { ul: [
+      'Only **basic mons** can breed, and both must be **Lv 3 or higher**.',
+      '**Both parents are used up**, so pick well.',
+      'Two of the same basic mon make its own breed. Two different ones make their mixed breed. There are **105 level 1 breeds**.',
+      'The egg needs 3 minutes of runs to hatch.',
+    ] },
+  ] },
+  { h: 'What the child gets', body: [
+    { ul: [
+      '**Its own attack:** the better the parents\' own attack grades, the better the child\'s is likely to be.',
+      '**One skill from each parent,** with the same grade. If both parents pass on the same skill, the child gets it **one grade higher**.',
+      'Its size takes after its parents.',
+    ] },
+    'The Combine preview shows what the child can get before you breed. Tap the i on a parent to see its full page.',
+  ] },
+  { h: 'Then what?', body: ['Level 1 breeds evolve into level 2 and level 3 breeds (see [[evolving]]). Every breed you have also opens a merge in [[td|Tower Defense]].'] },
+] };
+
+const EVOLVING = { id: 'evolving', name: 'Evolving', icon: 'stone_fire', where: 'In town after a run, or from a survivalmon\'s page at the Ranch.', sections: [
+  { h: 'When a survivalmon can evolve', body: [
+    { tbl: [['From', 'To', 'At'], ['Level 1 breed', 'Level 2 breed', 'Lv 30'], ['Level 2 breed', 'Level 3 breed', 'Lv 55']] },
+    'Each evolve uses **1 evolution stone of its type**. A mixed breed can use a stone of either parent\'s type. **Basic mons don\'t evolve:** breed them first (see [[breeding]]).',
+  ] },
+  { h: 'Evolution stones', body: [
+    { tbl: [['Stone', 'Type', 'Stone', 'Type'], ['Ember Stone', 'Fire', 'Dusk Stone', 'Shadow'], ['Tide Stone', 'Water', 'Frost Stone', 'Ice'], ['Leaf Stone', 'Grass', 'Venom Stone', 'Toxic'], ['Thunder Stone', 'Storm', 'Steel Stone', 'Metal'], ['Earth Stone', 'Rock', 'Sun Stone', 'Light'], ['Moon Stone', 'Fairy', 'Dragon Stone', 'Dragon'], ['Dream Stone', 'Mind', 'Comet Stone', 'Cosmic']] },
+    'Stones drop from **bosses** (40%), gold and silver chests, altars, elites and freed wild survivalmons, and come from goals and Tower Defense wins. Harder gates drop them more often. Most stones that drop are ones your team needs. They wait at your Ranch.',
+  ] },
+  { h: 'Evolve now or later', body: [
+    'When a run ends, you are asked **once** in town about each survivalmon that can evolve. Tap **Not now** and it stays as it is for good, so you can raise it to Lv 70 in this form. You can evolve it any time later from its page at the Ranch, or from the pause menu in a run.',
+  ] },
+  { h: 'What evolving does', body: [
+    { ul: ['A new form with **1.4× HP** and an attack that hits **1.2× harder**, with one more shot or jump or a bigger area.', 'Its own attack goes **up a grade**.', 'It keeps its level, stars, size and other skills.', 'You get 25 Spirit.'] },
+  ] },
+] };
+
+const STARS = { id: 'stars', name: 'Stars and upgrades', icon: 'up_luck', where: 'At the **Ranch**: free spare survivalmons, then spend their coins on stars and upgrades.', sections: [
+  { h: 'Coins of a kind', body: [
+    'Free a spare survivalmon at the Ranch and you get **coins of its kind**: an Emberpup gives Emberpup coins. A basic mon pays 2, a level 1 breed 3, a level 2 breed 5 and a level 3 breed 7, plus 1 for every 3 levels it had.',
+    'A mixed breed pays its coins to both of its basic mons\' kinds, and a breed of two of the same basic mon pays twice.',
+  ] },
+  { h: 'Stars', body: [
+    'Stars are bought for one survivalmon with the coins of its kind.',
+    { tbl: [['Star', '1', '2', '3', '4', '5'], ['Coins', '10', '30', '80', '180', '400']] },
+    { ul: ['Every star: **+10% damage and HP**.', 'At **3 stars** its own attack goes up a grade.', 'At **5 stars** it shines gold.'] },
+  ] },
+  { h: 'Upgrades for a whole kind', body: [
+    '**Basic mon upgrades** at the bottom of the Ranch make every survivalmon of that kind stronger, now and later. They go up to Lv 100 and are paid with coins of that kind (each level costs a little more).',
+    'Each level gives +8% damage and HP up to Lv 20, then +3% a level: +400% at Lv 100. A mixed breed gets the average of its two basic mons\' upgrades.',
+  ] },
+] };
+
+const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'Hearthvale. Walk up to a door and use ! (or E) to go in, then talk to the keeper.', sections: [
+  { h: 'Every building', body: [
+    { tbl: [['Building', 'Keeper', 'For', 'Opens'],
+      ['Enter the Wild', 'The gate guards', 'Pick your team and gate, head out', 'From the start'],
+      ['Training Hall', 'Coach Hale', 'Hero upgrades that last ([[training]])', 'From the start'],
+      ['Ranch', 'Dell', 'Your survivalmons, training, stars, Starseeds', 'From the start'],
+      ['Hatchery', 'Granny Wren', 'Eggs and breeding ([[eggs]])', 'From the start'],
+      ['Clinic', 'Doc Poppy', 'Healing survivalmons', 'When a survivalmon first comes home hurt'],
+      ['Merchant', 'Mags', 'Goods for your bag, card packs, the Skyfall counter ([[bag]])', 'When an egg first hatches in town'],
+      ['Workshop', 'Tamsin', 'Gear and tools ([[gear]])', 'When you find your first gear'],
+      ['Spirit Shrine', 'Keeper Sol', 'Upgrades for every survivalmon ([[shrine]])', 'When you have 3 survivalmons'],
+      ['Survilection', 'Quill', 'Every survivalmon and monster, achievements, cards ([[survilection]])', 'After your first wild catch'],
+      ['Hall of Fame', 'Champion Brann', 'Rankings of every player ([[hall]])', 'After your first run'],
+      ['Watchtower', 'Old Marlo', 'Tower Defense ([[td]])', 'When you have had 5 different basic mons'],
+      ['Starfall Tower', 'Keeper Vesper', 'A piece of the star fell on it. Its portal goes to [[infini|Infiniwild]], from the Depth you pick', 'Sealed until you win every gate at Lv 4']] },
+    'An arrow over a door points to the next place worth a visit.',
+  ] },
+  { h: 'Building levels', body: [
+    'Eight buildings have levels 1 to 5. Tap the upgrade panel on a building\'s page.',
+    { tbl: [['Building', 'Lv 1', 'Lv 2', 'Lv 3', 'Lv 4', 'Lv 5'],
+      ['Enter the Wild (team size)', '3', '4', '4', '5', '5'],
+      ['Training Hall (upgrades up to)', 'Lv 10', 'Lv 15', 'Lv 20', 'Lv 25', 'Lv 30'],
+      ['Ranch (training spots)', '2', '3', '4', '5', '6'],
+      ['Ranch (training speed)', '', '+25%', '+50%', '+75%', '+100%'],
+      ['Hatchery (hatch speed)', '', '+15%', '+30%', '+45%', '+60%'],
+      ['Clinic (healing cheaper)', '', '20%', '35%', '50%', '60%'],
+      ['Clinic (rest heal per run)', '50%', '60%', '70%', '80%', '90%'],
+      ['Merchant (goods grade, kinds)', 'I, 5', 'II, 6', 'III, 8', 'IV, 9', 'V, 10'],
+      ['Workshop (gear up to)', 'Lv 10', 'Lv 20', 'Lv 30', 'Lv 40', 'Lv 50'],
+      ['Workshop (tools up to)', 'Lv 2', 'Lv 4', 'Lv 6', 'Lv 8', 'Lv 10'],
+      ['Spirit Shrine (upgrades up to)', 'Lv 5', 'Lv 10', 'Lv 15', 'Lv 20', 'Lv 25'],
+      ['Spirit Shrine (research levels)', '1', '2', '3', '4', '5']] },
+  ] },
+  { h: 'Upgrade costs', body: [
+    'Every building costs the same:',
+    { tbl: [['Upgrade', 'Coins', 'Wood', 'Stone', 'Clay', 'Iron', 'Build time', 'Finish now'],
+      ['Lv 1 → 2', '150', '15', '12', '', '', '15 min', '3 {i:shard}'],
+      ['Lv 2 → 3', '600', '30', '24', '8', '', '45 min', '9'],
+      ['Lv 3 → 4', '1,350', '45', '36', '16', '5', '2 h', '24'],
+      ['Lv 4 → 5', '2,400', '60', '48', '24', '10', '4 h', '48']] },
+    'You pay when you start. Building takes real time, even while the game is closed, and the building keeps working at its old level until it is done. **Skyfall Shards finish it at once**: 1 shard for every 5 minutes left.',
+  ] },
+  { h: 'Friends around town', body: ['Moss (your guide) and the other villagers walk around Hearthvale. Talk to them: they have a lot to say about the town and the star.'] },
+] };
+
+const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', where: "Coach Hale's **Training Hall**. Open from the start.", sections: [
+  { h: 'Upgrades that last', body: [
+    'The Training Hall makes your hero stronger for good, with coins. Each level costs more than the last (about 1.4× to 1.5×).',
+    { tbl: [['Upgrade', 'Each level', 'Top level'],
+      ['Run time', 'A longer run: 30 seconds up to 8:00', '18'],
+      ['Max HP', '+10 HP', '30'],
+      ['Attack', 'Your hero +5% Attack, survivalmons +3% damage', '30'],
+      ['Move speed', '+3%', '15'],
+      ['Attack speed', '+3%', '15'],
+      ['Pickup range', '+10%', '15'],
+      ['Armor', '+2 Armor', '10'],
+      ['Coin gain', '+10% coins from monsters you defeat', '30'],
+      ['Wild survivalmons', 'They appear 10% more often', '10']] },
+    'The Training Hall\'s own level sets how high every upgrade except Run time can go: Lv 10, 15, 20, 25 or 30.',
+  ] },
+  { h: 'Run time comes first', body: [
+    'Longer runs bring more coins, more bosses and more of everything. Only an **8:00 run** (Run time Lv 18) has the Night Lord, so you need it to win and open new gates. See the run-time table in [[runs]].',
+  ] },
+] };
+
+const SHRINE = { id: 'shrine', name: 'Spirit Shrine', icon: 'team_power', where: "Keeper Sol's **Spirit Shrine**. Opens when you have 3 survivalmons.", sections: [
+  { h: 'Upgrades for every survivalmon', body: [
+    'The Shrine spends **Spirit** on upgrades that help all your survivalmons at once. Each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25).',
+    { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team damage', '+3%', '25'], ['Team attack speed', '+2%', '25'], ['Team crits', '+1% crit chance', '20'], ['Team HP', '+5%', '25'], ['Team defense', '+2%', '20'], ['Restful Ranch', 'Survivalmons at home heal 5% more each run', '10'], ['Call of the wild', 'Wild survivalmons come 5% more often', '20'], ['Warm nests', 'Eggs hatch 5% faster', '20']] },
+  ] },
+  { h: 'Research', body: [
+    'Research makes better skill grades more likely for every new survivalmon you free, hatch or breed. It takes real time. The Shrine\'s level sets how far it goes.',
+    { tbl: [['Research', 'Spirit', 'Time', 'D', 'C', 'B', 'A', 'S'], ['None', '', '', '65%', '20%', '10%', '4%', '1%'], ['Lv 1', '50', '10 min', '60%', '22%', '11%', '5%', '2%'], ['Lv 2', '150', '30 min', '55%', '23%', '13%', '6%', '3%'], ['Lv 3', '400', '1 h', '50%', '24%', '15%', '7%', '4%'], ['Lv 4', '1,000', '2 h', '45%', '25%', '17%', '8%', '5%'], ['Lv 5', '2,500', '4 h', '40%', '25%', '19%', '10%', '6%']] },
+  ] },
+] };
+
+const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 'Your coins, Spirit and Skyfall Shards show at the top left in town.', sections: [
+  { h: 'Every currency', body: [
+    { tbl: [['', 'Comes from', 'Spent on'],
+      ['{i:coin} **Coins**', 'Monsters (more from elites and bosses), chests, coin piles, freeing wild survivalmons, goals, Tower Defense', 'Training Hall, building upgrades, the Merchant, the Clinic, gear levels and tools, Hearthvale card packs'],
+      ['{i:spirit} **Spirit**', 'Monsters your survivalmons defeat (not your hero\'s), freeing (10), hatching (10), evolving (25), each medal (25), goals, Tower Defense', 'Spirit Shrine upgrades and research'],
+      ['{i:shard} **Skyfall Shards**', 'Achievements, bosses at gates Lv 2 and up, your first Tower Defense win, update gifts', 'The Skyfall counter, finishing builds and research, Premium card packs'],
+      ['**Coins of a kind**', 'Freeing spare survivalmons', 'Stars and Basic mon upgrades ([[stars]])'],
+      ['{i:starseed} **Starseeds**', 'Bosses in Infiniwild', 'Levels 71 to 100 ([[levels]])'],
+      ['{i:mat_wood} {i:mat_stone} {i:mat_clay} {i:mat_iron} **Materials**', 'Gathering in runs, bosses, elites, chests, goals, Tower Defense, the Skyfall counter', 'Buildings, tools, gear levels, some goods'],
+      ['{i:berry} **Berries**', 'Monsters, bushes, chests, bosses (runs only, never kept)', 'The berry bar, healing, survivalmon EXP'],
+      ['{i:stone_fire} **Evolution stones**', 'Bosses, chests, altars, elites, freed survivalmons, goals', 'Evolving breeds ([[evolving]])'],
+      ['**Blueprints**', 'A gear piece you already have', 'Stars on that piece ([[gear]])'],
+      ['**Card stamps**', 'A copy of a Rainbow card', 'Card copies and Mythic gear ([[cards]])']] },
+  ] },
+  { h: 'Coins', body: ['Harder gates pay far more: every gate step pays 1.6× the coins of the one before it. Coin gain at the Training Hall adds to coins from monsters you defeat, and Gem Nose adds to coins and materials.'] },
+  { h: 'Skyfall Shards', body: [
+    'Shards are rare. In runs they come from gates **Lv 2 and up**: every boss drops some (1 at Lv 2, 2 at Lv 3, 3 at Lv 4) and the Night Lord three times as many. Elites and other monsters drop one only now and then.',
+    'Achievements pay the most shards: see [[survilection]]. At the Skyfall counter, 5 shards also swap for 40 wood, 40 stone, 25 clay or 12 iron.',
+  ] },
+  { h: 'Spirit', body: ['You start with 100 Spirit. Only your survivalmons earn it in a fight, so a strong team brings home more. Harder gates pay 1.5× the Spirit per gate step.'] },
+] };
+
+const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', where: 'The four gates out of Hearthvale. Pick one on the team screen, or talk to its guard.', sections: [
+  { h: 'The first time round', body: [
+    'At first only the **North Gate** is open. Win a run through it (beat the Night Lord in an 8:00 run) and the **South Gate** opens, then the **East Gate**, then the **West Gate**.',
+    'The first win at each gate also brings back a friend: Rowan (North), Bram (South), Lyra (East) and Pip (West).',
+  ] },
+  { h: 'Gate levels', body: [
+    'Once you have won the West Gate Lv 1, every gate has **levels 1 to 4**, and all four Lv 2 gates open at once. Win a gate\'s newest level and its next level opens.',
+    'Talking to a gate\'s guard picks that gate\'s newest level. On the team screen you can pick **any gate and any level** you have opened.',
+    'Win every gate at **Lv 4** and the **Starfall Tower** past the Ranch opens: its portal goes to [[infini|Infiniwild]].',
+  ] },
+  { h: 'Harder and richer', body: [
+    'Past each gate step the Blight is thicker: monsters have more health and hit harder, but they pay more. Wild survivalmons are 4 levels higher each step.',
+    { tbl: [['Gate', 'Monster health', 'Monster damage', 'Coins', 'Spirit', 'Materials', 'Mon EXP', 'Epic gear', 'Legendary (Night Lord)'],
+      ['North Lv 1', '×1', '×1', '×1', '×1', '×1', '×1', '0%', ''],
+      ['South Lv 1', '×3.4', '×1.8', '×1.6', '×1.5', '×1.3', '×1.4', '8%', ''],
+      ['East Lv 1', '×8', '×2.6', '×2.6', '×2.2', '×1.7', '×2', '11%', '10%'],
+      ['West Lv 1', '×16', '×3.4', '×4.1', '×3.4', '×2.2', '×2.7', '13%', '15%'],
+      ['North Lv 2', '×27', '×4.3', '×6.6', '×5.1', '×2.9', '×3.8', '16%', 'always'],
+      ['South Lv 2', '×43', '×5.3', '×10', '×7.6', '×3.7', '×5.4', '19%', 'always'],
+      ['East Lv 2', '×64', '×6.2', '×17', '×11', '×4.8', '×7', '21%', 'always'],
+      ['West Lv 2', '×91', '×7.2', '×27', '×17', '×6.3', '×7', '24%', 'always'],
+      ['North Lv 3', '×125', '×8.2', '×43', '×26', '×8.2', '×7', '26%', 'always'],
+      ['South Lv 3', '×166', '×9.3', '×69', '×38', '×11', '×7', '29%', 'always'],
+      ['East Lv 3', '×216', '×10', '×110', '×58', '×14', '×7', '32%', 'always'],
+      ['West Lv 3', '×275', '×11', '×176', '×86', '×18', '×7', '34%', 'always'],
+      ['North Lv 4', '×343', '×12', '×281', '×130', '×23', '×7', '37%', 'always'],
+      ['South Lv 4', '×422', '×14', '×450', '×195', '×30', '×7', '40%', 'always'],
+      ['East Lv 4', '×512', '×15', '×721', '×292', '×39', '×7', '42%', 'always'],
+      ['West Lv 4', '×614', '×16', '×1,153', '×438', '×51', '×7', '45%', 'always']] },
+    'Hero EXP and the chance of an evolution stone grow too, and from North Gate Lv 2 bosses drop Skyfall Shards. The gate picker shows each gate\'s numbers.',
+  ] },
+] };
+
+const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Opens when an egg first hatches in town.", sections: [
+  { h: 'Your bag', body: [
+    'Goods you buy go in your **bag**. In a run, open it with the bag button under the map (or B) and tap one to use it. **The run waits while the bag is open**, and it works inside buildings too.',
+    'Boosts last **1 minute**. Using another of the same kind adds a minute and keeps the stronger one.',
+  ] },
+  { h: 'Goods', body: [
+    'The Merchant sells the grade that matches its level (I to V). A higher grade is stronger and costs about 2.6× more.',
+    { tbl: [['Good', 'Grade I price', 'Does (grade I → V)', 'From Merchant'],
+      ['Swift Tonic', '120', 'Attack 15% → 40% faster', 'Lv 1'],
+      ['Power Brew', '150', '+20% → 65% damage', 'Lv 1'],
+      ['Iron Tonic', '120 + 2 iron', '15% → 40% less damage taken', 'Lv 1'],
+      ['Healing Draught', '100', 'Heals 30% → 80%', 'Lv 1'],
+      ['Revive Feather', '180', 'Wakes fainted survivalmons with 30% → 80% HP', 'Lv 1'],
+      ['Frost Bell', '200 + 3 stone', 'Freezes monsters for 2 → 4 seconds (bosses half)', 'Lv 2'],
+      ['Blast Powder', '220 + 3 clay', 'Takes 30% → 75% of every monster\'s health (bosses a tenth)', 'Lv 3'],
+      ['Lucky Pick', '120 + 3 wood', '2× → 4× materials for a minute', 'Lv 3'],
+      ['Lure Horn', '250', 'Calls 1 → 3 wild survivalmons (better skills from grade II)', 'Lv 4'],
+      ['Warm Stone', '90', 'Gives your eggs 30 → 120 seconds of warmth', 'Lv 5']] },
+    'You can carry up to 99 of each.',
+  ] },
+  { h: 'The Skyfall counter', body: [
+    'Spend {i:shard} Skyfall Shards on rare things. The offers change every day at midnight.',
+    { ul: ['**Eggs** from 20 to 1,000 shards (see [[eggs]]).', '**Gear** for the hero you play: Regular 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
+  ] },
+  { h: 'Card packs', body: ['The Card packs tab sells the Hearthvale Pack (2,000 coins) and the Premium Pack (40 shards). Your first pack is free. See [[cards]].'] },
+] };
+
+const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **📜 Goals** is at the top right in town.", sections: [
+  { h: 'The Survilection', body: [
+    'Every survivalmon there is: **329** in all. That is 14 basic mons, 105 level 1 breeds, 105 level 2 breeds and 105 level 3 breeds. A survivalmon fills in once you have had one (freed, hatched, bred or evolved), and ones you have only seen show as a shadow.',
+    'It also has every **monster**: beat one to learn how to fight it.',
+  ] },
+  { h: 'Medals', body: [
+    'A survivalmon can win **medals**: Giant, Mini, Heavyweight, Featherweight, Star and Master. Each pays 25 Spirit, and for a basic mon it also wins an achievement card (see [[cards]]).',
+  ] },
+  { h: 'Achievements', body: [
+    'There are 17 achievements, each with tiers, like freeing survivalmons, breeding, evolving and reaching Depths in the Scar. **They pay Skyfall Shards** by themselves, as soon as you reach a tier: about 8,000 shards in all. See them in the Survilection.',
+  ] },
+  { h: 'Goals', body: [
+    'There are 155 goals, 3 at a time. When one is done, the **📜 Goals** button in town lights up: tap it to claim the reward. Goals pay coins, Spirit, materials, goods, and sometimes an evolution stone or an egg. If there is no room for an item, you get coins instead.',
+  ] },
+] };
+
+const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', where: 'The town menu (II or Esc in town), the pause menu in a run, and the title screen.', sections: [
+  { h: 'Your save', body: [
+    'Your game saves by itself, on this device, in this browser or app. Clearing the browser\'s data erases it. On iPhone, the Home Screen game keeps its own save, apart from Safari\'s.',
+  ] },
+  { h: 'Players', body: [
+    '**👤 Players** keeps several saves on one device, one for each player: New player, Rename, Reset and Delete (tap twice to be sure). Each player has their own progress. Music, controls, play stats and Hide me are shared.',
+    '**✎ Your character** in the town menu changes your name and whether you play as a boy or a girl.',
+  ] },
+  { h: 'The town menu', body: [
+    { ul: ['📱 Controls: Auto, Touch or Keyboard.', '⛶ Fullscreen, and 📲 Full screen on iPhone (adds the game to your Home Screen).', '🎵 Music on or off.', '💬 Tips: Moss\'s tips on or off.', '📊 Share play stats: anonymous numbers (no names, nothing from your save) that help make the game better.', '▶ Watch the opening, ✨ What\'s new, 💬 Community (the Discord server) and 🐞 Copy bug info for a bug report.'] },
+  ] },
+  { h: 'The pause menu', body: ['In a run, II (or Esc) pauses. It shows your weapons, team and stats, and has Shake, Music, Controls, Tips, this Guide and **End run**.'] },
+  { h: "What's new and gifts", body: ['When the game is updated, **✨ What\'s new** lights up in town. Some updates come with a gift: claim it on the What\'s new page before its last day.'] },
+  { h: 'Install the app', body: ['On Android, **📲 Install app** on the title screen puts Survivalmon on your home screen. On iPhone, tap **📲 Full screen** to see how to add it to your Home Screen.'] },
+] };
+
+const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tamsin at the **Workshop**. The Workshop opens when you find your first gear.', sections: [
+  { h: 'Six slots', body: [
+    'Your hero has six gear slots. Each piece makes one stat stronger:',
+    { tbl: [['Slot', 'Makes stronger'], ['Helmet', 'Max HP'], ['Body armor', 'Armor'], ['Gloves', 'Attack speed'], ['Boots', 'Move speed'], ['Weapon', 'Attack'], ['Off hand', 'Crit chance']] },
+    'A piece gives more when its level is higher, when it has stars, and when its tier is higher.',
+  ] },
+  { h: 'Tiers and sets', body: [
+    { tbl: [['Tier', 'Strength', 'On the ground'], ['Regular', '×1', 'a pale blue beam'], ['Epic', '×1.25', 'a purple beam'], ['Legendary', '×1.5', 'a gold beam'], ['Mythic', '×1.8', 'a red beam']] },
+    'Every hero has **8 sets** of 6 pieces: 3 Regular, 2 Epic, 1 Legendary and 2 Mythic.',
+    { tbl: [['Hero', 'Regular', 'Epic', 'Legendary', 'Mythic'],
+      ['You (bow)', 'Ranger, Gale, Prospector', 'Hawkeye, Nightstalker', 'Skyfall', 'Comet, Eclipse'],
+      ['Rowan (boomerang)', 'Scout, Whirlwind, Treasure Hunter', 'Falcon, Sabertooth', 'Sunwheel', 'Orbit, Nova'],
+      ['Bram (spear)', 'Farmhand, Stampede, Harvest', 'Bulwark, Warlord', 'Titan', 'Starwall, Meteor'],
+      ['Lyra (wand)', 'Apprentice, Moonweave, Starlit', 'Stormcaller, Prism', 'Aurora', 'Constellation, Nebula'],
+      ['Pip (sling)', 'Tamer, Nurturer, Lucky', 'Wildheart, Tinkerer', 'Wildking', 'Starherd, Skybeast']] },
+  ] },
+  { h: 'Where gear comes from', body: [
+    { ul: [
+      'Every **boss** drops a piece.',
+      'Elite monsters sometimes do (8%), and so does a wild survivalmon you free (12%).',
+      'Chests and altars in the wild: gold chests most often, then silver, then plain ones. Luck helps.',
+      'Most pieces are for the hero you play. Some are for another hero: they wait for you until you have that hero.',
+      'The **Skyfall counter** at the Merchant sells gear for the hero you play: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, and the day\'s Legendary piece for 800.',
+    ] },
+    '**Epic:** none at North Gate Lv 1, 8% of drops at South Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
+    '**Legendary:** a Night Lord can leave one from the East Gate Lv 1 (10%), and from the **North Gate Lv 2** on he always does. From North Gate Lv 2 the other bosses have a 3% chance too. It is always a piece for the hero you play.',
+    '**Mythic:** only Night Lords in [[infini|Infiniwild]] leave Mythic pieces, from Depth 10 on: 10% at Depth 10, 2% more every Depth, up to 50%. 10 Legendary [[cards|card stamps]] also buy one.',
+  ] },
+  { h: 'Levels', body: [
+    'Tap a piece at the Workshop to level it up. A level belongs to the piece, so it keeps it when you swap pieces.',
+    { ul: ['A piece can go up to level 10 at Workshop Lv 1, then 20, 30, 40 and 50 at Workshop Lv 5.', 'A level costs {i:coin} coins, and {i:mat_wood} wood at low levels, {i:mat_stone} stone from level 5 and {i:mat_iron} iron from level 10. Each level costs more than the last.'] },
+    '**Gear levels bonus:** when all 6 slots are filled, your lowest piece\'s level gives:',
+    { tbl: [['All pieces at least', 'Bonus'], ['Lv 5', '+5% damage for every survivalmon'], ['Lv 10', '+5% HP for every survivalmon'], ['Lv 15', '+10% coins from every run'], ['Lv 20', 'Survivalmons attack 10% faster'], ['Lv 30', '+10% damage and HP for every survivalmon']] },
+  ] },
+  { h: 'Blueprints and stars', body: [
+    'A piece you already have comes as a **blueprint** of it. Blueprints give the piece stars, and each star makes its stat 10% stronger, up to 5 stars.',
+    { tbl: [['Star', '1st', '2nd', '3rd', '4th', '5th'], ['Blueprints', '5', '6', '7', '8', '9']] },
+    'Extra blueprints carry over to the next star. A piece with 5 stars turns into materials when it drops again: the higher its tier, the more.',
+  ] },
+  { h: 'Set effects', body: [
+    'Every set has its own effects. Equip **2, 4 or 6 pieces** of one set to turn them on, and they add up. Tap a set\'s name at the Workshop to read them. No two sets do the same thing: some change your dash, some make foes bleed, some call lightning.',
+    { ul: [
+      '**Legendary, all 6:** +15% damage and HP for every survivalmon, and every 5th weapon attack is charged with **3× damage**, each set in its own way.',
+      '**Mythic, all 6:** +25% damage and HP for every survivalmon, and every **4th** attack is charged with **4× damage**. It replaces a Legendary charge.',
+    ] },
+  ] },
+  { h: 'Outfits', body: ['Equip all 6 pieces of one set and your hero takes that set\'s look: in town, in runs, in menus and on the Hall of Fame podium.'] },
+  { h: 'Equipping', body: [
+    'At the Workshop, drag a piece onto your hero to equip it, or tap **Equip set** to equip every piece of a set you have. Tap a piece to equip it, level it up or see its stars.',
+    '**Active bonuses** adds up everything you have equipped: what it does for your hero, your survivalmons and your runs, and which sets are on (or how many more pieces turn the next effect on).',
+  ] },
+  { h: 'Tools', body: [
+    'The Workshop\'s **Tools** tab makes gathering in runs better. The Workshop level sets how high tools go (2 levels per Workshop level).',
+    { tbl: [['Tool', 'Each level', 'Up to'], ['Woodcutter axe', '+15% wood', 'Lv 10'], ['Mining pickaxe', '+15% stone and iron', 'Lv 10'], ['Clay spade', '+15% clay', 'Lv 10'], ['Quick hands', 'Gathering takes 8% less time', 'Lv 5']] },
+  ] },
+] };
+
+const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The **Starfall Tower**, past the Ranch (Keeper Vesper). It opens once you have won every gate at Lv 4.', sections: [
+  { h: 'A run that never ends', body: [
+    'Infiniwild is the crater where the star fell. There is no timer: the run goes on until you fall or end it.',
+    'The night the star fell, a piece of it hit the Starfall Tower. It beats with the heart of the Scar, so once you have seen the Scar, its portal takes you there.',
+    'To go in, talk to **Keeper Vesper** in the Starfall Tower and tap **Step through**. The team screen then has the **Depth** to start at instead of a gate. The gate guards only take you through the gates.',
+    { ul: [
+      'Every **2 minutes** you go a **Depth** deeper. Depth 1 is as hard as the West Gate Lv 4.',
+      'Each Depth, monsters get 15% more health, hit 8% harder, move a little faster and come a little more often. Rewards grow 10% a Depth.',
+      'It is always night in the Scar.',
+    ] },
+  ] },
+  { h: 'Bosses', body: [
+    'When a Depth ends, its **boss** comes. Only one boss is out at a time: the next waits until it falls. Each boss is as strong as its own Depth.',
+    'Every **5th Depth** the boss is a **Night Lord**. Beating him does not end the run. Every boss gives a skill pick.',
+  ] },
+  { h: 'Saved builds', body: [
+    'Beat a Depth\'s boss and your whole build is saved there: your hero\'s level, weapon level and evolves, your cards and skill picks.',
+    'Next time you can **start at the Depth after it** with that build, plus your gear, Training Hall and team as they are today. Builds are kept for each hero. Beating the same Depth again saves over the old build, even a weaker one.',
+    'Starting at **Depth 1** is always possible, with a fresh build.',
+  ] },
+  { h: 'Starseeds', body: [
+    'Every Depth boss drops {i:starseed} **Starseeds**, and they go straight to your bank. Starseeds take a survivalmon past Lv 70 (see [[levels]]).',
+    { tbl: [['Boss', 'Starseeds'], ['A normal boss', '1, plus 1 more every 5 Depths (Depth 10: 3)'], ['A Night Lord', '5, plus 1 for every 2 Depths (Depth 10: 10, Depth 20: 15, Depth 30: 20)']] },
+  ] },
+  { h: 'Other rewards', body: [
+    { ul: ['45% of gear drops are Epic. Every Night Lord leaves a Legendary piece.', 'From **Depth 10**, Night Lords can leave **Mythic** gear (see [[gear]]).', 'Skyfall Shards, and the achievement Into the Scar for Depth 5, 10, 20 and 30.'] },
+    'Your record is your deepest Depth (then your fastest time). It is on the Hall of Fame\'s Best Depth board.',
+  ] },
+] };
+
+const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Survilection** (Quill), tab Cards. Packs are sold at the Merchant.', sections: [
+  { h: 'Your binder', body: [
+    'The binder has two parts: **Achievement cards** and **Collection cards**. Each page holds 25 cards. Tap a card to see it big.',
+    'Show all cards, the ones you own, the ones you\'re missing or the new ones, and sort or filter them.',
+  ] },
+  { h: 'Achievement cards', body: [
+    'There are **84**: 6 for each of the 14 basic mons. A card is won the first time you have one of that basic mon that is:',
+    { tbl: [['Card', 'Won by', 'Rarity'], ['Giant', 'among the tallest 5%', 'Rare'], ['Mini', 'among the shortest 5%', 'Rare'], ['Heavyweight', 'among the heaviest 5%', 'Rare'], ['Featherweight', 'among the lightest 5%', 'Rare'], ['Star', 'an S grade on its own attack', 'Epic'], ['Master', 'Lv 70', 'Legendary']] },
+    'Each one also pays 25 Spirit. A Master card turns gold when that survivalmon reaches Lv 100.',
+  ] },
+  { h: 'Collection cards and packs', body: [
+    'There are **100** Collection cards: survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story. They give no stats: they are for collecting (and the Hall of Fame).',
+    { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], ['Hearthvale Pack', '2,000 {i:coin}', '60%', '25%', '10%', '4%', '1%'], ['Premium Pack', '40 {i:shard}', '25%', '33%', '25%', '13%', '4%']] },
+    'A pack holds 5 cards. A Premium Pack always has at least one Rare or better. Your **first Hearthvale Pack is free**.',
+  ] },
+  { h: 'Frames', body: [
+    'Copies of a card raise its frame:',
+    { tbl: [['Frame', 'Bronze', 'Silver', 'Gold', 'Holo', 'Rainbow'], ['Copies in all', '1', '2', '4', '8', '16']] },
+  ] },
+  { h: 'Stamps', body: [
+    { ul: [
+      'A copy of a card that is already **Rainbow** becomes a **stamp** of its rarity.',
+      '**5 stamps** make a copy of any card of that rarity you have that isn\'t Rainbow yet: tap the card, then **Use stamps**.',
+      '**10 stamps** trade for 1 stamp of the next rarity.',
+      'Once all 7 Legendary cards are Rainbow, **10 Legendary stamps** buy a Mythic gear piece for the hero you play.',
+    ] },
+  ] },
+] };
+
+const HALL = { id: 'hall', name: 'Hall of Fame', icon: 'up_crit', where: 'Champion Brann\'s golden castle past the Workshop. Opens after your first run.', sections: [
+  { h: 'Five boards', body: [
+    'Everyone who plays is ranked on five boards. The top 3 of each stand on a podium with their hero and survivalmons.',
+    { tbl: [['Board', 'What counts'],
+      ['Strongest player', 'Team Power: your hero (with gear and Training) plus your 5 strongest team members, as a run starts. Your best ever is kept.'],
+      ['Best Depth', 'Your deepest Depth in Infiniwild, then your fastest time. Players who haven\'t reached it are ranked by their furthest gate.'],
+      ['Strongest mon', 'The Power of your single strongest survivalmon. Tap a row to see it.'],
+      ['Survilection', 'How many survivalmons you have found.'],
+      ['Cards', 'Points for your cards (below).']] },
+  ] },
+  { h: 'Card points', body: [
+    'A Collection card is worth its rarity\'s points times its frame:',
+    { tbl: [['Rarity', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], ['Points', '1', '2', '3', '5', '8']] },
+    { tbl: [['Frame', 'Bronze', 'Silver', 'Gold', 'Holo', 'Rainbow'], ['Times', '×1', '×2', '×3', '×4', '×5']] },
+    'Every achievement card is worth 2, and a Master card 10.',
+  ] },
+  { h: 'Your place', body: [
+    'Your game name shows on the boards. Your results are sent when the game opens, after each run and when you open the Hall. A save that hasn\'t finished a run isn\'t sent.',
+    'Tap **Hide me** to take yourself off the boards, and **Show me** to come back.',
+  ] },
+] };
+
+const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'s **Watchtower** by the West Gate. Opens when you have had 5 different basic mons.', sections: [
+  { h: 'How it works', body: [
+    'The star\'s creatures walk the road toward town. Pick **5 basic mons** and summon them as towers beside the road to stop them.',
+    { ul: [
+      'You have **20 lives**. A foe that gets through costs 1, a boss costs 5.',
+      'Summons cost **berries**: you start with 60, a summon costs 20, and each one after costs 5 more.',
+      'Defeated foes give berries: 1 to 6, and a boss 30.',
+      'Drag a tower to move it. Towers can\'t be sold.',
+    ] },
+  ] },
+  { h: 'Merging', body: [
+    'Drop one tower on another to merge them. Only breeds you have had in the main game can be made, so every breed you raise helps here too.',
+    { tbl: [['Merge', 'Makes', 'Strength'], ['2 basic mons', 'their level 1 breed', '×2.5'], ['2 of the same level 1 breed', 'its level 2 form', '×6.25'], ['2 of the same level 2 breed', 'its level 3 form', '×15.6']] },
+    'Hold a tower over another one it can merge with and time almost stops: a card shows what the merge makes and how its numbers change.',
+  ] },
+  { h: 'Waves', body: [
+    '**30 waves** on Leafy Meadow: a boss at wave 10 and wave 20, and the **Night Lord at wave 30**. The first wave waits for **Go**. Between waves there is a short break: tap Go early for **+10 berries**.',
+    'Your game is saved after every wave, so you can come back to it. Leaving ends it, but you are paid for the waves you cleared.',
+  ] },
+  { h: 'Rewards', body: [
+    { ul: ['18 {i:coin} coins and 2 Spirit for every wave.', 'Wood, stone and clay at waves 10, 20 and 30.', 'A win: an evolution stone.', 'Your first win: an egg of a level 1 breed and 10 {i:shard} Skyfall Shards.'] },
+  ] },
+] };
+
+export const CHAPTERS = [START, RUNS, HERO, WEAPONS, MONS, LEVELS, EGGS, BREEDING, EVOLVING, STARS, TOWN, TRAINING, SHRINE, MONEY, GATES, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];

@@ -55,7 +55,9 @@ export const FRIEND_TOWN = {
 // After the West Gate Lv 4: the Scar (the pictures play first, in story.js), then Wren in town
 export const ENDING_TALK = [
   { who: 'wren', text: 'So there is no stopping them. Then we do what the rangers always did: we survive.' },
-  { who: 'wren', text: 'Together, with the mons. Hollis would be proud of you, {name}. Now rest. The wild will still be there tomorrow.' },
+  { who: 'wren', text: 'Together, with the mons. Hollis would be proud of you, {name}.' },
+  { who: 'wren', text: "But listen. The piece of the star that fell on Vesper's tower, the night it came down... It started beating the moment you reached the Scar.", look: 'portal' },
+  { who: 'wren', text: 'Same heart, same beat. They are connected, {name}. That tower is a door to the Scar now. Rest first. Then go and see Vesper.' },
 ];
 
 // Kept for the old talk-box version of the gate scene (and anything still asking for it)

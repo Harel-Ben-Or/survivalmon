@@ -23,6 +23,7 @@ import { TownUI } from './town_ui.js';
 import { TDUI } from './td_ui.js';
 import { ProfilesUI } from './profiles_ui.js';
 import { GuideUI } from './guide_ui.js';
+import { HandbookUI } from './handbook_ui.js';
 import { CardsUI } from './cards_ui.js';
 import { NPCS } from '../content/npcs.js';
 
@@ -155,7 +156,7 @@ export class UI {
         <button class="btn title-play" data-act="play">${fresh ? 'Start your adventure' : '▶ Play'} <span class="key">Enter</span></button>
       </div>
       <div class="title-bar">
-        <button class="t-pill" data-act="help">❔ How to play</button>
+        <button class="t-pill" data-act="help">📖 Guide</button>
         <button class="t-pill news-pill ${news ? 'glow' : ''}" data-act="news">✨ What's new</button>
         <a class="t-pill" href="${COMMUNITY_URL}" target="_blank" rel="noopener" data-act="community">💬 Community</a>
         <button class="t-pill" data-act="profiles">👤 ${esc(Profiles.active.name)}</button>
@@ -813,6 +814,7 @@ export class UI {
             <button class="btn small secondary" data-act="controls">📱 ${this.controlsLabel()}</button>
             ${document.fullscreenEnabled ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
             <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>
+            <button class="btn small secondary" data-act="hb-pause">📖 Guide</button>
           </div>
         </div>
       </div>`);
@@ -979,12 +981,13 @@ export class UI {
 
   // ------------------------------------------------------------ input
   onClick(e) {
-    const t = e.target.closest('[data-guide],[data-act],[data-hero],[data-pick],[data-swap],[data-starter],[data-evolve],[data-buy],[data-pickhero],[data-mact],[data-pact],[data-talk]');
+    const t = e.target.closest('[data-guide],[data-act],[data-hero],[data-pick],[data-swap],[data-starter],[data-evolve],[data-buy],[data-pickhero],[data-mact],[data-pact],[data-talk],[data-hb-go],[data-hb-sec]');
     if (!t) return;
     Audio.unlock();
     const g = this.g;
     if (t.dataset.guide) { Audio.play('click'); this.guideAct(t.dataset.guide); return; }
     if (this.guide) return; // the guide's box is open: it has to be answered first
+    if (t.dataset.hbGo || t.dataset.hbSec != null) { this.handbookTap(t); return; } // inside the Guide
     if (t.dataset.hero) {
       Audio.play('click');
       if (g.touchMode) this.enterFullscreen();
@@ -1034,7 +1037,9 @@ export class UI {
       case 'leave': this.closeModal(); g.modal = null; break;
       case 'evolve-go': this.playEvolve(); break;
       case 'evolve-later': case 'evolve-close': this.closeEvolve(); break;
-      case 'help': this.showHelp(); break;
+      case 'help': this.openHandbook(this.screen === 'title' && Box.isEmpty ? 'start' : null, g.modal === 'townmenu' ? 'townmenu' : null); break;
+      case 'hb-pause': this.openHandbook('runs', 'pause'); break;
+      case 'hb-close': this.closeHandbook(); break;
       case 'close': this.closeModal(); if (g.mode === 'town') g.modal = null; break;
       case 'back': this.back(); break;
       case 'reroll': this.reroll(); break;
@@ -1095,6 +1100,7 @@ export class UI {
     }
     if (this.modalKind === 'bag') return; // Esc and B close it (Game.update)
     if (this.modalKind === 'help') { if (k === 'Escape' || k === 'Enter') { this.closeModal(); if (this.g.mode === 'town') this.g.modal = null; } return; }
+    if (this.modalKind === 'handbook') { this.handbookKey(e); return; }
     if (this.modalKind === 'levelup') {
       const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(k);
       if (i >= 0) this.pickLevel(i);
@@ -1168,6 +1174,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, TDUI, CardsUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, HandbookUI, TDUI, CardsUI);
 
 export { iconOf };

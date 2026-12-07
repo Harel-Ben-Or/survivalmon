@@ -3,6 +3,8 @@
 import { GATE_LINES, FRIEND_REUNION, FRIEND_TOWN, ENDING_TALK } from './story_lines.js';
 import { NPCS, NPC_IDS } from './npcs.js';
 import { HEROES } from './heroes.js';
+import { Meta } from '../systems/meta.js';
+import { Audio } from '../core/audio.js';
 
 // Positions around you at a gate: `fwd` px into town, `side` px to the side
 function gateFrame(g, side) {
@@ -114,14 +116,38 @@ export function friendTownScene(g, id, side) {
   ];
 }
 
-// After the ending pictures (the Scar): Granny Wren comes to meet you at the gate
+// The camera goes over to the Starfall Tower: Vesper hears the shard, it flares, the tower opens and Vesper
+// goes in; then the camera comes back to you. Opening it also sets the town's arrow on it, and still
+// happens if the scene is skipped (always).
+function lookAt(g, id) {
+  const d = g.town?.doors?.find((x) => x.id === id);
+  if (!d) return [];
+  const keeper = g.town.npcs?.some((n) => n.id === 'vesper');
+  return [
+    { run: (gm) => { gm.scene.focus = { x: d.x, y: d.y - 40 }; } },
+    { wait: 1.2 },
+    keeper && { emote: 'vesper', icon: '!' },
+    { wait: 0.7 },
+    { run: (gm) => { if (Meta.unlock(id)) { gm.portalFlare = gm.realTime; Audio.play('starfall'); } }, always: true },
+    { wait: 0.9 },
+    keeper && { walk: 'vesper', to: [d.x, d.y + 2] },
+    keeper && { run: (gm) => gm.town.removeNpc('vesper'), always: true },
+    { banner: 'The Starfall Tower is open', color: '#e08cff', sub: 'Its piece of the star is a door to the Scar' },
+    { wait: 2.2 },
+    { run: (gm) => { gm.scene.focus = null; } },
+    { wait: 0.8 },
+  ];
+}
+
+// After the ending pictures (the Scar): Granny Wren comes to meet you at the gate, and the Infiniwild
+// the Starfall Tower opens
 export function endingScene(g, side) {
   const at = gateFrame(g, side);
   return [
     { spawn: 'wren', at: at(180, 0) },
     { face: 'you', to: at(40, 0) },
     { walk: 'wren', to: [Math.round(g.player.x - 6), Math.round(g.player.y + (side === 'south' ? -28 : 28))] }, // on the town side of you, clear of your survivalmon
-    ...ENDING_TALK.map((l) => ({ say: l.who, text: l.text })),
+    ...ENDING_TALK.flatMap((l) => [{ say: l.who, text: l.text }, ...(l.look ? lookAt(g, l.look) : [])]),
     { walk: 'wren', to: at(180, 0), wait: false },
     { wait: 1.2 },
   ];

@@ -8,7 +8,7 @@
 // (DIR8 order), then an idle cycle facing south (keepers) or walk cycles south, north, east
 // (villagers; west is east mirrored).
 
-export const NPC_IDS = ['wren', 'hale', 'tamsin', 'sol', 'poppy', 'quill', 'dell', 'mags', 'ollie', 'tib', 'juniper', 'fen', 'barrow', 'moss', 'tove', 'kestrel', 'rook', 'brann', 'marlo'];
+export const NPC_IDS = ['wren', 'hale', 'tamsin', 'sol', 'poppy', 'quill', 'dell', 'mags', 'ollie', 'tib', 'juniper', 'fen', 'barrow', 'moss', 'tove', 'kestrel', 'rook', 'brann', 'marlo', 'vesper'];
 
 // home: the building they keep (their room), 'stall' / 'gate' (stands outside) or 'roam'.
 // act: the button that opens the building, and the screen it opens.
@@ -44,8 +44,8 @@ export const NPCS = {
     lines: [
       { text: 'Bring me what you find out there and I will make it sing.' },
       { text: 'Each gear slot grows on its own. Level them all and the whole set wakes up.' },
-      { text: 'Four sets for every hero. Equip four pieces of one and it starts to hum. Six, and it sings.' },
-      { text: 'A sharp axe brings home twice the wood. Let me fix your tools.' },
+      { text: 'Eight sets for every hero. Equip two pieces of one and it starts to hum. Four, it sings. Six, it roars.' },
+      { text: 'A sharp axe brings home far more wood. Let me fix your tools.' },
       { text: 'Iron from the crater glows at night. I do not touch it with bare hands.' },
       { min: 1, text: 'Star rock is the hardest thing I have ever hammered. Bring me more of it.' },
     ],
@@ -74,7 +74,7 @@ export const NPCS = {
     name: 'Quill', role: 'Survilection archivist', home: 'survilection', act: ['Survilection', 'showSurvilection'],
     hello: 'Ah, {name}! Have you seen anything new out there?',
     lines: [
-      { text: 'One hundred and ten kinds of survivalmon, and I mean to draw every one.' },
+      { text: 'Three hundred and twenty-nine survivalmons, and I mean to draw every one.' },
       { text: 'Each zone has its own natives. Write down where you meet them!' },
       { text: 'A breed of two kinds is a whole new page. Bring me more pages!' },
       { text: 'The Blight never shows up in my book. It is not alive the way they are.' },
@@ -88,6 +88,25 @@ export const NPCS = {
       { text: 'Every gate you open, every survivalmon you raise: it all goes up on the board.' },
       { text: 'See the statues? The village cast its first four survivalmons in gold. Maybe yours will be next.' },
       { text: 'Beat the Night Lord and the whole village will know your name.' },
+    ],
+  },
+  // (1.24) the Starfall Tower's keeper: a stargazer who watched the Night Star from the tower for years, until a
+  // piece of it came through the roof. Outside the sealed door until the ending (blocked), inside after.
+  vesper: {
+    name: 'Keeper Vesper', role: 'Starfall Tower', home: 'portal', act: ['Step through', 'showInfini'],
+    hello: 'You came back from the Scar, {name}. Few do. The shard beats with its heart, and now it opens. Step through whenever you are ready.',
+    blocked: [
+      'Stay back, {name}. The night the star fell, a piece of it came through my roof. It still beats. Nobody goes in.',
+      'I watched the Night Star from this tower for years. Then it fell, and a piece of it stayed with me.',
+      'Put your ear to the door. Hear it? Slow, like a heart far away. Whatever it beats for is past the last gate.',
+      'Win every gate, all the way to the West Gate Lv 4. Then come back, and we will see what the shard says.',
+    ],
+    lines: [
+      { text: 'I watched the Night Star from this tower for years. When it fell, a piece of it came through my roof. Now I keep its door, so nothing walks out of it.' },
+      { text: 'Through here is Infiniwild: the Scar itself. It never ends. Every two minutes the dark grows a Depth stronger.' },
+      { text: "Beat a Depth's boss and the portal remembers you there. Next time, you can step in deeper." },
+      { text: 'The Night Lords down there drop Mythic gear from Depth 10 on, made from the star itself.' },
+      { text: 'There is no bottom to the Scar. There is only how far you dare to go.' },
     ],
   },
   marlo: {
@@ -112,7 +131,7 @@ export const NPCS = {
   },
   mags: {
     name: 'Mags', role: 'Merchant', home: 'stall', act: ['Shop', 'showMerchant'],
-    hello: 'Step right up, {name}! Everything lasts one whole run!',
+    hello: 'Step right up, {name}! Fill your bag before you head out!',
     lines: [
       { text: 'Tonics, brews, bells and horns. Keep them in your bag and use them when the wild gets rough.' },
       { text: 'Skyfall Shards? Bring me some and I have eggs you will not find anywhere else.' },
@@ -169,7 +188,7 @@ export const NPCS = {
     ],
     lines: [
       { text: 'Few come back from the west. You will.' },
-      { text: 'Beat the Night Lord out here and Ollie opens the north again, darker than before.' },
+      { text: 'Beat the Night Lord out here and every gate opens again, one level darker.' },
       { text: 'I don\'t talk much. Go.' },
     ],
   },

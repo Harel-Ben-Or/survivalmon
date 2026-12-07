@@ -71,8 +71,10 @@ export const TownUI = {
         <div class="town-chip panel t-team">${team || '<em>No team yet</em>'}</div>
       </div>
       <div class="town-chip panel t-run">Next run <b class="t-runlen">${runTime(Meta.runLength())}</b></div>
-      <button class="town-chip panel t-goals" data-act="goals">📜 Goals <b class="t-goals-n"></b></button>
-      <button class="town-chip panel t-news" data-act="news" ${unseenUpdates(Meta.data.seenVersion).length || Meta.giftWaiting() ? '' : 'hidden'}>✨ What's new</button>`;
+      <div class="t-chips">
+        <div class="t-row"><button class="town-chip panel t-guide" data-act="help">📖 Guide</button><button class="town-chip panel t-goals" data-act="goals">📜 Goals <b class="t-goals-n"></b></button></div>
+        <button class="town-chip panel t-news" data-act="news" ${unseenUpdates(Meta.data.seenVersion).length || Meta.giftWaiting() ? '' : 'hidden'}>✨ What's new</button>
+      </div>`;
     this.el.hud.classList.remove('hidden');
     this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), run: this.el.hud.querySelector('.t-runlen'), goals: this.el.hud.querySelector('.t-goals'), news: this.el.hud.querySelector('.t-news') };
     this.last = {};
@@ -328,6 +330,7 @@ export const TownUI = {
     const news = unseenUpdates(Meta.data.seenVersion).length > 0 || Meta.giftWaiting();
     if (this.th.news && this.last.tnews !== news) { this.last.tnews = news; this.th.news.hidden = !news; }
     if (news && this.screen === 'town' && !this.g.modal) this.tip('news');
+    else if (Meta.data.runs >= 3 && this.screen === 'town' && !this.g.modal && !this.guide) this.tip('handbook'); // the Guide, once a player knows the basics
     if (this.th.goals && this.last.tgoals !== ready) { this.last.tgoals = ready; this.th.goals.classList.toggle('ready', ready > 0); this.th.goals.querySelector('b').textContent = ready ? String(ready) : ''; }
   },
 
@@ -336,9 +339,18 @@ export const TownUI = {
   showTeam(side) {
     const lv = GATE_SIDES.includes(side) ? Meta.gateOpen(side) : 0;
     if (lv) { Meta.data.gateTier = tierOf(side, lv); Meta.save(); }
+    if (Infini.on) Infini.on = false; // (1.24) a gate is always a gate run: Infiniwild is through the portal
     this.heroOpen = false;
     this.renderTeam();
     if (Meta.gates >= GATE_SIDES.length) this.tip('gatelevels');
+  },
+  // (1.24) The Starfall Tower's keeper: the same team screen, set for Infiniwild, with the Depth to start at
+  showInfini() {
+    if (!Infini.open) return;
+    Infini.on = true;
+    this.heroOpen = false;
+    this.renderTeam();
+    this.tip('infini');
   },
   // Left: the hero (tap to change), the gate, and the team's slots as rows. Right: every survivalmon as
   // a tile (tap one to put it in the first empty slot or take it out; drag onto a slot to place it).
@@ -380,7 +392,6 @@ export const TownUI = {
       drawer: lvDrawer('team', this.lvOpen === 'team'),
     });
     this.bindTeamDrag();
-    if (Infini.open) this.tip('infini');
   },
   // A short drag lifts a survivalmon onto the slot under your finger; a tap adds or removes it.
   bindTeamDrag() {
@@ -451,14 +462,13 @@ export const TownUI = {
       return `<button class="gc-b gc-lv ${L === lv && !inf ? 'sel' : ''} ${o && L > won ? 'next' : ''}" data-mact="gate-lv" data-lv="${L}" style="--gc:${GATE_COLOR[side]}" ${o ? '' : 'disabled'} aria-label="Level ${L}${o ? '' : ' (locked)'}">${o ? `Lv ${L}` : '🔒'}</button>`;
     }).join('');
     const m = tierMult(t), x = (v) => `×${v >= 10 ? Math.round(v).toLocaleString() : +v.toFixed(1)}`;
+    if (inf) return `<div class="t2-gate"><span class="small">Infiniwild · start at</span><div class="gc-row gc-irow">${this.depthPicker()}</div><div class="small gc-note">${this.depthNote()}</div></div>`;
     const lap1 = Meta.gates < GATE_SIDES.length, last = t === GATE_SIDES.length - 1;
     const goal = lap1 ? (last ? "open every gate's Lv 2" : 'open the next gate') : lv < GATE_LEVELS ? `open Lv ${lv + 1}` : 'conquer this gate';
     const note = `${lv <= won ? 'Won ✓' : `Win it to ${goal}`}${t ? ` · monsters ${x(m.hp)} health · ${x(m.coins)} coins` : ''}`;
     // in the first lap every gate has only Lv 1, so the level row shows up once the West Gate is won
-    // Infiniwild (systems/infini.js), once every gate is won at Lv 4: the road to the Scar, and the Depth to start at
-    const infRow = Infini.open ? `<span class="small">Scar</span><div class="gc-row gc-irow"><button class="gc-b gc-inf ${inf ? 'sel' : ''}" data-mact="gate-inf" style="--gc:#ff4f6d">Infiniwild</button>${inf ? this.depthPicker() : ''}</div>` : '';
-    const infNote = inf ? this.depthNote() : '';
-    return `<div class="t2-gate"><span class="small">Gate</span><div class="gc-row">${sides}</div>${lap1 ? '' : `<span class="small">Level</span><div class="gc-row">${lvs}</div>`}${infRow}<div class="small gc-note">${inf ? infNote : note}</div></div>`;
+    // (Infiniwild, past every gate's Lv 4, is entered through the portal in town: showInfini)
+    return `<div class="t2-gate"><span class="small">Gate</span><div class="gc-row">${sides}</div>${lap1 ? '' : `<span class="small">Level</span><div class="gc-row">${lvs}</div>`}<div class="small gc-note">${note}</div></div>`;
   },
   // Infiniwild's start: Depth 1, or the Depth after any boss this hero beat (with the build saved there)
   depthPicker() {
@@ -518,7 +528,7 @@ export const TownUI = {
   // ------------------------------------------------------------ talking to the villagers
   // The talk box: their face, name and a line, with the building's button (keepers), Chat and Bye
   // A gate's guard turns you back until you've beaten the Night Lord past the gate before
-  gateBlocked(id) { const def = NPCS[id]; return !!def.blocked && !Meta.gateOpen(def.gate); },
+  gateBlocked(id) { const def = NPCS[id]; return !!def.blocked && (def.gate ? !Meta.gateOpen(def.gate) : !Meta.isUnlocked(def.home)); }, // a gate's guard, or Vesper at the sealed Starfall Tower
   talkLines(id) { return this.gateBlocked(id) ? NPCS[id].blocked : npcLines(id, this.talkStage()); },
   openTalk(n) {
     const def = NPCS[n.id], lines = this.talkLines(n.id), blocked = this.gateBlocked(n.id);
@@ -811,7 +821,7 @@ export const TownUI = {
         </div>
         <div class="tm-main">
           <button class="btn" data-act="leave">Back to town <span class="key">Esc</span></button>
-          <button class="btn secondary" data-act="help">How to play</button>
+          <button class="btn secondary" data-act="help">📖 Guide</button>
           <button class="btn secondary" data-act="opening">▶ Watch the opening</button>
           <button class="btn secondary" data-act="news">✨ What's new</button>
           <button class="btn secondary" data-act="rename-player">✎ Your character: ${esc(Meta.playerName)}</button>

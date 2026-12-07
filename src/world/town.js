@@ -25,6 +25,7 @@ import { tdOpen } from '../td/td.js';
 
 const GX = 20; // the North Gate's column: the road to the wild runs north from it
 const GSX = 15; // the South Gate's column
+const PORTAL_CLEAR = [30, 36]; // the columns of the bottom woods left open for the Starfall Tower
 // door = the tile the building's door opens onto; yard = the ground it stands on;
 // always = open from the start, the others unlock as you play
 const BUILDINGS = [
@@ -45,6 +46,9 @@ const BUILDINGS = [
   { id: 'hatchery', name: 'Hatchery', spr: 'town_hatchery', door: [11, 23], always: true, yard: T.DIRT },
   { id: 'ranch', name: 'Ranch', spr: 'town_ranch', door: [25, 23], always: true, yard: T.DIRT }, // the pasture is beside it
   { id: 'watchtower', name: 'Watchtower', spr: 'town_watchtower', door: [4, 27] }, // Tower Defense (td/td.js): opens with 5 different basic mons
+  // (1.24) Infiniwild: always there, glowing in a clearing in the woods below the pasture; it opens once every
+  // gate is won at Lv 4 (the Scar), and its keeper inside sends you in at the Depth you pick
+  { id: 'portal', name: 'Starfall Tower', spr: 'town_portal', door: [33, 31], bushes: false, shut: 'sealed' }, // (1.24) a piece of the star hit it; Infiniwild is through its portal
 ];
 // Props around each building, as [sprite, dx, dy] from the middle of its base (logical px)
 const DECOR = {
@@ -182,6 +186,7 @@ export class Town {
     const kinds = ['tree_dark_0', 'tree_dark_1', 'tree_green_0', 'tree_green_1', 'pine_0', 'pine_1', 'tree_dark_2'];
     const gaps = { n: [GX - 3, GX + 2], s: [GSX - 3, GSX + 2], e: [9, 20], w: [9, 20] };
     const gateGap = (side, t) => !!gaps[side] && t >= gaps[side][0] && t <= gaps[side][1];
+    const clearing = (side, t) => side === 's' && t >= PORTAL_CLEAR[0] && t <= PORTAL_CLEAR[1]; // the portal's (no trees in front of it)
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
       const e = Math.min(x, y, this.w - 1 - x, this.h - 1 - y);
       const side = y <= 1 ? 'n' : y >= this.h - 2 ? 's' : x <= 1 ? 'w' : 'e';
@@ -193,7 +198,7 @@ export class Town {
       if (e > 1.2) continue;
       const side = y <= 1.2 ? 'n' : y >= this.h - 2.2 ? 's' : x <= 1.2 ? 'w' : 'e';
       const t = Math.round(side === 'n' || side === 's' ? x : y);
-      if (gateGap(side, t) || gateGap(side, t - 1) || gateGap(side, t + 1)) continue;
+      if (gateGap(side, t) || gateGap(side, t - 1) || gateGap(side, t + 1) || clearing(side, t)) continue;
       const jx = (x + (this.r() - 0.5) * 0.6) * TILE + 8, jy = (y + (this.r() - 0.5) * 0.4) * TILE + 14;
       this.objects.push({ spr: this.pick(kinds), x: jx, y: jy, sortY: jy });
     }
@@ -226,6 +231,7 @@ export class Town {
     this.road(T.DIRT, [[GX + 0.5, 17], [GX, 20.5], [17, 22], [14, 23.5], [11, 24]]); // Hatchery
     this.road(T.DIRT, [[22.5, 17.5], [22.5, 21.5], [24.5, 24]]);                  // Ranch
     this.road(T.DIRT, [[16.5, 22.6], [15.5, 26], [GSX, 30]]);                      // South Gate
+    this.road(T.DIRT, [[24.5, 24], [25.2, 27.4], [28.5, 29.3], [32.5, 30.4]]);      // down past the Ranch to the Starfall Tower
     this.road(T.DIRT, [[34, 16], [37, 16.4], [40.6, 16.4]]);                        // on past the Survilection to the East Gate
     this.road(T.DIRT, [[7.5, 17], [4.5, 16.4], [1.2, 16.4]]);                        // West Gate
     this.road(T.DIRT, [[5.6, 17], [5.9, 21.5], [4.5, 27.4]]);                         // down to the Watchtower
@@ -255,7 +261,7 @@ export class Town {
       ['tree_green_0', 9.6, 6.6], ['tree_dark_0', 16.9, 6.1], ['tree_green_1', 24.1, 6.1], ['tree_autumn_0', 31.6, 5.6],
       ['tree_green_0', 31.6, 11.4], ['pine_0', 3.4, 14.6], ['tree_pink_1', 3.6, 21.4], ['tree_dark_1', 37.4, 12.6],
       ['tree_pink_0', 24.4, 28.6], ['tree_autumn_0', 6.2, 12.2], ['tree_green_0', 7.4, 27.4], ['pine_1', 39.4, 6.6], ['tree_green_1', 39.7, 12.9],
-      ['tree_dark_0', 10.6, 30.2], ['tree_green_1', 20.2, 30.6], ['pine_0', 31.4, 29.8], ['tree_autumn_0', 37.2, 29.2], ['tree_green_0', 28.2, 31.2],
+      ['tree_dark_0', 10.6, 30.2], ['tree_green_1', 20.2, 30.6], ['tree_autumn_0', 38.6, 28.8], ['tree_green_0', 28.2, 31.2],
     ]) this.tree(s, x * TILE, y * TILE);
     for (const [s, x, y] of [['bush_1', 21.3, 23.2], ['bush_0', 19, 23.4], ['stump', 14.6, 19.6], ['rock_big', 35.4, 12.4], ['bush_1', 9.2, 20.6], ['rock', 17.6, 19],
       ['bush_0', 22.6, 29.4], ['rock', 33.6, 30.4], ['stump', 4.8, 29.6]]) {
@@ -328,6 +334,16 @@ export class Town {
       if (d?.mid) stand(id, d.mid[0] + d.toTown[0] * k, d.mid[1] + d.toTown[1] * k, GUARD_FACE[side], side === 'south' ? d.baseY + 1 : undefined);
     }
     if (stall && merchantOpen) stand('mags', stall.x - 30, stall.y + 4);
+    // (1.24) Keeper Vesper guards the sealed Starfall Tower from outside; once it opens, inside (interior.js)
+    const tower = this.doors.find((d) => d.id === 'portal');
+    if (tower && !Meta.isUnlocked('portal')) stand('vesper', tower.x + 24, tower.y + 6, 'south');
+  }
+  // Someone leaves the map for good (Vesper going into the Starfall Tower as it opens)
+  removeNpc(id) {
+    const n = this.npcs.find((x) => x.id === id);
+    if (!n) return;
+    this.npcs = this.npcs.filter((x) => x !== n);
+    this.solids = this.solids.filter((s) => !(s.npc && Math.abs(s.x + 6 - (n.home0?.x ?? n.x)) < 2 && Math.abs(s.y + 5 - (n.home0?.y ?? n.y)) < 2));
   }
   updateVillagers(dt, P) {
     for (const n of this.npcs || []) {
@@ -642,6 +658,8 @@ export const TownMode = {
     if (hatched.length && Meta.unlock('merchant')) notes.push('The Merchant opened a stall by the square.');
     if (Box.mons.length >= 3 && Meta.unlock('shrine')) notes.push('The Spirit Shrine is open: upgrades for every survivalmon.');
     if (Meta.data.runs > 0 && Meta.unlock('hall')) notes.push('The Hall of Fame opened past the Workshop: see how you rank against everyone who plays.');
+    // (1.24) the Starfall Tower: the ending opens it (story_scenes.js lookAt); a save that saw the ending before it existed gets it here
+    if (Meta.data.allGates && Meta.data.sawEnding && Meta.unlock('portal')) notes.push('The Starfall Tower is open: its piece of the star is a door to the Scar. Keeper Vesper lets you through.');
     const tower = tdOpen() && Meta.unlock('watchtower'); // Tower Defense: 5 different basic mons
     if (tower) notes.push('The Watchtower opened by the West Gate: defend the road with 5 of your basic mons.');
     // new heroes
@@ -705,7 +723,7 @@ export const TownMode = {
       if (act) this.talkTo(who);
     } else if (near) {
       near.open = near.gate ? Meta.gateOpen(near.gate) > 0 : near.always || Meta.isUnlocked(near.id);
-      this.ui.prompt(near.open ? near.name : `${near.name} · ${near.gate ? 'guarded' : 'closed'}`, near.x, near.py);
+      this.ui.prompt(near.open ? near.name : `${near.name} · ${near.gate ? 'guarded' : near.shut || 'closed'}`, near.x, near.py);
       if (act) this.enterBuilding(near);
     } else this.ui.prompt(null);
   },
@@ -807,8 +825,15 @@ export const TownMode = {
         const hid = (q) => q.y < it.o.sortY - 1 && q.y > it.top + 6 && q.x > it.left + 3 && q.x < it.left + it.s.w - 3;
         const behind = it.o.fade && (hid(P) || P.pets.some(hid));
         ctx.globalAlpha = behind ? 0.55 : 1;
-        ctx.drawImage(it.o.img || it.s.frames[0], snap(it.left - cam.x), snap(it.top - cam.y), it.s.w, it.s.h);
+        const tower = it.o.spr === 'town_portal', open = tower && Meta.isUnlocked('portal');
+        const img = tower && !open && SPR.town_portal_sealed ? SPR.town_portal_sealed.frames[0] : it.o.img || it.s.frames[0]; // sealed: its door boarded up
+        ctx.drawImage(img, snap(it.left - cam.x), snap(it.top - cam.y), it.s.w, it.s.h);
         ctx.globalAlpha = 1;
+        if (tower) {
+          // the shard in its roof glows always; once open, the portal in its door too
+          drawPortalGlow(ctx, it.left - cam.x + PORTAL_SHARD[0] / WS, it.top - cam.y + PORTAL_SHARD[1] / WS, now, false, this.portalFlare);
+          if (open) drawPortalGlow(ctx, it.left - cam.x + PORTAL_SWIRL[0] / WS, it.top - cam.y + PORTAL_SWIRL[1] / WS, now, true, this.portalFlare);
+        }
       } else if (it.m) {
         const m = it.m, a = CREATURE[m.species];
         if (!a) continue;
@@ -847,5 +872,27 @@ export const TownMode = {
     this.particles.draw(ctx, cam);
   },
 };
+// (1.24) The Starfall Tower: the piece of the star in its roof breathes a magenta glow and sparks drift up
+// out of it, always (it is meant to be seen from across town long before it opens); once open, the portal
+// in its door glows brighter. flareAt: when it opened (the glow flares up for a few seconds).
+// PORTAL_SHARD / PORTAL_SWIRL: the shard's and the swirl's middle in the building's art (art px, from its top left).
+const PORTAL_SHARD = [80, 48], PORTAL_SWIRL = [81, 100];
+export function drawPortalGlow(ctx, x, y, now, open, flareAt = null) {
+  const flare = flareAt == null ? 0 : Math.max(0, 1 - (now - flareAt) / 3);
+  const beat = 0.5 + 0.5 * Math.sin(now * 2.4), a = Math.min(1, (open ? 0.5 : 0.32) * (0.65 + 0.35 * beat) + flare * 0.6), r = 20 + beat * 5 + flare * 40;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(255,90,225,${a})`);
+  g.addColorStop(0.45, `rgba(160,50,210,${a * 0.45})`);
+  g.addColorStop(1, 'rgba(90,0,140,0)');
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  for (let i = 0; i < (open ? 9 : 6); i++) {
+    const p = (now * 0.3 + i / 9) % 1, sx = x + Math.sin(i * 2.3 + now * 1.1) * (5 + (i % 3) * 4), sy = y + 4 - p * 48;
+    ctx.fillStyle = `rgba(255,${140 + (i % 2) * 90},255,${(1 - p) * 0.85})`;
+    ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+  }
+  ctx.restore();
+}
 // What the Ranch shows depends on who rests there, who trains and how many dummies there are
 const ranchKey = (resting) => `${resting.map((m) => `${m.id}:${m.species}:${m.stars || 0}${Box.isTraining(m.id) ? 't' : ''}`).join()}|${Box.trainSpots()}`;

@@ -44,14 +44,14 @@ export const Tester = {
   },
   fill() {
     const D = Meta.data, now = Date.now();
-    Object.assign(D, { tester: true, gender: 'boy', named: true, name: 'Tester', sawOpening: true, metWren: true, sawEnding: true, tour: [], newPlaces: [], intro: 4, introAt: 0,
+    Object.assign(D, { tester: true, gender: 'boy', named: true, name: 'Tester', sawOpening: true, metWren: true, sawEnding: false, // (1.24) the ending plays once: Wren shows you the Starfall Tower tour: [], newPlaces: [], intro: 4, introAt: 0,
       runs: 25, coins: 10_000_000, shards: 100_000, spirit: 100_000, gateTier: 0, gateNew: 0 });
     for (const k of MAT_KEYS) D.mats[k] = 99_999;
     // (1.23) every gate won at Lv 4, so Infiniwild is open; Starseeds to try Break the limit
     D.gateWon = Object.fromEntries(GATE_SIDES.map((s) => [s, GATE_LEVELS]));
     D.gates = GATE_SIDES.length * GATE_LEVELS;
     D.allGates = true; D.starseeds = 300;
-    for (const id of ['clinic', 'hall', 'merchant', 'shrine', 'survilection', 'watchtower', 'workshop']) D.unlocked[id] = true;
+    for (const id of ['clinic', 'hall', 'merchant', 'shrine', 'survilection', 'watchtower', 'workshop']) D.unlocked[id] = true; // (the portal opens in the ending)
     for (const id of Object.keys(BUILDINGS)) D.buildings[id] = 5;
     for (const h of HEROES) D.heroes[h.id] = true;
     // the Training Hall half way (runs of about 2 minutes)

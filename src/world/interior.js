@@ -486,6 +486,13 @@ function paintRoom(room, rng) {
     R(0, 0, pw, WALL_H, '#7a768a');
     for (let y = 4; y < WALL_H; y += 8) for (let x = (y / 8) % 2 ? 0 : 8; x < pw; x += 16) { R(x, y, 16, 1, '#5e5a70'); R(x, y, 1, 8, '#5e5a70'); }
     R(0, 0, pw, 4, '#3a364a');
+  } else if (room.wall === 'star_brick') {
+    // (1.24) the Starfall Tower: dark violet bricks, a few cracks glowing magenta, specks of starlight
+    R(0, 0, pw, WALL_H, '#2c2340');
+    for (let y = 4; y < WALL_H; y += 8) for (let x = (y / 8) % 2 ? 0 : 8; x < pw; x += 16) { R(x, y, 16, 1, '#1c1630'); R(x, y, 1, 8, '#1c1630'); R(x + 1, y + 1, 15, 1, '#3a2f54'); }
+    for (let i = 0; i < 7; i++) { let x = 10 + Math.floor(rng() * (pw - 20)), y = 6 + Math.floor(rng() * (WALL_H - 14)); for (let k = 0; k < 6; k++) { R(x, y, 1, 1, '#c040e0'); x += rng() < 0.5 ? 1 : 0; y += 1; } }
+    for (let i = 0; i < 14; i++) R(Math.floor(rng() * pw), 5 + Math.floor(rng() * (WALL_H - 8)), 1, 1, rng() < 0.5 ? '#f0c8ff' : '#9a70d0');
+    R(0, 0, pw, 4, '#120e1e'); R(0, WALL_H - 2, pw, 2, '#140f22');
   } else if (room.wall === 'barn_red') {
     for (let x = 0; x < pw; x += 6) R(x, 0, 6, WALL_H, x % 12 ? '#a8443a' : '#9a3a32');
     R(0, 0, pw, 4, '#4a2a1a'); R(0, WALL_H - 6, pw, 6, '#7a2a24');
@@ -497,6 +504,7 @@ function paintRoom(room, rng) {
     R(0, WALL_H - 9, pw, 9, '#9a6438'); R(0, WALL_H - 9, pw, 1, '#b07a48'); R(0, WALL_H - 1, pw, 1, '#6e4426');
   }
   g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, WALL_H, pw, 4);
+  if (room.tint) { g.fillStyle = room.tint; g.fillRect(0, WALL_H, pw, ph - WALL_H); } // (1.24) the portal room's floor in violet shadow
   // windows (stained glass in shrines), a painting, torches
   const win = ROOM_ART[kind === 'shrine' ? 'window_stained' : 'window'];
   for (const x of room.windows) {
@@ -601,6 +609,11 @@ const TOWN_ROOMS = {
       ['statue_puddlit', 46, 138, { solidH: 8 }], ['statue_voltowl_l', 178, 138, { solidH: 8 }],
       ['plant', 18, 134], ['plant', 206, 134]],
   },
+  // (1.24) the Starfall Tower: the portal the shard opened, mid-room, Keeper Vesper beside it
+  portal: {
+    w: 14, h: 11, kind: 'shrine', floor: 'floor_stone', wall: 'star_brick', tint: 'rgba(36,10,64,0.42)', who: 'vesper', npc: [150, 104], windows: [], torches: [22, 202],
+    items: [['tp_portal', 112, 108, { solidH: 14 }], ['pillar', 36, 136], ['pillar', 188, 136], ['candles', 78, 106, { solidH: 6 }], ['candles', 60, BACK + 6, { solidH: 6 }], ['candles', 166, BACK + 6, { solidH: 6 }]],
+  },
   ranch: {
     w: 14, h: 10, kind: 'barn', floor: 'floor_barn', wall: 'barn_red', who: 'dell', npc: [112, 86], windows: [60, 164],
     items: [['hay', 28, BACK + 4], ['hay', 50, BACK + 6], ['tp_trough', 100, BACK + 6], ['tp_saddle', 150, BACK + 4], ['hay', 194, BACK + 4],
@@ -616,7 +629,7 @@ export function buildTownRoom(id) {
   const room = {
     kind: spec.kind || 'cottage', theme: 'town', pw, ph, doorX: dx, walls: [], furniture: [], containers: [], spawn: { x: dx, y: ph - 20 },
     windows: spec.windows || [], rugs: (spec.rugs || []).map(([name, x, y]) => ({ name, x, y })), torches: spec.torches || [], webs: [], stalls: [],
-    part: null, hatch: null, painting: spec.painting || null, floor: spec.floor, wall: spec.wall, npcs: [], canvas: null,
+    part: null, hatch: null, painting: spec.painting || null, floor: spec.floor, wall: spec.wall, tint: spec.tint || null, npcs: [], canvas: null,
   };
   room.walls.push(
     { x: 0, y: 0, w: pw, h: WALL_H + 4 }, { x: 0, y: 0, w: 8, h: ph }, { x: pw - 8, y: 0, w: 8, h: ph },
