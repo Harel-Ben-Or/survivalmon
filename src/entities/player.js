@@ -18,6 +18,39 @@ export const SLOTS = { weapon: 4, pet: 3 };
 // run passes level 30, enough for 40% weapon cards to take the weapon to level 12.
 export const xpFor = (L) => Math.floor(4 + L * 4 + Math.pow(L, 1.75));
 
+// (1.30) The hero's stats from the sum of their mods: the one formula, for runs and the Stats screen (systems/stats.js)
+export function statsFromMods(m) {
+  const g = (k) => m[k] || 0;
+  return {
+    maxHp: Math.max(20, Math.round(100 + g('maxHp'))),
+    speed: 64 * Math.min(1.9, 1 + g('speed')),
+    haste: g('haste'),
+    cooldown: Math.max(0.4, 1 - g('haste')),
+    might: 1 + g('might'),
+    area: 1 + g('area'),
+    amount: Math.round(g('amount')),
+    projSpeed: 1 + g('projSpeed'),
+    duration: 1 + g('duration'),
+    crit: Math.min(0.9, 0.05 + g('crit')),
+    critMult: 1.75 + g('critMult'),
+    magnet: 30 * (1 + g('magnet')),
+    luck: 1 + g('luck'),
+    growth: 1 + g('growth'),
+    petPower: 1 + g('petPower'),
+    petXp: 1 + g('petXp'),
+    regen: g('regen'),
+    armor: g('armor'),
+    burnMult: 1 + g('burn'),
+    chillChance: g('chill'),
+    lightning: 1 + g('lightning'),
+    chainBonus: g('chain'),
+    thorns: g('thorns'),
+    healOnKill: g('healOnKill'),
+    heartMult: 1 + g('heart'),
+    reviveHp: g('reviveHp'),
+  };
+}
+
 export class Player {
   constructor(g, heroId) {
     this.g = g;
@@ -89,35 +122,7 @@ export class Player {
     add(this.bonus);
     for (const p of this.pets) if (!p.fainted) add(p.passives());
     if (extra) add(extra);
-    const g = (k) => m[k] || 0;
-    return {
-      maxHp: Math.max(20, Math.round(100 + g('maxHp'))),
-      speed: 64 * Math.min(1.9, 1 + g('speed')),
-      haste: g('haste'),
-      cooldown: Math.max(0.4, 1 - g('haste')),
-      might: 1 + g('might'),
-      area: 1 + g('area'),
-      amount: Math.round(g('amount')),
-      projSpeed: 1 + g('projSpeed'),
-      duration: 1 + g('duration'),
-      crit: Math.min(0.9, 0.05 + g('crit')),
-      critMult: 1.75 + g('critMult'),
-      magnet: 30 * (1 + g('magnet')),
-      luck: 1 + g('luck'),
-      growth: 1 + g('growth'),
-      petPower: 1 + g('petPower'),
-      petXp: 1 + g('petXp'),
-      regen: g('regen'),
-      armor: g('armor'),
-      burnMult: 1 + g('burn'),
-      chillChance: g('chill'),
-      lightning: 1 + g('lightning'),
-      chainBonus: g('chain'),
-      thorns: g('thorns'),
-      healOnKill: g('healOnKill'),
-      heartMult: 1 + g('heart'),
-      reviveHp: g('reviveHp'),
-    };
+    return statsFromMods(m);
   }
 
   addXp(n) {

@@ -16,6 +16,7 @@ import { freePackReady } from '../systems/cardpacks.js';
 import { Audio } from '../core/audio.js';
 import { xBtn } from './xbtn.js';
 import { qtyBar, plan, affordCost, times } from './bulk.js';
+import { gearDiffHTML } from './stats_ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
@@ -145,6 +146,7 @@ export const ShopUI = {
         <div class="wd-name"><b>${esc(pieceName(hero, set, slot))}</b> <span class="wd-tier">${T.name}</span>
           <div class="small">${SLOT_NAME[slot]} · Lv ${L} · ${esc(pieceStat(set, slot, L, st).text)}</div></div></div>
       <div class="wd-act">${set === worn ? '<span class="wd-on">Equipped</span>' : `<button class="btn small" data-mact="wear" data-s="${slot}" data-set="${set}">Equip</button>${worn ? `<span class="small">instead of ${esc(pieceName(hero, worn, slot))}</span>` : ''}`}</div>
+      ${set === worn ? '' : gearDiffHTML(hero, [[slot, set]])}
       <div class="wd-up">${c ? `<span class="next">Lv ${L + up}: ${esc(pieceStat(set, slot, L + up, st).text)}</span>${qtyBar(N)}<span class="costs">${costChips(p.cost)}</span><button class="btn small" data-mact="piece-up" data-s="${slot}" data-set="${set}" ${p.k ? '' : 'disabled'}>${times('Level up', p.k)}</button>`
         : `<span class="next">${Meta.buildingLevel('workshop') >= 5 ? 'Top level' : 'Top level for now: upgrade the Workshop to go higher'}</span>`}</div>
       ${stars}
@@ -159,7 +161,7 @@ export const ShopUI = {
     this.openModal(`<div class="modal-box panel ws-pop" style="--tc:${T.color}">${xBtn('data-mact="wsp-close"')}
       <div class="wd-head"><div class="wd-name"><b>${esc(GEAR_SETS[set].name)}</b> <span class="wd-tier">${T.name}</span>
         <div class="small">${found}/6 pieces found · ${n}/6 equipped</div></div></div>
-      ${found && n < found ? `<div class="wd-act"><button class="btn small" data-mact="wear-set" data-set="${set}">Equip set</button><span class="small">equips all ${found} piece${found === 1 ? '' : 's'} you have</span></div>` : ''}
+      ${found && n < found ? `<div class="wd-act"><button class="btn small" data-mact="wear-set" data-set="${set}">Equip set</button><span class="small">equips all ${found} piece${found === 1 ? '' : 's'} you have</span></div>${gearDiffHTML(hero, SLOTS.filter((s) => Meta.ownsPiece(hero, s, set)).map((s) => [s, set]), 'If you equip the set')}` : ''}
       ${this.setBonusHTML(hero, set)}</div>`);
     this.modalKind = 'wspop';
     this.wsPop = { set };

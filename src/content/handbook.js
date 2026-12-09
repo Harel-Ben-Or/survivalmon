@@ -40,7 +40,7 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
   ] },
   { h: 'Help is always here', body: [
     "Moss's tips explain each thing the first time you meet it. Turn them on or off with **💬 Tips** in the town menu or the pause menu.",
-    'This Guide is always one tap away: **📖 Guide** in town, on the title screen and in the pause menu of a run. Use the search box at the top to find any word.',
+    'This Guide is always close: **📋 Menu → 📖 Guide** in town, on the title screen and in the pause menu of a run. Use the search box at the top to find any word.',
   ] },
 ] };
 
@@ -514,10 +514,10 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
     'Spend {i:shard} Skyfall Shards on rare things. The offers change every day at midnight.',
     { ul: ['**Eggs** from 20 to 1,000 shards (see [[eggs]]).', '**Gear** for the hero you play: Regular 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
   ] },
-  { h: 'Card packs', body: ['The Card packs tab sells the Hearthvale Pack (2,000 coins) and the Premium Pack (40 shards), 1, 10, 50 or 100 at a time. Your first pack is free. See [[cards]].'] },
+  { h: 'Card packs', body: ['The Card packs tab sells the Hearthvale Pack (50,000 coins) and the Premium Pack (100 shards), 1, 10, 50 or 100 at a time. Your first pack is free. See [[cards]].'] },
 ] };
 
-const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **📜 Goals** is at the top right in town.", sections: [
+const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **📜 Goals** is in the **📋 Menu** at the top right in town.", sections: [
   { h: 'The Survilection', body: [
     'Every survivalmon there is: **329** in all. That is 14 basic mons, 105 level 1 breeds, 105 level 2 breeds and 105 level 3 breeds. A survivalmon fills in once you have had one (freed, hatched, bred or evolved), and ones you have only seen show as a shadow.',
     'It also has every **monster**: beat one to learn how to fight it.',
@@ -529,7 +529,7 @@ const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon:
     'There are 17 achievements, each with tiers, like freeing survivalmons, breeding, evolving and reaching Depths in the Scar. **They pay Skyfall Shards** by themselves, as soon as you reach a tier: about 8,000 shards in all. See them in the Survilection.',
   ] },
   { h: 'Goals', body: [
-    'There are 155 goals, 3 at a time. When one is done, the **📜 Goals** button in town lights up: tap it to claim the reward. Goals pay coins, Spirit, materials, goods, and sometimes an evolution stone or an egg. If there is no room for an item, you get coins instead.',
+    'There are 155 goals, 3 at a time. When one is done, the **📋 Menu** at the top right in town lights up: open it and tap **📜 Goals** to claim the reward. Goals pay coins, Spirit, materials, goods, and sometimes an evolution stone or an egg. If there is no room for an item, you get coins instead.',
   ] },
 ] };
 
@@ -575,7 +575,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
     ] },
     '**Epic:** none at North Gate Lv 1, 8% of drops at East Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
     '**Legendary:** a Night Lord can leave one from the South Gate Lv 1 (10%), and from the **North Gate Lv 2** on he always does. From North Gate Lv 2 the other bosses have a 3% chance too. It is always a piece for the hero you play.',
-    '**Mythic:** only Night Lords in [[infini|Infiniwild]] leave Mythic pieces, from Depth 10 on: 10% at Depth 10, 2% more every Depth, up to 50%. 10 Legendary [[cards|card stamps]] also buy one.',
+    '**Mythic:** Night Lords in [[infini|Infiniwild]] leave Mythic pieces from Depth 15 on: 2% at Depth 15, 1% more every Depth, up to 12%, and one piece a run at most. The login calendar and big gifts give some too (see [[rewards]]), and 10 Legendary [[cards|card stamps]] buy one.',
   ] },
   { h: 'Levels', body: [
     'Tap a piece at the Workshop to level it up. A level belongs to the piece, so it keeps it when you swap pieces.',
@@ -633,7 +633,7 @@ const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The
     { tbl: [['Boss', 'Starseeds'], ['A normal boss', '1, plus 1 more every 5 Depths (Depth 10: 3)'], ['A Night Lord', '5, plus 1 for every 2 Depths (Depth 10: 10, Depth 20: 15, Depth 30: 20)']] },
   ] },
   { h: 'Other rewards', body: [
-    { ul: ['45% of gear drops are Epic. Every Night Lord leaves a Legendary piece.', 'From **Depth 10**, Night Lords can leave **Mythic** gear (see [[gear]]).', 'Skyfall Shards, and the achievement Into the Scar for Depth 5, 10, 20 and 30.'] },
+    { ul: ['45% of gear drops are Epic. Every Night Lord leaves a Legendary piece.', 'From **Depth 15**, Night Lords can leave **Mythic** gear, one piece a run at most (see [[gear]]).', 'Skyfall Shards, and the achievement Into the Scar for Depth 5, 10, 20 and 30.'] },
     'Your record is your deepest Depth (then your fastest time). It is on the Hall of Fame\'s Best Depth board.',
   ] },
 ] };
@@ -650,13 +650,14 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
   ] },
   { h: 'Collection cards and packs', body: [
     'There are **100** Collection cards: survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story. They give no stats: they are for collecting (and the Hall of Fame).',
-    { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], ['Hearthvale Pack', '2,000 {i:coin}', '60%', '25%', '10%', '4%', '1%'], ['Premium Pack', '40 {i:shard}', '25%', '33%', '25%', '13%', '4%']] },
+    { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], ['Hearthvale Pack', '50,000 {i:coin}', '60%', '25%', '10%', '4%', '1%'], ['Premium Pack', '100 {i:shard}', '25%', '33%', '25%', '13%', '4%']] },
     'A pack holds 5 cards. A Premium Pack always has at least one Rare or better. Your **first Hearthvale Pack is free**.',
     'Open **1, 10, 50 or 100** packs at once. One pack deals its 5 cards face down for you to turn. More than one shows everything they held in one grid: each card once, rarest first, with **×** how many copies, **NEW** on new cards and **▲** where a frame went up. Tap a card to see what it is. Under the grid are the stamps the packs made.',
   ] },
   { h: 'Frames', body: [
     'Copies of a card raise its frame:',
-    { tbl: [['Frame', 'Bronze', 'Silver', 'Gold', 'Holo', 'Rainbow'], ['Copies in all', '1', '2', '4', '8', '16']] },
+    { tbl: [['Frame', 'Bronze', 'Silver', 'Gold', 'Holo', 'Rainbow'], ['Copies in all', '1', '3', '8', '20', '50']] },
+    'Frames need more copies since 1.30 (they were 1, 2, 4, 8, 16). Every card kept the frame it had.',
   ] },
   { h: 'Stamps', body: [
     { ul: [
@@ -668,6 +669,47 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
   ] },
 ] };
 
+// (1.30) the Rewards window (systems/daily.js)
+const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', where: '**📋 Menu** at the top right in town, then **🎁 Rewards**. The Menu glows when a prize is waiting.', sections: [
+  { h: 'Login calendar', body: [
+    'Every day you open the game you can claim the next day of a **28-day calendar**. Missing a day loses nothing: the calendar waits for you, and after day 28 it starts again.',
+    'Most days give Skyfall Shards, card packs, evolution stones, eggs or Starseeds. The big days give gear for the hero you play:',
+    { tbl: [['Day', 'Prize'], ['7', 'A Legendary piece + 300 {i:shard}'], ['14', '2 Legendary pieces + 500 {i:shard}'], ['21', 'A Legendary piece + 800 {i:shard}'], ['28', 'A **Mythic** piece + 1,500 {i:shard} (2 Legendary pieces until Infiniwild opens)']] },
+    'A piece you already have becomes a blueprint of it, like a drop. Card packs open right away, the same as packs you buy.',
+  ] },
+  { h: 'Daily and weekly missions', body: [
+    { ul: [
+      '**3 daily missions**, new at midnight: 30 {i:shard} each, and **100 {i:shard} + 2 Hearthvale Packs** for claiming all 3.',
+      '**5 weekly missions**, new on Monday: 120 {i:shard} each, and **400 {i:shard} + a Legendary piece** for claiming all 5.',
+      'Missions are things like going on runs, defeating bosses and elites, catching, hatching, opening chests, levelling gear or playing for a while. Everything you do after they come counts.',
+      'Missions only ask for what you can already do: no Tower Defense mission before the Watchtower opens.',
+    ] },
+  ] },
+  { h: 'Big gifts', body: [
+    'One-time prizes for big moments, with lots of Skyfall Shards and Epic, Legendary or Mythic gear:',
+    { ul: ['Your first won run, and every gate won at Lv 1, 2, 3 and 4.', 'A survivalmon at Lv 50, 70 and 100.', 'Finding 50, 150 and every survivalmon.', '50 and all 100 Collection cards; 42 and all 84 achievement cards.', 'Beating the Depth 10, 25, 50 and 100 bosses in [[infini|Infiniwild]].'] },
+    'Something you did before these came still counts: its gift is ready to claim.',
+  ] },
+] };
+// (1.30) the Stats screen (ui/stats_ui.js)
+const STATS = { id: 'stats', name: 'Stats', icon: 'up_damage', where: '**📋 Menu** at the top right in town, then **📊 Stats**; also the town menu, and the pause menu\'s Stats tab in a run.', sections: [
+  { h: 'All your stats', body: [
+    'The Stats screen shows every stat of your hero and team, and **where each one comes from**: Base, Hero, Training Hall, Spirit Shrine, Gear, Set bonuses and Gear levels. In a run it also shows your team\'s skills and what this run\'s cards added.',
+    { ul: [
+      '**Hero:** Max HP, Armor, Attack, Attack speed, Move speed, Area, Crit, Pickup range, EXP gain and more.',
+      '**Team:** the bonuses for every survivalmon (Team damage, attack speed, defense, max HP, crit), and each survivalmon in your team with its HP, Attack, Speed, Defense, Crit and Power, with those bonuses on.',
+      '**Other:** extra coins, wild survivalmons, survivalmon EXP, materials, Skyfall Shard luck and attack type damage.',
+    ] },
+    '**Power** sums it up: your hero\'s Power (as the Hall of Fame counts it) plus your team\'s. In town the screen shows the stats your next run starts with, for any hero you have.',
+  ] },
+  { h: 'Choosing smartly', body: [
+    { ul: [
+      'The screen remembers what you saw last time: **▲** and **▼** show what went up or down since you last looked.',
+      'In the Workshop, a piece or a set you don\'t have on shows **If you equip it**: how your Power and each stat would change, before you equip it.',
+      'Set effects that do something during a run (marks, shields, falling stars...) aren\'t counted in the numbers: read them in the Workshop\'s Active bonuses.',
+    ] },
+  ] },
+] };
 const HALL = { id: 'hall', name: 'Hall of Fame', icon: 'up_crit', where: 'Champion Brann\'s golden castle past the Workshop. Opens after your first run.', sections: [
   { h: 'Five boards', body: [
     'Everyone who plays is ranked on five boards. The top 3 of each stand on a podium with their hero and survivalmons.',
@@ -714,4 +756,4 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
   ] },
 ] };
 
-export const CHAPTERS = [START, RUNS, HERO, WEAPONS, MONS, LEVELS, EGGS, BREEDING, EVOLVING, STARS, TOWN, TRAINING, SHRINE, MONEY, GATES, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];
+export const CHAPTERS = [START, RUNS, HERO, WEAPONS, MONS, LEVELS, EGGS, BREEDING, EVOLVING, STARS, TOWN, TRAINING, SHRINE, MONEY, REWARDS, STATS, GATES, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];

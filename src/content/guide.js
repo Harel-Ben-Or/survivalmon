@@ -75,7 +75,7 @@ export const TIPS = {
   end: [
     { t: 'Back home! Everything you picked up comes with you, even if you fell: coins, Spirit and the materials you gathered. Each shows what you have now, and in green what this run added. Spend them in town and go again.', focus: '.rr-wallet' },
   ],
-  news: [{ t: "The game was updated! Tap What's new to see what changed.", focus: '.t-news' }],
+  news: [{ t: "The game was updated! Open 📋 Menu up here and tap What's new to see what changed.", focus: '.t-menu' }],
   meter: [{ t: 'Here is what everyone did this run: the damage they dealt, the damage they took and the healing they gave. The bar shows who dealt the most damage.', focus: '.rr-team' }],
   monpool: [{ t: 'Every monster your survivalmons defeat earns them EXP. At the end of a run it is shared evenly by the whole team, so a helper grows too.', focus: '.rr-pool' }],
 
@@ -141,12 +141,17 @@ export const TIPS = {
     { t: "Each Depth ends with its boss. Beat it and your whole build is saved there: next time you can start at the Depth after it, with that build. Starting at Depth 1 tries a new one. Pick your start here.", focus: '.gc-irow' }],
   infini_run: ['Infiniwild! The Depth at the top is how strong the monsters are, and the bar fills to the next one. One boss at a time: beat each Depth\'s boss to start deeper next time. It is always night here.'],
   starseeds: ['A Starseed! Only the bosses deep in the Scar drop them. At the Ranch they take a survivalmon past Lv 70: open one at Lv 70 and tap Break the limit.'],
-  mythic: ["Mythic gear, {name}! It's made from the fallen star, and only the Night Lords deep in the Scar leave it, from Depth 10 on. Each hero has two Mythic sets. All 6 pieces charge every 4th attack with 4 times the damage. Equip it at the Workshop."],
+  mythic: ["Mythic gear, {name}! It's made from the fallen star, and only the Night Lords deep in the Scar leave it, from Depth 15 on, and rarely. Each hero has two Mythic sets. All 6 pieces charge every 4th attack with 4 times the damage. Equip it at the Workshop."],
   limit: [{ t: 'This one is Lv 70, as far as EXP goes. Starseeds take it further, up to Lv 100: choose how many levels, see what it gains, then Level up.', focus: '.lim-btn' }],
   stamps: [{ t: "Stamps! A copy of a card that's already Rainbow becomes a stamp of its rarity. 5 stamps make a copy of any card of that rarity you have: tap the card, then Use stamps. Save them up for a new card, or trade 10 for 1 of the next rarity.", focus: '.bk-stamps' }],
   cards: ['A new card! Every medal a basic mon wins comes with its own trading card. Open the Survilection and tap Cards to see it. Can you collect them all?'],
-  handbook: [{ t: 'Forgot how something works, {name}? Tap 📖 Guide up here. It explains the whole game: levels, eggs, evolving, gates, gear, coins and more. You can search it too.', focus: '.t-guide' }],
-  goals: [{ t: 'A goal is done! Tap Goals up here to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-goals' }],
+  handbook: [{ t: 'Forgot how something works, {name}? Open 📋 Menu up here and tap 📖 Guide. It explains the whole game: levels, eggs, evolving, gates, gear, coins and more. You can search it too.', focus: '.t-menu' }],
+  rewards: [
+    { t: 'A prize is waiting, {name}! Open 📋 Menu up here and tap 🎁 Rewards. Every day you open the game, you claim the next day of the login calendar. Days 7, 14, 21 and 28 give Legendary and Mythic gear.', focus: '.t-menu' },
+    { t: 'There are daily and weekly missions too, and big gifts for big moments, like winning every gate. Missing a day loses nothing: the calendar waits for you.', focus: '.t-menu' },
+  ],
+  mystats: [{ t: 'Want to know how strong you are, {name}? Open 📋 Menu up here and tap 📊 Stats: every stat of your hero and team, and where each one comes from. ▲ and ▼ show what changed since you last looked, so you can tell if new gear or survivalmons made you stronger.', focus: '.t-menu' }],
+  goals: [{ t: 'A goal is done! Open 📋 Menu up here and tap 📜 Goals to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-menu' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)
   td_start: [
     "The star's creatures walk this road toward town, {name}. Don't let 20 of them get through!",

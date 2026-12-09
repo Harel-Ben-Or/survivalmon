@@ -40,13 +40,15 @@ import { rollSkills, FOUND_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
 import { Infini, depthMult, INF_TIER, DEPTH_TIME, STAGE_CAP, baseOf, loadBuild, snapshot } from '../systems/infini.js';
-import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, mythicChance, pieceName, SALVAGE } from '../content/gear.js';
+import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, mythicChance, MYTHIC_PER_RUN, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, SHOP_CAP, itemName, parseKey } from '../content/shop.js';
 import { UI } from '../ui/ui.js';
 const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
 import { Tester } from '../systems/tester.js';
+import { upgradeFrames } from '../systems/cardpacks.js';
+import { townSources } from '../systems/stats.js';
 
 const MAX_STEP = 1 / 60;
 // Icons that only exist as PixelLab art (no code-drawn version)
@@ -145,6 +147,7 @@ export class Game {
     // (1.27) bosses, elites, chests and loot are for the run report (ui/run_report.js): loot.gear holds each piece
     // picked up and what became of it, loot.stones the stones' ids, loot.eggs the eggs' basic mons
     this.runStats = { damage: 0, taken: 0, coins: 0, casts: 0, houses: 0, chars: {}, bosses: 0, elites: 0, chests: 0, loot: { gear: [], stones: [], eggs: [] } };
+    this.mythicDrops = 0; // (1.30) Mythic pieces from Night Lords this run (MYTHIC_PER_RUN)
     this.runOver = false; // true from the Night Lord's fall to the end screen: no more cards to pick
   }
 
@@ -161,6 +164,7 @@ export class Game {
     Shrine.load();
     Box.load();
     if (Tester.fillIfAsked()) { setHeroLook(Meta.gender); this.dressHeroes(); } // a just-made test player (test link only)
+    upgradeFrames(); // (1.30) card frames need more copies now; a save keeps the frames it had
     this.bankClosedRun();
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear this save
     this.ui.init();
@@ -256,9 +260,11 @@ export class Game {
     this.charging = false;
     this.dressHeroes();
     this.runLength = story || this.infini ? Infinity : Meta.runLength();
-    this.coinMult = Meta.coinMult();
-    this.wildMult = Meta.wildMult();
-    this.matMult = 1;
+    // (1.30 fix) the hero's sets and boost add theirs: Treasure Hunter's +15% coins, Harvest's +30% materials,
+    // Pip's and the King's sets' wild survivalmons were shown but never counted before
+    this.coinMult = Meta.coinMult() + (this.heroBonus.coins || 0);
+    this.wildMult = Meta.wildMult() + (this.heroBonus.wild || 0);
+    this.matMult = 1 + (this.heroBonus.mats || 0);
     this.boosts = {}; // items used from the bag: { stat: { v, end } }
     this.itemUses = {}; // (1.25) how many of each kind were used this run: SHOP_CAP at most
     this.director = new Director(this);
@@ -269,6 +275,8 @@ export class Game {
     for (const [k, v] of Object.entries(Meta.gearMods(heroId))) mods[k] = (mods[k] || 0) + v;
     for (const [k, v] of Object.entries(this.heroBonus.hero)) mods[k] = (mods[k] || 0) + v;
     P.bonus = mods;
+    P.baseBonus = { ...mods }; // (1.30) the Stats screen: what the run's own cards added is P.bonus minus this
+    this.statSrc = townSources(heroId); // (1.30) where the hero's and team's stats came from as the run started
     P.mats = { wood: 0, stone: 0, clay: 0, iron: 0 };
     P.shards = 0;
     P.recompute();
@@ -278,6 +286,7 @@ export class Game {
     this.fx = makeFx(this, heroId);
     if (P.main && this.fx?.wstat) P.main.gs = this.fx.wstat;
     this.team = this.teamBonus();
+    this.teamStart = { ...this.team }; // (1.30) the Stats screen: what the run added to the team bonuses
     // the berry bar: berries you pick up fill it; when it's full the team gets an upgrade
     P.berries = 0; P.teamNext = 5; P.teamLevel = 0; P.teamPicks = 0; P.houseBonus = 0; P.evolvePicks = 0;
     this.monPool = 0; this.poolShare = null; this.beacon = null; this.evolveTier = 0; this.swept = null;
@@ -360,6 +369,7 @@ export class Game {
     const hurt = Box.afterRun(P.pets, 0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest'));
     if (hurt && Meta.unlock('clinic')) this.unlockNote = 'The Clinic is open: heal your hurt survivalmons there.';
     Box.warmEggs(this.time * this.hatchMult());
+    Meta.count('chests', this.runStats.chests || 0); Meta.count('elites', this.runStats.elites || 0); // (1.30) for the missions
     Meta.bankMats(P.mats);
     Meta.addShards(P.shards || 0);
     if (!this.infini) Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, this.time); // (an endless Infiniwild run isn't a gate run's time)
@@ -1081,8 +1091,10 @@ export class Game {
     // North Gate Lv 2 on (1.22); the bosses before him, rarely (bossLegendChance)
     const lgc = e.type === 'night_lord' ? legendChance(this.tier || 0) : bossLegendChance(this.tier || 0);
     if (Math.random() < lgc) { const g = this.rollGear('l'); if (g) this.spawnPickup('gear', e.x + 16, e.y + 8, g); }
-    // (1.23) an Infiniwild Night Lord from Depth 10 on may leave a Mythic piece, for the hero you play
-    if (this.infini && e.type === 'night_lord' && Math.random() < mythicChance(e.infDepth || 0)) { const g = this.rollGear('m'); if (g) this.spawnPickup('gear', e.x - 18, e.y - 10, g); }
+    // (1.23) an Infiniwild Night Lord may leave a Mythic piece, for the hero you play (1.30: from Depth 15, rarer, one a run at most)
+    if (this.infini && e.type === 'night_lord' && (this.mythicDrops || 0) < MYTHIC_PER_RUN && Math.random() < mythicChance(e.infDepth || 0)) {
+      const g = this.rollGear('m'); if (g) { this.mythicDrops = (this.mythicDrops || 0) + 1; this.spawnPickup('gear', e.x - 18, e.y - 10, g); }
+    }
     this.addMats({ wood: 4, stone: 4, clay: 2, iron: 2 });
     for (let i = 0; i < 12; i++) this.spawnPickup('coin', e.x + rand(-20, 20), e.y + rand(-14, 14), 3);
     for (let i = 0; i < 10; i++) this.spawnPickup('berry', e.x + rand(-20, 20), e.y + rand(-14, 14));

@@ -13,7 +13,7 @@ import { CARD_MONS, CARD_LOOK, CARD_STYLE, cardSheet, cardIndex, cardFlavour, ha
 import { PACK_CARDS } from '../content/packcards.js';
 import { PACK_ART_READY } from '../content/packart.js'; // cards whose art is in (s1_0.jpg = cards 1-10, ...); the rest show a stand-in
 import { NPCS } from '../content/npcs.js';
-import { TIERS, TIER_IDS, PACKS, LEVEL_NAMES, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, openPack, freePackReady, packOwnedCount,
+import { TIERS, TIER_IDS, PACKS, LEVEL_NAMES, LEVEL_AT, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, openPack, freePackReady, packOwnedCount,
   STAMP_COPY, STAMP_TRADE, stamps, stampTotal, nextTier, stampCopiesMax, useStamps, tradeStamps, allLegendRainbow, mythicTradeReady, tradeForMythic } from '../systems/cardpacks.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
@@ -433,7 +433,7 @@ export const CardsUI = {
         <div class="pk-info"><b>${esc(P.name)}</b><span class="small">${esc(P.text)}</span><div class="pk-odds small">${odds}</div>
           ${free ? '<button class="btn small" data-mact="pack-open" data-p="basic" data-free="1">Open your free pack</button>' : ''}<div class="pk-buys">${buys}</div></div></div>`;
     };
-    return `<p class="pg-note">Collection cards give no stats: they are just for your binder. A copy of a card you have raises its frame: Bronze, Silver (2 copies), Gold (4), Holo (8) and Rainbow (16). Past Rainbow a copy becomes a stamp of its rarity: ${STAMP_COPY} stamps make a copy of any card of that rarity you choose.</p>
+    return `<p class="pg-note">Collection cards give no stats: they are just for your binder. A copy of a card you have raises its frame: Bronze, ${LEVEL_NAMES.slice(1).map((n, i) => `${n} (${LEVEL_AT[i + 1]}${i ? '' : ' copies'})`).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Past Rainbow a copy becomes a stamp of its rarity: ${STAMP_COPY} stamps make a copy of any card of that rarity you choose.</p>
       <div class="pk-offers">${pack('basic')}${pack('premium')}</div>
       <div class="pk-foot"><span class="small">You have ${packOwnedCount()} of ${PACK_CARDS.length} Hearthvale cards.</span><button class="btn small secondary" data-mact="bnd-open">Open the binder</button></div>`;
   },
@@ -445,6 +445,12 @@ export const CardsUI = {
     const packs = [];
     for (let i = 0; i < n; i++) { const got = openPack(kind, free); if (!got) break; packs.push(got); }
     if (!packs.length) { this.toast('Not enough to pay for that pack.'); return; }
+    this.packGift = false;
+    this.showPacks(kind, packs);
+  },
+  // the pack(s) on the table, waiting for a tap: packs = the cards of each pack, already opened (bought here, or
+  // a prize from the Rewards window, rewards_ui.js, which sets packGift: no buttons to buy more, and Done goes back)
+  showPacks(kind, packs) {
     Audio.play('chest');
     this.packKind = kind;
     this.packMulti = packs.length > 1 ? packs : null;
@@ -472,7 +478,7 @@ export const CardsUI = {
     if (this.packMulti) { this.packDealMulti(box); return; }
     box.innerHTML = `<div class="pk-row">${this.packGot.map((g, i) => this.packSlotHTML(g, i)).join('')}</div>
       <div class="loot-actions"><button class="btn small secondary" data-mact="pack-all">Turn all</button>
-        <button class="btn small secondary" data-mact="pack-again">Open another</button><button class="btn small" data-mact="pack-done">Done</button></div>`;
+        ${this.packGift ? '' : '<button class="btn small secondary" data-mact="pack-again">Open another</button>'}<button class="btn small" data-mact="pack-done">Done</button></div>`;
     this.packFit();
   },
   // (1.28) Many packs at once (the owner's sketch, Dec 9): every card you got as one small square, each card once
@@ -498,7 +504,7 @@ export const CardsUI = {
     box.innerHTML = `<div class="pkm-head"><b>${packs.length} ${esc(P.name)}s · ${all.length} cards</b>${fresh ? ` · <b class="pk-new">${fresh} new</b>` : ''}${ups ? ` · <b class="pk-up">${ups} frame${ups > 1 ? 's' : ''} up</b>` : ''}</div>
       <div class="pkm-grid">${tiles}</div>
       <div class="pkm-info small" hidden></div>${stampLine ? `<div class="pkm-st small">${stampLine}</div>` : ''}
-      <div class="pkm-foot"><span class="pk-buys">${buys}</span><button class="btn small" data-mact="pack-done">Done</button></div>`;
+      <div class="pkm-foot">${this.packGift ? '' : `<span class="pk-buys">${buys}</span>`}<button class="btn small" data-mact="pack-done">Done</button></div>`;
     box.classList.add('multi');
   },
   // tap a square: its name, rarity and what the packs did to it, in the line under the grid
@@ -544,7 +550,12 @@ export const CardsUI = {
         if (!Meta.canAfford(packCost(kind, n))) { this.toast('Not enough to pay for that.'); return true; }
         this.closeModal(); this.openPackModal(kind, false, n); return true;
       }
-      case 'pack-done': this.el.modal.classList.remove('card-modal'); this.closeModal(); this.packGot = null; this.packMulti = null; if (this.screen === 'merchant') this.showMerchant(); return true;
+      case 'pack-done': {
+        this.el.modal.classList.remove('card-modal'); this.closeModal(); this.packGot = null; this.packMulti = null;
+        if (this.packGift) { this.packGift = false; this.openRewards(); return true; } // (1.30) prize packs: back to the Rewards window
+        if (this.screen === 'merchant') this.showMerchant();
+        return true;
+      }
       case 'bnd-card': this.showCardKey(el.dataset.key, this.modalKind === 'dexsheet' ? this.dexSel : null, el); return true;
       case 'card-step': this.cardStep(+el.dataset.d); return true;
       case 'card-close': this.closeCard(); return true;

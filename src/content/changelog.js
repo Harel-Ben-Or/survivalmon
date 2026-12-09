@@ -8,6 +8,18 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.30', date: '9 Dec 2026',
+    notes: [
+      { h: "🎁 Rewards: come back every day", t: "The new 📋 Menu at the top of town holds Rewards, Goals, Stats, the Guide and What's new in one list, and glows when a prize is waiting. Each day you open the game you claim the next day of a 28-day login calendar: Skyfall Shards, card packs, stones, eggs and Starseeds, with Legendary gear on days 7, 14 and 21 and a Mythic piece on day 28. Missing a day loses nothing: the calendar waits for you.", icons: ['shard'] },
+      { h: "Daily and weekly missions", t: "3 missions every day and 5 bigger ones every week, like defeating bosses, opening chests or catching survivalmons. Each pays Skyfall Shards. Claim all the daily ones for 2 Hearthvale Packs, and all the weekly ones for a Legendary gear piece." },
+      { h: "Big gifts", t: "One-time prizes for big moments: winning every gate at each level, a survivalmon at Lv 50, 70 and 100, filling the Survilection and the binder, and the Depth 10, 25, 50 and 100 bosses in Infiniwild. Thousands of Skyfall Shards and Legendary and Mythic gear. What you already did counts: check the Big gifts tab!" },
+      { h: "📊 Stats: see how strong you are", t: "Stats in the 📋 Menu (also in the town menu, and a Stats tab in the pause menu) shows every stat of your hero and team, and where each one comes from: Training Hall, Spirit Shrine, gear, set bonuses and more. Each survivalmon in your team shows its HP, Attack, Speed, Defense, Crit and Power. ▲ and ▼ show what changed since you last looked." },
+      { h: "If you equip it", t: "In the Workshop, a piece or a set you don't have on shows how your Power and stats would change before you equip it, so you can pick the best gear." },
+      "Fixed: set bonuses for more coins, materials or wild survivalmons (like Treasure Hunter, Harvest and Pip's boost) were shown but did nothing. They work now.",
+      { h: "Rarer cards and Mythic gear", t: "A Hearthvale Pack costs 50,000 coins and a Premium Pack 100 Skyfall Shards. Frames need more copies: Silver 3, Gold 8, Holo 20 and Rainbow 50. Every card keeps the frame it had. Night Lords leave Mythic gear from Depth 15 on, more rarely, and one piece a run at most." },
+    ],
+  },
+  {
     v: '1.29', date: '9 Dec 2026',
     notes: [
       'Fixed the Starfall Tower: its door could not be reached. The path now runs round the tower to its door, so you can walk in to Keeper Vesper and the portal.',

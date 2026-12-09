@@ -205,6 +205,10 @@ export const Meta = {
   get starseeds() { return Math.floor(this.data.starseeds || 0); },
   addStarseeds(n) { this.data.starseeds = Math.max(0, (this.data.starseeds || 0) + Math.floor(n)); this.save(); },
   get shards() { return Math.floor(this.data.shards || 0); },
+  // (1.30) running counts of things done, for the daily and weekly missions (daily.js): train, gearUp, toolUp,
+  // shrine, chests, elites. Kept in data.counts; saved by whoever calls (the buy that just happened saves).
+  count(k, n = 1) { const c = (this.data.counts ||= {}); c[k] = (c[k] || 0) + n; },
+  counted(k) { return this.data.counts?.[k] || 0; },
   addShards(n) { this.data.shards = (this.data.shards || 0) + Math.max(0, Math.floor(n)); this.save(); },
   spendShards(n) { if (n > this.shards) return false; this.data.shards -= n; this.save(); return true; },
   get hero() { return this.data.hero; },
@@ -223,6 +227,7 @@ export const Meta = {
     if (c === null || c > this.data.coins) return false;
     this.data.coins -= c;
     this.data.training[id] = this.level(id) + 1;
+    this.count('train');
     this.save();
     Analytics.track('train', { id, level: this.data.training[id], cost: c });
     return true;
@@ -329,6 +334,7 @@ export const Meta = {
     if (!this.ownsPiece(hero, slot, set) || !this.pay(this.pieceUpCost(hero, slot, set))) return false;
     const g = this.data.gear[hero][slot];
     (g.lv ||= {})[set] = (g.lv[set] || 0) + 1;
+    this.count('gearUp');
     this.save();
     return true;
   },
@@ -404,24 +410,26 @@ export const Meta = {
   // Legendary set's charged attack when all 6 of its pieces are worn.
   heroTeamBonus(hero) {
     const out = { team: { dmg: 0, hp: 0, haste: 0, def: 0, crit: 0 }, hero: {}, types: {}, petXp: 0, wild: 0, coins: 0, mats: 0, shards: 0, power: null };
-    const add = (t, k = 1) => { for (const [key, v] of Object.entries(t || {})) out.team[key] += v * k; };
+    // (1.30) where the team bonuses come from, for the Stats screen: the hero's own boost, the sets, the gear levels
+    const parts = out.parts = { boost: {}, sets: {}, levels: {} };
+    const add = (t, k = 1, part) => { for (const [key, v] of Object.entries(t || {})) { out.team[key] += v * k; if (part) part[key] = (part[key] || 0) + v * k; } };
     const bonuses = [];
     for (const set of HERO_SETS[hero]) {
       const n = this.setWorn(hero, set);
       GEAR_SETS[set].bonus.forEach((b, i) => { if (n >= SET_PIECES[i]) bonuses.push(b); });
     }
     const b = HERO_BOOST[hero], boost = 1 + bonuses.reduce((s, x) => s + (x.boost || 0), 0);
-    add(b.team, boost);
+    add(b.team, 1, parts.boost); if (boost !== 1) add(b.team, boost - 1, parts.sets); // (a set that raises the boost: its share is the set's)
     out.petXp += (b.petXp || 0) * boost; out.wild += (b.wild || 0) * boost;
     for (const x of bonuses) {
-      add(x.team);
+      add(x.team, 1, parts.sets);
       for (const [k, v] of Object.entries(x.hero || {})) out.hero[k] = (out.hero[k] || 0) + v;
       for (const [k, v] of Object.entries(x.types || {})) out.types[k] = (out.types[k] || 0) + v;
       for (const k of ['petXp', 'wild', 'coins', 'mats', 'shards']) out[k] += x[k] || 0;
       if (x.power && (!out.power || x.every)) { out.power = x.power; out.powerEvery = x.every || 0; out.powerMult = x.mult || 0; } // (a Mythic power wins over a Legendary one)
     }
     const minL = this.gearCount(hero) === SLOTS.length ? this.minSlotLevel(hero) : 0;
-    for (const ms of MILESTONES) if (minL >= ms.level) { add(ms.team); out.coins += ms.coins || 0; }
+    for (const ms of MILESTONES) if (minL >= ms.level) { add(ms.team, 1, parts.levels); out.coins += ms.coins || 0; }
     return out;
   },
 
@@ -432,6 +440,7 @@ export const Meta = {
   toolUp(id) {
     if (!this.pay(this.toolUpCost(id))) return false;
     this.data.tools[id] = this.toolLevel(id) + 1;
+    this.count('toolUp');
     this.save();
     return true;
   },

@@ -11,6 +11,7 @@ import { SPECIES, DEX_IDS, BASE_IDS } from '../content/species.js';
 import { Box, monName, rollSkills, STARTER_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { Goals } from '../systems/goals.js';
+import { Daily } from '../systems/daily.js';
 import { CHANGELOG, gameVersion, unseenUpdates, giftOpen, giftText } from '../content/changelog.js';
 import { COMMUNITY_URL, bugInfo } from '../systems/community.js';
 import { MATERIALS } from '../content/buildings.js';
@@ -74,11 +75,20 @@ export const TownUI = {
         <div class="town-chip panel t-team">${team || '<em>No team yet</em>'}</div>
       </div>
       <div class="t-chips">
-        <div class="t-row"><button class="town-chip panel t-guide" data-act="help">📖 Guide</button><button class="town-chip panel t-goals" data-act="goals">📜 Goals <b class="t-goals-n"></b></button></div>
-        <button class="town-chip panel t-news" data-act="news" ${unseenUpdates(Meta.data.seenVersion).length || Meta.giftWaiting() ? '' : 'hidden'}>✨ What's new</button>
+        <div class="t-dd">
+          <button class="town-chip panel t-menu" data-act="tdrop" aria-expanded="false" aria-haspopup="true">📋 Menu <b class="t-menu-n"></b><i class="t-caret">▾</i></button>
+          <div class="t-list panel" hidden>
+            <button class="t-item t-rw" data-act="rewards"><span>🎁</span>Rewards<b></b></button>
+            <button class="t-item t-goals" data-act="goals"><span>📜</span>Goals<b></b></button>
+            <button class="t-item t-stx" data-act="mystats"><span>📊</span>Stats<b></b></button>
+            <button class="t-item t-guide" data-act="help"><span>📖</span>Guide<b></b></button>
+            <button class="t-item t-news" data-act="news"><span>✨</span>What's new<b></b></button>
+          </div>
+        </div>
       </div>`;
+    this.tDropOpen = false;
     this.el.hud.classList.remove('hidden');
-    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), news: this.el.hud.querySelector('.t-news') };
+    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
     this.last = {};
     this.touch.setVisible(this.g.touchMode);
     Input.endFrame();
@@ -151,7 +161,6 @@ export const TownUI = {
     Analytics.track('news_open', { unseen: unseen.size });
     Meta.data.seenVersion = gameVersion(); Meta.save();
     if (this.last) this.last.tnews = null;
-    document.querySelectorAll('.t-news').forEach((b) => { b.hidden = true; });
     document.querySelectorAll('.news-pill').forEach((b) => b.classList.remove('glow'));
     if (this.g.mode === 'town') this.g.modal = 'news';
     this.prompt?.(null);
@@ -178,6 +187,24 @@ export const TownUI = {
         ${CHANGELOG.filter((e, i) => unseen.has(e.v) || i < 8).map(entry).join('') || `<p class="news-empty">This is Survivalmon ${esc(gameVersion())}. Every update from here on will show up on this page.</p>`}
       </div>`);
     this.modalKind = 'news';
+  },
+
+  // ------------------------------------------------------------ the Menu dropdown at the top (1.30, the owner's ask:
+  // Rewards, Goals, Stats, Guide and What's new in one list instead of a row of buttons). It closes when you
+  // pick something or tap anywhere else.
+  toggleTDrop(open = !this.tDropOpen) {
+    const list = this.el.hud.querySelector('.t-list'), btn = this.th?.menu;
+    if (!list || !btn) { this.tDropOpen = false; return; }
+    this.tDropOpen = open;
+    list.hidden = !open;
+    btn.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) Audio.play('click');
+    if (open && !this.tDropHooked) {
+      this.tDropHooked = true;
+      document.addEventListener('pointerdown', (e) => { if (this.tDropOpen && !e.target.closest?.('.t-dd')) this.toggleTDrop(false); }, true);
+      addEventListener('keydown', (e) => { if (this.tDropOpen && e.key === 'Escape') this.toggleTDrop(false); }, true);
+    }
   },
 
   // ------------------------------------------------------------ goals (systems/goals.js)
@@ -341,11 +368,21 @@ export const TownUI = {
     const ready = Goals.ready();
     // the What's new button shows while there are updates the player hasn't read, or a gift to claim
     const news = unseenUpdates(Meta.data.seenVersion).length > 0 || Meta.giftWaiting();
-    if (this.th.news && this.last.tnews !== news) { this.last.tnews = news; this.th.news.hidden = !news; }
+    if (this.th.news && this.last.tnews !== news) { this.last.tnews = news; this.th.news.classList.toggle('ready', news); this.th.news.querySelector('b').textContent = news ? 'NEW' : ''; }
     if (news && this.screen === 'town' && !this.g.modal) this.tip('news');
     else if (Meta.data.evoNudge && this.screen === 'town' && !this.g.modal && !this.g.scene && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
-    else if (Meta.data.runs >= 3 && this.screen === 'town' && !this.g.modal && !this.guide) this.tip('handbook'); // the Guide, once a player knows the basics
+    else if (this.rwReady > 0 && Meta.data.runs >= 1 && this.screen === 'town' && !this.g.modal && !this.guide) this.tip('rewards'); // (1.30) after the first run, once
+    else if (Meta.data.runs >= 3 && this.screen === 'town' && !this.g.modal && !this.guide && !Meta.tipSeen('handbook')) this.tip('handbook');
+    else if (Meta.data.runs >= 4 && this.screen === 'town' && !this.g.modal && !this.guide) this.tip('mystats'); // (1.30) once the Guide tip has been shown // the Guide, once a player knows the basics
+    // (1.30) the Rewards button: how many prizes wait (the login prize, missions, big gifts)
+    const now = performance.now();
+    if (this.last.trw == null || now - (this.rwAt || 0) > 1000) { this.rwAt = now; this.rwReady = Daily.ready(); } // (counted once a second)
+    const rw = this.rwReady;
+    if (this.th.rw && this.last.trw !== rw) { this.last.trw = rw; this.th.rw.classList.toggle('ready', rw > 0); this.th.rw.querySelector('b').textContent = rw ? String(rw) : ''; }
     if (this.th.goals && this.last.tgoals !== ready) { this.last.tgoals = ready; this.th.goals.classList.toggle('ready', ready > 0); this.th.goals.querySelector('b').textContent = ready ? String(ready) : ''; }
+    // (1.30) the Menu button at the top: everything inside it that waits for you, added up
+    const waiting = (ready || 0) + (rw || 0), menuKey = `${waiting}|${news}`;
+    if (this.th.menu && this.last.tmenu !== menuKey) { this.last.tmenu = menuKey; this.th.menu.classList.toggle('ready', waiting > 0 || news); this.th.menu.querySelector('b').textContent = waiting ? String(waiting) : news ? 'NEW' : ''; }
   },
 
   // ------------------------------------------------------------ Enter the Wild: choose your team
@@ -849,6 +886,7 @@ export const TownUI = {
         <div class="tm-main">
           <button class="btn" data-act="leave">Back to town <span class="key">Esc</span></button>
           <button class="btn secondary" data-act="help">📖 Guide</button>
+          <button class="btn secondary" data-act="mystats">📊 Stats</button>
           <button class="btn secondary" data-act="opening">▶ Watch the opening</button>
           <button class="btn secondary" data-act="news">✨ What's new</button>
           <button class="btn secondary" data-act="rename-player">✎ Your character: ${esc(Meta.playerName)}</button>

@@ -50,7 +50,7 @@ export const Shrine = {
   buy(id) {
     const c = this.cost(id);
     if (c === null || c > Meta.spirit) return false;
-    Meta.data.spirit -= c; Meta.save();
+    Meta.data.spirit -= c; Meta.count('shrine'); Meta.save();
     this.data.nodes[id] = this.level(id) + 1;
     this.save();
     return true;

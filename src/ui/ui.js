@@ -25,6 +25,8 @@ import { ProfilesUI } from './profiles_ui.js';
 import { GuideUI } from './guide_ui.js';
 import { HandbookUI } from './handbook_ui.js';
 import { CardsUI } from './cards_ui.js';
+import { RewardsUI } from './rewards_ui.js';
+import { StatsUI } from './stats_ui.js';
 import { NPCS } from '../content/npcs.js';
 
 const NPCS_ACT = (id) => !!NPCS[id]?.act;
@@ -787,9 +789,9 @@ export class UI {
     this.openModal(`
       <div class="modal-box panel pause-box${tab === 'run' ? ' rr' : ''}">${xBtn('data-act="resume"', { label: 'Resume' })}
         <div class="pause-head"><h2>Paused</h2>
-          <div class="rr-tabs"><button class="${tab === 'run' ? 'sel' : ''}" data-act="ptab" data-t="run">This run</button><button class="${tab === 'build' ? 'sel' : ''}" data-act="ptab" data-t="build">Hero &amp; team</button></div></div>
+          <div class="rr-tabs"><button class="${tab === 'run' ? 'sel' : ''}" data-act="ptab" data-t="run">This run</button><button class="${tab === 'build' ? 'sel' : ''}" data-act="ptab" data-t="build">Hero &amp; team</button><button class="${tab === 'stats' ? 'sel' : ''}" data-act="ptab" data-t="stats">📊 Stats</button></div></div>
         <div class="pause-body">
-        ${tab === 'run' ? `${walletHTML(g, false)}${reportBody(g, { zone: ZONES[g.zoneNow] })}` : `<div class="pause-grid">
+        ${tab === 'run' ? `${walletHTML(g, false)}${reportBody(g, { zone: ZONES[g.zoneNow] })}` : tab === 'stats' ? this.pauseStatsHTML() : `<div class="pause-grid">
           <div class="pause-sec">
             <h3>Weapons</h3><div class="inv-row">${mainRow}${P.weapons.length ? row('weapon', P.weapons) : ''}</div>
             <h3 class="pause-team-h">Team ${P.pets.length}/${Box.teamSize()}</h3><div class="inv-row pet-row">${pets}</div>
@@ -933,6 +935,7 @@ export class UI {
     const g = this.g;
     if (t.dataset.guide) { Audio.play('click'); this.guideAct(t.dataset.guide); return; }
     if (this.guide) return; // the guide's box is open: it has to be answered first
+    if (this.tDropOpen && t.closest('.t-list')) this.toggleTDrop(false); // (1.30) picked from the town's Menu: it closes
     if (t.dataset.hbGo || t.dataset.hbSec != null) { this.handbookTap(t); return; } // inside the Guide
     if (t.dataset.hero) {
       Audio.play('click');
@@ -961,6 +964,11 @@ export class UI {
       case 'rename-player': this.closeModal(); this.openCreator(true); break;
       case 'opening': this.replayOpening(); break;
       case 'goals': Audio.play('click'); this.openGoals(); break;
+      case 'tdrop': this.toggleTDrop(); break;
+      case 'rewards': Audio.play('click'); this.openRewards(); break;
+      case 'mystats': Audio.play('click'); if (this.modalKind === 'townmenu') this.closeModal(); this.openStats(); break;
+      case 'stx-tab': case 'stx-hero': this.stxAct(t.dataset.act, t); break;
+      case 'rw-tab': case 'rw-login': case 'rw-mission': case 'rw-bonus': case 'rw-gift': case 'rw-ok': case 'rw-packs': this.rwAct(t.dataset.act, t); break;
       case 'rank': Audio.play('click'); this.openRanking(); break;
       case 'rank-tab': case 'rank-mon': case 'rank-back': case 'rank-retry': case 'rank-toggle': this.rankAct(t.dataset.act, t); break;
       case 'news': this.closeModal(); this.openNews(); break;
@@ -1121,6 +1129,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, HandbookUI, TDUI, CardsUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, StatsUI);
 
 export { iconOf };

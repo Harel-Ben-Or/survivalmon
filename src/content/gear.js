@@ -30,9 +30,11 @@ export const legendChance = (tier) => (tier < 2 ? 0 : tier >= LEGEND_SURE ? 1 : 
 export const BOSS_LEGEND = 0.03;
 export const bossLegendChance = (tier) => (tier >= LEGEND_SURE ? BOSS_LEGEND : 0);
 // (1.23) Mythic gear: two sets per hero, made from the fallen star. Only an Infiniwild Night Lord leaves a
-// piece, from Depth 10 on: 10% there, 2% more every Depth, up to 50% (the player's numbers).
-export const MYTHIC_FROM = 10;
-export const mythicChance = (depth) => (depth < MYTHIC_FROM ? 0 : Math.min(0.5, 0.1 + 0.02 * (depth - MYTHIC_FROM)));
+// piece. (1.30, the owner: "I got a lot of Mythic gear very very fast") from Depth 15 on: 2% there, 1% more
+// every Depth, up to 12% from Depth 25, and at most one piece a run (MYTHIC_PER_RUN). Before: Depth 10,
+// 10% + 2% a Depth, up to 50%, any number a run. The login calendar and big gifts give some too (daily.js).
+export const MYTHIC_FROM = 15, MYTHIC_PER_RUN = 1;
+export const mythicChance = (depth) => (depth < MYTHIC_FROM ? 0 : Math.min(0.12, 0.02 + 0.01 * (depth - MYTHIC_FROM)));
 
 // The hero's weapon (mainW: its icon and tree). Every set's main-hand piece is a variation of it.
 export const SETS = {

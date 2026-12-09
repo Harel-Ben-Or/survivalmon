@@ -15,8 +15,10 @@ export const TIERS = {
 };
 export const TIER_IDS = Object.keys(TIERS);
 
-// copies needed in all for each frame level (level 1 = the first copy)
-export const LEVEL_AT = [1, 2, 4, 8, 16];
+// copies needed in all for each frame level (level 1 = the first copy). (1.30, the owner: more copies
+// for a frame; it was 1, 2, 4, 8, 16. upgradeFrames keeps every frame a save already had.)
+export const LEVEL_AT = [1, 3, 8, 20, 50];
+const OLD_LEVEL_AT = [1, 2, 4, 8, 16];
 export const LEVEL_NAMES = ['Bronze', 'Silver', 'Gold', 'Holo', 'Rainbow'];
 export const MAX_LEVEL = LEVEL_AT.length;
 // Stamps (1.23): a copy of a card already at Rainbow becomes a stamp of its rarity. STAMP_COPY stamps make one
@@ -26,9 +28,9 @@ export const STAMP_COPY = 5, STAMP_TRADE = 10;
 
 // odds per card, in percent (they add up to 100)
 export const PACKS = {
-  basic: { name: 'Hearthvale Pack', cost: { coins: 2000 }, size: 5, odds: { C: 60, U: 25, R: 10, E: 4, L: 1 },
+  basic: { name: 'Hearthvale Pack', cost: { coins: 50000 }, size: 5, // (1.30: was 2,000 coins, and Premium 40 shards) odds: { C: 60, U: 25, R: 10, E: 4, L: 1 },
     text: '5 random cards from the Hearthvale set.' },
-  premium: { name: 'Premium Pack', cost: { shards: 40 }, size: 5, odds: { C: 25, U: 33, R: 25, E: 13, L: 4 }, guarantee: 'R',
+  premium: { name: 'Premium Pack', cost: { shards: 100 }, size: 5, odds: { C: 25, U: 33, R: 25, E: 13, L: 4 }, guarantee: 'R',
     text: '5 cards with better odds, and at least one Rare or better.' },
 };
 
@@ -87,6 +89,18 @@ export function tradeForMythic(hero) {
   Box.save();
   return Meta.grantGear(hero, 'm');
 }
+// (1.30) Frames got dearer: a save from before keeps every frame it had. A card's copies go up to the new
+// first copy count of the frame it was at (16 copies, Rainbow, become 50), never down. Once a save.
+export function upgradeFrames() {
+  if (Box.data.framesV2) return false;
+  const old = (n) => OLD_LEVEL_AT.filter((x) => n >= x).length;
+  for (const r of Object.values(Box.data.packCards || {})) { const L = old(r.n || 0); if (L) r.n = Math.max(r.n, LEVEL_AT[L - 1]); }
+  Box.data.framesV2 = 1;
+  Box.save();
+  return true;
+}
+// (1.30) Packs given as rewards (the login calendar, missions, big gifts): opened at once, nothing paid
+export const giftPack = (kind, rnd) => openPack(kind, false, rnd, true);
 // The first pack is on the house
 export const freePackReady = () => !Box.data.freePack;
 
@@ -99,11 +113,11 @@ function rollTier(odds, rnd) {
 // Buys (or takes the free one) and opens a pack. Returns the cards in reveal order, rarest last:
 // [{ id, isNew, lvBefore, lvAfter, stamp }] (stamp: the rarity of the stamp a card past Rainbow became)
 // or null when it can't be paid.
-export function openPack(kind, free = false, rnd = Math.random) {
+export function openPack(kind, free = false, rnd = Math.random, gift = false) {
   const P = PACKS[kind];
   if (!P) return null;
   if (free) { if (!freePackReady()) return null; Box.data.freePack = Date.now(); }
-  else if (!Meta.pay(P.cost)) return null;
+  else if (!gift && !Meta.pay(P.cost)) return null;
   const tiers = Array.from({ length: P.size }, () => rollTier(P.odds, rnd));
   if (P.guarantee && !tiers.some((t) => TIER_IDS.indexOf(t) >= TIER_IDS.indexOf(P.guarantee))) {
     const up = TIER_IDS.slice(TIER_IDS.indexOf(P.guarantee));
