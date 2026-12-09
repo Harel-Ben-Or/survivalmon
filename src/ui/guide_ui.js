@@ -33,6 +33,7 @@ export const GuideUI = {
     const id = PAGE_TIPS[screen];
     if (id) this.tip(id);
     if (this.el.select.querySelector('.panel.bld')) this.tip('upgrade');
+    if (this.el.select.querySelector('.qty-bar') && Meta.coins >= 20000) this.tip('bulkbuy'); // (1.28) once there's enough to buy a lot
   },
   renderGuide() {
     const G = this.guide;

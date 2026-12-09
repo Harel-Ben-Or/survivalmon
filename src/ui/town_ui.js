@@ -28,6 +28,8 @@ import { Update, appVersion } from '../core/update.js';
 import { Analytics } from '../systems/analytics.js';
 import { xBtn } from './xbtn.js';
 import { gateMapSVG, gateInfo } from './gate_map.js';
+import { qtyBar, plan, affordCoins, times } from './bulk.js';
+import { bigNum } from './shop_ui.js';
 import { Infini, buildLine } from '../systems/infini.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -519,29 +521,33 @@ export const TownUI = {
   renderTraining() {
     const sel = TRAINING.find((u) => u.id === this.trainSel) || TRAINING.find((u) => Meta.cost(u.id) !== null) || TRAINING[0];
     this.trainSel = sel.id;
+    // (1.28) each buy button buys up to this.buyN levels (the ×1 ×5 ×10 picker): as many as you can pay for
+    const N = this.buyN || 1, buyPlan = (u) => plan(N, Meta.level(u.id), (L) => Meta.cost(u.id, L), affordCoins);
     const rows = TRAINING.map((u) => {
-      const L = Meta.level(u.id), cost = Meta.cost(u.id), maxed = cost === null;
+      const L = Meta.level(u.id), maxed = Meta.cost(u.id) === null, p = buyPlan(u), cost = p.cost;
       const now = L ? u.desc(L) : 'Not trained yet', top = Meta.maxLevel(u);
       return `<div class="u-row ${maxed ? 'maxed' : ''} ${u.id === sel.id ? 'on' : ''}" data-mact="train-sel" data-u="${u.id}">
         <img class="px" src="${icon(u.icon, 3)}" alt="">
         <div class="u-info"><b>${u.name}</b> <span class="lvl">${maxed ? 'MAX' : top === Infinity ? `Lv ${L}` : `${L}/${top}`}</span>
           <div class="small u-next">${esc(now)}${maxed ? '' : ` → ${esc(u.desc(L + 1))}`}</div></div>
-        <span class="u-cost ${!maxed && cost > Meta.coins ? 'short' : ''}">${maxed ? 'MAX' : cost}</span>
-        ${maxed ? '' : `<button class="btn small buy-btn u-buy" data-buy="${u.id}" ${cost <= Meta.coins ? '' : 'disabled'}>Buy · ${cost}</button>`}
+        <span class="u-cost ${!maxed && !p.k ? 'short' : ''}" title="${maxed ? '' : cost.toLocaleString()}">${maxed ? 'MAX' : bigNum(cost)}</span>
+        ${maxed ? '' : `<button class="btn small buy-btn u-buy" data-buy="${u.id}" ${p.k ? '' : 'disabled'}>${times('Buy', p.k)} · ${bigNum(cost)}</button>`}
       </div>`;
     }).join('');
-    const L = Meta.level(sel.id), cost = Meta.cost(sel.id), maxed = cost === null;
+    const L = Meta.level(sel.id), maxed = Meta.cost(sel.id) === null, sp = buyPlan(sel), cost = sp.cost;
     const detail = `<div class="u-detail panel"><div class="u-dh"><img class="px" src="${icon(sel.icon, 4)}" alt=""><div><b>${sel.name}</b><div class="small">${Meta.maxLevel(sel) === Infinity ? `Level ${L}, no top level` : `Level ${L} of ${Meta.maxLevel(sel)}`}</div></div></div>
       <div class="u-now">Now: <b>${esc(L ? sel.desc(L) : 'Not trained yet')}</b></div>
-      ${maxed ? '<div class="u-now">This is as far as it goes here.</div>' : `<div class="u-now">Next: <b class="u-up">${esc(sel.desc(L + 1))}</b></div>
-      <button class="btn go-btn u-go" data-buy="${sel.id}" ${cost <= Meta.coins ? '' : 'disabled'}>Upgrade · ${cost}</button>`}</div>`;
+      ${maxed ? '<div class="u-now">This is as far as it goes here.</div>' : `<div class="u-now">${sp.k > 1 ? `After ${sp.k} levels` : 'Next'}: <b class="u-up">${esc(sel.desc(L + Math.max(1, sp.k)))}</b></div>
+      <button class="btn go-btn u-go" data-buy="${sel.id}" ${sp.k ? '' : 'disabled'} title="${cost.toLocaleString()} coins">${times('Upgrade', sp.k)} · ${bigNum(cost)}</button>`}</div>`;
     this.page('training', `<div class="u-split"><div class="u-list">${rows}${this.buildingPanel('training')}</div>${detail}</div>`, {
-      title: 'Training Hall', noBuilding: true,
-      chips: `<span class="pg-chip"><img class="px inline-ic" src="${icon('coin', 2)}" alt="Coins"> ${Meta.coins}</span>`,
+      title: 'Training Hall', noBuilding: true, tools: qtyBar(N),
+      chips: `<span class="pg-chip"><img class="px inline-ic" src="${icon('coin', 2)}" alt="Coins"> ${Meta.coins.toLocaleString()}</span>`,
     });
   },
   buyTraining(id) {
-    Audio.play(Meta.buy(id) ? 'levelup' : 'click');
+    let n = 0;
+    while (n < (this.buyN || 1) && Meta.buy(id)) n++; // up to ×N levels, while you can pay
+    Audio.play(n ? 'levelup' : 'click');
     this.trainSel = id;
     this.renderTraining();
   },

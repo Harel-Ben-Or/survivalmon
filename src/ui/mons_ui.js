@@ -13,6 +13,8 @@ import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
 import { Box, STARTER_HATCH, EGG_SLOTS, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { Shrine, SHRINE_NODES, RESEARCH_ODDS } from '../systems/shrine.js';
+import { qtyBar, plan, affordSpirit } from './bulk.js';
+import { bigNum } from './shop_ui.js';
 import { Audio } from '../core/audio.js';
 import { playHatch } from './cutscene.js';
 import { Analytics } from '../systems/analytics.js';
@@ -766,10 +768,12 @@ export const MonsUI = {
     const done = Shrine.settle();
     if (done) this.toast(`Research done: tier odds improved (level ${done})!`);
     // all eight upgrades in one list, two to a row; a small tag says its branch (Attack ones work for every attack)
+    // (1.28) each button buys up to this.buyN levels (the ×1 ×5 ×10 picker in the header), while you have the Spirit
+    const N = this.buyN || 1;
     const branches = `<div class="panel shrine-branch">${['Attack', 'Guard', 'Wild'].flatMap((b) => SHRINE_NODES.filter((n) => n.branch === b)).map((n) => {
-      const L = Shrine.level(n.id), c = Shrine.cost(n.id);
+      const L = Shrine.level(n.id), c = Shrine.cost(n.id), p = plan(N, L, (l) => Shrine.cost(n.id, l), affordSpirit);
       return `<div class="train-row"><img class="px" src="${icon(n.icon, 3)}" alt=""><div class="train-info"><span class="sh-br">${n.branch}${n.branch === 'Attack' ? ' · all attacks' : ''}</span><b>${n.name}</b> <span class="lvl">Lv ${L}${Shrine.maxLevel(n) === Infinity ? ' · no top' : ''}</span>${L ? `<div class="now">Now: ${esc(n.desc(Shrine.value(n.id)))}</div>` : ''}<div class="next">Next: ${esc(n.desc(Shrine.value(n.id, L + 1)))}</div></div>
-        ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small buy-btn" data-mact="shrine-buy" data-node="${n.id}" ${c <= Meta.spirit ? '' : 'disabled'}><img class="px" src="${icon('spirit', 2)}" alt="Spirit">${c}</button>`}</div>`;
+        ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small buy-btn" data-mact="shrine-buy" data-node="${n.id}" ${p.k ? '' : 'disabled'} title="${p.cost.toLocaleString()} Spirit">${p.k > 1 ? `×${p.k} ` : ''}<img class="px" src="${icon('spirit', 2)}" alt="Spirit">${bigNum(p.cost)}</button>`}</div>`;
     }).join('')}</div>`;
     const odds = (o) => o.map((v, i) => `<span><b class="tier t${i}">${TIERS[i]}</b>${v}%</span>`).join('');
     const r = Shrine.data.researching, next = Shrine.nextResearch();
@@ -782,7 +786,7 @@ export const MonsUI = {
       <div class="box-meta panel"><span><img class="px inline-ic" src="${icon('spirit', 2)}" alt=""> ${Meta.spirit} Spirit</span><span>Upgrades here work for every survivalmon. Spirit comes from what your survivalmons do: catches, their kills, hatching, evolving and medals.</span></div>
       <div class="shrine-grid">${branches}</div>
       <div class="panel shrine-research"><div class="team-label">Skill tier odds for new catches and eggs</div><div class="odds">${odds(Shrine.odds())}</div>
-        ${next || r ? `<div class="odds next">Next: ${odds(RESEARCH_ODDS[(r ? r.level : next.level)])}</div>` : ''}${research}</div>`);
+        ${next || r ? `<div class="odds next">Next: ${odds(RESEARCH_ODDS[(r ? r.level : next.level)])}</div>` : ''}${research}</div>`, { tools: qtyBar(N) });
   },
 
   // ------------------------------------------------------------ buttons
@@ -902,7 +906,7 @@ export const MonsUI = {
       case 'dex-close': this.closeDexSheet(); break;
       case 'dex-tab': this.dexTab = el.dataset.t; this.showSurvilection(); break;
       case 'foe': this.showFoeSheet(el.dataset.foe); break;
-      case 'shrine-buy': if (Shrine.buy(el.dataset.node)) Audio.play('levelup'); this.showShrine(); break;
+      case 'shrine-buy': { let n = 0; while (n < (this.buyN || 1) && Shrine.buy(el.dataset.node)) n++; if (n) Audio.play('levelup'); this.showShrine(); break; } // up to ×N levels
       case 'research': if (Shrine.startResearch()) this.toast('Research started. It keeps going while the game is closed.'); this.showShrine(); break;
     }
   },

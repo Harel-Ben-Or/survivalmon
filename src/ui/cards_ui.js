@@ -20,6 +20,7 @@ import { Meta } from '../systems/meta.js';
 import { artURL, npcFaceURL } from '../gfx/art.js';
 import { Audio } from '../core/audio.js';
 import { xBtn } from './xbtn.js';
+import { costChips } from './shop_ui.js';
 
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -70,6 +71,32 @@ const art = (e) => (e.set === 'medal' ? medalArt(e.sp, e.k) : packArt(e.id));
 // a booster pack (pixel art made with PixelLab: assets/cards/pack_basic.png, pack_premium.png)
 const PACK_TITLE = { basic: 'Hearthvale', premium: 'Premium' };
 const packPic = (kind) => `<img class="px" src="assets/cards/pack_${kind}.png" alt="" draggable="false"><b class="pk-title">${PACK_TITLE[kind]}</b>`;
+
+// (1.28) Many packs at once: each card once, with how many copies came, new if the first was new, its frame from
+// before the first copy to after the last, and the stamps its copies past Rainbow made
+function packMerge(all) {
+  const by = new Map();
+  for (const g of all) {
+    const m = by.get(g.id);
+    if (!m) by.set(g.id, { ...g, n: 1, stamps: g.stamp ? 1 : 0 });
+    else { m.n++; m.lvAfter = g.lvAfter; if (g.stamp) { m.stamps++; m.stamp = g.stamp; } }
+  }
+  return [...by.values()];
+}
+// (1.28) how many packs the buttons open at once, and what that many cost
+const PACK_NS = [1, 10, 50, 100];
+const packCost = (kind, n) => Object.fromEntries(Object.entries(PACKS[kind].cost).map(([k, v]) => [k, v * n]));
+const kNum = (n) => (n >= 1e4 ? `${+(n / 1e3).toFixed(n >= 1e5 ? 0 : 1)}K` : n.toLocaleString()); // 20K, 200K
+const costText = (c) => (c.coins ? `${c.coins.toLocaleString()} coins` : `${c.shards.toLocaleString()} Skyfall Shards`);
+// what a card (or a card's copies, with n) did: NEW!, a frame up, stamps or more copies
+function packNote(g) {
+  const n = g.n || 1;
+  if (g.isNew) return `<b class="pk-new">NEW!</b>${n > 1 ? ` <span>+${n - 1} more</span>` : ''}`;
+  if (g.lvAfter > g.lvBefore) return `<b class="pk-up">${LEVEL_NAMES[g.lvAfter - 1]} frame!</b>`;
+  const st = g.stamps ?? (g.stamp ? 1 : 0);
+  if (st) return `<b class="pk-up"><i class="stp" style="--t1:${TIERS[g.stamp].color}"></i>+${st} ${TIERS[g.stamp].name} stamp${st > 1 ? 's' : ''}</b>`;
+  return `<span>+${n} cop${n > 1 ? 'ies' : 'y'}</span>`;
+}
 
 export const CardsUI = {
   // ------------------------------------------------------------ small cards
@@ -397,24 +424,35 @@ export const CardsUI = {
     const pack = (kind) => {
       const P = PACKS[kind], free = kind === 'basic' && freePackReady();
       const odds = TIER_IDS.map((t) => `<span style="--t1:${TIERS[t].color}"><i class="gem"></i>${TIERS[t].name} ${P.odds[t]}%</span>`).join('');
-      const price = P.cost.coins ? `${P.cost.coins.toLocaleString()} coins` : `${P.cost.shards} Skyfall Shards`;
+      // (1.28) open 1, 10, 50 or 100 at once (the owner's ask: with millions of coins, one at a time is too slow)
+      const buys = PACK_NS.map((n) => {
+        const c = packCost(kind, n), ok = Meta.canAfford(c);
+        return `<button class="btn small pk-buy" data-mact="pack-open" data-p="${kind}" data-n="${n}" ${ok ? '' : 'disabled'} title="${esc(costText(c))}"><b>×${n}</b><small>${costChips(c, kNum)}</small></button>`;
+      }).join('');
       return `<div class="pk-offer panel"><div class="pk-pack ${kind}">${packPic(kind)}</div>
         <div class="pk-info"><b>${esc(P.name)}</b><span class="small">${esc(P.text)}</span><div class="pk-odds small">${odds}</div>
-          <button class="btn small" data-mact="pack-open" data-p="${kind}" ${free ? 'data-free="1"' : ''} ${free || Meta.canAfford(P.cost) ? '' : 'disabled'}>${free ? 'Open your free pack' : `Open · ${price}`}</button></div></div>`;
+          ${free ? '<button class="btn small" data-mact="pack-open" data-p="basic" data-free="1">Open your free pack</button>' : ''}<div class="pk-buys">${buys}</div></div></div>`;
     };
     return `<p class="pg-note">Collection cards give no stats: they are just for your binder. A copy of a card you have raises its frame: Bronze, Silver (2 copies), Gold (4), Holo (8) and Rainbow (16). Past Rainbow a copy becomes a stamp of its rarity: ${STAMP_COPY} stamps make a copy of any card of that rarity you choose.</p>
       <div class="pk-offers">${pack('basic')}${pack('premium')}</div>
       <div class="pk-foot"><span class="small">You have ${packOwnedCount()} of ${PACK_CARDS.length} Hearthvale cards.</span><button class="btn small secondary" data-mact="bnd-open">Open the binder</button></div>`;
   },
-  // opens a pack: tap the pack, then each card to turn it (or Turn all)
-  openPackModal(kind, free) {
-    const got = openPack(kind, free);
-    if (!got) { this.toast('Not enough to pay for that pack.'); return; }
+  // opens a pack: tap the pack, then each card to turn it (or Turn all). (1.28) Or 10, 50 or 100 at once (only when
+  // all of them can be paid for): a stack of packs, torn open together, then one grid of what they held (packResults)
+  openPackModal(kind, free, n = 1) {
+    n = free ? 1 : Math.max(1, Math.min(PACK_NS[PACK_NS.length - 1], n | 0));
+    if (!free && !Meta.canAfford(packCost(kind, n))) { this.toast(`Not enough to pay for ${n > 1 ? `${n} packs` : 'that pack'}.`); return; }
+    const packs = [];
+    for (let i = 0; i < n; i++) { const got = openPack(kind, free); if (!got) break; packs.push(got); }
+    if (!packs.length) { this.toast('Not enough to pay for that pack.'); return; }
     Audio.play('chest');
-    this.packGot = got; this.packKind = kind;
-    const P = PACKS[kind];
-    this.openModal(`${xBtn('data-mact="pack-done"', { screen: true })}<div class="pk-open"><div class="pk-pack big ${kind}" data-mact="pack-tear" role="button" aria-label="Open the ${esc(P.name)}">${packPic(kind)}</div>
-      <div class="small pk-hint">${esc(P.name)} · tap it to open</div></div>`);
+    this.packKind = kind;
+    this.packMulti = packs.length > 1 ? packs : null;
+    this.packGot = this.packMulti ? [] : packs[0];
+    const P = PACKS[kind], many = packs.length;
+    const pic = many > 1 ? `<i class="pk-ghost">${packPic(kind)}</i><i class="pk-ghost g2">${packPic(kind)}</i>${packPic(kind)}<b class="pk-count">×${many}</b>` : packPic(kind);
+    this.openModal(`${xBtn('data-mact="pack-done"', { screen: true })}<div class="pk-open"><div class="pk-pack big ${kind}${many > 1 ? ' stack' : ''}" data-mact="pack-tear" role="button" aria-label="Open the ${many > 1 ? `${many} packs` : esc(P.name)}">${pic}</div>
+      <div class="small pk-hint">${many > 1 ? `${many} ${esc(P.name)}s · tap to open them all` : `${esc(P.name)} · tap it to open`}</div></div>`);
     this.modalKind = 'pack';
     this.el.modal.classList.add('card-modal');
     if (!this.packFitHooked) { this.packFitHooked = true; addEventListener('resize', () => this.packFit()); }
@@ -423,7 +461,7 @@ export const CardsUI = {
   // (the same card as in the binder, shrunk to fit) with a glow in its tier's colour
   packTear() {
     const box = this.el.modal.querySelector('.pk-open');
-    if (!box || !this.packGot || box.querySelector('.pk-row') || box.classList.contains('tearing')) return;
+    if (!box || !this.packGot || box.querySelector('.pk-row, .pkm-grid') || box.classList.contains('tearing')) return;
     Audio.play('levelup');
     box.classList.add('tearing');
     setTimeout(() => this.packDeal(box), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380);
@@ -431,22 +469,60 @@ export const CardsUI = {
   packDeal(box) {
     if (!this.packGot || !box.isConnected) return;
     box.classList.remove('tearing');
-    box.innerHTML = `<div class="pk-row">${this.packGot.map((g, i) => {
-      const c = CARD_BY_ID[g.id], T = TIERS[c.tier];
-      const note = g.isNew ? '<b class="pk-new">NEW!</b>' : g.lvAfter > g.lvBefore ? `<b class="pk-up">${LEVEL_NAMES[g.lvAfter - 1]} frame!</b>`
-        : g.stamp ? `<b class="pk-up"><i class="stp" style="--t1:${TIERS[g.stamp].color}"></i>+1 ${TIERS[g.stamp].name} stamp</b>` : '<span>+1 copy</span>';
-      return `<div class="pk-slot t${c.tier}" style="--t1:${T.color};--i:${i}" data-mact="pack-flip" data-i="${i}" aria-label="${esc(`${T.name} card`)}">
-        <i class="pk-rays"></i><div class="pk-in"><div class="pk-back"><i></i></div><div class="pk-front"><div class="pk-scale">${this.packCardHTML(g.id)}</div></div></div>
-        <div class="pk-note small">${note}</div></div>`;
-    }).join('')}</div>
+    if (this.packMulti) { this.packDealMulti(box); return; }
+    box.innerHTML = `<div class="pk-row">${this.packGot.map((g, i) => this.packSlotHTML(g, i)).join('')}</div>
       <div class="loot-actions"><button class="btn small secondary" data-mact="pack-all">Turn all</button>
         <button class="btn small secondary" data-mact="pack-again">Open another</button><button class="btn small" data-mact="pack-done">Done</button></div>`;
     this.packFit();
   },
+  // (1.28) Many packs at once (the owner's sketch, Dec 9): every card you got as one small square, each card once
+  // with ×N for its copies, rarest first, glowing in its tier's colour; NEW and frame-up marks on them; tap one to
+  // read it. Under the grid what the packs did all together and the stamps they made, and buttons to open more.
+  packDealMulti(box) {
+    const packs = this.packMulti, all = packs.flat(), merged = packMerge(all), P = PACKS[this.packKind];
+    const tier = (m) => TIER_IDS.indexOf(CARD_BY_ID[m.id].tier);
+    const order = [...merged].sort((a, b) => tier(b) - tier(a) || (b.isNew - a.isNew) || (b.lvAfter - b.lvBefore) - (a.lvAfter - a.lvBefore) || b.n - a.n || CARD_BY_ID[a.id].num - CARD_BY_ID[b.id].num);
+    this.packTiles = order;
+    const tiles = order.map((m, i) => {
+      const c = CARD_BY_ID[m.id], up = !m.isNew && m.lvAfter > m.lvBefore;
+      return `<button class="pkm-tile t${c.tier}" style="--t1:${TIERS[c.tier].color};--i:${Math.min(i, 60)}" data-mact="pack-tile" data-i="${i}" aria-label="${esc(`${c.name}, ${TIERS[c.tier].name}${m.n > 1 ? `, ${m.n} copies` : ''}${m.isNew ? ', new' : ''}`)}">${packArt(m.id)}${m.isNew ? '<i class="pkm-new">NEW</i>' : up ? `<i class="pkm-up" title="${LEVEL_NAMES[m.lvAfter - 1]} frame">▲</i>` : ''}${m.n > 1 ? `<b class="pkm-n">×${m.n}</b>` : ''}</button>`;
+    }).join('');
+    const count = (f) => merged.filter(f).length;
+    const fresh = count((m) => m.isNew), ups = count((m) => !m.isNew && m.lvAfter > m.lvBefore);
+    const stampsBy = TIER_IDS.map((t) => [t, all.filter((g) => g.stamp === t).length]).filter(([, n]) => n);
+    const stampLine = stampsBy.length ? `<span class="pkm-stamps">Stamps: ${stampsBy.map(([t, n]) => `<span><i class="stp" style="--t1:${TIERS[t].color}"></i><b>+${n}</b> ${TIERS[t].name}</span>`).join('')}</span>` : '';
+    const buys = PACK_NS.map((n) => {
+      const c = packCost(this.packKind, n);
+      return `<button class="btn small pk-buy" data-mact="pack-again" data-n="${n}" ${Meta.canAfford(c) ? '' : 'disabled'} title="${esc(costText(c))}"><b>×${n}</b><small>${costChips(c, kNum)}</small></button>`;
+    }).join('');
+    box.innerHTML = `<div class="pkm-head"><b>${packs.length} ${esc(P.name)}s · ${all.length} cards</b>${fresh ? ` · <b class="pk-new">${fresh} new</b>` : ''}${ups ? ` · <b class="pk-up">${ups} frame${ups > 1 ? 's' : ''} up</b>` : ''}</div>
+      <div class="pkm-grid">${tiles}</div>
+      <div class="pkm-info small" hidden></div>${stampLine ? `<div class="pkm-st small">${stampLine}</div>` : ''}
+      <div class="pkm-foot"><span class="pk-buys">${buys}</span><button class="btn small" data-mact="pack-done">Done</button></div>`;
+    box.classList.add('multi');
+  },
+  // tap a square: its name, rarity and what the packs did to it, in the line under the grid
+  packTileInfo(i) {
+    const m = this.packTiles?.[i], line = this.el.modal.querySelector('.pkm-info');
+    if (!m || !line) return;
+    const c = CARD_BY_ID[m.id], T = TIERS[c.tier];
+    this.el.modal.querySelectorAll('.pkm-tile.sel').forEach((t) => t.classList.remove('sel'));
+    this.el.modal.querySelector(`.pkm-tile[data-i="${i}"]`)?.classList.add('sel');
+    line.hidden = false;
+    line.innerHTML = `<b style="color:${T.color}">${esc(c.name)}</b> · ${T.name} · ${m.n > 1 ? `${m.n} copies · ` : ''}${packNote(m)} · now ${LEVEL_NAMES[m.lvAfter - 1] || 'Bronze'} frame`;
+    Audio.play('click');
+  },
+  // one card's pocket in the reveal: face down, turns to the real card with a note under it
+  packSlotHTML(g, i) {
+    const c = CARD_BY_ID[g.id], T = TIERS[c.tier];
+    return `<div class="pk-slot t${c.tier}" style="--t1:${T.color};--i:${i}" data-mact="pack-flip" data-i="${i}" aria-label="${esc(`${T.name} card`)}">
+        <i class="pk-rays"></i><div class="pk-in"><div class="pk-back"><i></i></div><div class="pk-front"><div class="pk-scale">${this.packCardHTML(g.id)}</div></div></div>
+        <div class="pk-note small">${packNote(g)}</div></div>`;
+  },
   // the real card is drawn at its full size (315 x 440) and scaled down to the pocket
   packFit() {
     const row = this.el.modal.querySelector('.pk-row'), pocket = row?.querySelector('.pk-in');
-    if (pocket) row.style.setProperty('--k', (pocket.clientWidth / 315).toFixed(4));
+    if (pocket?.clientWidth) row.style.setProperty('--k', (pocket.clientWidth / 315).toFixed(4)); // (not while hidden behind the many-packs list)
   },
   packFlip(i) {
     const s = this.el.modal.querySelector(`.pk-slot[data-i="${i}"]`);
@@ -458,16 +534,17 @@ export const CardsUI = {
   },
   packAct(act, el) {
     switch (act) {
-      case 'pack-open': this.openPackModal(el.dataset.p, !!el.dataset.free); return true;
+      case 'pack-open': this.openPackModal(el.dataset.p, !!el.dataset.free, +el.dataset.n || 1); return true;
+      case 'pack-tile': this.packTileInfo(+el.dataset.i); return true;
       case 'pack-tear': this.packTear(); return true;
       case 'pack-flip': this.packFlip(+el.dataset.i); return true;
       case 'pack-all': this.packGot?.forEach((_, i) => setTimeout(() => { const s = this.el.modal.querySelector(`.pk-slot[data-i="${i}"]`); if (s && !s.classList.contains('up')) this.packFlip(i); }, i * 180)); return true;
       case 'pack-again': {
-        const kind = this.packKind;
-        if (!Meta.canAfford(PACKS[kind].cost)) { this.toast('Not enough to pay for another one.'); return true; }
-        this.closeModal(); this.openPackModal(kind, false); return true;
+        const kind = this.packKind, n = +el.dataset.n || 1;
+        if (!Meta.canAfford(packCost(kind, n))) { this.toast('Not enough to pay for that.'); return true; }
+        this.closeModal(); this.openPackModal(kind, false, n); return true;
       }
-      case 'pack-done': this.el.modal.classList.remove('card-modal'); this.closeModal(); this.packGot = null; if (this.screen === 'merchant') this.showMerchant(); return true;
+      case 'pack-done': this.el.modal.classList.remove('card-modal'); this.closeModal(); this.packGot = null; this.packMulti = null; if (this.screen === 'merchant') this.showMerchant(); return true;
       case 'bnd-card': this.showCardKey(el.dataset.key, this.modalKind === 'dexsheet' ? this.dexSel : null, el); return true;
       case 'card-step': this.cardStep(+el.dataset.d); return true;
       case 'card-close': this.closeCard(); return true;

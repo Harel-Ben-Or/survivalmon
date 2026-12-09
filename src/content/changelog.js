@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.28', date: '9 Dec 2026',
+    notes: [
+      { h: 'Open 10, 50 or 100 card packs at once', t: 'The Merchant\'s Card packs tab has ×1, ×10, ×50 and ×100 buttons for each pack. Open many and you see everything in one grid: each card once as a small picture, the rarest first, with ×2, ×3... for copies, NEW on new cards and ▲ where a frame went up. Tap a card to see what it is. The stamps the packs made are counted under the grid.' },
+      { h: 'Buy ×5 or ×10', t: 'The Training Hall, the Spirit Shrine, the Workshop (gear levels and tools) and the Merchant\'s goods have ×1 ×5 ×10 at the top. Pick one and every buy button there buys that many at once, as many as you can pay for, and says what they cost all together.' },
+    ],
+  },
+  {
     v: '1.27', date: '9 Dec 2026',
     notes: [
       { h: 'A tidier run summary', t: 'The end of a run is easier to read: smaller pictures, more numbers (bosses, elites, coins a minute, chests...) and a neat table of what everyone did. Every gear piece you got is shown, with New, BP (a blueprint) or a star, next to the stones, eggs and survivalmons you found.' },

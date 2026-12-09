@@ -41,8 +41,8 @@ export const Shrine = {
   value(id, L = this.level(id)) { const n = this.node(id); return n.ladder ? ladder(L, n.per, SHRINE_FROM, ECON.shrine.K) : n.per * L; },
   maxLevel(n) { return n.ladder && Meta.buildingLevel('shrine') >= 5 ? Infinity : Math.min(n.max, Meta.buildingBonus('shrine', 'cap')); },
   // 1.35x a level up to Lv 15; past it (only the ladder upgrades go that far after Lv 25) ECON.shrine.rate
-  cost(id) {
-    const n = this.node(id), L = this.level(id);
+  cost(id, L = this.level(id)) { // (1.28: any level, for the x5 / x10 buttons' totals)
+    const n = this.node(id);
     if (L >= this.maxLevel(n)) return null;
     const late = n.ladder ? ECON.shrine.rate : 1.35;
     return Math.round(n.base * Math.pow(1.35, Math.min(L, SHRINE_FROM)) * Math.pow(late, Math.max(0, L - SHRINE_FROM)));

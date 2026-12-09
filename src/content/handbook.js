@@ -443,6 +443,10 @@ const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 
       ['**Blueprints**', 'A gear piece you already have', 'Stars on that piece ([[gear]])'],
       ['**Card stamps**', 'A copy of a Rainbow card', 'Card copies and Mythic gear ([[cards]])']] },
   ] },
+  { h: 'Buying many at once', body: [
+    'The Training Hall, the Spirit Shrine, the Workshop and the Merchant\'s goods have **×1 ×5 ×10** at the top. Pick ×5 or ×10 and every buy button there buys that many: as many as you can pay for, up to that many (and up to the top level). The button says how many and what they cost all together.',
+    'Card packs have their own buttons: open **1, 10, 50 or 100** at once (see [[cards]]).',
+  ] },
   { h: 'Coins', body: ['Harder gates pay far more: every gate step pays 1.6× the coins of the one before it. Coin gain at the Training Hall adds to coins from monsters you defeat, and Gem Nose adds to coins and materials.'] },
   { h: 'Skyfall Shards', body: [
     'Shards are rare. In runs they come from gates **Lv 2 and up**: every boss drops some (1 at Lv 2, 2 at Lv 3, 3 at Lv 4) and the Night Lord three times as many. Elites and other monsters drop one only now and then.',
@@ -510,7 +514,7 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
     'Spend {i:shard} Skyfall Shards on rare things. The offers change every day at midnight.',
     { ul: ['**Eggs** from 20 to 1,000 shards (see [[eggs]]).', '**Gear** for the hero you play: Regular 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
   ] },
-  { h: 'Card packs', body: ['The Card packs tab sells the Hearthvale Pack (2,000 coins) and the Premium Pack (40 shards). Your first pack is free. See [[cards]].'] },
+  { h: 'Card packs', body: ['The Card packs tab sells the Hearthvale Pack (2,000 coins) and the Premium Pack (40 shards), 1, 10, 50 or 100 at a time. Your first pack is free. See [[cards]].'] },
 ] };
 
 const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **📜 Goals** is at the top right in town.", sections: [
@@ -648,6 +652,7 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
     'There are **100** Collection cards: survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story. They give no stats: they are for collecting (and the Hall of Fame).',
     { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], ['Hearthvale Pack', '2,000 {i:coin}', '60%', '25%', '10%', '4%', '1%'], ['Premium Pack', '40 {i:shard}', '25%', '33%', '25%', '13%', '4%']] },
     'A pack holds 5 cards. A Premium Pack always has at least one Rare or better. Your **first Hearthvale Pack is free**.',
+    'Open **1, 10, 50 or 100** packs at once. One pack deals its 5 cards face down for you to turn. More than one shows everything they held in one grid: each card once, rarest first, with **×** how many copies, **NEW** on new cards and **▲** where a frame went up. Tap a card to see what it is. Under the grid are the stamps the packs made.',
   ] },
   { h: 'Frames', body: [
     'Copies of a card raise its frame:',

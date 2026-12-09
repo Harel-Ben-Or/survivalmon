@@ -2175,7 +2175,7 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
   background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 5px, transparent 5px 10px); }
 .pk-back i { position: absolute; left: 50%; top: 50%; width: 52%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 2px solid #f3d27a;
   background: #ffe9a0 url(icons/starters-192.png) center / cover; image-rendering: pixelated; box-shadow: 0 0 0 3px rgba(16,42,51,.8), 0 0 12px rgba(243,210,122,.5); }
-.pk-note { display: flex; justify-content: center; text-align: center; line-height: 1.15; opacity: 0; transition: opacity .3s .35s; }
+.pk-note { display: flex; flex-wrap: wrap; gap: 0 5px; justify-content: center; text-align: center; line-height: 1.15; opacity: 0; transition: opacity .3s .35s; }
 .pk-slot.up .pk-note { opacity: 1; }
 .pk-new { color: var(--red); }
 .pk-up { color: var(--gold); }
@@ -2505,3 +2505,46 @@ body.touch .t-chips { right: calc(64px + env(safe-area-inset-right)); }
   .rr-row { grid-template-columns: 24px minmax(0, 1fr) 70px 40px 40px; column-gap: 4px; }
   .rr-lrow { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* (1.28) Buying many at once (ui/bulk.js): the ×1 ×5 ×10 picker in a shop's header and a gear piece's pop-up */
+.qty-bar { flex: none; display: inline-flex; align-items: center; gap: 3px; }
+.pg-tools .qty-bar { margin-left: 4px; padding-left: 7px; border-left: 2px solid var(--panel-edge); }
+.qty-bar .pg-tool { padding: 0 7px; min-width: 34px; }
+.wd-up .qty-bar .pg-tool { height: 26px; font-size: calc(12px * var(--ts)); }
+/* many packs: a stack with its count, torn open together */
+.pk-pack.stack { overflow: visible; }
+.pk-ghost { position: absolute; inset: 0; z-index: -1; transform: translate(9%, -5%) rotate(8deg); filter: brightness(.75); pointer-events: none; }
+.pk-ghost.g2 { transform: translate(-9%, -3%) rotate(-7deg); filter: brightness(.6); }
+.pk-ghost img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pk-ghost .pk-title { display: none; }
+.pk-count { position: absolute; right: -10%; bottom: 4%; z-index: 2; font: 900 13cqw/1 var(--font-title); color: var(--ink); background: var(--gold); border: 3px solid var(--ink); border-radius: 999px; padding: 4% 9%; box-shadow: 0 3px 0 rgba(0,0,0,.45); pointer-events: none; }
+.pk-buys { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.pk-buy { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 58px; padding: 3px 8px; line-height: 1.05; }
+.pk-buy b { font-size: calc(13px * var(--ts)); }
+.pk-buy small { display: inline-flex; gap: 4px; font-size: calc(10.5px * var(--ts)); font-weight: 700; }
+.pk-buy .cost { display: inline-flex; align-items: center; gap: 2px; }
+.pk-buy .cost img { width: 11px; height: 11px; }
+/* the results of many packs: one square per card, rarest first, ×N for copies */
+.pk-open.multi { width: min(960px, 100%); height: 100%; gap: 6px; justify-content: flex-start; }
+.pkm-head { flex: none; padding: 2px 48px 0; text-align: center; font-size: calc(14px * var(--ts)); color: var(--text); text-shadow: 1px 1px 0 var(--ink); }
+.pkm-grid { flex: 0 1 auto; min-height: 0; width: 100%; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(40px, 6.4vw, 60px), 1fr)); gap: 6px; padding: 6px 8px; align-content: start; }
+.pkm-tile { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid var(--t1); border-radius: 7px; background: #0c0a14; cursor: pointer; overflow: visible; animation: pkmPop .3s calc(var(--i) * 16ms) both; }
+.pkm-tile .mc-pic { position: absolute; inset: 1px; display: block; border-radius: 5px; overflow: hidden; }
+.pkm-tile .mc-stand img { width: 78%; height: 78%; }
+.pkm-tile.tR { box-shadow: 0 0 6px color-mix(in srgb, var(--t1) 70%, transparent); }
+.pkm-tile.tE { box-shadow: 0 0 10px var(--t1), inset 0 0 6px var(--t1); }
+.pkm-tile.tL { box-shadow: 0 0 12px var(--t1), inset 0 0 8px var(--t1); animation: pkmPop .3s calc(var(--i) * 16ms) both, pkmGlow 1.8s ease-in-out infinite alternate; }
+.pkm-tile.sel { outline: 2px solid #fff; outline-offset: 2px; }
+.pkm-n { position: absolute; right: 2px; bottom: 0; font: 900 calc(12px * var(--ts))/1.1 var(--font); color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; pointer-events: none; }
+.pkm-new { position: absolute; left: -4px; top: -5px; font: 900 8px/1 var(--font); font-style: normal; color: #fff; background: var(--red); border: 1.5px solid var(--ink); border-radius: 4px; padding: 1px 3px; pointer-events: none; }
+.pkm-up { position: absolute; right: -4px; top: -5px; font: 900 9px/1 var(--font); font-style: normal; color: var(--ink); background: var(--gold); border: 1.5px solid var(--ink); border-radius: 4px; padding: 1px 2px; pointer-events: none; }
+.pkm-info, .pkm-st { flex: none; padding: 0 8px; text-align: center; color: var(--muted); }
+.pkm-info b { text-shadow: 1px 1px 0 var(--ink); }
+.pkm-stamps { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 12px; color: var(--text); }
+.pkm-stamps > span { display: inline-flex; align-items: center; gap: 3px; }
+.pkm-foot { flex: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; padding-bottom: 2px; }
+.pkm-foot .pk-buys { margin: 0; }
+.pkm-foot > .btn { align-self: stretch; min-width: 70px; }
+@keyframes pkmPop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+@keyframes pkmGlow { from { box-shadow: 0 0 8px var(--t1), inset 0 0 6px var(--t1); } to { box-shadow: 0 0 18px var(--t1), inset 0 0 10px var(--t1); } }
+@media (prefers-reduced-motion: reduce) { .pkm-tile, .pkm-tile.tL { animation: none; } }

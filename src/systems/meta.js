@@ -214,8 +214,8 @@ export const Meta = {
   level(id) { return this.data.training[id] || 0; },
   // Training Hall upgrades stop at the hall's level cap; at Lv 5 the ladder ones have no top (1.25)
   maxLevel(u) { return u.ladder && this.buildingLevel('training') >= 5 ? Infinity : Math.min(u.max, this.buildingBonus('training', 'cap')); },
-  cost(id) {
-    const u = TRAINING.find((x) => x.id === id), L = this.level(id);
+  cost(id, L = this.level(id)) { // (1.28: any level, for the x5 / x10 buttons' totals: ui/bulk.js)
+    const u = TRAINING.find((x) => x.id === id);
     return L >= this.maxLevel(u) ? null : trainCost(u.base, L);
   },
   buy(id) {
@@ -324,7 +324,7 @@ export const Meta = {
   pieceLevel(hero, slot, set = this.worn(hero, slot)) { return (set && this.data.gear[hero]?.[slot]?.lv?.[set]) || 0; },
   slotLevel(hero, slot) { return this.pieceLevel(hero, slot); }, // the level of the piece worn there
   slotCap() { return this.buildingBonus('workshop', 'cap'); },
-  pieceUpCost(hero, slot, set = this.worn(hero, slot)) { const L = this.pieceLevel(hero, slot, set); return !set || L >= this.slotCap() ? null : slotCost(L, slot); },
+  pieceUpCost(hero, slot, set = this.worn(hero, slot), L = this.pieceLevel(hero, slot, set)) { return !set || L >= this.slotCap() ? null : slotCost(L, slot); },
   pieceUp(hero, slot, set = this.worn(hero, slot)) {
     if (!this.ownsPiece(hero, slot, set) || !this.pay(this.pieceUpCost(hero, slot, set))) return false;
     const g = this.data.gear[hero][slot];
@@ -428,7 +428,7 @@ export const Meta = {
   // ---------------------------------------------------------- Workshop tools (better gathering)
   toolLevel(id) { return this.data.tools[id] || 0; },
   toolCap(t) { return Math.min(t.max, this.buildingBonus('workshop', 'tools')); },
-  toolUpCost(id) { const t = TOOLS.find((x) => x.id === id), L = this.toolLevel(id); return L >= this.toolCap(t) ? null : toolCost(id, L); },
+  toolUpCost(id, L = this.toolLevel(id)) { const t = TOOLS.find((x) => x.id === id); return L >= this.toolCap(t) ? null : toolCost(id, L); },
   toolUp(id) {
     if (!this.pay(this.toolUpCost(id))) return false;
     this.data.tools[id] = this.toolLevel(id) + 1;

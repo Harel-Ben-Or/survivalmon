@@ -125,6 +125,7 @@ export const TIPS = {
     'The Skyfall counter sells rare eggs for Skyfall Shards, and swaps shards for materials.',
   ],
   b_team: [{ t: 'Pick your hero, then tap survivalmons to put them in your team; tap a slot to take one out. Ready? Hit the button at the bottom right!', focus: '.go-btn' }],
+  bulkbuy: [{ t: 'Buying a lot, {name}? Tap ×5 or ×10 up here and every buy button on this page buys that many at once, as many as you can pay for.', focus: '.qty-bar' }],
   upgrade: [{ t: 'Every building has levels. Upgrades cost coins plus wood, stone, clay and iron from runs, and take a while to build. Skyfall Shards finish them at once.', focus: '.panel.bld' }],
   hatched: [
     'Your first survivalmon! It fights beside you in runs, and earns EXP for every monster it defeats.',
@@ -134,7 +135,7 @@ export const TIPS = {
   // (1.26) a new id, so players who saw the old "every gate has its own levels" tip learn the circle too
   gatecircle: [{ t: "Every gate has levels from Lv 1 to Lv 4, and they open in a circle: North, East, South, West, then North again a level up. Win the newest one to open the next. Tap the map to see them all and pick any gate you've opened.", focus: '.t2-gate' }],
   achv: ['An achievement! They pay Skyfall Shards. See them all in the Survilection.'],
-  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
+  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.', { t: 'Got coins to spare? Open 10, 50 or even 100 packs at once with these buttons.', focus: '.pk-buys' }],
   binder: [{ t: 'Your binder has two parts: Achievement cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
   infini: [{ t: "This portal leads straight to the Scar, {name}: Infiniwild. It never ends, and every 2 minutes the monsters grow a Depth stronger.", focus: '.gc-irow' },
     { t: "Each Depth ends with its boss. Beat it and your whole build is saved there: next time you can start at the Depth after it, with that build. Starting at Depth 1 tries a new one. Pick your start here.", focus: '.gc-irow' }],

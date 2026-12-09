@@ -15,6 +15,7 @@ import { Shrine } from '../systems/shrine.js';
 import { freePackReady } from '../systems/cardpacks.js';
 import { Audio } from '../core/audio.js';
 import { xBtn } from './xbtn.js';
+import { qtyBar, plan, affordCost, times } from './bulk.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
@@ -24,11 +25,11 @@ const left = (ms) => { const sec = Math.max(0, ms / 1000), h = Math.floor(sec / 
 // "120 coins, 4 wood…" as small icon chips; red where you're short
 // (1.25) 12,345,678 as 12.3M and 118,267,834,412 as 118B, so a cost chip stays short; smaller numbers in full
 export const bigNum = (n) => (n >= 1e12 ? `${+(n / 1e12).toFixed(n >= 1e13 ? 0 : 1)}T` : n >= 1e9 ? `${+(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B` : n >= 1e7 ? `${+(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)}M` : n.toLocaleString());
-export const costChips = (c) => {
+export const costChips = (c, num = bigNum) => { // (num: how a number is written; the pack buttons say 20K)
   if (!c) return '';
   const have = { coins: Meta.coins, shards: Meta.shards, ...Meta.data.mats };
   return ['coins', 'shards', ...MAT_KEYS].filter((k) => c[k]).map((k) =>
-    `<span class="cost ${have[k] < c[k] ? 'short' : ''}" title="${c[k].toLocaleString()}"><img class="px" src="${icon(k === 'coins' ? 'coin' : k === 'shards' ? 'shard' : MATERIALS[k].icon)}" alt="">${bigNum(c[k])}</span>`).join('');
+    `<span class="cost ${have[k] < c[k] ? 'short' : ''}" title="${c[k].toLocaleString()}"><img class="px" src="${icon(k === 'coins' ? 'coin' : k === 'shards' ? 'shard' : MATERIALS[k].icon)}" alt="">${num(c[k])}</span>`).join('');
 };
 const wallet = () => `<span class="pg-chip"><img class="px inline-ic" src="${icon('coin')}" alt="Coins"> ${Meta.coins.toLocaleString()}</span><span class="pg-chip">${shardIc()} ${Meta.shards}</span>${Object.entries(MATERIALS).map(([k, m]) => `<span class="pg-chip mat-chip"><img class="px inline-ic" src="${icon(m.icon)}" alt="${m.name}"> ${Meta.data.mats[k]}</span>`).join('')}`;
 // screen -> the building it belongs to, and how to redraw it
@@ -72,7 +73,7 @@ export const ShopUI = {
   showWorkshop(hero = this.wsHero || Meta.hero) {
     this.wsHero = hero;
     const tab = this.wsTab || 'gear';
-    const tabs = tabBtn('ws-tab', tab, 'gear', 'Gear') + tabBtn('ws-tab', tab, 'tools', 'Tools');
+    const tabs = tabBtn('ws-tab', tab, 'gear', 'Gear') + tabBtn('ws-tab', tab, 'tools', 'Tools') + qtyBar(this.buyN || 1); // (1.28) ×1 ×5 ×10: gear levels and tools
     const body = tab === 'tools' ? this.toolsHTML() : this.gearHTML(hero);
     // the gear panes scroll on their own: keep where each one was when the page is drawn again
     const panes = ['.ws-bon', '.ws-mid', '.ws-inv'], keep = this.screen === 'workshop' ? panes.map((q) => this.el.select.querySelector(q)?.scrollTop || 0) : null;
@@ -133,6 +134,7 @@ export const ShopUI = {
     const hero = this.wsHero;
     if (!Meta.ownsPiece(hero, slot, set)) return;
     const T = setTier(set), L = Meta.pieceLevel(hero, slot, set), c = Meta.pieceUpCost(hero, slot, set), worn = Meta.worn(hero, slot);
+    const N = this.buyN || 1, p = plan(N, L, (l) => Meta.pieceUpCost(hero, slot, set, l), affordCost), up = Math.max(1, p.k); // (1.28) up to ×N levels
     // its stars: one for every few blueprints (a blueprint is this same piece found again)
     const st = Meta.pieceStars(hero, slot, set), bp = Meta.pieceBlueprints(hero, slot, set), need = STARS.need[st];
     const stars = `<div class="wd-stars"><span class="stars">${'★'.repeat(st)}<s>${'★'.repeat(STARS.max - st)}</s></span>
@@ -143,7 +145,7 @@ export const ShopUI = {
         <div class="wd-name"><b>${esc(pieceName(hero, set, slot))}</b> <span class="wd-tier">${T.name}</span>
           <div class="small">${SLOT_NAME[slot]} · Lv ${L} · ${esc(pieceStat(set, slot, L, st).text)}</div></div></div>
       <div class="wd-act">${set === worn ? '<span class="wd-on">Equipped</span>' : `<button class="btn small" data-mact="wear" data-s="${slot}" data-set="${set}">Equip</button>${worn ? `<span class="small">instead of ${esc(pieceName(hero, worn, slot))}</span>` : ''}`}</div>
-      <div class="wd-up">${c ? `<span class="next">Lv ${L + 1}: ${esc(pieceStat(set, slot, L + 1, st).text)}</span><span class="costs">${costChips(c)}</span><button class="btn small" data-mact="piece-up" data-s="${slot}" data-set="${set}" ${Meta.canAfford(c) ? '' : 'disabled'}>Level up</button>`
+      <div class="wd-up">${c ? `<span class="next">Lv ${L + up}: ${esc(pieceStat(set, slot, L + up, st).text)}</span>${qtyBar(N)}<span class="costs">${costChips(p.cost)}</span><button class="btn small" data-mact="piece-up" data-s="${slot}" data-set="${set}" ${p.k ? '' : 'disabled'}>${times('Level up', p.k)}</button>`
         : `<span class="next">${Meta.buildingLevel('workshop') >= 5 ? 'Top level' : 'Top level for now: upgrade the Workshop to go higher'}</span>`}</div>
       ${stars}
       ${this.setBonusHTML(hero, set)}</div>`);
@@ -261,10 +263,10 @@ export const ShopUI = {
   },
   toolsHTML() {
     const rows = TOOLS.map((t) => {
-      const L = Meta.toolLevel(t.id), cap = Meta.toolCap(t), c = Meta.toolUpCost(t.id);
+      const L = Meta.toolLevel(t.id), cap = Meta.toolCap(t), c = Meta.toolUpCost(t.id), p = plan(this.buyN || 1, L, (l) => Meta.toolUpCost(t.id, l), affordCost);
       return `<div class="train-row"><img class="px" src="${icon(t.icon, 3)}" alt="">
         <div class="train-info"><b>${esc(t.name)}</b> <span class="lvl">Lv ${L}/${t.max}</span><div class="now">${esc(t.text(L))}</div>${c ? `<div class="next">Next: ${esc(t.text(L + 1))}</div>` : L < t.max ? `<div class="next">Upgrade the Workshop to go past Lv ${cap}</div>` : ''}</div>
-        ${c ? `<div class="slot-buy"><span class="costs">${costChips(c)}</span><button class="btn small" data-mact="tool-up" data-t="${t.id}" ${Meta.canAfford(c) ? '' : 'disabled'}>Upgrade</button></div>` : `<span class="lvl">${L >= t.max ? 'MAX' : `Lv ${cap} cap`}</span>`}</div>`;
+        ${c ? `<div class="slot-buy"><span class="costs">${costChips(p.cost)}</span><button class="btn small" data-mact="tool-up" data-t="${t.id}" ${p.k ? '' : 'disabled'}>${times('Upgrade', p.k)}</button></div>` : `<span class="lvl">${L >= t.max ? 'MAX' : `Lv ${cap} cap`}</span>`}</div>`;
     }).join('');
     return `<p class="pg-note">Better tools bring home more from the gathering spots in your runs (trees, rocks, clay and ore).</p><div class="panel ws-slots tools-list">${rows}</div>`;
   },
@@ -275,17 +277,18 @@ export const ShopUI = {
   showMerchant() {
     const tab = this.shopTab || 'goods';
     const tabs = tabBtn('shop-tab', tab, 'goods', 'Goods') + tabBtn('shop-tab', tab, 'skyfall', `${shardIc()} Skyfall`) + tabBtn('shop-tab', tab, 'packs', `🎴 Card packs${freePackReady() ? ' <b class="mc-dot">1</b>' : ''}`);
-    this.page('merchant', tab === 'skyfall' ? this.skyfallHTML() : tab === 'packs' ? this.packsHTML() : this.goodsHTML(), { title: 'Merchant', tools: tabs, chips: wallet() });
+    this.page('merchant', tab === 'skyfall' ? this.skyfallHTML() : tab === 'packs' ? this.packsHTML() : this.goodsHTML(), { title: 'Merchant', tools: tabs + (tab === 'goods' ? qtyBar(this.buyN || 1) : ''), chips: wallet() });
     if (tab === 'packs') this.tip('cardpacks');
   },
   goodsHTML() {
     const g = Meta.buildingLevel('merchant'), stock = ITEMS.slice(0, Meta.buildingBonus('merchant', 'stock'));
     const inBag = (id) => Meta.bagList().filter((x) => x.id === id).reduce((s, x) => s + x.n, 0);
     const rows = stock.map((it) => {
-      const c = itemPrice(it.id, g, Meta.topTier()), full = Meta.itemCount(itemKey(it.id, g)) >= STACK_MAX, n = inBag(it.id);
+      const c = itemPrice(it.id, g, Meta.topTier()), have = Meta.itemCount(itemKey(it.id, g)), full = have >= STACK_MAX, n = inBag(it.id);
+      const p = plan(this.buyN || 1, have, (i) => (i >= STACK_MAX ? null : c), affordCost); // (1.28) up to ×N, while the bag has room
       return `<div class="train-row"><img class="px" src="${icon(it.icon, 3)}" alt="">
         <div class="train-info"><b>${esc(itemName(it.id, g))}</b>${n ? ` <span class="lvl">${n} in bag</span>` : ''}<div class="now">${esc(itemText(it.id, g))}</div></div>
-        <div class="slot-buy"><span class="costs">${costChips(c)}</span><button class="btn small buy-btn" data-mact="buy-item" data-item="${it.id}" ${!full && Meta.canAfford(c) ? '' : 'disabled'}>${full ? 'Bag full' : 'Buy'}</button></div></div>`;
+        <div class="slot-buy"><span class="costs">${costChips(full ? c : p.cost)}</span><button class="btn small buy-btn" data-mact="buy-item" data-item="${it.id}" ${!full && p.k ? '' : 'disabled'}>${full ? 'Bag full' : times('Buy', p.k)}</button></div></div>`;
     }).join('');
     const bag = Meta.bagList();
     return `<p class="pg-note">Grade ${GRADES[g - 1]} goods: a higher Merchant level sells stronger ones (for much more), and prices go up with the furthest gate you've opened. They wait in your bag: open it in a run with B or the bag button under the map. Up to ${SHOP_CAP} of each kind a run.</p>
@@ -388,16 +391,25 @@ export const ShopUI = {
       case 'ws-piece': if (performance.now() - (this.wsDragAt || 0) > 350) this.showGearPiece(el.dataset.s, el.dataset.set); return true;
       case 'ws-set': this.showGearSet(el.dataset.set); return true;
       case 'wsp-close': this.wsPop = null; this.closeModal(); return true;
-      case 'piece-up': if (Meta.pieceUp(this.wsHero, el.dataset.s, el.dataset.set)) Audio.play('levelup'); this.wsRefresh(); return true;
+      case 'piece-up': { let n = 0; while (n < (this.buyN || 1) && Meta.pieceUp(this.wsHero, el.dataset.s, el.dataset.set)) n++; if (n) Audio.play('levelup'); this.wsRefresh(); return true; }
       case 'ws-tab': this.wsTab = el.dataset.t; Audio.play('click'); this.showWorkshop(); return true;
       case 'slot-up': if (Meta.slotUp(this.wsHero, el.dataset.s)) Audio.play('levelup'); this.showWorkshop(); return true;
       case 'wear': this.wearPieces([[el.dataset.s, el.dataset.set]]); return true;
       case 'wear-set': { const set = el.dataset.set; this.wearPieces(SLOTS.filter((s) => Meta.ownsPiece(this.wsHero, s, set)).map((s) => [s, set])); return true; }
-      case 'tool-up': if (Meta.toolUp(el.dataset.t)) Audio.play('levelup'); this.showWorkshop(); return true;
+      case 'tool-up': { let n = 0; while (n < (this.buyN || 1) && Meta.toolUp(el.dataset.t)) n++; if (n) Audio.play('levelup'); this.showWorkshop(); return true; }
+      // (1.28) the ×1 ×5 ×10 picker: every buy button on the shop screens then buys that many (ui/bulk.js)
+      case 'buy-n': {
+        this.buyN = +el.dataset.n || 1; Audio.play('click');
+        if (this.modalKind === 'wspop' && !this.el.modal.classList.contains('hidden')) this.wsRefresh();
+        else if (this.screen === 'training') this.renderTraining(); else this[REDRAW[this.screen]]?.();
+        return true;
+      }
       case 'shop-tab': this.shopTab = el.dataset.t; Audio.play('click'); this.showMerchant(); return true;
       case 'buy-item': {
         const id = el.dataset.item, g = Meta.buildingLevel('merchant');
-        if (Meta.itemCount(itemKey(id, g)) < STACK_MAX && Meta.pay(itemPrice(id, g, Meta.topTier()))) { Meta.addItem(id, g); Audio.play('coin'); }
+        let n = 0;
+        while (n < (this.buyN || 1) && Meta.itemCount(itemKey(id, g)) < STACK_MAX && Meta.pay(itemPrice(id, g, Meta.topTier()))) { Meta.addItem(id, g); n++; }
+        if (n) Audio.play('coin');
         this.showMerchant(); return true;
       }
       case 'buy-egg': if (this.buyEgg(el.dataset.o)) Audio.play('chest'); this.showMerchant(); return true;
