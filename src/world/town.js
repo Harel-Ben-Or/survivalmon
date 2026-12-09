@@ -205,7 +205,11 @@ export class Town {
     const band = 2 * TILE + 6;
     this.solid(0, 0, (GX - 3) * TILE, band); this.solid((GX + 3) * TILE, 0, this.pw - (GX + 3) * TILE, band);
     this.solid(0, 0, band, this.ph); this.solid(this.pw - band, 0, band, this.ph);
-    this.solid(0, this.ph - band - 4, this.pw, band + 4);
+    // (1.28) the Starfall Tower stands right on the bottom edge, its door facing the woods: in its clearing the
+    // woods' edge steps back almost to the map's end, so you can walk round the tower and stand at its door
+    const cx0 = PORTAL_CLEAR[0] * TILE, cx1 = (PORTAL_CLEAR[1] + 1) * TILE, by = this.ph - band - 4;
+    this.solid(0, by, cx0, band + 4); this.solid(cx1, by, this.pw - cx1, band + 4);
+    this.solid(cx0, this.ph - 10, cx1 - cx0, 10);
   }
   flowers(n, x0, y0, x1, y1) {
     const names = [...FLOWERS, 'tuft', 'tuft', 'tuft', 'tuft_d', 'tuft_d'];
@@ -231,7 +235,7 @@ export class Town {
     this.road(T.DIRT, [[GX + 0.5, 17], [GX, 20.5], [17, 22], [14, 23.5], [11, 24]]); // Hatchery
     this.road(T.DIRT, [[22.5, 17.5], [22.5, 21.5], [24.5, 24]]);                  // Ranch
     this.road(T.DIRT, [[16.5, 22.6], [15.5, 26], [GSX, 30]]);                      // South Gate
-    this.road(T.DIRT, [[24.5, 24], [25.2, 27.4], [28.5, 29.3], [32.5, 30.4]]);      // down past the Ranch to the Starfall Tower
+    this.road(T.DIRT, [[24.5, 24], [25.2, 27.4], [28.5, 29.3], [30.2, 30.8], [31, 32.3], [33, 32.5]]); // down past the Ranch and round the Starfall Tower to its door
     this.road(T.DIRT, [[34, 16], [37, 16.4], [40.6, 16.4]]);                        // on past the Survilection to the East Gate
     this.road(T.DIRT, [[7.5, 17], [4.5, 16.4], [1.2, 16.4]]);                        // West Gate
     this.road(T.DIRT, [[5.6, 17], [5.9, 21.5], [4.5, 27.4]]);                         // down to the Watchtower

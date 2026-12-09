@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.29', date: '9 Dec 2026',
+    notes: [
+      'Fixed the Starfall Tower: its door could not be reached. The path now runs round the tower to its door, so you can walk in to Keeper Vesper and the portal.',
+    ],
+  },
+  {
     v: '1.28', date: '9 Dec 2026',
     notes: [
       { h: 'Open 10, 50 or 100 card packs at once', t: 'The Merchant\'s Card packs tab has ×1, ×10, ×50 and ×100 buttons for each pack. Open many and you see everything in one grid: each card once as a small picture, the rarest first, with ×2, ×3... for copies, NEW on new cards and ▲ where a frame went up. Tap a card to see what it is. The stamps the packs made are counted under the grid.' },
