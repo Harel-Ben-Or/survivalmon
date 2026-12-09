@@ -495,13 +495,13 @@ export class UI {
     if (cc && !cc.classList.contains('hidden') && now > this.catchUntil) cc.classList.add('hidden');
   }
   // A new catch: its picture, level and every skill's grade, for a few seconds at the right edge
-  catchCard(mon, { joined = false, freed = false } = {}) {
+  catchCard(mon, { joined = false, freed = false, label = null } = {}) {
     const cc = this.h?.catchCard;
     if (!cc) return;
     const sp = SPECIES[mon.species];
     const skills = mon.skills.map((k) => `<span class="cc-sk"><b class="tier t${k.t}">${TIERS[k.t]}</b>${esc(k.k === 'u' ? SPECIES[k.sp].unique.name : PASSIVES[k.id].name)}</span>`).join('');
     cc.innerHTML = `<img class="px" src="${artURL('creature', mon.species)}" alt="">
-      <div class="cc-main"><div class="cc-top"><b>${freed ? 'Freed' : 'Caught'}: ${esc(sp.name)}</b><span>Lv ${mon.level}</span></div>
+      <div class="cc-main"><div class="cc-top"><b>${label || (freed ? 'Freed' : 'Caught')}: ${esc(sp.name)}</b><span>Lv ${mon.level}</span></div>
         <div class="cc-skills">${skills}</div>
         <div class="cc-where">${joined ? 'Joined your team' : 'Waits at your Ranch'}</div></div>`;
     cc.classList.remove('hidden', 'pop'); void cc.offsetWidth; cc.classList.add('pop');

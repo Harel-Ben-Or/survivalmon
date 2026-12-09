@@ -10,8 +10,8 @@ export const BUILDINGS = {
     levelText: (L) => (L >= 5 ? 'Max HP, Attack and Armor have no top level' : `Upgrades go up to level ${[10, 15, 20, 25, 30][L - 1]}`) }, // (1.25: no top at Lv 5, Meta.maxLevel)
   ranch: { name: 'Ranch', bonus: { spots: [0, 1, 2, 3, 4], rate: [0, 0.25, 0.5, 0.75, 1] },
     levelText: (L) => `${2 + [0, 1, 2, 3, 4][L - 1]} training spots, training ${Math.round([0, 25, 50, 75, 100][L - 1])}% faster` },
-  hatchery: { name: 'Hatchery', bonus: { speed: [0, 0.15, 0.3, 0.45, 0.6] },
-    levelText: (L) => `Eggs hatch ${Math.round([0, 15, 30, 45, 60][L - 1])}% faster` },
+  hatchery: { name: 'Hatchery', bonus: { speed: [0, 0.15, 0.3, 0.45, 0.6], nests: [3, 4, 4, 5, 6] }, // (1.31) nests for bred eggs
+    levelText: (L) => `${[3, 4, 4, 5, 6][L - 1]} nests for bred eggs${L > 1 ? `, which hatch ${[0, 15, 30, 45, 60][L - 1]}% faster` : ''}` },
   clinic: { name: 'Clinic', bonus: { discount: [0, 0.2, 0.35, 0.5, 0.6], rest: [0, 0.1, 0.2, 0.3, 0.4] },
     levelText: (L) => `Healing ${Math.round([0, 20, 35, 50, 60][L - 1])}% cheaper; resting heals ${50 + [0, 10, 20, 30, 40][L - 1]}% per run` },
   merchant: { name: 'Merchant', bonus: { stock: MERCHANT_STOCK },

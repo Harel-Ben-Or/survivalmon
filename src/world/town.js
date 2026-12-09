@@ -259,7 +259,8 @@ export class Town {
     this.fenceRect(27, 18, 38, 26); // its west side runs into the house's wall
     this.pasture = { x0: 28 * TILE + 4, y0: 19 * TILE + 8, x1: 38 * TILE - 4, y1: 26 * TILE + 2 };
     for (const [x, y] of [[28.8, 25.6], [29.9, 25.8]]) this.prop('hay', x * TILE, y * TILE, 0);
-    this.nests = [[15.4, 23.3], [16.6, 23.7], [17.8, 23.3]].map(([x, y]) => ({ x: x * TILE, y: y * TILE }));
+    // (1.31) up to 6 nests (the Hatchery's level opens them): bred eggs wait here
+    this.nests = [[15.4, 23.3], [16.6, 23.7], [17.8, 23.3], [15.0, 24.5], [16.2, 24.9], [17.4, 24.6]].map(([x, y]) => ({ x: x * TILE, y: y * TILE }));
     // trees in the gaps behind the buildings, and a few in the open
     for (const [s, x, y] of [
       ['tree_green_0', 9.6, 6.6], ['tree_dark_0', 16.9, 6.1], ['tree_green_1', 24.1, 6.1], ['tree_autumn_0', 31.6, 5.6],
@@ -659,8 +660,9 @@ export const TownMode = {
     if (Meta.data.runtimeBack) { notes.push(`Every run lasts 8:00 now, so Run time is gone from the Training Hall: you got back the ${Meta.data.runtimeBack.toLocaleString()} coins you paid for it.`); delete Meta.data.runtimeBack; Meta.save(); }
     const lv = Shrine.settle();
     if (lv) notes.push(`Spirit Shrine research finished: better skill tiers (level ${lv}).`);
-    const hatched = Box.hatchReady();
-    if (hatched.length && Meta.unlock('merchant')) notes.push('The Merchant opened a stall by the square.');
+    const hatched = Box.hatchReady(), newHatch = Box.data.newHatch; // (1.31) newHatch: an egg hatched at once since the last visit
+    if (newHatch) { delete Box.data.newHatch; Box.save(); }
+    if ((hatched.length || newHatch) && Meta.unlock('merchant')) notes.push('The Merchant opened a stall by the square.');
     if (Box.mons.length >= 3 && Meta.unlock('shrine')) notes.push('The Spirit Shrine is open: upgrades for every survivalmon.');
     if (Meta.data.runs > 0 && Meta.unlock('hall')) notes.push('The Hall of Fame opened past the Workshop: see how you rank against everyone who plays.');
     // (1.24) the Starfall Tower: the ending opens it (story_scenes.js lookAt); a save that saw the ending before it existed gets it here

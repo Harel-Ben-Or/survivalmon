@@ -7,7 +7,9 @@ import { Profiles } from './profiles.js';
 import { Analytics } from './analytics.js';
 
 const KEY = Profiles.key('box'); // this player's save
-export const EGG_SLOTS = 3;
+// (1.31) Nests: only bred eggs (and the opening's first egg) wait in one; how many comes with the
+// Hatchery's level (BUILDINGS.hatchery.bonus.nests, 3 up to NEST_MAX). Every other egg hatches at once.
+export const NEST_MAX = 6;
 // What a survivalmon is called: the name you gave it, or its species
 export const monName = (m) => (m && (m.nick || SPECIES[m.species]?.name)) || '';
 // A survivalmon's stats out of town (no run cards): HP, Attack (100 = an average Lv 1), Speed (100 =
@@ -76,6 +78,8 @@ export const Box = {
       if (d && d.v === 2) this.data = { ...empty(), ...d };
       else if (d && d.v === 1) this.migrate(d);
     } catch { /* storage unavailable: start empty */ }
+    // (1.31) found and bought eggs don't wait in nests any more: any still there hatch on the next town visit
+    for (const e of this.data.eggs || []) if (e.kind === 'found' || e.kind === 'shop') e.progress = e.need;
     this.loaded = true;
     this.fillDex();
     return this;
@@ -283,13 +287,30 @@ export const Box = {
   heal(mon, frac = 1) { mon.hp = Math.min(1, mon.hp + frac); this.save(); },
 
   // ---------------------------------------------------------- Hatchery eggs
-  // egg: { species, skills, need (s in the wild), progress, kind: 'starter' | 'found' | 'bred' }
+  // egg: { species, skills, need (s in the wild), progress, kind: 'starter' | 'bred' } ('found' and 'shop'
+  // eggs from before 1.31 hatch on the next town visit: see load)
   get eggs() { return this.data.eggs; },
+  eggSlots() { return Meta.buildingBonus('hatchery', 'nests') || 3; },
+  nestsFull() { return this.data.eggs.length >= this.eggSlots(); },
   addEgg(egg) {
-    if (this.data.eggs.length >= EGG_SLOTS) return false;
+    if (this.nestsFull()) return false;
     this.data.eggs.push({ progress: 0, ...egg });
     this.save();
     return true;
+  },
+  // (1.31) Every egg that isn't bred (found in a run, a prize, a mission, a goal, a daily gift, bought)
+  // hatches at once, without a nest. Returns the new survivalmon (joinTeam: it joins the team if there's
+  // room); hatchedNew marks it if it's a kind you never had.
+  hatchNow({ species, skills = rollSkills(species), sz, joinTeam = true }) {
+    const fresh = !this.known(species);
+    const mon = this.add(species, { skills, joinTeam, origin: 'egg', ...(sz ? { sz } : {}) });
+    (this.hatchedNew ||= new Set());
+    if (fresh) this.hatchedNew.add(mon.id);
+    Meta.addSpirit(SPIRIT_FOR.hatch);
+    this.data.firstHatch = true;
+    this.data.newHatch = true; // town news: the Merchant opens once an egg has hatched (town.js townArrival)
+    this.save();
+    return mon;
   },
   warmEggs(seconds) {
     for (const e of this.data.eggs) e.progress = Math.min(e.need, e.progress + seconds);
@@ -339,7 +360,7 @@ export const Box = {
     // only the 10 species breed (two different survivalmons, either of the same species or of two)
     const species = a && b && aId !== bId && !a.locked && !b.locked && SPECIES[a.species].stage === 1 && SPECIES[b.species].stage === 1 ? breedResult(a.species, b.species) : null;
     const sz = rollSize(((a?.sz || 1) + (b?.sz || 1)) / 2); // big parents, bigger babies
-    if (!species || this.data.eggs.length >= EGG_SLOTS) return null;
+    if (!species || this.nestsFull()) return null;
     const pick = (m) => ({ ...m.skills[Math.floor(Math.random() * m.skills.length)] });
     const ia = pick(a), ib = pick(b);
     const parentTier = (a.skills[0].t + b.skills[0].t) / 2;

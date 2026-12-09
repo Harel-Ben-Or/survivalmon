@@ -4,7 +4,7 @@
 // evolution stone, an egg, a Merchant item). The next goal on the track then takes its place.
 // Separate from the Survilection achievements, which pay Skyfall Shards.
 // Saved in Meta.data.goals: { claimed: [ids], told: [ids] }.
-import { Box, rollSkills, FOUND_HATCH, STAR_MAX } from './collection.js';
+import { Box, STAR_MAX } from './collection.js';
 import { Meta } from './meta.js';
 import { Shrine } from './shrine.js';
 import { SPECIES, STONES, BASE_IDS, DEX_IDS, FINAL_IDS, MIXED_IDS } from '../content/species.js';
@@ -62,7 +62,7 @@ export const GOALS = [
   { id: 'hp1', text: 'Buy Max HP at the Training Hall', need: 1, have: trainLv('maxHp'), rew: { coins: 40, mats: { stone: 5 } } },
   { id: 'mons3', text: 'Have 3 survivalmons', need: 3, have: () => Box.mons.length, rew: { coins: 80, mats: { stone: 5 } } },
   { id: 'dmg1', text: 'Buy Attack at the Training Hall', need: 1, have: trainLv('might'), rew: { coins: 50, spirit: 5 } },
-  { id: 'hatch1', text: 'Hatch an egg in the Hatchery', need: 1, have: () => Math.max(0, how('egg') - 1), rew: { coins: 80, mats: { clay: 5 } } },
+  { id: 'hatch1', text: 'Hatch an egg', need: 1, have: () => Math.max(0, how('egg') - 1), rew: { coins: 80, mats: { clay: 5 } } },
   { id: 'free1', text: 'Free a survivalmon (it pays coins of its kind)', need: 1, have: () => Box.data.freed || 0, rew: { coins: 50, spirit: 5 } },
   { id: 'surv90', text: 'Last 1:30 in a run', need: 90, have: () => Math.floor(Meta.data.bestTime || 0), unit: 's', rew: { coins: 70, mats: { wood: 5 } } },
   { id: 'kills200', text: 'Defeat 200 monsters', need: 200, have: kills, rew: { coins: 80, mats: { wood: 5, stone: 5 } } },
@@ -73,7 +73,7 @@ export const GOALS = [
   { id: 'boss1', text: 'Defeat a boss in a run', need: 1, have: () => Meta.data.bossKills || 0, rew: { coins: 150, spirit: 10 } },
   { id: 'train10', text: 'Buy 10 Training Hall levels in all', need: 10, have: trainSum, rew: { coins: 120, spirit: 10 } },
   { id: 'bred1', text: 'Breed two survivalmons at the Hatchery', need: 1, have: () => how('bred'), rew: { coins: 150, spirit: 15, mats: { clay: 10 } } },
-  { id: 'eggs3', text: 'Have an egg in all 3 nests at once', need: 3, have: () => Box.eggs.length, rew: { coins: 120, item: ['warm', 1] } },
+  { id: 'eggs3', text: 'Have a bred egg in 3 nests at once', need: 3, have: () => Box.eggs.length, rew: { coins: 120, item: ['warm', 1] } },
   { id: 'surv120', text: 'Last 2 minutes in a run', need: 120, have: () => Math.floor(Meta.data.bestTime || 0), unit: 's', rew: { coins: 150, spirit: 10 } },
   { id: 'types3', text: 'Have survivalmons of 3 different types', need: 3, have: types, rew: { coins: 150, spirit: 10 } },
   { id: 'runs10', text: 'Go out on 10 runs', need: 10, have: () => Meta.data.runs || 0, rew: { coins: 150, mats: { wood: 10, clay: 10 } } },
@@ -278,7 +278,8 @@ export const Goals = {
     for (let i = 0; i < (r.evo || 0); i++) { const s = kinds[Math.floor(Math.random() * kinds.length)]; Box.addItem(s, 1); got.push(STONES[s].name); }
     for (let i = 0; i < (r.egg || 0); i++) {
       const species = BASE_IDS[Math.floor(Math.random() * BASE_IDS.length)];
-      if (Box.addEgg({ species, skills: rollSkills(species), need: FOUND_HATCH, kind: 'found' })) got.push(`a ${SPECIES[species].name} egg`); else extra += 400;
+      Box.hatchNow({ species }); // (1.31) it hatches at once
+      got.push(`a ${SPECIES[species].name} (it hatched from an egg)`);
     }
     if (extra) { Meta.data.coins += extra; got.push(`${extra} coins (no room for the rest)`); }
     this.state.claimed.push(g.id);

@@ -10,7 +10,7 @@ import { BUILDINGS, buildingCost, buildMins, fmtMins, MATERIALS } from '../conte
 import { SLOTS, SLOT_NAME, SLOT_STAT, MILESTONES, HERO_BOOST, HERO_SETS, GEAR_SETS, SET_PIECES, STARS, pieceName, pieceStat, setTier, gearIcon, TOOLS } from '../content/gear.js';
 import { ITEMS, GRADES, SHOP_CAP, itemPrice, itemName, itemText, itemKey, EXCHANGE, EGG_OFFERS, eggOfferSpecies, dayKey, STACK_MAX, BREED_IDS, GEAR_OFFERS, gearOfferSlot } from '../content/shop.js';
 import { Meta, MAT_KEYS } from '../systems/meta.js';
-import { Box, rollSkills, FOUND_HATCH, BRED_HATCH, EGG_SLOTS } from '../systems/collection.js';
+import { Box, rollSkills } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { freePackReady } from '../systems/cardpacks.js';
 import { Audio } from '../core/audio.js';
@@ -298,14 +298,14 @@ export const ShopUI = {
       ${bag.length ? `<div class="panel bag-panel"><span class="team-label"><img class="px inline-ic" src="${icon('bag')}" alt=""> Your bag</span><div class="bag-chips">${bag.map((x) => `<span class="pg-chip" title="${esc(itemText(x.id, x.g))}"><img class="px inline-ic" src="${icon(x.item.icon)}" alt="">${esc(itemName(x.id, x.g))} ×${x.n}</span>`).join('')}</div></div>` : ''}`;
   },
   skyfallHTML() {
-    const today = eggOfferSpecies(), full = Box.eggs.length >= EGG_SLOTS, bought = this.boughtToday();
+    const today = eggOfferSpecies(), bought = this.boughtToday();
     const eggs = EGG_OFFERS.map((o) => {
       const sp = today[o.id], soldOut = o.daily && (bought[o.id] || 0) >= o.daily;
       const name = sp ? `${o.name === 'Egg' ? `${SPECIES[sp].name} Egg` : `${o.name}: ${SPECIES[sp].name}`}` : o.name;
       const pic = o.icon && !sp ? icon(o.icon, 3) : sp ? eggURL(sp, 3) : icon('egg', 3);
       return `<div class="sky-egg ${o.star ? 'star' : ''}"><div class="sky-pic"><img class="px" src="${pic}" alt="">${o.star ? `<img class="px sky-star" src="${icon('egg_star', 2)}" alt="">` : ''}</div>
         <b>${esc(name)}</b><span class="small">${esc(o.text)}</span>
-        <button class="btn small" data-mact="buy-egg" data-o="${o.id}" ${!full && !soldOut && Meta.shards >= o.shards ? '' : 'disabled'}>${soldOut ? 'Sold out today' : full ? 'Nests full' : `${shardIc()}${o.shards.toLocaleString()}`}</button></div>`;
+        <button class="btn small" data-mact="buy-egg" data-o="${o.id}" ${!soldOut && Meta.shards >= o.shards ? '' : 'disabled'}>${soldOut ? 'Sold out today' : `${shardIc()}${o.shards.toLocaleString()}`}</button></div>`;
     }).join('');
     // gear for the hero the player plays: a random piece of each tier, and the day's Legendary piece
     const hero = Meta.hero;
@@ -319,7 +319,7 @@ export const ShopUI = {
     }).join('');
     const swaps = EXCHANGE.map((x) => `<button class="btn small secondary sky-swap" data-mact="swap" data-m="${x.mat}" ${Meta.shards >= x.shards ? '' : 'disabled'}>${shardIc()}${x.shards} → <img class="px inline-ic" src="${icon(MATERIALS[x.mat].icon)}" alt="">${x.n} ${MATERIALS[x.mat].name}</button>`).join('');
     return `<p class="pg-note">Skyfall Shards come from achievements and, from the Lv 2 gates on, very rarely from the wild (bosses always drop some). They also finish building upgrades and Shrine research at once.</p>
-      <div class="team-label">Eggs today <span class="small">(new offers at midnight · nests ${Box.eggs.length}/${EGG_SLOTS})</span></div>
+      <div class="team-label">Eggs today <span class="small">(new offers at midnight · they hatch at once)</span></div>
       <div class="sky-eggs">${eggs}</div>
       <div class="team-label">Gear for ${esc(Meta.heroName(hero))} <span class="small">(the hero you play · a piece you have comes as a blueprint)</span></div>
       <div class="sky-eggs">${gears}</div>
@@ -344,10 +344,10 @@ export const ShopUI = {
     this.g.dressHeroes?.();
     return true;
   },
-  // Buys a Skyfall egg: it goes to a free nest and hatches like an egg found in the wild
+  // Buys a Skyfall egg: (1.31) it hatches at once, no nest needed. Returns the new survivalmon.
   buyEgg(id) {
     const o = EGG_OFFERS.find((x) => x.id === id), bought = this.boughtToday();
-    if (!o || Box.eggs.length >= EGG_SLOTS || (o.daily && (bought[id] || 0) >= o.daily) || Meta.shards < o.shards) return false;
+    if (!o || (o.daily && (bought[id] || 0) >= o.daily) || Meta.shards < o.shards) return false;
     const any = (list) => list[Math.floor(Math.random() * list.length)], odds = Shrine.odds();
     const sp = eggOfferSpecies()[id] || any(o.breed ? BREED_IDS : BASE_IDS);
     let skills;
@@ -362,11 +362,10 @@ export const ShopUI = {
     if (o.oneTier && !skills.some((k) => k.t >= o.oneTier)) any(skills).t = o.oneTier;
     if (o.star) any(skills).t = 4;
     Meta.spendShards(o.shards);
-    Box.addEgg({ species: sp, skills, need: o.breed ? BRED_HATCH : FOUND_HATCH, kind: 'shop' });
+    const mon = Box.hatchNow({ species: sp, skills });
     bought[id] = (bought[id] || 0) + 1;
     Meta.save();
-    this.toast(o.id === 'mystery' ? 'A Mystery Egg is warming in your Hatchery!' : o.breed && o.icon ? `A ${o.name} is warming in your Hatchery!` : `${o.name === 'Egg' ? `A ${SPECIES[sp].name} egg` : `A ${o.name} (${SPECIES[sp].name})`} is warming in your Hatchery!`);
-    return true;
+    return mon;
   },
 
   shopAct(act, el) {
@@ -414,7 +413,12 @@ export const ShopUI = {
         if (n) Audio.play('coin');
         this.showMerchant(); return true;
       }
-      case 'buy-egg': if (this.buyEgg(el.dataset.o)) Audio.play('chest'); this.showMerchant(); return true;
+      case 'buy-egg': { // the egg hatches right there: its hatching plays over the counter
+        const mon = this.buyEgg(el.dataset.o);
+        this.showMerchant();
+        if (mon) { Audio.play('chest'); this.showHatched([mon], () => this.showMerchant()); }
+        return true;
+      }
       case 'buy-gear': if (this.buyGear(el.dataset.o)) Audio.play('chest'); this.showMerchant(); return true;
       case 'swap': {
         const x = EXCHANGE.find((e) => e.mat === el.dataset.m);

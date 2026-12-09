@@ -9,7 +9,7 @@
 // is that count now minus what it was when the mission came. Saved in Meta.data.login, .missions, .bigGifts.
 // Every number here is a first guess, to tune.
 import { Meta } from './meta.js';
-import { Box, rollSkills, FOUND_HATCH } from './collection.js';
+import { Box, rollSkills } from './collection.js';
 import { SPECIES, STONES, BASE_IDS, DEX_IDS } from '../content/species.js';
 import { HERO_SETS, GEAR_SETS, SLOTS, gearIcon, TIERS as GEAR_TIERS } from '../content/gear.js';
 import { MEDAL_IDS } from './achievements.js';
@@ -249,8 +249,8 @@ export const Daily = {
     for (let i = 0; i < (r.evo || 0); i++) { const s = kinds[Math.floor(Math.random() * kinds.length)]; Box.addItem(s, 1); got.push({ ic: STONES[s].icon, text: STONES[s].name }); }
     for (let i = 0; i < eggs; i++) {
       const species = BASE_IDS[Math.floor(Math.random() * BASE_IDS.length)];
-      if (Box.addEgg({ species, skills: rollSkills(species), need: FOUND_HATCH, kind: 'found' })) got.push({ ic: 'egg', text: `${SPECIES[species].name} egg` });
-      else { Meta.data.shards = (Meta.data.shards || 0) + 40; got.push({ ic: 'shard', n: '40', text: 'Skyfall Shards (the Hatchery was full)' }); }
+      Box.hatchNow({ species }); // (1.31) it hatches at once
+      got.push({ mon: species, text: `${SPECIES[species].name} hatched from an egg` });
     }
     for (const t of this.gearTiers(r)) {
       const sets = (HERO_SETS[Meta.hero] || []).filter((id) => GEAR_SETS[id].tier === t);

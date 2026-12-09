@@ -1466,6 +1466,7 @@ body .tbtn.pause-btn { top: calc(var(--strip) + var(--mini) + 28px + env(safe-ar
 .nest2 { flex: 1 1 150px; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 6px; padding: 4px 8px; background: rgba(0,0,0,.22); border-radius: 8px; font-size: calc(12px * var(--ts)); }
 .nest2 img { width: 26px; height: 26px; grid-row: span 2; }
 .nest2 .hp-bar { height: 6px; }
+.nest2.locked { opacity: .5; } /* (1.31) a nest the Hatchery's next levels open */
 .h-makes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
 .h-make { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; }
 .h-make img { width: 40px; height: 40px; object-fit: contain; }

@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.31', date: '9 Dec 2026',
+    notes: [
+      { h: "🥚 Every egg hatches at once", t: "An egg now hatches the moment you get it: from bosses, chests, altars and houses, goals, missions, daily gifts, Tower Defense and the Skyfall counter. In a run the new survivalmon joins your team right there if there's room (or waits at the Ranch), and the run summary lists it under Hatched. No more full nests, and no egg turns into coins." },
+      { h: "More nests for breeding", t: "The Hatchery's nests are only for the eggs you breed now, and upgrading it gives more of them: 3 nests at Lv 1, 4 at Lv 2, 5 at Lv 4 and 6 at Lv 5." },
+      "Eggs that were still waiting in a nest (found or bought ones) hatch the next time you come home.",
+    ],
+  },
+  {
     v: '1.30', date: '9 Dec 2026',
     notes: [
       { h: "🎁 Rewards: come back every day", t: "The new 📋 Menu at the top of town holds Rewards, Goals, Stats, the Guide and What's new in one list, and glows when a prize is waiting. Each day you open the game you claim the next day of a 28-day login calendar: Skyfall Shards, card packs, stones, eggs and Starseeds, with Legendary gear on days 7, 14 and 21 and a Mythic piece on day 28. Missing a day loses nothing: the calendar waits for you.", icons: ['shard'] },

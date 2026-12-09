@@ -63,7 +63,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     'A run ends when you beat the Night Lord, when your health runs out, or when you tap **End run** in the pause menu (tap it twice).',
     '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you, and treasure chests left on the ground are opened for you.',
     '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill picks. Only a **won** run opens a new gate level.',
-    'At the end your eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, the run is counted when you open it again.',
+    'At the end your bred eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, the run is counted when you open it again.',
     '**The run summary** shows each currency and material as what you have now, with what this run added in green: **1.09M (+1.07M)**. Down the left are the run\'s numbers (bosses, elites, damage, coins a minute, chests...). On the right is every gear piece you got (**New**, a blueprint **BP**, a star **★** or turned into materials), the stones, eggs and survivalmons you found, and what each of your team did: damage with its share, damage taken and healing. The pause menu\'s **This run** tab shows the same while the run goes on.',
   ] },
   { h: 'Houses and buildings', body: [
@@ -271,19 +271,23 @@ const LEVELS = { id: 'levels', name: 'Levels and EXP', icon: 'up_exp', where: 'Y
 ] };
 
 const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Granny Wren's **Hatchery**. Open from the start.", sections: [
-  { h: 'How eggs hatch', body: [
-    'The Hatchery has **3 nests**. An egg warms up **while you are out on runs**, not while you wait, and it hatches when you come home warm enough.',
-    { tbl: [['Egg', 'Time in runs it needs'], ['Your first egg, and Moss\'s gift egg', '1 minute'], ['Eggs you find or buy', '2 minutes'], ['Bred eggs and breed eggs', '3 minutes']] },
-    'Hatchery levels make eggs hatch up to 60% faster, and so does the Shrine\'s **Warm nests**. A **Warm Stone** from the Merchant gives eggs extra warmth. Every egg hatches after one run that lasts 3:00 or more, so faster hatching only helps when a run ends early.',
+  { h: 'Eggs hatch at once', body: [
+    'Every egg you get **hatches the moment you get it**: from a boss, a chest, an altar, a house, a goal, a mission, a daily gift, Tower Defense or the Skyfall counter. The new survivalmon joins your team if there is room, or waits at the Ranch.',
+    'In a run it shows up like a catch, and the run summary lists it under **Hatched**.',
+  ] },
+  { h: 'Nests are for bred eggs', body: [
+    'Only eggs you **breed** (see [[breeding]]) wait in a nest. A bred egg warms up **while you are out on runs**, not while you wait, and hatches when you come home warm enough. It needs 3 minutes of runs.',
+    { tbl: [['Hatchery level', '1', '2', '3', '4', '5'], ['Nests', '3', '4', '4', '5', '6'], ['Hatch speed', '', '+15%', '+30%', '+45%', '+60%']] },
+    'The Shrine\'s **Warm nests** makes bred eggs hatch faster too, and a **Warm Stone** from the Merchant gives them extra warmth. Every bred egg hatches after one run that lasts 3:00 or more, so faster hatching only helps when a run ends early.',
   ] },
   { h: 'Where eggs come from', body: [
     { ul: [
       'Bosses (35%), gold and silver chests, altars, and searching houses.',
       'Goals, Tower Defense, and Moss\'s starter bundle.',
       'The Skyfall counter at the Merchant (below).',
-      'Breeding two basic mons (see [[breeding]]).',
+      'Breeding two basic mons (see [[breeding]]): the only eggs that take a nest.',
     ] },
-    'An egg you find holds a random basic mon (Emberpup, Leafkit, Puddlit, Voltowl and Pebblet are twice as likely). If all 3 nests are full, a found egg turns into coins instead.',
+    'An egg you find holds a random basic mon (Emberpup, Leafkit, Puddlit, Voltowl and Pebblet are twice as likely).',
     'A new survivalmon\'s skill grades are rolled when it hatches. The Shrine\'s research makes good grades more likely (see [[shrine|Spirit Shrine]]).',
   ] },
   { h: 'Eggs for Skyfall Shards', body: [
@@ -295,7 +299,7 @@ const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Grann
       ['Breed Egg', '500', 'A random level 1 breed'],
       ['Fine Breed Egg', '800', 'A level 1 breed with a skill of A or better'],
       ['Grand Egg', '1,000', 'The day\'s level 1 breed, every skill A or better']] },
-    'The day\'s offers change at midnight.',
+    'The day\'s offers change at midnight. A bought egg hatches right there at the counter.',
   ] },
 ] };
 
@@ -305,7 +309,7 @@ const BREEDING = { id: 'breeding', name: 'Breeding', icon: 'egg_mystery', where:
       'Only **basic mons** can breed, and both must be **Lv 3 or higher**.',
       '**Both parents are used up**, so pick well.',
       'Two of the same basic mon make its own breed. Two different ones make their mixed breed. There are **105 level 1 breeds**.',
-      'The egg needs 3 minutes of runs to hatch.',
+      'The egg waits in one of the Hatchery\'s nests and needs 3 minutes of runs to hatch. Upgrading the Hatchery gives more nests, up to 6.',
     ] },
   ] },
   { h: 'What the child gets', body: [
@@ -360,7 +364,7 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
       ['Ranch', 'Dell', 'Your survivalmons, training, stars, Starseeds', 'From the start'],
       ['Hatchery', 'Granny Wren', 'Eggs and breeding ([[eggs]])', 'From the start'],
       ['Clinic', 'Doc Poppy', 'Healing survivalmons', 'When a survivalmon first comes home hurt'],
-      ['Merchant', 'Mags', 'Goods for your bag, card packs, the Skyfall counter ([[bag]])', 'When an egg first hatches in town'],
+      ['Merchant', 'Mags', 'Goods for your bag, card packs, the Skyfall counter ([[bag]])', 'Soon after your second egg hatches'],
       ['Workshop', 'Tamsin', 'Gear and tools ([[gear]])', 'When you find your first gear'],
       ['Spirit Shrine', 'Keeper Sol', 'Upgrades for every survivalmon ([[shrine]])', 'When you have 3 survivalmons'],
       ['Survilection', 'Quill', 'Every survivalmon and monster, achievements, cards ([[survilection]])', 'After your first wild catch'],
@@ -376,6 +380,7 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
       ['Training Hall (upgrades up to)', 'Lv 10', 'Lv 15', 'Lv 20', 'Lv 25', 'Lv 30'],
       ['Ranch (training spots)', '2', '3', '4', '5', '6'],
       ['Ranch (training speed)', '', '+25%', '+50%', '+75%', '+100%'],
+      ['Hatchery (nests for bred eggs)', '3', '4', '4', '5', '6'],
       ['Hatchery (hatch speed)', '', '+15%', '+30%', '+45%', '+60%'],
       ['Clinic (healing cheaper)', '', '20%', '35%', '50%', '60%'],
       ['Clinic (rest heal per run)', '50%', '60%', '70%', '80%', '90%'],
@@ -489,7 +494,7 @@ const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', wh
   ] },
 ] };
 
-const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Opens when an egg first hatches in town.", sections: [
+const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Opens soon after your second egg hatches.", sections: [
   { h: 'Your bag', body: [
     'Goods you buy go in your **bag**. In a run, open it with the bag button under the map (or B) and tap one to use it. **The run waits while the bag is open**, and it works inside buildings too.',
     'Boosts last **1 minute**. Using another of the same kind adds a minute and keeps the stronger one.',
@@ -752,7 +757,7 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
     'Your game is saved after every wave, so you can come back to it. Leaving ends it, but you are paid for the waves you cleared.',
   ] },
   { h: 'Rewards', body: [
-    { ul: ['18 {i:coin} coins and 2 Spirit for every wave.', 'Wood, stone and clay at waves 10, 20 and 30.', 'A win: an evolution stone.', 'Your first win: an egg of a level 1 breed and 10 {i:shard} Skyfall Shards.'] },
+    { ul: ['18 {i:coin} coins and 2 Spirit for every wave.', 'Wood, stone and clay at waves 10, 20 and 30.', 'A win: an evolution stone.', 'Your first win: a level 1 breed (it hatches from an egg at once) and 10 {i:shard} Skyfall Shards.'] },
   ] },
 ] };
 

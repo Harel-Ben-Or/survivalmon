@@ -4,7 +4,6 @@
 // like 1.09M (+1.07M).
 import { iconURL } from '../gfx/assets.js';
 import { artURL } from '../gfx/art.js';
-import { eggURL } from '../gfx/eggs.js';
 import { Meta } from '../systems/meta.js';
 import { Box, monName } from '../systems/collection.js';
 import { MATERIALS } from '../content/buildings.js';
@@ -112,14 +111,16 @@ export function lootHTML(g, { ended } = {}) {
   }).join('');
   const count = (ids) => ids.reduce((m, id) => m.set(id, (m.get(id) || 0) + 1), new Map());
   const stones = [...count(L.stones)].map(([id, n]) => `<span class="rr-item" title="${esc(STONES[id]?.name || 'Stone')}"><img class="px" src="${icon(STONES[id]?.icon || 'stone_fire')}" alt="">${n > 1 ? `<b>×${n}</b>` : ''}</span>`).join('');
-  const eggs = L.eggs.map((sp) => `<span class="rr-item" title="An egg: it waits in your Hatchery"><img class="px" src="${eggURL(sp, 2)}" alt=""></span>`).join('');
+  // (1.31) eggs hatch at once: the survivalmons that came out of them
+  const eggs = L.eggs.map((sp) => `<span class="end-pic rr-mon" title="${esc(SPECIES[sp]?.name || 'A survivalmon')} hatched from an egg"><img class="px" src="${artURL('creature', sp)}" alt=""></span>`).join('');
   const caughtMons = (P.caughtMons || []).map((id) => Box.get(id)).filter(Boolean);
   const caught = caughtMons.length
     ? caughtMons.map((m) => `<span class="end-pic rr-mon" title="${esc(monName(m))}"><img class="px" src="${artURL('creature', m.species)}" alt="">${skillDots(m)}</span>`).join('')
     : P.caught.map((id) => `<span class="end-pic rr-mon" title="${esc(SPECIES[id].name)}"><img class="px" src="${artURL('creature', id)}" alt=""></span>`).join('');
   const lines = [
     gear && ['Gear', L.gear.length, gear],
-    (stones || eggs) && ['Found', L.stones.length + L.eggs.length, stones + eggs],
+    stones && ['Found', L.stones.length, stones],
+    eggs && ['Hatched', L.eggs.length, eggs],
     caught && ['Caught', P.caught.length, caught], // (they're at your Ranch: the tooltip on each says who)
   ].filter(Boolean);
   if (!lines.length) return `<div class="rr-loot"><em class="rr-none">No gear, stones, eggs or catches ${ended ? 'this run' : 'yet'}</em></div>`;

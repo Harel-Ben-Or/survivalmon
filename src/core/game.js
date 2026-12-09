@@ -145,7 +145,7 @@ export class Game {
     this.particles.clear();
     this.boss = null;
     // (1.27) bosses, elites, chests and loot are for the run report (ui/run_report.js): loot.gear holds each piece
-    // picked up and what became of it, loot.stones the stones' ids, loot.eggs the eggs' basic mons
+    // picked up and what became of it, loot.stones the stones' ids, loot.eggs the basic mons that hatched from eggs
     this.runStats = { damage: 0, taken: 0, coins: 0, casts: 0, houses: 0, chars: {}, bosses: 0, elites: 0, chests: 0, loot: { gear: [], stones: [], eggs: [] } };
     this.mythicDrops = 0; // (1.30) Mythic pieces from Night Lords this run (MYTHIC_PER_RUN)
     this.runOver = false; // true from the Night Lord's fall to the end screen: no more cards to pick
@@ -980,18 +980,18 @@ export class Game {
     });
   }
   hatchMult() { return 1 + Meta.buildingBonus('hatchery', 'speed') + Shrine.bonus('hatch'); }
-  // An egg found in a run goes to the Hatchery (or turns into coins if every nest is full).
+  // (1.31) An egg found in a run hatches at once, like a catch: the new survivalmon joins the run if the
+  // team has room, or waits at the Ranch. No nest needed.
   findEgg(x, y) {
     const species = choice([...BASE_IDS, ...BASE_IDS.slice(0, 5)]);
-    if (Box.addEgg({ species, skills: rollSkills(species, { odds: this.tierOdds }), need: FOUND_HATCH, kind: 'found' })) {
-      this.runStats.loot?.eggs.push(species);
-      this.feed('An egg! It waits in your Hatchery', '#ffe07a');
-      if (!this.sweeping) this.ui.tip('egg');
-    } else {
-      const v = Math.round(30 * (this.tierMult?.coins || 1));
-      this.player.coins += v;
-      this.toast(`Your Hatchery is full, so the egg became ${v} coins.`);
-    }
+    const mon = Box.hatchNow({ species, skills: rollSkills(species, { odds: this.tierOdds }), joinTeam: false });
+    this.runStats.loot?.eggs.push(species);
+    const pet = Box.toggleTeam(mon.id) ? this.addPet(mon, true) : null, joined = !!pet;
+    if (!joined && Box.inTeam(mon.id)) Box.toggleTeam(mon.id);
+    if (pet) { pet.x = x; pet.y = y; }
+    this.feed(`An egg hatched: ${SPECIES[species].name}!`, '#ffe07a');
+    this.ui.catchCard(mon, { joined, label: 'Hatched' });
+    if (!this.sweeping) this.ui.tip('egg');
     this.particles.burst(x, y - 6, { n: 16, colors: ['#ffe07a', '#ffffff'], speed: 60, life: 0.5, up: 20 });
     Audio.play('chest');
   }

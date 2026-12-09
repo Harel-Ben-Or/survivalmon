@@ -7,7 +7,7 @@ import { artURL } from '../gfx/art.js';
 import { iconURL } from '../gfx/assets.js';
 import { Audio } from '../core/audio.js';
 import { TILE } from '../world/world.js';
-import { Box, rollSkills, FOUND_HATCH } from '../systems/collection.js';
+import { Box, rollSkills } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { Shrine } from '../systems/shrine.js';
 import { STONES } from '../content/species.js';
@@ -318,7 +318,7 @@ export const TDUI = {
         const l1 = S.merged.filter((id) => tdLevel(id) === 1);
         const pool = l1.length ? l1 : Object.values(SPECIES).filter((s) => s.stage === 2 && s.pair?.every((p) => S.picks.includes(p))).map((s) => s.id);
         const sp = pool[Math.floor(Math.random() * pool.length)];
-        if (sp) { Box.addEgg({ species: sp, skills: rollSkills(sp, { odds: Shrine.odds() }), need: FOUND_HATCH, kind: 'found' }); got.push({ img: artURL('creature', sp), text: `A ${SPECIES[sp].name} egg` }); }
+        if (sp) { Box.hatchNow({ species: sp, skills: rollSkills(sp, { odds: Shrine.odds() }) }); got.push({ img: artURL('creature', sp), text: `${SPECIES[sp].name} hatched from an egg` }); }
         Meta.data.shards = (Meta.data.shards || 0) + R.firstWinShards; got.push({ icon: icon('shard'), text: `${R.firstWinShards} Skyfall Shards` });
       } else wins[key]++;
     }

@@ -8,7 +8,7 @@ import { gateArrivalScene, friendTownScene, endingScene } from '../content/story
 import { gateSide } from '../content/gates.js';
 import { HEROES } from '../content/heroes.js';
 import { SPECIES, DEX_IDS, BASE_IDS } from '../content/species.js';
-import { Box, monName, rollSkills, STARTER_HATCH } from '../systems/collection.js';
+import { Box, monName, rollSkills } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { Goals } from '../systems/goals.js';
 import { Daily } from '../systems/daily.js';
@@ -55,7 +55,7 @@ const RANK_TABS = [
 
 // What the arrow says about each stop of the tour
 const PLACE_WHY = { training: 'Spend coins on upgrades', hatchery: 'Granny Wren is waiting', ranch: 'Where your survivalmons rest' };
-const placeWhy = (id) => (id === 'hatchery' && (Meta.data.intro || 0) >= 2 ? 'Your new egg is here' : PLACE_WHY[id]);
+const placeWhy = (id) => PLACE_WHY[id];
 // A new player's first runs from town: after each of the next three, Moss shows one more thing
 // (intro 1: the starter bundle and the Hatchery, 2: the Training Hall, 3: the Ranch; 4: done)
 const INTRO_COINS = 500;
@@ -816,12 +816,13 @@ export const TownUI = {
     if (step === 1) {
       d.coins += INTRO_COINS;
       const species = BASE_IDS[(Math.random() * BASE_IDS.length) | 0];
-      const egg = Box.addEgg({ species, skills: rollSkills(species, { odds: Shrine.odds() }), need: STARTER_HATCH, kind: 'found' });
-      Box.save();
-      d.tour = egg ? ['hatchery', 'gate'] : ['gate'];
-      Analytics.track('starter_bundle', { egg: !!egg });
+      // (1.31) the egg hatches right away: Moss hands it over, then it hatches in front of you
+      const mon = Box.hatchNow({ species, skills: rollSkills(species, { odds: Shrine.odds() }) });
+      d.tour = ['gate'];
+      Analytics.track('starter_bundle', { egg: true });
       Audio.play('chest');
-      if (!this.tip('bundle')) this.toast(`Moss gave you a starter bundle: ${INTRO_COINS} coins${egg ? ' and an egg for your Hatchery' : ''}.`);
+      const hatch = () => this.showHatched([mon], () => { this.g.syncTownPets?.(); this.g.fillTownRanch?.(); });
+      if (!this.tip('bundle', hatch)) { this.toast(`Moss gave you a starter bundle: ${INTRO_COINS} coins and an egg.`); }
     } else {
       d.tour = [step === 2 ? 'training' : 'ranch', 'gate'];
       this.tip(step === 2 ? 'intro_training' : 'intro_ranch');

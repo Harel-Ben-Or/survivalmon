@@ -10,7 +10,8 @@ import { ENEMIES } from '../content/creatures.js';
 import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES } from '../content/bestiary.js';
 import { gateName } from '../content/gates.js';
 import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
-import { Box, STARTER_HATCH, EGG_SLOTS, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT } from '../systems/collection.js';
+import { BUILDINGS } from '../content/buildings.js';
+import { Box, STARTER_HATCH, NEST_MAX, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { Shrine, SHRINE_NODES, RESEARCH_ODDS } from '../systems/shrine.js';
 import { qtyBar, plan, affordSpirit } from './bulk.js';
@@ -437,8 +438,11 @@ export const MonsUI = {
     const ok = (id) => { const m = Box.get(id); return m && m.level >= BREED_LEVEL && SPECIES[m.species].stage === 1 && !m.locked; };
     const pick = this.breedPick = [0, 1].map((i) => (ok((this.breedPick || [])[i]) ? this.breedPick[i] : null));
     const tab = this.hatchTab || 'pair';
-    const nests = Array.from({ length: EGG_SLOTS }, (_, i) => {
+    // (1.31) only bred eggs take a nest; more nests open with the Hatchery's level (up to NEST_MAX)
+    const slots = Box.eggSlots(), nestsAt = BUILDINGS.hatchery.bonus.nests;
+    const nests = Array.from({ length: Math.max(NEST_MAX, Box.eggs.length) }, (_, i) => {
       const e = Box.eggs[i];
+      if (!e && i >= slots) return `<div class="nest2 locked"><img class="px" src="${eggURL(null, 2)}" style="opacity:.3" alt=""><span>Hatchery Lv ${nestsAt.findIndex((n) => n > i) + 1}</span></div>`;
       if (!e) return `<div class="nest2"><img class="px" src="${eggURL(null, 2)}" style="opacity:.3" alt=""><span>Empty nest</span></div>`;
       const known = Box.known(e.species) || e.kind !== 'bred', close = e.progress >= e.need * 0.75;
       return `<div class="nest2"><img class="px ${close ? 'egg-ready' : ''}" src="${eggURL(e.species, 2)}" alt=""><span><b>${known ? `${SPECIES[e.species].name}` : 'Mystery egg'}</b> ${mmss(e.progress)}/${mmss(e.need)}</span><div class="hp-bar warm"><div style="width:${Math.round((e.progress / e.need) * 100)}%"></div></div></div>`;
@@ -447,7 +451,7 @@ export const MonsUI = {
     const ready = basics.filter((m) => m.level >= BREED_LEVEL && !m.locked);
     const lockedN = basics.filter((m) => m.locked).length, young = basics.filter((m) => m.level < BREED_LEVEL && !m.locked).length;
     const [A, B] = pick.map((id) => id && Box.get(id));
-    const full = Box.eggs.length >= EGG_SLOTS;
+    const full = Box.nestsFull();
     const pv = A && B ? Box.breedPreview(A.id, B.id, Shrine.odds()) : null;
     const parent = (m, i) => {
       const label = i ? 'Parent B' : 'Parent A';
@@ -494,7 +498,7 @@ export const MonsUI = {
          <p class="sub-note">${young ? `${young} more ${young === 1 ? 'basic mon is' : 'basic mons are'} below Lv ${BREED_LEVEL}. ` : ''}${lockedN ? `${lockedN} locked ${lockedN === 1 ? 'one is' : 'ones are'} kept out. ` : ''}Only basic mons breed; breeds never do.</p>`;
     this.page('hatchery', body, {
       title: 'Hatchery', tools: tabs,
-      chips: `<span class="pg-chip">Nests ${Box.eggs.length}/${EGG_SLOTS}</span>`,
+      chips: `<span class="pg-chip">Nests ${Box.eggs.length}/${slots}</span>`,
       foot: tab === 'pair' ? `<button class="btn go-btn" data-mact="breed-preview" ${pv && !full ? '' : 'disabled'}>${full ? 'All nests are full' : 'Combine…'}</button>` : '',
       drawer: lvDrawer('hatchery', this.lvOpen === 'hatchery', { groups: false }),
     });

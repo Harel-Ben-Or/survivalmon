@@ -46,7 +46,7 @@ export const TIPS = {
   house: ["A house! {Act} at the door to step inside. The clock stops in there, so take your time."],
   house_in: ['Walk up to shelves, crates and chests and {act} to search them: coins, berries, materials, eggs and more. Leave through the door.'],
   gather: ['Stay near trees, rocks, clay and iron for a moment to gather wood, stone, clay and iron. No need to stand still. Buildings in town are upgraded with them.'],
-  egg: ['An egg! It goes to the Hatchery in town. Eggs warm up while you are out in the wild, then hatch when you get home.'],
+  egg: ['An egg! It hatched on the spot. The new survivalmon joins your team if there is room, or waits for you at the Ranch.'],
   wild: [
     'A survivalmon, turned strange by the star! Follow the arrow at the edge of the screen.',
     'Beat it and it is freed: it runs to your Ranch in town. Dark creatures never join, only survivalmons.',
@@ -89,7 +89,7 @@ export const TIPS = {
   bundle: [
     "You made it back, {name}! Here's a starter bundle from me: 500 coins and an egg.",
     { t: 'The coins are up here. Spend them on upgrades to grow stronger.', focus: '.town-hud .town-chip:first-child' },
-    "Take the egg to Granny Wren's Hatchery: follow the arrow. It warms up while you're out in the wild and hatches when you come home.",
+    "Every egg hatches the moment you get it, so let's see what's inside! Only eggs you breed wait in Granny Wren's nests.",
   ],
   intro_training: ["Coins piling up? Coach Hale's Training Hall turns them into a stronger hero: Max HP and Attack first. Follow the arrow!"],
   intro_ranch: ["Every survivalmon you free waits at Dell's Ranch. Pick your team there, and train the ones you leave home. Follow the arrow!"],
@@ -98,8 +98,9 @@ export const TIPS = {
     'Every run lasts 8:00. Bosses come at 2:00, 4:00 and 6:00, and the Night Lord at 7:30. Beat the Night Lord to win!',
   ],
   b_hatchery: [
-    'Granny Wren keeps your eggs in these nests. An egg warms up while you are out in the wild and hatches when you come home.',
-    'Later you can breed two survivalmons (Lv 3 or higher) into an egg of a new kind. Both parents are used up, so pick well!',
+    'Breed two basic mons (Lv 3 or higher) into an egg of a new kind. Both parents are used up, so pick well!',
+    'A bred egg waits in one of these nests. It warms up while you are out in the wild and hatches when you come home. Every other egg hatches the moment you get it.',
+    'Upgrade the Hatchery for more nests: 4 at Lv 2, 5 at Lv 4 and 6 at Lv 5.',
   ],
   b_ranch: [
     "Dell's Ranch keeps every survivalmon you own. Tap one to see its skills, rename it or put it in your team.",
@@ -122,7 +123,7 @@ export const TIPS = {
   ],
   b_merchant: [
     'Mags sells goods for your bag: tonics, brews, bells and more. Use them in a run with {bag}. A bigger stall sells stronger goods.',
-    'The Skyfall counter sells rare eggs for Skyfall Shards, and swaps shards for materials.',
+    'The Skyfall counter sells rare eggs for Skyfall Shards (they hatch right there), and swaps shards for materials.',
   ],
   b_team: [{ t: 'Pick your hero, then tap survivalmons to put them in your team; tap a slot to take one out. Ready? Hit the button at the bottom right!', focus: '.go-btn' }],
   bulkbuy: [{ t: 'Buying a lot, {name}? Tap ×5 or ×10 up here and every buy button on this page buys that many at once, as many as you can pay for.', focus: '.qty-bar' }],

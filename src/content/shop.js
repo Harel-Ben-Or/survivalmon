@@ -75,9 +75,9 @@ export const EXCHANGE = [
 // minTier = no skill below it; oneTier = at least one skill that high; star = one skill set to S;
 // breed = a breed (it hatches with its own skill and one from each parent, like one bred at the Hatchery).
 export const EGG_OFFERS = [
-  { id: 'mystery', name: 'Mystery Egg', icon: 'egg_mystery', shards: 20, text: 'A random basic species, with your usual skill odds' },
-  { id: 'kind0', name: 'Egg', shards: 40, text: 'This species, with your usual skill odds' },
-  { id: 'kind1', name: 'Egg', shards: 40, text: 'This species, with your usual skill odds' },
+  { id: 'mystery', name: 'Mystery Egg', icon: 'egg_mystery', shards: 20, text: 'A random basic mon, with your usual skill odds' },
+  { id: 'kind0', name: 'Egg', shards: 40, text: 'This basic mon, with your usual skill odds' },
+  { id: 'kind1', name: 'Egg', shards: 40, text: 'This basic mon, with your usual skill odds' },
   { id: 'bright', name: 'Bright Egg', shards: 60, minTier: 2, text: 'Every skill at least B' },
   { id: 'star', name: 'Star Egg', icon: 'egg_star', shards: 120, star: true, daily: 1, text: 'One of its skills is S. One a day' },
   { id: 'breed', name: 'Breed Egg', icon: 'egg_mystery', breed: true, shards: 500, text: 'A random breed, with your usual skill odds' },
