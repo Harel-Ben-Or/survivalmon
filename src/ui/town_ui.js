@@ -50,7 +50,7 @@ const RANK_TABS = [
 ];
 
 // What the arrow says about each stop of the tour
-const PLACE_WHY = { training: 'Spend coins on Run time', hatchery: 'Granny Wren is waiting', ranch: 'Where your survivalmons rest' };
+const PLACE_WHY = { training: 'Spend coins on upgrades', hatchery: 'Granny Wren is waiting', ranch: 'Where your survivalmons rest' };
 const placeWhy = (id) => (id === 'hatchery' && (Meta.data.intro || 0) >= 2 ? 'Your new egg is here' : PLACE_WHY[id]);
 // A new player's first runs from town: after each of the next three, Moss shows one more thing
 // (intro 1: the starter bundle and the Hatchery, 2: the Training Hall, 3: the Ranch; 4: done)
@@ -70,13 +70,12 @@ export const TownUI = {
         <div class="town-chip panel"><img class="px" src="${icon('coin', 2)}" alt=""><b class="t-coins">${Meta.coins}</b><img class="px" src="${icon('spirit', 2)}" alt="Spirit"><b class="t-spirit">${Meta.spirit}</b><img class="px" src="${icon('shard', 2)}" alt="Skyfall Shards"><b class="t-shards">${Meta.shards}</b></div>
         <div class="town-chip panel t-team">${team || '<em>No team yet</em>'}</div>
       </div>
-      <div class="town-chip panel t-run">Next run <b class="t-runlen">${runTime(Meta.runLength())}</b></div>
       <div class="t-chips">
         <div class="t-row"><button class="town-chip panel t-guide" data-act="help">📖 Guide</button><button class="town-chip panel t-goals" data-act="goals">📜 Goals <b class="t-goals-n"></b></button></div>
         <button class="town-chip panel t-news" data-act="news" ${unseenUpdates(Meta.data.seenVersion).length || Meta.giftWaiting() ? '' : 'hidden'}>✨ What's new</button>
       </div>`;
     this.el.hud.classList.remove('hidden');
-    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), run: this.el.hud.querySelector('.t-runlen'), goals: this.el.hud.querySelector('.t-goals'), news: this.el.hud.querySelector('.t-news') };
+    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), news: this.el.hud.querySelector('.t-news') };
     this.last = {};
     this.touch.setVisible(this.g.touchMode);
     Input.endFrame();
@@ -85,8 +84,13 @@ export const TownUI = {
   // of the screen pointing the way when it's off screen. Hidden while anything else is going on.
   updatePlaceArrow() {
     const g = this.g, id = Meta.nextPlace();
-    let el = this.placeArrow;
-    const hide = () => { if (el) el.hidden = true; };
+    const hide = () => { if (this.placeArrow) this.placeArrow.hidden = true; };
+    // (1.25) on the road to Hearthvale (the first run) it points to the town's gate the whole way
+    if (g.storyRun && g.mode === 'world') {
+      if (!g.world?.story || g.road?.done.has('arrive') || g.modal || this.guide || this.modalKind) return hide();
+      const { cx, gateY } = g.roadSpots();
+      return this.showPlaceArrow('road', [cx, gateY + 16], 'Hearthvale', `${g.roadLeft()} m, follow the arrow`);
+    }
     if (!id || g.mode !== 'town' || this.screen !== 'town' || g.townRoom || g.scene || g.modal || this.guide || this.modalKind) return hide();
     let at = null, name = '', why = '';
     if (id === 'gate') {
@@ -97,6 +101,12 @@ export const TownUI = {
       if (d) { at = [d.x, d.py - 4]; name = d.name; why = placeWhy(id) || 'Just opened!'; }
     }
     if (!at) { Meta.visitPlace(id); return hide(); } // nowhere to point (no such door): skip it
+    this.showPlaceArrow(id, at, name, why);
+  },
+  // the arrow over a spot in the world (x, y in world pixels), or at the screen's edge pointing to it
+  showPlaceArrow(id, at, name, why) {
+    const g = this.g;
+    let el = this.placeArrow;
     if (!el) {
       el = this.placeArrow = document.createElement('div');
       el.className = 'place-arrow';
@@ -104,7 +114,8 @@ export const TownUI = {
       this.root.appendChild(el);
     }
     el.hidden = false;
-    if (el.dataset.id !== id) { el.dataset.id = id; el.querySelector('b').textContent = name; el.querySelector('small').textContent = why; }
+    if (el.dataset.id !== id) { el.dataset.id = id; el.querySelector('b').textContent = name; }
+    const small = el.querySelector('small'); if (small.textContent !== why) small.textContent = why;
     const p = g.worldToScreen(at[0], at[1]), W = this.root.clientWidth, H = this.root.clientHeight;
     // kept clear of the HUD: the chips along the top, and taller stacks in the top corners
     const mx = 70, bottom = H - 70, safeTop = (sx) => (sx < 140 || sx > W - 140 ? 92 : 50);
@@ -323,13 +334,13 @@ export const TownUI = {
     this.set('tcoins', this.th.coins, 'text', String(Meta.coins));
     if (this.th.spirit) this.set('tspirit', this.th.spirit, 'text', String(Meta.spirit));
     if (this.th.shards) this.set('tshards', this.th.shards, 'text', String(Meta.shards));
-    this.set('trun', this.th.run, 'text', runTime(Meta.runLength()));
     // the Goals button lights up with how many are ready to claim
     const ready = Goals.ready();
     // the What's new button shows while there are updates the player hasn't read, or a gift to claim
     const news = unseenUpdates(Meta.data.seenVersion).length > 0 || Meta.giftWaiting();
     if (this.th.news && this.last.tnews !== news) { this.last.tnews = news; this.th.news.hidden = !news; }
     if (news && this.screen === 'town' && !this.g.modal) this.tip('news');
+    else if (Meta.data.evoNudge && this.screen === 'town' && !this.g.modal && !this.g.scene && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
     else if (Meta.data.runs >= 3 && this.screen === 'town' && !this.g.modal && !this.guide) this.tip('handbook'); // the Guide, once a player knows the basics
     if (this.th.goals && this.last.tgoals !== ready) { this.last.tgoals = ready; this.th.goals.classList.toggle('ready', ready > 0); this.th.goals.querySelector('b').textContent = ready ? String(ready) : ''; }
   },
@@ -388,7 +399,7 @@ export const TownUI = {
       tools: Box.mons.length ? listTools('team') : '',
       chips: inf ? `<span class="pg-chip" style="color:#ff4f6d">Infiniwild · Depth ${depth}</span>` : Meta.gates && tier ? `<span class="pg-chip" style="color:${gateColor(tier)}">${esc(gateName(tier))}</span>` : '',
       foot: inf ? `<button class="btn go-btn" data-act="go">Into Infiniwild: Depth ${depth}! <small>endless</small></button>`
-        : `<button class="btn go-btn" data-act="go">${Meta.gates ? `Through the ${esc(gateName(tier))}!` : "Let's run!"} <small>${runTime(Meta.runLength())}</small></button>`,
+        : `<button class="btn go-btn" data-act="go">${Meta.gates ? `Through the ${esc(gateName(tier))}!` : "Let's run!"}</button>`,
       drawer: lvDrawer('team', this.lvOpen === 'team'),
     });
     this.bindTeamDrag();
@@ -500,18 +511,18 @@ export const TownUI = {
     this.trainSel = sel.id;
     const rows = TRAINING.map((u) => {
       const L = Meta.level(u.id), cost = Meta.cost(u.id), maxed = cost === null;
-      const now = L || u.id === 'runtime' ? u.desc(L) : 'Not trained yet';
+      const now = L ? u.desc(L) : 'Not trained yet', top = Meta.maxLevel(u);
       return `<div class="u-row ${maxed ? 'maxed' : ''} ${u.id === sel.id ? 'on' : ''}" data-mact="train-sel" data-u="${u.id}">
         <img class="px" src="${icon(u.icon, 3)}" alt="">
-        <div class="u-info"><b>${u.name}</b> <span class="lvl">${maxed ? 'MAX' : `${L}/${Meta.maxLevel(u)}`}</span>
+        <div class="u-info"><b>${u.name}</b> <span class="lvl">${maxed ? 'MAX' : top === Infinity ? `Lv ${L}` : `${L}/${top}`}</span>
           <div class="small u-next">${esc(now)}${maxed ? '' : ` → ${esc(u.desc(L + 1))}`}</div></div>
         <span class="u-cost ${!maxed && cost > Meta.coins ? 'short' : ''}">${maxed ? 'MAX' : cost}</span>
         ${maxed ? '' : `<button class="btn small buy-btn u-buy" data-buy="${u.id}" ${cost <= Meta.coins ? '' : 'disabled'}>Buy · ${cost}</button>`}
       </div>`;
     }).join('');
     const L = Meta.level(sel.id), cost = Meta.cost(sel.id), maxed = cost === null;
-    const detail = `<div class="u-detail panel"><div class="u-dh"><img class="px" src="${icon(sel.icon, 4)}" alt=""><div><b>${sel.name}</b><div class="small">Level ${L} of ${Meta.maxLevel(sel)}</div></div></div>
-      <div class="u-now">Now: <b>${esc(L || sel.id === 'runtime' ? sel.desc(L) : 'Not trained yet')}</b></div>
+    const detail = `<div class="u-detail panel"><div class="u-dh"><img class="px" src="${icon(sel.icon, 4)}" alt=""><div><b>${sel.name}</b><div class="small">${Meta.maxLevel(sel) === Infinity ? `Level ${L}, no top level` : `Level ${L} of ${Meta.maxLevel(sel)}`}</div></div></div>
+      <div class="u-now">Now: <b>${esc(L ? sel.desc(L) : 'Not trained yet')}</b></div>
       ${maxed ? '<div class="u-now">This is as far as it goes here.</div>' : `<div class="u-now">Next: <b class="u-up">${esc(sel.desc(L + 1))}</b></div>
       <button class="btn go-btn u-go" data-buy="${sel.id}" ${cost <= Meta.coins ? '' : 'disabled'}>Upgrade · ${cost}</button>`}</div>`;
     this.page('training', `<div class="u-split"><div class="u-list">${rows}${this.buildingPanel('training')}</div>${detail}</div>`, {

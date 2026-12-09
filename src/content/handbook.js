@@ -14,9 +14,9 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
     { ul: [
       '**Head out:** talk to a gate guard in town, pick your hero and team, and go. See [[runs]].',
       '**Survive:** your weapon fires on its own, so keep moving. Grab the blue gems to level up and pick a card each time. See [[hero|Your hero]].',
-      '**Come home:** the run ends when the clock runs out, when you fall, or when you beat the Night Lord. You keep everything you picked up, even if you fell.',
+      '**Come home:** the run ends when you beat the Night Lord or when you fall. You keep everything you picked up, even if you fell.',
       '**Grow:** spend coins, Spirit and materials in town. See [[town|Town and buildings]].',
-      '**Win:** with a run time of 8:00, beat the Night Lord to win and open the next gate. See [[gates]].',
+      '**Win:** every run lasts 8:00. Beat the Night Lord at the end to win and open the next gate. See [[gates]].',
     ] },
   ] },
   { h: 'Controls', body: [
@@ -46,24 +46,22 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
 
 const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a gate guard in town (Ollie stands at the North Gate), pick your team and head out.', sections: [
   { h: 'How long a run lasts', body: [
-    "A run lasts as long as your **Run time**, which Coach Hale trains at the [[training|Training Hall]]. It starts at 30 seconds and goes up to **8:00**. The clock at the top counts down.",
-    { tbl: [['Run time level', '0', '1', '3', '5', '7', '10', '13', '15', '17', '18'], ['Run lasts', '0:30', '0:38', '1:00', '1:35', '2:19', '3:40', '5:19', '6:35', '7:59', '8:00']] },
+    'Every run lasts **8:00**, from the very first one. The clock at the top counts down. If you are not strong enough yet you fall before the end: you still keep what you found, so spend it in town and go again.',
     '**The clock stops** inside houses, and while the pause menu, the bag, a card pick or a tip is open.',
   ] },
   { h: 'Bosses and the Night Lord', body: [
     { tbl: [['Time', 'Boss'], ['2:00', 'The Ink King'], ['4:00', 'The Blighted Elder'], ['6:00', 'The Star Colossus'], ['7:30', 'The **Night Lord**']] },
-    'A shorter run only gets the bosses that fit in it: the first boss needs Run time Lv 7, the second Lv 11 and the third Lv 15. **The Night Lord only comes in an 8:00 run.**',
-    'Every boss drops a **gear piece**, a gold chest, coins, berries and materials, often an egg (35%) and an evolution stone. The three bosses before the Night Lord also give a **skill pick**: one survivalmon skill goes up a grade for the rest of the run.',
+    'Every boss drops a **gear piece**, a gold chest, coins, berries and materials, often an egg (35%), and an evolution stone 40% of the time at North Gate Lv 1, more past each gate (always from East Gate Lv 2 on). The three bosses before the Night Lord also give a **skill pick**: one survivalmon skill goes up a grade for the rest of the run.',
     '**Elite** monsters (bigger and tougher) come every 20 seconds. They drop a chest and berries, and sometimes gear.',
     'Big groups come at set times, sometimes in a ring around you. A ring always leaves a gap to run through.',
   ] },
   { h: 'Winning a run', body: [
-    'In an 8:00 run the clock running out does not end it: **the night goes on until the Night Lord falls**. Beat him to win.',
+    'The clock running out does not end a run: **the night goes on until the Night Lord falls**. Beat him to win.',
     'A win opens the next gate or gate level (see [[gates]]). The first win at each gate Lv 1 also brings back one of your friends, a new hero (see [[hero|Your hero]]).',
   ] },
   { h: 'How a run ends, and what you keep', body: [
-    'A run ends when the clock runs out (in a run shorter than 8:00), when you beat the Night Lord, when your health runs out, or when you tap **End run** in the pause menu (tap it twice).',
-    '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you.',
+    'A run ends when you beat the Night Lord, when your health runs out, or when you tap **End run** in the pause menu (tap it twice).',
+    '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you, and treasure chests left on the ground are opened for you.',
     '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill picks. Only a **won** run opens a new gate level.',
     'At the end your eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, the run is counted when you open it again.',
   ] },
@@ -95,7 +93,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     { ul: [
       'Your first one comes 10 seconds into a run. After that, one comes about 75 seconds in, then every 2 to 3 minutes. An arrow at the edge of the screen shows the way.',
       'Most come from the zone you\'re in. Its level is 1, plus 1 for every minute of the run, plus 4 for every gate step.',
-      'Freeing one pays 10 coins, 10 Spirit and 5 berries, and sometimes gear or an evolution stone.',
+      'Freeing one pays coins and Spirit (10 of each at North Gate Lv 1, more past every gate, and Coin gain adds to the coins) and 5 berries, and sometimes gear or an evolution stone.',
       'More of them: the Training Hall\'s **Wild survivalmons**, the **Lucky Star** skill, Pip, and the Merchant\'s **Lure Horn**.',
       'Dark creatures never join you. Only survivalmons can be freed.',
     ] },
@@ -105,7 +103,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     { ul: [
       'Packs of **Moonfangs** come out after sunset, and **Nightshade Witches** once it is dark.',
       'Night creatures hate light. In daylight they take double damage. At night, close to you (in your lantern\'s glow) they move 25% slower and take more damage. Lightning and Fairy-type survivalmons hurt them more.',
-      'Shorter runs end before night falls. In [[infini|Infiniwild]] it is always night.',
+      'In [[infini|Infiniwild]] it is always night.',
     ] },
   ] },
   { h: 'Monsters grow', body: [
@@ -135,7 +133,7 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
   ] },
   { h: 'Level-up cards', body: [
     'Most level-up cards make your hero stronger:',
-    { tbl: [['Card', 'Gives (a Common card)'], ['Max HP', '+12 Max HP'], ['Regen', '+0.2 HP every second'], ['Attack', '+6% Attack'], ['Armor', '+1.4 Armor'], ['Attack speed', '+4% (up to 45%)'], ['Crit chance', '+3.5% (up to 40%)'], ['Crit damage', '+12%']] },
+    { tbl: [['Card', 'Gives (a Common card)'], ['Max HP', '+12 Max HP'], ['Regen', '+0.2 HP every second'], ['Attack', '+6% Attack'], ['Armor', '+1.4 Armor'], ['Attack speed', '+4%'], ['Crit chance', '+3.5%'], ['Crit damage', '+12%']] },
     { ul: [
       'The color shows how rare a card is: cream is **Common**, blue is **Rare** (1.4× as strong) and purple is **Epic** (1.8×). Luck makes Rare and Epic come more often.',
       'About 1 level-up in 3 has a gold **weapon card** (see [[weapons]]).',
@@ -143,6 +141,7 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
       '**Reroll** swaps the cards for new ones. It costs coins from the run, a little more each time.',
     ] },
     '**Move speed, Pickup range and EXP gain** cards only come from chests and altars inside buildings.',
+    'Some cards stop coming once your hero has enough of that stat, counting the Training Hall, gear and cards together: **Attack speed** at +45% (Training Hall Attack speed Lv 15 is already there), **Crit chance** at 40%, **Armor** at 16 (Training Hall Armor Lv 8), **Move speed** at +70% and **Extra projectiles** at 2.',
   ] },
   { h: 'What the stats do', body: [
     { tbl: [['Stat', 'What it does'],
@@ -192,7 +191,8 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
   { h: 'The berry bar', body: [
     'Berries drop from monsters, bushes, chests and bosses. Each berry fills the **teal line** under your EXP bar, heals you and your team a little, and gives your survivalmons EXP.',
     'When the bar is full your team gets an upgrade: pick 1 of 3 **team cards**. The bar needs 5 berries, then 7, 9, 11 and so on.',
-    { tbl: [['Team card', 'Gives (a Common card)'], ['Team damage', '+10%'], ['Team attack speed', '+7% (up to 40%)'], ['Team defense', '+6% (up to 50%)'], ['Team max HP', '+12%'], ['Team crit chance', '+4% (up to 40%)'], ['Team heal', 'Heals and wakes up the whole team (only when one is hurt or fainted)'], ['Attack type cards', '+15% damage and a perk for one attack type on your team (up to 4 each)']] },
+    { tbl: [['Team card', 'Gives (a Common card)'], ['Team damage', '+10%'], ['Team attack speed', '+7%'], ['Team defense', '+6%'], ['Team max HP', '+12%'], ['Team crit chance', '+4%'], ['Team heal', 'Heals and wakes up the whole team (only when one is hurt or fainted)'], ['Attack type cards', '+15% damage and a perk for one attack type on your team (up to 4 each)']] },
+    'Team attack speed, Team defense and Team crit chance cards stop coming at 40%, 50% and 40%, counting the Spirit Shrine and your hero\'s boost too: Team attack speed cards stop at Shrine Lv 20.',
   ] },
   { h: 'Stats', body: [
     'A survivalmon\'s page shows **HP**, **Attack**, **Speed** (100 is a normal attack rate), **Defense** (less damage taken) and **Crit**. Every level adds HP and Attack.',
@@ -272,8 +272,8 @@ const LEVELS = { id: 'levels', name: 'Levels and EXP', icon: 'up_exp', where: 'Y
 const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Granny Wren's **Hatchery**. Open from the start.", sections: [
   { h: 'How eggs hatch', body: [
     'The Hatchery has **3 nests**. An egg warms up **while you are out on runs**, not while you wait, and it hatches when you come home warm enough.',
-    { tbl: [['Egg', 'Run time it needs'], ['Your first egg, and Moss\'s gift egg', '1 minute'], ['Eggs you find or buy', '2 minutes'], ['Bred eggs and breed eggs', '3 minutes']] },
-    'Hatchery levels make eggs hatch up to 60% faster, and so does the Shrine\'s **Warm nests**. A **Warm Stone** from the Merchant gives eggs extra warmth.',
+    { tbl: [['Egg', 'Time in runs it needs'], ['Your first egg, and Moss\'s gift egg', '1 minute'], ['Eggs you find or buy', '2 minutes'], ['Bred eggs and breed eggs', '3 minutes']] },
+    'Hatchery levels make eggs hatch up to 60% faster, and so does the Shrine\'s **Warm nests**. A **Warm Stone** from the Merchant gives eggs extra warmth. Every egg hatches after one run that lasts 3:00 or more, so faster hatching only helps when a run ends early.',
   ] },
   { h: 'Where eggs come from', body: [
     { ul: [
@@ -325,7 +325,7 @@ const EVOLVING = { id: 'evolving', name: 'Evolving', icon: 'stone_fire', where: 
   ] },
   { h: 'Evolution stones', body: [
     { tbl: [['Stone', 'Type', 'Stone', 'Type'], ['Ember Stone', 'Fire', 'Dusk Stone', 'Shadow'], ['Tide Stone', 'Water', 'Frost Stone', 'Ice'], ['Leaf Stone', 'Grass', 'Venom Stone', 'Toxic'], ['Thunder Stone', 'Storm', 'Steel Stone', 'Metal'], ['Earth Stone', 'Rock', 'Sun Stone', 'Light'], ['Moon Stone', 'Fairy', 'Dragon Stone', 'Dragon'], ['Dream Stone', 'Mind', 'Comet Stone', 'Cosmic']] },
-    'Stones drop from **bosses** (40%), gold and silver chests, altars, elites and freed wild survivalmons, and come from goals and Tower Defense wins. Harder gates drop them more often. Most stones that drop are ones your team needs. They wait at your Ranch.',
+    'Stones drop from **bosses** (40% at North Gate Lv 1, more past each gate, always from East Gate Lv 2 on), gold and silver chests, altars, elites and freed wild survivalmons, and come from goals and Tower Defense wins. Harder gates drop them more often. Most stones that drop are ones your team needs. They wait at your Ranch.',
   ] },
   { h: 'Evolve now or later', body: [
     'When a run ends, you are asked **once** in town about each survivalmon that can evolve. Tap **Not now** and it stays as it is for good, so you can raise it to Lv 70 in this form. You can evolve it any time later from its page at the Ranch, or from the pause menu in a run.',
@@ -379,8 +379,8 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
       ['Clinic (healing cheaper)', '', '20%', '35%', '50%', '60%'],
       ['Clinic (rest heal per run)', '50%', '60%', '70%', '80%', '90%'],
       ['Merchant (goods grade, kinds)', 'I, 5', 'II, 6', 'III, 8', 'IV, 9', 'V, 10'],
-      ['Workshop (gear up to)', 'Lv 10', 'Lv 20', 'Lv 30', 'Lv 40', 'Lv 50'],
-      ['Workshop (tools up to)', 'Lv 2', 'Lv 4', 'Lv 6', 'Lv 8', 'Lv 10'],
+      ['Workshop (gear up to)', 'Lv 10', 'Lv 20', 'Lv 30', 'Lv 40', 'Lv 100'],
+      ['Workshop (tools up to)', 'Lv 2', 'Lv 4', 'Lv 6', 'Lv 8', 'Lv 20'],
       ['Spirit Shrine (upgrades up to)', 'Lv 5', 'Lv 10', 'Lv 15', 'Lv 20', 'Lv 25'],
       ['Spirit Shrine (research levels)', '1', '2', '3', '4', '5']] },
   ] },
@@ -398,28 +398,29 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
 
 const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', where: "Coach Hale's **Training Hall**. Open from the start.", sections: [
   { h: 'Upgrades that last', body: [
-    'The Training Hall makes your hero stronger for good, with coins. Each level costs more than the last (about 1.4× to 1.5×).',
+    'The Training Hall makes your hero stronger for good, with coins. Up to Lv 20 each level costs about 1.4× to 1.5× the last.',
     { tbl: [['Upgrade', 'Each level', 'Top level'],
-      ['Run time', 'A longer run: 30 seconds up to 8:00', '18'],
-      ['Max HP', '+10 HP', '30'],
-      ['Attack', 'Your hero +5% Attack, survivalmons +3% damage', '30'],
+      ['Max HP', '+10 HP', 'None at Training Hall Lv 5'],
+      ['Attack', 'Your hero +5% Attack, survivalmons +3% damage', 'None at Training Hall Lv 5'],
       ['Move speed', '+3%', '15'],
-      ['Attack speed', '+3%', '15'],
+      ['Attack speed', 'Weapons fire 3% to 5.5% faster (more at higher levels)', '15'],
       ['Pickup range', '+10%', '15'],
-      ['Armor', '+2 Armor', '10'],
+      ['Armor', '+2 Armor, up to Lv 10', 'None at Training Hall Lv 5'],
       ['Coin gain', '+10% coins from monsters you defeat', '30'],
       ['Wild survivalmons', 'They appear 10% more often', '10']] },
-    'The Training Hall\'s own level sets how high every upgrade except Run time can go: Lv 10, 15, 20, 25 or 30.',
+    'The Training Hall\'s own level sets how high the upgrades can go: Lv 10, 15, 20 or 25. At **Training Hall Lv 5**, Max HP, Attack and Armor have **no top level**.',
   ] },
-  { h: 'Run time comes first', body: [
-    'Longer runs bring more coins, more bosses and more of everything. Only an **8:00 run** (Run time Lv 18) has the Night Lord, so you need it to win and open new gates. See the run-time table in [[runs]].',
+  { h: 'Levels with no top', body: [
+    'Past **Lv 20**, each level of Max HP and Attack adds a little less than the one before, and costs only a little more, so your coins always have a use, however many a run pays.',
+    'Armor past Lv 10 gets closer and closer to 60 Armor (three quarters less damage) but never past it.',
+    'The other upgrades stop where they do because more would break the game (a hero who runs too fast, or fires all the time).',
   ] },
 ] };
 
 const SHRINE = { id: 'shrine', name: 'Spirit Shrine', icon: 'team_power', where: "Keeper Sol's **Spirit Shrine**. Opens when you have 3 survivalmons.", sections: [
   { h: 'Upgrades for every survivalmon', body: [
-    'The Shrine spends **Spirit** on upgrades that help all your survivalmons at once. Each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25).',
-    { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team damage', '+3%', '25'], ['Team attack speed', '+2%', '25'], ['Team crits', '+1% crit chance', '20'], ['Team HP', '+5%', '25'], ['Team defense', '+2%', '20'], ['Restful Ranch', 'Survivalmons at home heal 5% more each run', '10'], ['Call of the wild', 'Wild survivalmons come 5% more often', '20'], ['Warm nests', 'Eggs hatch 5% faster', '20']] },
+    'The Shrine spends **Spirit** on upgrades that help all your survivalmons at once. Up to Lv 15 each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25), and at **Shrine Lv 5** Team damage and Team HP have **no top level**: past Lv 15 each of their levels adds a little less and costs only a little more.',
+    { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team damage', '+3%', 'None at Shrine Lv 5'], ['Team attack speed', 'Survivalmons attack faster: Lv 25 is twice as often', '25'], ['Team crits', '+1% crit chance', '20'], ['Team HP', '+5%', 'None at Shrine Lv 5'], ['Team defense', '+2%', '20'], ['Restful Ranch', 'Survivalmons at home heal 5% more each run', '10'], ['Call of the wild', 'Wild survivalmons come 5% more often', '20'], ['Warm nests', 'Eggs hatch 5% faster (every egg already hatches in a run of 3:00)', '20']] },
   ] },
   { h: 'Research', body: [
     'Research makes better skill grades more likely for every new survivalmon you free, hatch or breed. It takes real time. The Shrine\'s level sets how far it goes.',
@@ -451,7 +452,7 @@ const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 
 
 const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', where: 'The four gates out of Hearthvale. Pick one on the team screen, or talk to its guard.', sections: [
   { h: 'The first time round', body: [
-    'At first only the **North Gate** is open. Win a run through it (beat the Night Lord in an 8:00 run) and the **South Gate** opens, then the **East Gate**, then the **West Gate**.',
+    'At first only the **North Gate** is open. Win a run through it (beat the Night Lord at the end) and the **South Gate** opens, then the **East Gate**, then the **West Gate**.',
     'The first win at each gate also brings back a friend: Rowan (North), Bram (South), Lyra (East) and Pip (West).',
   ] },
   { h: 'Gate levels', body: [
@@ -470,14 +471,15 @@ const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', wh
       ['South Lv 2', '×43', '×5.3', '×10', '×7.6', '×3.7', '×5.4', '19%', 'always'],
       ['East Lv 2', '×64', '×6.2', '×17', '×11', '×4.8', '×7', '21%', 'always'],
       ['West Lv 2', '×91', '×7.2', '×27', '×17', '×6.3', '×7', '24%', 'always'],
-      ['North Lv 3', '×125', '×8.2', '×43', '×26', '×8.2', '×7', '26%', 'always'],
-      ['South Lv 3', '×166', '×9.3', '×69', '×38', '×11', '×7', '29%', 'always'],
-      ['East Lv 3', '×216', '×10', '×110', '×58', '×14', '×7', '32%', 'always'],
-      ['West Lv 3', '×275', '×11', '×176', '×86', '×18', '×7', '34%', 'always'],
-      ['North Lv 4', '×343', '×12', '×281', '×130', '×23', '×7', '37%', 'always'],
-      ['South Lv 4', '×422', '×14', '×450', '×195', '×30', '×7', '40%', 'always'],
-      ['East Lv 4', '×512', '×15', '×721', '×292', '×39', '×7', '42%', 'always'],
-      ['West Lv 4', '×614', '×16', '×1,153', '×438', '×51', '×7', '45%', 'always']] },
+      ['North Lv 3', '×144', '×8.9', '×43', '×26', '×8.2', '×7', '26%', 'always'],
+      ['South Lv 3', '×220', '×11', '×69', '×38', '×11', '×7', '29%', 'always'],
+      ['East Lv 3', '×329', '×13', '×110', '×58', '×14', '×7', '32%', 'always'],
+      ['West Lv 3', '×480', '×15', '×176', '×86', '×18', '×7', '34%', 'always'],
+      ['North Lv 4', '×690', '×18', '×281', '×130', '×23', '×7', '37%', 'always'],
+      ['South Lv 4', '×976', '×21', '×450', '×195', '×30', '×7', '40%', 'always'],
+      ['East Lv 4', '×1,362', '×24', '×721', '×292', '×39', '×7', '42%', 'always'],
+      ['West Lv 4', '×1,879', '×28', '×1,153', '×438', '×51', '×7', '45%', 'always']] },
+    'From the **North Gate Lv 3** on, every gate level adds an extra 15% health and 7.5% damage on top. The Lv 3 and Lv 4 gates are made for a team of **evolved** survivalmons (see [[evolving]]): basic mons alone, even at Lv 70, have a very hard time there.',
     'Hero EXP and the chance of an evolution stone grow too, and from North Gate Lv 2 bosses drop Skyfall Shards. The gate picker shows each gate\'s numbers.',
   ] },
 ] };
@@ -486,9 +488,10 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
   { h: 'Your bag', body: [
     'Goods you buy go in your **bag**. In a run, open it with the bag button under the map (or B) and tap one to use it. **The run waits while the bag is open**, and it works inside buildings too.',
     'Boosts last **1 minute**. Using another of the same kind adds a minute and keeps the stronger one.',
+    'You can use up to **3 of each kind in one run**. The bag shows how many are left this run.',
   ] },
   { h: 'Goods', body: [
-    'The Merchant sells the grade that matches its level (I to V). A higher grade is stronger and costs about 2.6× more.',
+    'The Merchant sells the grade that matches its level (I to V). A higher grade is stronger and costs about 2.6× more. **Prices also go up with the furthest gate you\'ve opened:** 1.3× for every gate level past North Gate Lv 1 (a run\'s coins grow 1.6× a gate level, so goods still get a little cheaper next to them). The table shows North Gate Lv 1 prices.',
     { tbl: [['Good', 'Grade I price', 'Does (grade I → V)', 'From Merchant'],
       ['Swift Tonic', '120', 'Attack 15% → 40% faster', 'Lv 1'],
       ['Power Brew', '150', '+20% → 65% damage', 'Lv 1'],
@@ -562,7 +565,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
       'Every **boss** drops a piece.',
       'Elite monsters sometimes do (8%), and so does a wild survivalmon you free (12%).',
       'Chests and altars in the wild: gold chests most often, then silver, then plain ones. Luck helps.',
-      'Most pieces are for the hero you play. Some are for another hero: they wait for you until you have that hero.',
+      '**7 in 10** pieces are for the hero you play, and 3 in 10 for one of your other heroes. Until a friend joins you, every piece is for the hero you play.',
       'The **Skyfall counter** at the Merchant sells gear for the hero you play: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, and the day\'s Legendary piece for 800.',
     ] },
     '**Epic:** none at North Gate Lv 1, 8% of drops at South Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
@@ -571,7 +574,9 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
   ] },
   { h: 'Levels', body: [
     'Tap a piece at the Workshop to level it up. A level belongs to the piece, so it keeps it when you swap pieces.',
-    { ul: ['A piece can go up to level 10 at Workshop Lv 1, then 20, 30, 40 and 50 at Workshop Lv 5.', 'A level costs {i:coin} coins, and {i:mat_wood} wood at low levels, {i:mat_stone} stone from level 5 and {i:mat_iron} iron from level 10. Each level costs more than the last.'] },
+    { ul: ['A piece can go up to level 10 at Workshop Lv 1, then 20, 30 and 40, and **100** at Workshop Lv 5.', 'A level costs {i:coin} coins, 1.25 times the level before, and two materials. Each kind of piece takes its own two:'] },
+    { tbl: [['Piece', 'Materials'], ['Helmet', '{i:mat_stone} Stone and {i:mat_iron} iron'], ['Body armor', '{i:mat_iron} Iron and {i:mat_clay} clay'], ['Gloves', '{i:mat_wood} Wood and {i:mat_clay} clay'], ['Boots', '{i:mat_stone} Stone and {i:mat_clay} clay'], ['Weapon', '{i:mat_wood} Wood and {i:mat_iron} iron'], ['Off hand', '{i:mat_wood} Wood and {i:mat_stone} stone']] },
+    'So a full set needs all four materials, about the same of each. Up to level 50 a level takes a few of each (25 at most). Past level 50 it takes a lot more: about 1,700 of each at level 60, 13,500 at level 80 and 35,000 at level 99. One piece from level 50 to 100 takes about 600,000 of each of its two materials, and coins in the billions, so level 100 is a long goal.',
     '**Gear levels bonus:** when all 6 slots are filled, your lowest piece\'s level gives:',
     { tbl: [['All pieces at least', 'Bonus'], ['Lv 5', '+5% damage for every survivalmon'], ['Lv 10', '+5% HP for every survivalmon'], ['Lv 15', '+10% coins from every run'], ['Lv 20', 'Survivalmons attack 10% faster'], ['Lv 30', '+10% damage and HP for every survivalmon']] },
   ] },
@@ -593,8 +598,8 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
     '**Active bonuses** adds up everything you have equipped: what it does for your hero, your survivalmons and your runs, and which sets are on (or how many more pieces turn the next effect on).',
   ] },
   { h: 'Tools', body: [
-    'The Workshop\'s **Tools** tab makes gathering in runs better. The Workshop level sets how high tools go (2 levels per Workshop level).',
-    { tbl: [['Tool', 'Each level', 'Up to'], ['Woodcutter axe', '+15% wood', 'Lv 10'], ['Mining pickaxe', '+15% stone and iron', 'Lv 10'], ['Clay spade', '+15% clay', 'Lv 10'], ['Quick hands', 'Gathering takes 8% less time', 'Lv 5']] },
+    'The Workshop\'s **Tools** tab makes gathering in runs better. The Workshop level sets how high tools go: Lv 2, 4, 6 and 8, then Lv 20 at Workshop Lv 5.',
+    { tbl: [['Tool', 'Each level', 'Up to'], ['Woodcutter axe', '+15% wood', 'Lv 20'], ['Mining pickaxe', '+15% stone and iron', 'Lv 20'], ['Clay spade', '+15% clay', 'Lv 20'], ['Quick hands', 'Gathering takes 8% less time', 'Lv 5']] },
   ] },
 ] };
 
@@ -605,7 +610,7 @@ const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The
     'To go in, talk to **Keeper Vesper** in the Starfall Tower and tap **Step through**. The team screen then has the **Depth** to start at instead of a gate. The gate guards only take you through the gates.',
     { ul: [
       'Every **2 minutes** you go a **Depth** deeper. Depth 1 is as hard as the West Gate Lv 4.',
-      'Each Depth, monsters get 15% more health, hit 8% harder, move a little faster and come a little more often. Rewards grow 10% a Depth.',
+      'Each Depth, monsters get 17% more health, hit 9% harder, move a little faster and come a little more often. Rewards grow 10% a Depth.',
       'It is always night in the Scar.',
     ] },
   ] },

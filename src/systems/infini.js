@@ -10,12 +10,14 @@
 import { Meta } from './meta.js';
 import { tierMult, GATE_MAX } from '../content/gates.js';
 import { xpFor } from '../entities/player.js';
+import { ECON } from '../content/economy.js';
 
 export const DEPTH_TIME = 120; // seconds a Depth lasts
 export const INF_TIER = GATE_MAX; // Depth 1 is as hard as West Gate Lv 4, and pays the same
 export const STAGE_CAP = 1440; // the content clock stops at the last wave; past it only the Depths grow
 // per Depth (they compound): health, damage; speed adds up to SPEED_MAX; spawns add; rewards add PAY a Depth
-export const PER = { hp: 1.15, dmg: 1.08, speed: 0.02, spawns: 0.05, pay: 0.1 };
+// (1.25: the economy option may make the Depths climb faster, content/economy.js `inf`)
+export const PER = { hp: ECON.inf?.hp || 1.15, dmg: ECON.inf?.dmg || 1.08, speed: 0.02, spawns: 0.05, pay: 0.1 };
 const SPEED_MAX = 0.4;
 // Night Lord every 5th Depth, the other bosses in turn between
 const BOSSES = ['inkking', 'elder', 'colossus', 'snareboss', 'alpha_wolf'];

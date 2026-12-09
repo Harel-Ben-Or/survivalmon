@@ -9,7 +9,7 @@ import { Meta } from './meta.js';
 import { Shrine } from './shrine.js';
 import { SPECIES, STONES, BASE_IDS, DEX_IDS, FINAL_IDS, MIXED_IDS } from '../content/species.js';
 import { ITEMS } from '../content/shop.js';
-import { runLengthAt, TRAINING } from './meta.js';
+import { TRAINING } from './meta.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { FOE_IDS } from '../content/bestiary.js';
 import { TIERS } from '../content/skills.js';
@@ -25,14 +25,11 @@ const count = (f) => Box.mons.filter(f).length;
 const topBuilding = () => Math.max(1, ...Object.values(Meta.data.buildings || {}));
 const shrineLevels = () => Object.values(Shrine.data?.nodes || {}).reduce((s, l) => s + l, 0);
 const stars = (m) => m.stars || 0;
-// Run time reaches this many seconds at Training Hall level L (meta.js runLengthAt)
-const runtimeFor = (sec) => { let L = 0; while (20 + 10 * L + L * L < sec) L++; return L; };
 // monsters defeated in all (the Survilection's Monsters tab keeps every kill), and kinds met
 const kills = () => Object.values(Box.data.foes || {}).reduce((s, r) => s + (r.kills || 0), 0);
 const foesMet = () => FOE_IDS.filter((id) => (Box.data.foes?.[id]?.seen || 0) + (Box.data.foes?.[id]?.kills || 0) > 0).length;
 const trainLv = (id) => () => Meta.level(id);
 const trainSum = () => TRAINING.reduce((s, t) => s + Meta.level(t.id), 0);
-const TRAIN_MAX = TRAINING.reduce((s, t) => s + t.max, 0);
 const bLv = (id) => () => Meta.buildingLevel(id);
 const allBuildings = () => Math.min(...Object.keys(BUILDINGS).map((id) => Meta.buildingLevel(id)));
 const grade = (m) => Math.max(0, ...m.skills.map((k) => k.t || 0)); // 0 D ... 4 S
@@ -49,14 +46,15 @@ const best = () => { try { return JSON.parse(localStorage.getItem(Profiles.key('
 
 // rew: coins, spirit, mats { wood, stone, clay, iron }, evo (evolution stones, random kinds),
 //      egg (eggs for the Hatchery), item [id, grade] (a Merchant item for the bag)
-// unit (how progress reads): 's' run time m:ss, 'rt' Run time levels as m:ss, 'lv' levels, '★' stars,
+// unit (how progress reads): 's' time in a run m:ss, 'lv' levels, '★' stars,
 //      'gate' gates, 'grade' skill grade letters, 'play' hours and minutes; none: plain numbers
 // The order is the track: goals come up three at a time, roughly in the order a player gets to them.
 // the highest gate level won at any gate (each gate climbs on its own once all four Lv 1s are won)
 const gateBest = () => Math.max(0, ...GATE_SIDES.map((s) => Meta.gateWon(s)));
 export const GOALS = [
   // ---------------------------------------------------------------- your first hour
-  { id: 'rt1', text: 'Buy Run time at the Training Hall', need: 1, have: () => Meta.level('runtime'), rew: { coins: 40, spirit: 5 } },
+  // (1.25: Run time is gone; its goals keep their ids, so a claimed one stays claimed, with new asks)
+  { id: 'rt1', text: 'Buy an upgrade at the Training Hall', need: 1, have: trainSum, rew: { coins: 40, spirit: 5 } },
   { id: 'runs3', text: 'Go out on 3 runs', need: 3, have: () => Meta.data.runs || 0, rew: { coins: 50, mats: { wood: 5 } } },
   { id: 'kills50', text: 'Defeat 50 monsters', need: 50, have: kills, rew: { coins: 40, spirit: 5 } },
   { id: 'catch1', text: 'Catch a wild survivalmon', need: 1, have: () => how('wild'), rew: { coins: 60, item: ['heal', 1] } },
@@ -70,7 +68,7 @@ export const GOALS = [
   { id: 'kills200', text: 'Defeat 200 monsters', need: 200, have: kills, rew: { coins: 80, mats: { wood: 5, stone: 5 } } },
   { id: 'star1', text: 'Give a survivalmon its first star', need: 1, have: () => most(stars), rew: { coins: 100, spirit: 10 } },
   { id: 'catch5', text: 'Catch 5 wild survivalmons', need: 5, have: () => how('wild'), rew: { coins: 100, item: ['horn', 1] } },
-  { id: 'rt2', text: 'Train Run time up to 2:00', need: runtimeFor(120), have: () => Meta.level('runtime'), unit: 'rt', rew: { coins: 150, mats: { wood: 10, stone: 10 } } },
+  { id: 'rt2', text: 'Train Max HP to level 3', need: 3, have: trainLv('maxHp'), unit: 'lv', rew: { coins: 150, mats: { wood: 10, stone: 10 } } },
   { id: 'lv10', text: 'Raise a survivalmon to Lv 10', need: 10, have: () => most((m) => m.level), unit: 'lv', rew: { coins: 120, item: ['swift', 1] } },
   { id: 'boss1', text: 'Defeat a boss in a run', need: 1, have: () => Meta.data.bossKills || 0, rew: { coins: 150, spirit: 10 } },
   { id: 'train10', text: 'Buy 10 Training Hall levels in all', need: 10, have: trainSum, rew: { coins: 120, spirit: 10 } },
@@ -97,7 +95,7 @@ export const GOALS = [
   { id: 'shrine1', text: 'Learn something at the Spirit Shrine', need: 1, have: shrineLevels, rew: { coins: 300, spirit: 10 } },
   { id: 'catch10', text: 'Catch 10 wild survivalmons', need: 10, have: () => how('wild'), rew: { coins: 300, spirit: 15 } },
   { id: 'boss5', text: 'Defeat 5 bosses', need: 5, have: () => Meta.data.bossKills || 0, rew: { coins: 300, spirit: 15 } },
-  { id: 'rt3', text: 'Train Run time up to 3:00', need: runtimeFor(180), have: () => Meta.level('runtime'), unit: 'rt', rew: { coins: 300, mats: { wood: 15, stone: 15 } } },
+  { id: 'rt3', text: 'Buy 25 Training Hall levels in all', need: 25, have: trainSum, rew: { coins: 300, mats: { wood: 15, stone: 15 } } },
   { id: 'coins1k', text: 'Have 1,000 coins in the bank at once', need: 1000, have: () => Math.floor(Meta.data.coins || 0), rew: { coins: 200, spirit: 20 } },
   { id: 'hatch5', text: 'Hatch 5 eggs', need: 5, have: () => Math.max(0, how('egg') - 1), rew: { coins: 300, mats: { clay: 15 } } },
   { id: 'bred3', text: 'Breed 3 times', need: 3, have: () => how('bred'), rew: { coins: 300, spirit: 20 } },
@@ -120,7 +118,7 @@ export const GOALS = [
   { id: 'training2', text: 'Build the Training Hall up to Lv 2', need: 2, have: bLv('training'), unit: 'lv', rew: { coins: 500, mats: { wood: 20, stone: 20 } } },
   { id: 'workshop2', text: 'Build the Workshop up to Lv 2', need: 2, have: bLv('workshop'), unit: 'lv', rew: { coins: 500, mats: { iron: 10 } } },
   { id: 'runs25', text: 'Go out on 25 runs', need: 25, have: () => Meta.data.runs || 0, rew: { coins: 500, spirit: 25 } },
-  { id: 'rt5', text: 'Train Run time up to 5:00', need: runtimeFor(300), have: () => Meta.level('runtime'), unit: 'rt', rew: { coins: 800, mats: { iron: 15 } } },
+  { id: 'rt5', text: 'Train Attack to level 15', need: 15, have: trainLv('might'), unit: 'lv', rew: { coins: 800, mats: { iron: 15 } } },
   { id: 'catch25', text: 'Catch 25 wild survivalmons', need: 25, have: () => how('wild'), rew: { coins: 600, item: ['power', 2] } },
   { id: 'gradeA', text: 'Have a survivalmon with an A-grade skill', need: 3, have: () => most(grade), unit: 'grade', rew: { coins: 600, spirit: 30 } },
   { id: 'haste5', text: 'Train Attack speed to level 5', need: 5, have: trainLv('haste'), unit: 'lv', rew: { coins: 600, spirit: 20 } },
@@ -152,7 +150,7 @@ export const GOALS = [
   { id: 'types8', text: 'Have survivalmons of 8 different types', need: 8, have: types, rew: { coins: 1200, spirit: 50 } },
   { id: 'stars25', text: 'Earn 25 stars across your survivalmons', need: 25, have: totalStars, rew: { coins: 1500, spirit: 60 } },
   { id: 'gateW', text: "Defeat the West Gate's Night Lord", need: 4, have: () => Meta.gates, unit: 'gate', rew: { coins: 2500, spirit: 80, egg: 1, evo: 1 } },
-  { id: 'rt8', text: 'Train Run time all the way up to 8:00', need: runtimeFor(480), have: () => Meta.level('runtime'), unit: 'rt', rew: { coins: 2000, mats: { iron: 30 } } },
+  { id: 'rt8', text: 'Last until the Night Lord comes (7:30)', need: 450, have: () => Math.floor(Meta.data.bestTime || 0), unit: 's', rew: { coins: 2000, mats: { iron: 30 } } },
   { id: 'free50', text: 'Free 50 survivalmons', need: 50, have: () => Box.data.freed || 0, rew: { coins: 1500, spirit: 40 } },
   { id: 'star3x5', text: 'Have 5 survivalmons with 3 stars or more', need: 5, have: () => count((m) => stars(m) >= 3), rew: { coins: 2000, spirit: 80 } },
   { id: 'play5h', text: 'Play for 5 hours in all', need: 5 * 3600, have: played, unit: 'play', rew: { coins: 1500, spirit: 60 } },
@@ -161,7 +159,7 @@ export const GOALS = [
   { id: 'evo10', text: 'Evolve 10 survivalmons', need: 10, have: () => how('evolved'), rew: { coins: 2000, evo: 2 } },
   { id: 'hp20', text: 'Train Max HP to level 20', need: 20, have: trainLv('maxHp'), unit: 'lv', rew: { coins: 2000, spirit: 60 } },
   { id: 'dmg20', text: 'Train Attack to level 20', need: 20, have: trainLv('might'), unit: 'lv', rew: { coins: 2500, spirit: 60 } },
-  { id: 'armor10', text: 'Train Armor all the way (level 10)', need: 10, have: trainLv('armor'), unit: 'lv', rew: { coins: 2000, mats: { iron: 25 } } },
+  { id: 'armor10', text: 'Train Armor to level 10', need: 10, have: trainLv('armor'), unit: 'lv', rew: { coins: 2000, mats: { iron: 25 } } },
   { id: 'shrine25', text: 'Learn 25 levels at the Spirit Shrine', need: 25, have: shrineLevels, rew: { coins: 2000, spirit: 80 } },
   { id: 'kills5k', text: 'Defeat 5,000 monsters', need: 5000, have: kills, rew: { coins: 2000, item: ['feather', 2] } },
   { id: 'boss25', text: 'Defeat 25 bosses', need: 25, have: () => Meta.data.bossKills || 0, rew: { coins: 2500, spirit: 80 } },
@@ -203,7 +201,7 @@ export const GOALS = [
   { id: 'kills25k', text: 'Defeat 25,000 monsters', need: 25000, have: kills, rew: { coins: 8000, spirit: 200 } },
   { id: 'boss50', text: 'Defeat 50 bosses', need: 50, have: () => Meta.data.bossKills || 0, rew: { coins: 8000, spirit: 200 } },
   { id: 'lv70x6', text: 'Have 6 survivalmons at Lv 70', need: 6, have: () => count((m) => m.level >= 70), rew: { coins: 10000, evo: 3 } },
-  { id: 'trainMax', text: 'Max out every Training Hall upgrade', need: TRAIN_MAX, have: trainSum, rew: { coins: 12000, spirit: 250 } },
+  { id: 'trainMax', text: 'Buy 200 Training Hall levels in all', need: 200, have: trainSum, rew: { coins: 12000, spirit: 250 } },
   { id: 'shrine50', text: 'Learn 50 levels at the Spirit Shrine', need: 50, have: shrineLevels, rew: { coins: 8000, spirit: 250 } },
   { id: 'dex150', text: 'Find 150 different survivalmons', need: 150, have: () => known(DEX_IDS), rew: { coins: 12000, egg: 2, evo: 2 } },
   { id: 'gateAll', text: 'Win through every gate at Lv 4', need: 1, have: () => (Meta.data.allGates ? 1 : 0), rew: { coins: 15000, spirit: 400, egg: 2, evo: 3 } },
@@ -234,7 +232,6 @@ export const Goals = {
     const hm = (sec) => (sec >= 3600 ? `${Math.floor(sec / 3600)} h${sec % 3600 >= 60 ? ` ${Math.floor((sec % 3600) / 60)} min` : ''}` : `${Math.floor(sec / 60)} min`);
     switch (g.unit) {
       case 's': return `${mmss(h)} / ${mmss(n)}`;
-      case 'rt': return `${mmss(runLengthAt(h))} / ${mmss(runLengthAt(n))}`;
       case 'lv': return `Lv ${h} / ${n}`;
       case '★': return `★${h} / ${n}`;
       case 'gate': return `${h} / ${n} gates`;

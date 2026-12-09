@@ -291,7 +291,10 @@ const pct = (v) => +(v * 100).toFixed(1);
 export const SLOT_STAT = {
   helmet: { key: 'maxHp', val: (L) => 15 + 5 * L, fmt: (v) => `+${Math.round(v)} max HP`, round: true },
   armor: { key: 'armor', val: (L) => 1 + 0.25 * L, fmt: (v) => `+${+v.toFixed(2)} armor` },
-  gloves: { key: 'haste', val: (L) => 0.06 + 0.01 * L, fmt: (v) => `+${Math.round(100 / Math.max(0.4, 1 - v) - 100)}% attack speed` }, // as the pause menu reads it (weapons fire 1 / (1 - v) as often)
+  // (1.25) the piece's own share, added to the Training Hall's Attack speed and cards: weapons fire 1 / (1 - all of
+  // it) as often, 2.5x at most. It used to show the piece alone as 1 / (1 - v), which with the Training Hall
+  // read +127% at Lv 50 for a real +37.5%
+  gloves: { key: 'haste', val: (L) => 0.06 + 0.01 * L, fmt: (v) => `+${pct(v)}% attack speed, counted with the Training Hall's (2.5× at most)` },
   boots: { key: 'speed', val: (L) => 0.05 + 0.005 * L, fmt: (v) => `+${pct(v)}% move speed` },
   main: { key: 'might', val: (L) => 0.1 + 0.02 * L, fmt: (v) => `+${pct(v)}% attack` },
   off: { key: 'crit', val: (L) => 0.03 + 0.005 * L, fmt: (v) => `+${pct(v)}% crit chance` },
@@ -338,17 +341,33 @@ export const MILESTONES = [
 ];
 
 // Workshop tools: better gathering in runs. A tool's top level is set by the Workshop's level.
+// (1.25) The axe, pickaxe and spade go to Lv 20 (+300%) at Workshop Lv 5, for gear past Lv 50 (was 10).
 export const TOOLS = [
-  { id: 'axe', name: 'Woodcutter axe', icon: 'tool_axe', per: 0.15, max: 10, mats: ['wood'], text: (L) => (L ? `+${L * 15}% wood from gathering spots` : 'Gathering spots give the usual wood') },
-  { id: 'pick', name: 'Mining pickaxe', icon: 'tool_pick', per: 0.15, max: 10, mats: ['stone', 'iron'], text: (L) => (L ? `+${L * 15}% stone and iron from gathering spots` : 'Gathering spots give the usual stone and iron') },
-  { id: 'spade', name: 'Clay spade', icon: 'tool_spade', per: 0.15, max: 10, mats: ['clay'], text: (L) => (L ? `+${L * 15}% clay from gathering spots` : 'Gathering spots give the usual clay') },
+  { id: 'axe', name: 'Woodcutter axe', icon: 'tool_axe', per: 0.15, max: 20, mats: ['wood'], text: (L) => (L ? `+${L * 15}% wood from gathering spots` : 'Gathering spots give the usual wood') },
+  { id: 'pick', name: 'Mining pickaxe', icon: 'tool_pick', per: 0.15, max: 20, mats: ['stone', 'iron'], text: (L) => (L ? `+${L * 15}% stone and iron from gathering spots` : 'Gathering spots give the usual stone and iron') },
+  { id: 'spade', name: 'Clay spade', icon: 'tool_spade', per: 0.15, max: 20, mats: ['clay'], text: (L) => (L ? `+${L * 15}% clay from gathering spots` : 'Gathering spots give the usual clay') },
   { id: 'hands', name: 'Quick hands', icon: 'gear_gloves', per: 0.08, max: 5, mats: [], text: (L) => (L ? `Gathering takes ${L * 8}% less time` : 'Gathering takes the usual time') },
 ];
 export function toolCost(id, L) {
   return { coins: Math.round((150 * Math.pow(1.55, L)) / 10) * 10, wood: 8 + 6 * L, stone: id === 'axe' ? 0 : 6 + 4 * L, iron: L >= 3 ? 2 * (L - 2) : 0 };
 }
 
-// Cost to raise a piece from level L
-export function slotCost(L) {
-  return { coins: Math.round(30 * Math.pow(1.25, L)), wood: L < 10 ? 2 + L : 0, stone: L >= 5 ? Math.floor(L / 2) : 0, iron: L >= 10 ? Math.floor((L - 5) / 3) : 0 };
+// (1.25) Gear goes to Lv 100 (Workshop Lv 5). Each slot takes its own two materials, and the six slots use
+// all six pairs of the four, so a full set needs every material about equally (each one is in 3 slots).
+export const SLOT_MATS = { helmet: ['stone', 'iron'], armor: ['iron', 'clay'], gloves: ['wood', 'clay'], boots: ['stone', 'clay'], main: ['wood', 'iron'], off: ['wood', 'stone'] };
+// How much of each of its two materials a level takes: about what gear took before up to Lv 50 (1 at Lv 0,
+// 25 at Lv 49), then a lot more: 39 at Lv 50, about 6,200 at Lv 70 and 35,000 at Lv 99. Lv 50 to 100
+// takes about 600,000 of each (the owner, Dec 9: what the balance players had piled up by the time
+// their gear was at Lv 50); a full set, 1.8 million of every material.
+export const MAT_PER_K = 14;
+export function slotMat(L) {
+  if (L < 50) return 1 + Math.floor(L / 2);
+  const k = L - 49;
+  return 25 + Math.round(MAT_PER_K * k * k);
+}
+// Cost to raise a piece from level L: coins 1.25x the level before (as always), and its slot's two materials
+export function slotCost(L, slot) {
+  const c = { coins: Math.round(30 * Math.pow(1.25, L)) }, m = slotMat(L);
+  for (const k of SLOT_MATS[slot] || ['wood', 'stone']) c[k] = m;
+  return c;
 }

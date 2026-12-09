@@ -7,6 +7,7 @@
 // A gate's tier says how hard it is: North Lv 1 is 0, South Lv 1 is 1, ... West Lv 1 is 3, North Lv 2 is 4,
 // ... West Lv 4 is 15.
 import { epicChance, legendChance, bossLegendChance } from './gear.js';
+import { lateMult } from './economy.js';
 
 export const GATE_SIDES = ['north', 'south', 'east', 'west'];
 export const GATE_MAX = 15;
@@ -22,8 +23,8 @@ export const tierOf = (side, lv) => GATE_SIDES.indexOf(side) + 4 * (lv - 1);
 // How much tougher the Blight is past a gate: health and damage grow fast over the first gates and
 // more slowly later on (players' power grows that way too). Tuned with simulated runs (see README).
 // West Lv 1 (tier 3): about 16x health and 3.4x damage; West Lv 4 (tier 15): about 614x and 16x.
-export const GATE_HP = (t) => Math.pow(1 + 0.5 * t, 3);
-export const GATE_DMG = (t) => Math.pow(1 + 0.6 * t, 1.2);
+export const GATE_HP = (t) => Math.pow(1 + 0.5 * t, 3) * lateMult(t).hp; // (1.25: the Lv 3-4 gates' extra, economy.js)
+export const GATE_DMG = (t) => Math.pow(1 + 0.6 * t, 1.2) * lateMult(t).dmg;
 
 // Coins and materials grow with every gate (the player's call, 1.08): each gate pays GATE_COINS times the
 // coins of the gate before it (monsters, chests and anything else found) and GATE_MATS times the materials

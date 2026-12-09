@@ -7,7 +7,7 @@ export const BUILDINGS = {
   gate: { name: 'Enter the Wild', bonus: { team: [0, 1, 1, 2, 2] },
     levelText: (L) => `Team of ${3 + [0, 1, 1, 2, 2][L - 1]}` },
   training: { name: 'Training Hall', bonus: { cap: [10, 15, 20, 25, 30] },
-    levelText: (L) => `Upgrades go up to level ${[10, 15, 20, 25, 30][L - 1]}` },
+    levelText: (L) => (L >= 5 ? 'Max HP, Attack and Armor have no top level' : `Upgrades go up to level ${[10, 15, 20, 25, 30][L - 1]}`) }, // (1.25: no top at Lv 5, Meta.maxLevel)
   ranch: { name: 'Ranch', bonus: { spots: [0, 1, 2, 3, 4], rate: [0, 0.25, 0.5, 0.75, 1] },
     levelText: (L) => `${2 + [0, 1, 2, 3, 4][L - 1]} training spots, training ${Math.round([0, 25, 50, 75, 100][L - 1])}% faster` },
   hatchery: { name: 'Hatchery', bonus: { speed: [0, 0.15, 0.3, 0.45, 0.6] },
@@ -16,10 +16,11 @@ export const BUILDINGS = {
     levelText: (L) => `Healing ${Math.round([0, 20, 35, 50, 60][L - 1])}% cheaper; resting heals ${50 + [0, 10, 20, 30, 40][L - 1]}% per run` },
   merchant: { name: 'Merchant', bonus: { stock: MERCHANT_STOCK },
     levelText: (L) => `Sells grade ${GRADES[L - 1]} goods, ${MERCHANT_STOCK[L - 1]} kinds` },
-  workshop: { name: 'Workshop', bonus: { cap: [10, 20, 30, 40, 50], tools: [2, 4, 6, 8, 10] },
-    levelText: (L) => `Gear pieces go up to level ${[10, 20, 30, 40, 50][L - 1]}; tools up to level ${2 * L}` },
+  workshop: { name: 'Workshop', bonus: { cap: [10, 20, 30, 40, 100], // (1.25) Lv 5: gear to Lv 100 (was 50)
+    tools: [2, 4, 6, 8, 20] }, // (1.25) Lv 5: the gathering tools to Lv 20 (was 10)
+    levelText: (L) => `Gear pieces go up to level ${[10, 20, 30, 40, 100][L - 1]}; tools up to level ${[2, 4, 6, 8, 20][L - 1]}` },
   shrine: { name: 'Spirit Shrine', bonus: { cap: [5, 10, 15, 20, 25], research: [1, 2, 3, 4, 5] },
-    levelText: (L) => `Shrine upgrades go up to level ${[5, 10, 15, 20, 25][L - 1]}; ${[1, 2, 3, 4, 5][L - 1]} tier research levels` },
+    levelText: (L) => `${L >= 5 ? 'Shrine upgrades go up to level 25, Team damage and Team HP with no top' : `Shrine upgrades go up to level ${[5, 10, 15, 20, 25][L - 1]}`}; ${[1, 2, 3, 4, 5][L - 1]} tier research levels` }, // (1.25: Shrine.maxLevel)
 };
 
 // Cost of going from level L to L + 1 (coins + materials).

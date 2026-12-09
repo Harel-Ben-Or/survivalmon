@@ -132,11 +132,11 @@ export const Pickups = {
     }
   },
   // (1.22) When a run ends, what still lies on the ground comes home with you: gear, coins, evolution
-  // stones, Skyfall Shards, eggs, and the survivalmon EXP of berries. What only matters during the run
-  // (EXP gems, hearts, magnets, bombs, treasure chests) stays behind. this.swept counts it for the run
+  // stones, Skyfall Shards, eggs, the survivalmon EXP of berries and (1.25) treasure chests, opened for you
+  // (Game.sweepChest). What only matters during the run (EXP gems, hearts, magnets, bombs) stays behind. this.swept counts it for the run
   // summary; no tips pop up while it runs (this.sweeping).
   sweepGround() {
-    const P = this.player, s = (this.swept ||= { gear: 0, legend: 0, stones: 0, eggs: 0 });
+    const P = this.player, s = (this.swept ||= { gear: 0, legend: 0, stones: 0, eggs: 0, chests: 0 });
     this.sweeping = true;
     try {
       for (const k of this.pickups) {
@@ -148,6 +148,7 @@ export const Pickups = {
           case 'shard': k.taken = true; P.shards = (P.shards || 0) + k.value; break;
           case 'egg': k.taken = true; this.findEgg(k.x, k.y); s.eggs++; break;
           case 'berry': k.taken = true; if (P.pets.length) this.monPool = (this.monPool || 0) + P.pets.length * (this.tierMult?.petXp || 1); break;
+          case 'chest': k.taken = true; s.chests++; this.sweepChest(k.value, k.x, k.y); break; // (1.25)
         }
       }
     } finally { this.sweeping = false; }

@@ -32,8 +32,9 @@ order: North Lv 1, South Lv 1, East Lv 1, West Lv 1, then North Lv 2 ... up to t
 (16 in all). A guard won't let you through until you've defeated the Night Lord past the gate before it.
 Past each gate the Blight is thicker: monsters have (1 + t/2)^3 times the health and (1 + 0.6t)^1.2 times the
 damage, where t counts the gates before it (West Lv 1: x16 health, x3.4 damage; West Lv 4: x614, x16), under
-a purple haze. Rewards grow gently: coins x(1 + t/2), Spirit x(1 + 0.35t), EXP, stones and materials
-x(1 + t/4), wild survivalmons 4 levels higher per gate. Tuned with simulated runs: a ~10-hour team handles
+a purple haze. From North Lv 3 on, every gate level adds 15% more health and 7.5% more damage on top
+(content/economy.js), so West Lv 4 is x1,879 health and x28 damage. Rewards grow every gate level: coins x1.6^t, Spirit x1.5^t, materials x1.3^t, survivalmon
+EXP x1.4^t (up to x7), the hero's EXP and the stone chance x(1 + t/4), wild survivalmons 4 levels higher. Tuned with simulated runs: a ~10-hour team handles
 the Lv 1 gates and struggles from East Lv 2; a near-maxed team gets through West Lv 3 only with good dodging,
 and West Lv 4 needs more than that (gear and Shrine upgrades). See content/gates.js.
 

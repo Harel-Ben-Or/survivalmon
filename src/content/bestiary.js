@@ -8,7 +8,7 @@ export const FOE_GROUPS = [
     ids: ['thornling', 'bogcrab', 'sawbeetle', 'cinderimp', 'snowgolem', 'wiltsprite'] },
   { id: 'night', name: 'Night creatures', note: 'Blight that hides from the sun. They only come out after dark, and light hurts them.',
     ids: ['moonfang', 'witch'] },
-  { id: 'boss', name: 'Bosses', note: 'One comes every two minutes or so of a full run. The Night Lord is the last, and the one you must defeat to win.',
+  { id: 'boss', name: 'Bosses', note: 'One comes every two minutes or so of a run. The Night Lord is the last, and the one you must defeat to win.',
     ids: ['inkking', 'elder', 'colossus', 'night_lord'] },
 ];
 export const FOE_IDS = FOE_GROUPS.flatMap((g) => g.ids);
@@ -38,5 +38,5 @@ export const FOES = {
   elder: { when: 'Around 4:00', desc: 'A blighted old tree. Roots burst up where you stand, and it calls Thornlings to its side.', tip: 'Keep moving: the roots strike where the red rings show.' },
   colossus: { when: 'Around 6:00', desc: 'Rock from the Night Star, given a body. Slow, huge and very hard to stop.', tip: 'Keep moving: it hits hard but turns slowly.' },
   snareboss: { when: 'Around 6:00', desc: 'The Snare gang\'s boss. Throws nets, slams the ground when you\'re close, and calls the gang.', tip: 'Get out of the red ring before it slams.' },
-  night_lord: { when: 'At 7:30 of a full run', desc: 'The last boss of a full run. It fires rings of dark orbs, vanishes and reappears beside you, and calls flocks of Inkwings.', tip: 'Slip through the gaps in its orb rings. It doesn\'t leave at 8:00: defeat it to win the run.' },
+  night_lord: { when: 'At 7:30 of every run', desc: 'The last boss of every run. It fires rings of dark orbs, vanishes and reappears beside you, and calls flocks of Inkwings.', tip: 'Slip through the gaps in its orb rings. It doesn\'t leave at 8:00: defeat it to win the run.' },
 };

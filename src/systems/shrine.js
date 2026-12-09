@@ -4,14 +4,18 @@ import { Meta } from './meta.js';
 import { BASE_ODDS } from '../content/skills.js';
 import { Profiles } from './profiles.js';
 import { rushCost } from '../content/shop.js';
+import { ECON, SHRINE_FROM, ladder } from '../content/economy.js';
 
 const KEY = Profiles.key('shrine'); // this player's save
-const pct = (v) => `${Math.round(v * 100)}%`;
+// (a share as a percent: whole, or with one decimal when a level adds less than 1%)
+const pct = (v) => { const p = v * 100; return `${Math.abs(p - Math.round(p)) < 0.05 ? Math.round(p) : Math.round(p * 10) / 10}%`; };
+// ladder: no top level once the Shrine is at Lv 5, each level adding a little less past Lv 15 (content/economy.js)
+// Team attack speed: each level takes 0.02 off the time between attacks, so Lv 25 attacks twice as often
 export const SHRINE_NODES = [
-  { id: 'dmg', branch: 'Power', name: 'Team damage', icon: 'team_power', per: 0.03, max: 25, base: 20, desc: (v) => `+${pct(v)} damage for every survivalmon` },
-  { id: 'haste', branch: 'Power', name: 'Team attack speed', icon: 'team_haste', per: 0.02, max: 25, base: 25, desc: (v) => `Every survivalmon attacks ${pct(v)} faster` },
-  { id: 'crit', branch: 'Power', name: 'Team crits', icon: 'team_focus', per: 0.01, max: 20, base: 30, desc: (v) => `+${pct(v)} crit chance for every survivalmon` },
-  { id: 'hp', branch: 'Guard', name: 'Team HP', icon: 'team_vigor', per: 0.05, max: 25, base: 20, desc: (v) => `+${pct(v)} max HP for every survivalmon` },
+  { id: 'dmg', branch: 'Attack', name: 'Team damage', icon: 'team_power', per: 0.03, max: 25, base: 20, ladder: true, desc: (v) => `+${pct(v)} damage for every survivalmon` },
+  { id: 'haste', branch: 'Attack', name: 'Team attack speed', icon: 'team_haste', per: 0.02, max: 25, base: 25, desc: (v) => `Every survivalmon attacks ${pct(1 / (1 - v) - 1)} faster` },
+  { id: 'crit', branch: 'Attack', name: 'Team crits', icon: 'team_focus', per: 0.01, max: 20, base: 30, desc: (v) => `+${pct(v)} crit chance for every survivalmon` },
+  { id: 'hp', branch: 'Guard', name: 'Team HP', icon: 'team_vigor', per: 0.05, max: 25, base: 20, ladder: true, desc: (v) => `+${pct(v)} max HP for every survivalmon` },
   { id: 'def', branch: 'Guard', name: 'Team defense', icon: 'team_guard', per: 0.02, max: 20, base: 25, desc: (v) => `Survivalmons take ${pct(v)} less damage` },
   { id: 'rest', branch: 'Guard', name: 'Restful Ranch', icon: 'berry', per: 0.05, max: 10, base: 30, desc: (v) => `Resting survivalmons heal ${pct(v)} more per run` },
   { id: 'wild', branch: 'Wild', name: 'Call of the wild', icon: 'up_wild', per: 0.05, max: 20, base: 30, desc: (v) => `Wild survivalmons appear ${pct(v)} more often` },
@@ -34,11 +38,14 @@ export const Shrine = {
 
   level(id) { return this.data.nodes[id] || 0; },
   node(id) { return SHRINE_NODES.find((n) => n.id === id); },
-  value(id, L = this.level(id)) { return this.node(id).per * L; },
-  maxLevel(n) { return Math.min(n.max, Meta.buildingBonus('shrine', 'cap')); },
+  value(id, L = this.level(id)) { const n = this.node(id); return n.ladder ? ladder(L, n.per, SHRINE_FROM, ECON.shrine.K) : n.per * L; },
+  maxLevel(n) { return n.ladder && Meta.buildingLevel('shrine') >= 5 ? Infinity : Math.min(n.max, Meta.buildingBonus('shrine', 'cap')); },
+  // 1.35x a level up to Lv 15; past it (only the ladder upgrades go that far after Lv 25) ECON.shrine.rate
   cost(id) {
     const n = this.node(id), L = this.level(id);
-    return L >= this.maxLevel(n) ? null : Math.round(n.base * Math.pow(1.35, L));
+    if (L >= this.maxLevel(n)) return null;
+    const late = n.ladder ? ECON.shrine.rate : 1.35;
+    return Math.round(n.base * Math.pow(1.35, Math.min(L, SHRINE_FROM)) * Math.pow(late, Math.max(0, L - SHRINE_FROM)));
   },
   buy(id) {
     const c = this.cost(id);

@@ -35,7 +35,7 @@ import { TIERS, TIER_COLOR, PASSIVES } from '../content/skills.js';
 import { armorPct } from '../systems/armor.js';
 import { cardRows, cardText, changeHTML, HERO_STATS, statNum } from './card_preview.js';
 import { cardPattern } from './card_art.js';
-import { itemName, itemText } from '../content/shop.js';
+import { itemName, itemText, SHOP_CAP } from '../content/shop.js';
 import { unseenUpdates, gameVersion } from '../content/changelog.js';
 import { COMMUNITY_URL } from '../systems/community.js';
 import { xBtn } from './xbtn.js';
@@ -833,10 +833,12 @@ export class UI {
     g.modal = 'bag';
     this.prompt(null);
     const list = Meta.bagList();
-    const rows = list.map((x) => `<button class="bag-item" data-use="${x.key}"><img class="px" src="${icon(x.item.icon, 3)}" alt=""><span class="bi-main"><b>${esc(itemName(x.id, x.g))}</b><span class="small">${esc(itemText(x.id, x.g))}</span></span><b class="bi-n">×${x.n}</b></button>`).join('');
+    // (1.25) up to SHOP_CAP of each kind a run: how many are left this run shows under the count
+    const left = (id) => SHOP_CAP - (g.itemUses?.[id] || 0);
+    const rows = list.map((x) => `<button class="bag-item" data-use="${x.key}" ${left(x.id) > 0 ? '' : 'disabled'}><img class="px" src="${icon(x.item.icon, 3)}" alt=""><span class="bi-main"><b>${esc(itemName(x.id, x.g))}</b><span class="small">${esc(itemText(x.id, x.g))}</span></span><b class="bi-n">×${x.n}<small>${left(x.id) > 0 ? `${left(x.id)} left this run` : 'none left this run'}</small></b></button>`).join('');
     this.openModal(`
       <div class="modal-box panel bag-box">
-        <div class="bag-head"><img class="px" src="${icon('bag', 2)}" alt=""><b>Bag</b><span class="small">Tap one to use it. The run waits while the bag is open.</span><button class="btn small secondary" data-act="bag-close">✕ <span class="key">B</span></button></div>
+        <div class="bag-head"><img class="px" src="${icon('bag', 2)}" alt=""><b>Bag</b><span class="small">Tap one to use it, up to ${SHOP_CAP} of each kind a run. The run waits while the bag is open.</span><button class="btn small secondary" data-act="bag-close">✕ <span class="key">B</span></button></div>
         <div class="bag-list">${rows || '<p class="sub-note">Your bag is empty. Buy goods from the Merchant in town.</p>'}</div>
       </div>`);
     this.modalKind = 'bag';
@@ -896,7 +898,7 @@ export class UI {
     // what was caught, each with its skill dots (an older run that only kept the species shows just the picture)
     // what was left on the ground and picked up for you as the run ended (game.sweepGround)
     const sw = g.swept || {}, pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
-    const swept = [sw.gear && `${pl(sw.gear, 'piece')} of gear${sw.legend ? ` <b style="color:#ffc83c">(${sw.legend} Legendary)</b>` : ''}`,
+    const swept = [sw.chests && `${pl(sw.chests, 'treasure chest')} (opened)`, sw.gear && `${pl(sw.gear, 'piece')} of gear${sw.legend ? ` <b style="color:#ffc83c">(${sw.legend} Legendary)</b>` : ''}`,
       sw.stones && pl(sw.stones, 'evolution stone'), sw.eggs && pl(sw.eggs, 'egg')].filter(Boolean).join(', ');
     const caughtMons = (P.caughtMons || []).map((id) => Box.get(id)).filter(Boolean);
     const caught = caughtMons.length

@@ -22,6 +22,14 @@ const os = () => {
     : /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'Mac OS X' : /Linux/i.test(ua) ? 'Linux' : 'Other';
 };
 
+// (1.25) where the player was when the game was put away: to see where new players stop
+function where() {
+  const g = globalThis.game;
+  if (!g) return { where: 'loading' };
+  if (g.storyRun && g.mode === 'world') return { where: 'road', left: g.roadLeft?.() ?? -1 };
+  if (g.ui?.screen === 'story') return { where: 'opening' };
+  return { where: g.mode === 'world' ? 'run' : g.mode || '' };
+}
 export const Analytics = {
   key: POSTHOG_KEY, host: POSTHOG_HOST,
   forceLive: false, // (for testing on localhost)
@@ -41,7 +49,7 @@ export const Analytics = {
     // whatever is still waiting goes out when the game is put away
     addEventListener('pagehide', () => this.flush(true));
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { this.track('app_hidden', { seconds: Math.round((Date.now() - this.started) / 1000) }); this.flush(true); }
+      if (document.hidden) { this.track('app_hidden', { seconds: Math.round((Date.now() - this.started) / 1000), ...where() }); this.flush(true); }
     });
   },
   get on() { return !!this.key && !!this.host && (LIVE || this.forceLive) && this.settings?.stats !== false && !!this.id; },

@@ -27,9 +27,8 @@ export function guideText(s, touch, name) {
 export const TIPS = {
   // ---------------------------------------------------------------- the wild
   run_start: [
-    'Run! Those ink blobs crawled out of the star, and they are after you.',
-    '{Move} to run. Your bow fires all by itself, so just keep moving. {Dash} for a quick dodge.',
-    { t: 'Follow the road south to Hearthvale: the top of the screen shows how far it still is. Your egg is warm, and it will hatch on the way.', focus: '.hud-strip .timer' },
+    'Run! Those ink blobs crawled out of the star, and they are after you. {Move} to run: your bow fires all by itself.',
+    { t: 'Follow the arrow down the road to Hearthvale: the top of the screen shows how far it still is. Your egg is warm, and it will hatch on the way.', focus: '.hud-strip .timer' },
   ],
   levelup: [
     'Level up! The blue gems are EXP, and a full bar lets you pick one card. Each card shows the stat now and after.',
@@ -67,11 +66,14 @@ export const TIPS = {
   swarm: ['A swarm of dark creatures! They come in a pack from one side. Keep moving and let them bunch up.'],
   gear: ['Gear for your hero! Tamsin at the Workshop in town levels it up. Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on. Purple light is Epic gear, gold is Legendary. From the North Gate Lv 2 on, every Night Lord leaves a Legendary piece, and other bosses sometimes do.'],
   blueprint: ['A blueprint! A gear piece you already have comes as a blueprint of it. Blueprints add stars to that piece (5 for the first star, then 6, 7, 8 and 9), and each star makes it 10% stronger, up to 5 stars. After that it turns into materials. Tamsin keeps count at the Workshop.'],
+  // (1.25) in town, after 3 losses in a row at the same Lv 2+ gate with no evolved survivalmon on the team
+  // (the balance bots that never evolved lost the Lv 2-4 gates 10 to 25 times; Game.endRun, town_ui)
+  evonudge: ["Three tries at this gate and no luck, {name}? Nobody on your team has evolved yet. Breeds evolve at Lv 30 and Lv 55 with a stone of their type, and every evolve makes them much stronger. Breed two survivalmons at the Hatchery, raise the breed in your team, and evolve it after a run."],
   stone: ['An evolution stone! Breeds evolve at Lv 30 and Lv 55 with a stone of their type. It waits at your Ranch. When a run ends, you are asked once about each survivalmon that can evolve, or evolve it yourself from its page at the Ranch.'],
   bag: [{ t: 'You have items in your bag! Open it with {bag} and tap one to use it. The run waits while the bag is open.', focus: '.bag-btn' }],
   shard: ["A Skyfall Shard! They're rare. Spend them at Mags' Skyfall counter, or to finish building upgrades right away."],
   end: [
-    { t: 'Made it! Everything you picked up comes home with you: coins, Spirit and the materials you gathered.', focus: '.end-coins' },
+    { t: 'Back home! Everything you picked up comes with you, even if you fell: coins, Spirit and the materials you gathered. Spend them in town and go again.', focus: '.end-coins' },
   ],
   news: [{ t: "The game was updated! Tap What's new to see what changed.", focus: '.t-news' }],
   meter: [{ t: 'Here is what everyone did this run: the damage they dealt, the damage they took and the healing they gave. The bar shows who dealt the most damage.', focus: '.end-team' }],
@@ -89,11 +91,11 @@ export const TIPS = {
     { t: 'The coins are up here. Spend them on upgrades to grow stronger.', focus: '.town-hud .town-chip:first-child' },
     "Take the egg to Granny Wren's Hatchery: follow the arrow. It warms up while you're out in the wild and hatches when you come home.",
   ],
-  intro_training: ["Coins piling up? Coach Hale's Training Hall turns them into a stronger hero. Run time is the big one: longer runs bring more coins. Follow the arrow!"],
+  intro_training: ["Coins piling up? Coach Hale's Training Hall turns them into a stronger hero: Max HP and Attack first. Follow the arrow!"],
   intro_ranch: ["Every survivalmon you free waits at Dell's Ranch. Pick your team there, and train the ones you leave home. Follow the arrow!"],
   b_training: [
-    "Coach Hale's upgrades make your hero stronger for good. Run time is the big one: longer runs bring more coins.",
-    'Bosses come at 2:00, 4:00 and 6:00, and the Night Lord at 7:30. Beat the Night Lord to win a full run!',
+    "Coach Hale's upgrades make your hero stronger for good. Max HP keeps you going longer, and Attack makes your survivalmons hit harder too.",
+    'Every run lasts 8:00. Bosses come at 2:00, 4:00 and 6:00, and the Night Lord at 7:30. Beat the Night Lord to win!',
   ],
   b_hatchery: [
     'Granny Wren keeps your eggs in these nests. An egg warms up while you are out in the wild and hatches when you come home.',

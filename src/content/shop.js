@@ -6,6 +6,8 @@
 //   materials, and finish building upgrades and research at once. They come from achievements and,
 //   from the Lv 2 gates on, very rarely from the wild.
 import { BASE_IDS, PURE_IDS, MIXED_IDS } from './species.js';
+import { SHOP_GROW, SHOP_CAP } from './economy.js';
+export { SHOP_CAP };
 
 export const GRADES = ['I', 'II', 'III', 'IV', 'V'];
 export const BOOST_TIME = 60; // seconds a boost lasts
@@ -44,9 +46,10 @@ export const itemKey = (id, g) => `${id}:${g}`;
 export const parseKey = (key) => { const [id, g] = key.split(':'); return { id, g: +g || 1, item: ITEM[id] }; };
 export const itemName = (id, g) => `${ITEM[id].name} ${GRADES[g - 1]}`;
 export const itemText = (id, g) => ITEM[id].text(ITEM[id].eff(g), g);
-// What one costs at grade g: coins grow ×2.6 a grade, materials ×grade
-export function itemPrice(id, g) {
-  const it = ITEM[id], c = { coins: Math.round(it.base * Math.pow(2.6, g - 1) / 10) * 10 };
+// What one costs at grade g: coins grow ×2.6 a grade, materials ×grade. (1.25) And coins grow SHOP_GROW
+// times for every gate level opened past North Lv 1 (tier: Meta.topTier(), the furthest gate)
+export function itemPrice(id, g, tier = 0) {
+  const it = ITEM[id], c = { coins: Math.round(it.base * Math.pow(2.6, g - 1) * Math.pow(SHOP_GROW, tier) / 10) * 10 };
   for (const [k, n] of Object.entries(it.mats || {})) c[k] = n * g;
   return c;
 }

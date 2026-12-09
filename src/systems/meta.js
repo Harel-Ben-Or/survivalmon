@@ -2,6 +2,7 @@
 // which buildings are open and their levels. Coins are the hero's money; Spirit (earned by what your
 // survivalmons do) pays for the Spirit Shrine. Skyfall Shards are the rare currency (content/shop.js).
 import { RUN_LENGTH } from './director.js';
+import { ECON, TRAIN_FROM, ladder, armorAt } from '../content/economy.js';
 import { BUILDINGS, buildingCost, buildMins } from '../content/buildings.js';
 import { SLOTS, HERO_BOOST, MILESTONES, slotCost, GEAR_SETS, HERO_SETS, SET_PIECES, TOOLS, toolCost, pieceStat, ROWAN_SETS, STARS, starNeed, TIERS, SALVAGE } from '../content/gear.js';
 import { CHANGELOG, giftOpen } from '../content/changelog.js';
@@ -31,36 +32,39 @@ const empty = () => ({ v: 1, coins: 0, spirit: SPIRIT_START, shards: 0, gates: 0
 const OLD_BUFFS = { snack: 'power', tonic: 'iron', horn: 'horn', pick: 'pick', feather: 'feather', warmer: 'warm' };
 
 // Training Hall upgrades. `mods` turns a level into hero stat mods (same keys as Player.recompute).
+// ladder: no top level once the Training Hall is at Lv 5, each level adding a little less past Lv 20
+// (content/economy.js). (1.25: Run time is gone, every run lasts 8:00; Meta.migrate refunds it.)
+const TL = (L, per) => ladder(L, per, TRAIN_FROM, ECON.train.K);
 export const TRAINING = [
-  { id: 'runtime', name: 'Run time', icon: 'up_runtime', max: 18, base: 5, desc: (L) => `${fmtTime(runLengthAt(L))} per run` },
-  { id: 'maxHp', name: 'Max HP', icon: 'up_hp', max: 30, base: 6, desc: (L) => `+${L * 10} max HP`, mods: (L) => ({ maxHp: L * 10 }) },
-  { id: 'might', name: 'Attack', icon: 'up_damage', max: 30, base: 8, desc: (L) => `+${L * 5}% attack for your hero, +${L * 3}% damage for your survivalmons`, mods: (L) => ({ might: L * 0.05, petPower: L * 0.03 }) },
+  { id: 'maxHp', name: 'Max HP', icon: 'up_hp', max: 30, base: 6, ladder: true, desc: (L) => `+${num(TL(L, 10))} max HP`, mods: (L) => ({ maxHp: TL(L, 10) }) },
+  { id: 'might', name: 'Attack', icon: 'up_damage', max: 30, base: 8, ladder: true, desc: (L) => `+${num(TL(L, 5))}% attack for your hero, +${num(TL(L, 3))}% damage for your survivalmons`, mods: (L) => ({ might: TL(L, 0.05), petPower: TL(L, 0.03) }) },
   { id: 'speed', name: 'Move speed', icon: 'up_speed', max: 15, base: 8, desc: (L) => `+${L * 3}% move speed`, mods: (L) => ({ speed: L * 0.03 }) },
   { id: 'haste', name: 'Attack speed', icon: 'up_haste', max: 15, base: 10, desc: (L) => `+${Math.round(100 / (1 - L * 0.03) - 100)}% attack speed`, mods: (L) => ({ haste: L * 0.03 }) },
   { id: 'magnet', name: 'Pickup range', icon: 'up_magnet', max: 15, base: 6, desc: (L) => `+${L * 10}% pickup range`, mods: (L) => ({ magnet: L * 0.1 }) },
-  { id: 'armor', name: 'Armor', icon: 'up_armor', max: 10, base: 12, desc: (L) => `+${L * 2} armor: ${armorPct(L * 2)}% less damage (half that for survivalmons)`, mods: (L) => ({ armor: L * 2 }) },
+  { id: 'armor', name: 'Armor', icon: 'up_armor', max: 10, base: 12, ladder: true, desc: (L) => `+${num(armorAt(L))} armor: ${armorPct(armorAt(L))}% less damage (half that for survivalmons)`, mods: (L) => ({ armor: armorAt(L) }) },
   { id: 'coins', name: 'Coin gain', icon: 'up_coins', max: 30, base: 10, desc: (L) => `+${L * 10}% coins per kill` },
   { id: 'wild', name: 'Wild survivalmons', icon: 'up_wild', max: 10, base: 15, desc: (L) => `Wild survivalmons appear ${L * 10}% more often` },
 ];
+// a number for the upgrade lists: whole, or with one decimal when a level adds less than 1
+const num = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString();
 
 // Training Hall prices: each level costs more than the one before, 1.4x for level 2, and the rate
-// climbs 0.005 every level after that (1.405x, 1.41x, ...), up to 1.5x from level 21 on. So Damage
-// Lv 10 costs 188 coins, Lv 20 about 8,700 and Lv 30 about 500,000. `every` is how many levels share
-// a rate (the player's call: 1, after trying 3).
+// climbs 0.005 every level after that (1.405x, 1.41x, ...), up to level 20 (about 1.5x). So Attack Lv 10
+// costs 188 coins and Lv 20 about 8,700. Past Lv 20 each level costs ECON.train.rate times the one
+// before (1.25; it was 1.5x, which made Lv 30 cost about 500,000). `every` is how many levels share a rate
+// (the player's call: 1, after trying 3).
 export const TRAIN_RATE = { start: 1.4, step: 0.005, every: 1, max: 1.5 };
 export function trainCost(base, L) {
   const R = TRAIN_RATE;
   let c = base;
-  for (let i = 1; i <= L; i++) c *= Math.min(R.max, R.start + R.step * Math.floor((i - 1) / R.every));
+  for (let i = 1; i <= Math.min(L, TRAIN_FROM); i++) c *= Math.min(R.max, R.start + R.step * Math.floor((i - 1) / R.every));
+  if (L > TRAIN_FROM) c *= Math.pow(ECON.train.rate, L - TRAIN_FROM);
   return Math.round(c);
 }
-
-// 30 s at first (a new player's first run out of town), growing a little faster each level, up to
-// the longest run (8 minutes at level 18). From level 4 on it's the same as before 1.13 (20 + 10L + L²).
-export function runLengthAt(L) { return Math.min(RUN_LENGTH, L * L + Math.max(20 + 10 * L, 30 + 7 * L)); }
+// What the old Run time levels cost in all (1.25 refunds them): its base price was 5
+const runtimePaid = (L) => { let c = 0; for (let i = 0; i < L; i++) c += trainCost(5, i); return c; };
 // A name typed by the player: trimmed, single spaces, at most 14 characters
 export const cleanName = (n) => String(n || '').replace(/[<>"&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
-function fmtTime(s) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 
 export const Meta = {
   data: empty(),
@@ -125,6 +129,14 @@ export const Meta = {
     if (D.buffs) {
       for (const b of D.buffs) { if (OLD_BUFFS[b]) this.addItem(OLD_BUFFS[b], 1, 1, false); else if (b === 'candle') D.coins += 30; }
       delete D.buffs;
+    }
+    // 1.25: Run time is gone (every run lasts 8:00). Its levels come back as the coins paid for them;
+    // runtimeBack is told once in town (TownUI)
+    if (D.training?.runtime) {
+      const back = runtimePaid(D.training.runtime);
+      D.coins += back;
+      D.runtimeBack = back;
+      delete D.training.runtime;
     }
   },
   // Never before load(): until then this.data is a blank new save, and writing it would erase the real
@@ -197,8 +209,8 @@ export const Meta = {
   bank(n) { this.data.coins += Math.max(0, Math.floor(n)); this.data.runs++; this.save(); },
 
   level(id) { return this.data.training[id] || 0; },
-  // Training Hall upgrades stop at the hall's level cap (run time has its own fixed top).
-  maxLevel(u) { return u.id === 'runtime' ? u.max : Math.min(u.max, this.buildingBonus('training', 'cap')); },
+  // Training Hall upgrades stop at the hall's level cap; at Lv 5 the ladder ones have no top (1.25)
+  maxLevel(u) { return u.ladder && this.buildingLevel('training') >= 5 ? Infinity : Math.min(u.max, this.buildingBonus('training', 'cap')); },
   cost(id) {
     const u = TRAINING.find((x) => x.id === id), L = this.level(id);
     return L >= this.maxLevel(u) ? null : trainCost(u.base, L);
@@ -309,7 +321,7 @@ export const Meta = {
   pieceLevel(hero, slot, set = this.worn(hero, slot)) { return (set && this.data.gear[hero]?.[slot]?.lv?.[set]) || 0; },
   slotLevel(hero, slot) { return this.pieceLevel(hero, slot); }, // the level of the piece worn there
   slotCap() { return this.buildingBonus('workshop', 'cap'); },
-  pieceUpCost(hero, slot, set = this.worn(hero, slot)) { const L = this.pieceLevel(hero, slot, set); return !set || L >= this.slotCap() ? null : slotCost(L); },
+  pieceUpCost(hero, slot, set = this.worn(hero, slot)) { const L = this.pieceLevel(hero, slot, set); return !set || L >= this.slotCap() ? null : slotCost(L, slot); },
   pieceUp(hero, slot, set = this.worn(hero, slot)) {
     if (!this.ownsPiece(hero, slot, set) || !this.pay(this.pieceUpCost(hero, slot, set))) return false;
     const g = this.data.gear[hero][slot];
@@ -446,7 +458,7 @@ export const Meta = {
   },
   bagSize() { return Object.values(this.data.items).reduce((s, n) => s + n, 0); },
 
-  runLength() { return runLengthAt(this.level('runtime')); },
+  runLength() { return RUN_LENGTH; }, // (1.25: every run lasts 8:00; it was trained up at the Training Hall)
   coinMult() { return 1 + 0.1 * this.level('coins'); },
   wildMult() { return 1 + 0.1 * this.level('wild'); },
   // Stat mods for the hero at the start of a run

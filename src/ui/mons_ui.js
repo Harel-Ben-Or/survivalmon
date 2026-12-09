@@ -723,7 +723,7 @@ export const MonsUI = {
     let body;
     if (!met) {
       const hint = gr.id === 'night' ? 'You haven\'t met it yet. Some monsters only come out after dark.'
-        : gr.id === 'boss' ? 'You haven\'t met it yet. Bosses come in longer runs.'
+        : gr.id === 'boss' ? 'You haven\'t met it yet. Bosses come every two minutes or so of a run.'
         : gr.id === 'zone' ? 'You haven\'t met it yet. Each zone has a monster of its own: explore.'
         : 'You haven\'t met it yet.';
       body = `${head}<p class="sub-note">${hint}</p>`;
@@ -765,10 +765,10 @@ export const MonsUI = {
   showShrine() {
     const done = Shrine.settle();
     if (done) this.toast(`Research done: tier odds improved (level ${done})!`);
-    // all eight upgrades in one list, two to a row; a small tag says its branch (Power ones work for every attack)
-    const branches = `<div class="panel shrine-branch">${['Power', 'Guard', 'Wild'].flatMap((b) => SHRINE_NODES.filter((n) => n.branch === b)).map((n) => {
+    // all eight upgrades in one list, two to a row; a small tag says its branch (Attack ones work for every attack)
+    const branches = `<div class="panel shrine-branch">${['Attack', 'Guard', 'Wild'].flatMap((b) => SHRINE_NODES.filter((n) => n.branch === b)).map((n) => {
       const L = Shrine.level(n.id), c = Shrine.cost(n.id);
-      return `<div class="train-row"><img class="px" src="${icon(n.icon, 3)}" alt=""><div class="train-info"><span class="sh-br">${n.branch}${n.branch === 'Power' ? ' · all attacks' : ''}</span><b>${n.name}</b> <span class="lvl">Lv ${L}</span>${L ? `<div class="now">Now: ${esc(n.desc(Shrine.value(n.id)))}</div>` : ''}<div class="next">Next: ${esc(n.desc(Shrine.value(n.id, L + 1)))}</div></div>
+      return `<div class="train-row"><img class="px" src="${icon(n.icon, 3)}" alt=""><div class="train-info"><span class="sh-br">${n.branch}${n.branch === 'Attack' ? ' · all attacks' : ''}</span><b>${n.name}</b> <span class="lvl">Lv ${L}${Shrine.maxLevel(n) === Infinity ? ' · no top' : ''}</span>${L ? `<div class="now">Now: ${esc(n.desc(Shrine.value(n.id)))}</div>` : ''}<div class="next">Next: ${esc(n.desc(Shrine.value(n.id, L + 1)))}</div></div>
         ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small buy-btn" data-mact="shrine-buy" data-node="${n.id}" ${c <= Meta.spirit ? '' : 'disabled'}><img class="px" src="${icon('spirit', 2)}" alt="Spirit">${c}</button>`}</div>`;
     }).join('')}</div>`;
     const odds = (o) => o.map((v, i) => `<span><b class="tier t${i}">${TIERS[i]}</b>${v}%</span>`).join('');

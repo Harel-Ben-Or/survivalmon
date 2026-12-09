@@ -2,8 +2,9 @@
 // Hearthvale, with no clock. Things happen as you pass places on the road (world.story, STORY_ROAD in
 // world.js): ink blobs crawl out of the crater, your egg hatches, more of them block the road, a
 // signpost, a last big one in the way, and the town's gate. Reaching the gate ends the run and you walk
-// into town. Ink blobs are slower than you, so they come at you from ahead and from the road's edges
-// (the ones you leave far behind give up), so you see what you hit and walk through the EXP.
+// into town. Ink blobs are slower than you. (1.25) New players were giving up on the way, so the road
+// is half as long, an arrow points to the town, and few blobs come up the road ahead: most come from
+// the road's edges and from behind (the ones you leave far behind give up), so you can always get on.
 import { TILE } from './world.js';
 import { storyArt } from '../ui/story.js';
 import { rand, TAU, dist2 } from '../core/util.js';
@@ -31,46 +32,50 @@ export const StoryRoad = {
   updateStoryRoad(dt) {
     const S = this.road, P = this.player, { R, cx, crater, gateY } = this.roadSpots();
     const ty = P.y / TILE, V = this.view;
-    const once = (id, when, fn) => { if (when && !S.done.has(id)) { S.done.add(id); fn(); } };
+    // each moment once; the play stats get it too, to see where new players stop
+    const once = (id, when, fn) => { if (when && !S.done.has(id)) { S.done.add(id); Analytics.track('road', { at: id, seconds: Math.round(this.time) }); fn(); } };
     if (S.done.has('arrive')) return;
+    // did they find out how to move? (a new player who never does is lost before anything happens)
+    once('moved', Math.hypot(P.x - this.world.spawn.x, P.y - this.world.spawn.y) > 40, () => {});
     // they crawl out of the crater behind you
     once('crater', this.time > 1.5, () => {
       for (let i = 0; i < 3; i++) this.roadBlob(crater.x + rand(-14, 14), crater.y + rand(-4, 8));
       this.feed('Ink blobs are crawling out of the crater!', '#c49aff');
     });
     once('hatch', ty >= R.hatchY, () => this.hatchOnTheRoad());
-    // a band of them across the road ahead
+    // a few of them on the road ahead, with room to slip between
     once('ambush', ty >= R.ambushY, () => {
       const y = P.y + V.h / 2 + 56; // just past the bottom of the screen (the camera looks ahead)
-      for (let i = 0; i < 7; i++) this.roadBlob(cx + (i - 3) * 22 + rand(-5, 5), y + rand(-10, 10));
-      this.feed('More of them, blocking the road! Fight your way through', '#c49aff');
+      for (let i = 0; i < 4; i++) this.roadBlob(cx + (i - 1.5) * 30 + rand(-4, 4), y + rand(-10, 10));
+      this.feed('More of them on the road! Fight your way through', '#c49aff');
       Audio.play('boss');
     });
     once('sign', ty >= R.signY - 3, () => this.feed('The signpost says: Hearthvale, straight on', '#ffe9a0'));
-    // a last rush: a big one blocks the road with a crowd, and a few close in from behind
+    // a last rush: a big one comes after you with a crowd, from behind and the sides: run for the gate
     once('chase', ty >= R.chaseY, () => {
-      const ahead = P.y + V.h / 2 + 40, behind = P.y - V.h / 2 + 18;
-      this.roadBlob(cx, ahead + 10, { elite: true });
-      for (let i = 0; i < 6; i++) this.roadBlob(cx + rand(-70, 70), ahead + rand(-14, 20));
-      for (let i = 0; i < 3; i++) this.roadBlob(cx + rand(-50, 50), behind + rand(0, 12));
-      this.feed('A big one blocks the road! Hearthvale is close!', '#ff8a7a');
+      const behind = P.y - V.h / 2 + 18, edge = (R.hw - 1) * TILE;
+      this.roadBlob(cx + rand(-20, 20), behind + 4, { elite: true });
+      for (let i = 0; i < 4; i++) this.roadBlob(cx + rand(-50, 50), behind + rand(0, 14));
+      for (let i = 0; i < 2; i++) this.roadBlob(cx + (i ? edge : -edge), P.y + rand(-10, 30));
+      this.feed('A big one is coming after you! Run, Hearthvale is close!', '#ff8a7a');
       Audio.play('boss');
     });
     once('walls', ty >= R.gateY - 8, () => this.banner('Hearthvale!', '#ffd84a', true, 'The town gate is just ahead'));
     once('arrive', P.y >= gateY + 4, () => this.arriveHearthvale());
-    // A steady trickle, never too many at once (fewer before your egg hatches): most come up the road
-    // from ahead, some from the road's edges beside you, now and then one close behind (on screen)
+    // A steady trickle, never too many at once (fewer before your egg hatches): most come out of the
+    // road's edges beside you, some close behind (on screen), and only now and then one up the road
+    // ahead, so the way to town stays open
     S.spawnT -= dt;
     if (S.spawnT <= 0) {
       const hatched = this.storyHatched;
-      S.spawnT = (hatched ? 1.4 : 2.4) * rand(0.8, 1.2);
+      S.spawnT = (hatched ? 1.7 : 2.6) * rand(0.8, 1.2);
       let near = 0;
       for (const e of this.enemies) if (!e.dead && Math.abs(e.y - P.y) < V.h) near++;
-      if (near < (hatched ? 10 : 5) && ty < R.gateY - 8) {
+      if (near < (hatched ? 7 : 4) && ty < R.gateY - 8) {
         const r = Math.random(), edge = (R.hw - 1) * TILE;
-        if (r < 0.65) this.roadBlob(cx + rand(-edge, edge), P.y + V.h / 2 + rand(30, 60));
-        else if (r < 0.9) this.roadBlob(cx + (Math.random() < 0.5 ? -edge : edge), P.y + rand(0, V.h / 3));
-        else this.roadBlob(cx + rand(-40, 40), P.y - V.h / 2 + 14);
+        if (r < 0.2) this.roadBlob(cx + rand(-edge, edge), P.y + V.h / 2 + rand(30, 60));
+        else if (r < 0.75) this.roadBlob(cx + (Math.random() < 0.5 ? -edge : edge), P.y + rand(-V.h / 4, V.h / 4));
+        else this.roadBlob(cx + rand(-50, 50), P.y - V.h / 2 + 14);
       }
     }
     // the ones left far behind (off screen) give up, so your shots don't fly back at them

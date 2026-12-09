@@ -8,6 +8,22 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.25', date: '9 Dec 2026',
+    notes: [
+      { h: 'A quicker road to Hearthvale', t: 'The first run is half as long. An arrow shows the way to town, and fewer ink blobs come up the road ahead, so you can always get through.' },
+      { h: 'Every run is a full run', t: 'Run time is gone from the Training Hall. Every run lasts 8:00 from the very first one, with all its bosses and the Night Lord at the end. The coins you spent on Run time come back to you.' },
+      { h: 'Upgrades with no top', t: 'At Training Hall Lv 5, Max HP, Attack and Armor have no top level any more, and the same goes for Team damage and Team HP at Spirit Shrine Lv 5. Past the old top, each level adds a little less and costs only a little more, so your coins and Spirit always have a use.' },
+      { h: 'Tougher Lv 3 and Lv 4 gates', t: 'From the North Gate Lv 3 on, monsters have much more health and hit harder: at West Gate Lv 4 they have about three times the health they had. Bring a team of evolved survivalmons. Infiniwild starts tougher too, and each Depth now adds 17% health and 9% damage.' },
+      { h: 'Gear up to Lv 100', t: 'At Workshop Lv 5 gear pieces go up to level 100 instead of 50. Each kind of piece now takes its own two materials (a helmet takes stone and iron, gloves wood and clay...), so a full set needs all four. Past level 50 a level takes a lot more of them: the wood, stone, clay and iron you have piled up finally have a use. To gather more, the Woodcutter axe, Mining pickaxe and Clay spade now go up to level 20 at Workshop Lv 5 (+300%).' },
+      { h: 'Gear for the heroes you have', t: '7 in 10 gear pieces are for the hero you play. The rest are for your other heroes, and never for one you don\'t have yet.' },
+      'Treasure chests left on the ground are opened for you when a run ends.',
+      'Merchant goods cost more past every gate (runs there pay much more too), and you can use up to 3 of each kind in one run.',
+      'If a gate beats you again and again, Moss has a tip for you.',
+      'Training Hall goals about Run time ask for other upgrades now. Ones you already claimed stay claimed.',
+      'The gloves\' Attack speed now shows what it really adds.',
+    ],
+  },
+  {
     v: '1.24', date: '7 Dec 2026',
     notes: [
       { h: 'The Guide', t: 'Everything about the game in one book: runs, your hero, weapons and evolves, survivalmon levels and EXP, eggs and hatching, breeding, evolving, stars, buildings, every currency, gates and difficulty, gear, Infiniwild, cards, Tower Defense and the Hall of Fame. Tap 📖 Guide in town (next to Goals), on the title screen or in the pause menu, and search it for any word.' },

@@ -55,7 +55,7 @@ export const Tester = {
     for (const id of Object.keys(BUILDINGS)) D.buildings[id] = 5;
     for (const h of HEROES) D.heroes[h.id] = true;
     // the Training Hall half way (runs of about 2 minutes)
-    D.training = { runtime: 6, maxHp: 15, might: 15, speed: 5, haste: 5, magnet: 5, armor: 5, coins: 10, wild: 5 };
+    D.training = { maxHp: 15, might: 15, speed: 5, haste: 5, magnet: 5, armor: 5, coins: 10, wild: 5 };
     D.guide = { on: false, seen: {} };
     D.seenVersion = globalThis.SURVIVALMON_VERSION;
     // every gear piece of every hero at Lv 10, the first set worn

@@ -42,7 +42,7 @@ import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/g
 import { Infini, depthMult, INF_TIER, DEPTH_TIME, STAGE_CAP, baseOf, loadBuild, snapshot } from '../systems/infini.js';
 import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, mythicChance, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
-import { ITEM, BOOST_TIME, itemName, parseKey } from '../content/shop.js';
+import { ITEM, BOOST_TIME, SHOP_CAP, itemName, parseKey } from '../content/shop.js';
 import { UI } from '../ui/ui.js';
 const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
@@ -51,6 +51,7 @@ import { Tester } from '../systems/tester.js';
 const MAX_STEP = 1 / 60;
 // Icons that only exist as PixelLab art (no code-drawn version)
 // the upgrade icons (Training Hall, level-up cards, Spirit Shrine)
+const OWN_GEAR = 0.7; // the share of gear drops for the hero you're playing (rollGear)
 const UP_ICONS = ['hp', 'damage', 'speed', 'haste', 'magnet', 'armor', 'crit', 'critdmg', 'regen', 'area', 'multi', 'luck', 'exp', 'runtime', 'coins', 'wild'].map((k) => `up_${k}`)
   .concat(['power', 'haste', 'guard', 'vigor', 'focus', 'heal'].map((k) => `team_${k}`));
 const EXTRA_ICONS = [...UP_ICONS, ...Object.values(ATK_TYPES).map((t) => t.icon), 'mat_wood', 'mat_stone', 'mat_clay', 'mat_iron', 'gear_helmet', 'gear_armor', 'gear_gloves', 'gear_boots', ...EGG_ICONS,
@@ -257,6 +258,7 @@ export class Game {
     this.wildMult = Meta.wildMult();
     this.matMult = 1;
     this.boosts = {}; // items used from the bag: { stat: { v, end } }
+    this.itemUses = {}; // (1.25) how many of each kind were used this run: SHOP_CAP at most
     this.director = new Director(this);
     const P = this.player = new Player(this, heroId);
     P.x = this.world.spawn.x; P.y = this.world.spawn.y;
@@ -307,7 +309,7 @@ export class Game {
     const goal = this.runLength >= RUN_LENGTH ? 'defeat the Night Lord' : `survive ${formatTime(this.runLength)}`;
     const banner = () => {
       if (this.mode !== 'world') return;
-      if (story) this.banner('Run to Hearthvale!', '#ffffff', false, 'Follow the road south. Hollis said Granny Wren would help.');
+      if (story) this.banner('Run to Hearthvale!', '#ffffff', false, 'Follow the arrow. Hollis said Granny Wren would help.');
       else if (this.infini) this.banner(`Infiniwild: Depth ${this.infini.start}`, '#ff4f6d', true, "Every 2 minutes the monsters grow a Depth stronger. Beat each Depth's boss to start deeper next time.");
       else if (this.tier) this.banner(`${gateName(this.tier)}: ${goal}!`, gateColor(this.tier), true, gateBlurb(this.tier));
       else this.banner(`${goal[0].toUpperCase()}${goal.slice(1)}! Every monster you defeat pays coins.`, '#ffffff', false, 'The Blight is weak in daylight. It grows stronger after sunset.');
@@ -362,6 +364,13 @@ export class Game {
     // won through a gate's newest level: its next level opens (the first time round, the next gate's Lv 1;
     // with the West Gate Lv 1, every gate's Lv 2)
     this.gateOpened = won ? Meta.winGate(this.tier || 0) : [];
+    // (1.25) losses in a row at one gate: after 3 at a Lv 2+ gate with nobody evolved on the team, Moss
+    // tells you about evolving back in town (TIPS.evonudge, town_ui)
+    if (!this.infini && !this.storyRun && kind !== 'arrived') {
+      const t = this.tier || 0, L = Meta.data.gateLoss?.tier === t ? Meta.data.gateLoss.n : 0;
+      Meta.data.gateLoss = { tier: t, n: won ? 0 : L + 1 };
+      if (!won && t >= 4 && L + 1 >= 3 && !P.pets.some((p) => SPECIES[p.mon.species]?.stage >= 3)) Meta.data.evoNudge = true;
+    }
     this.allGates = false;
     if (won && !Meta.data.allGates && Meta.allGatesWon()) { Meta.data.allGates = true; this.allGates = true; }
     const earned = Math.floor(P.coins);
@@ -687,6 +696,21 @@ export class Game {
     this.applyDrops(rollContainer(P, { type: 'chest', tier: n > 1 ? 'gold' : 'wood', wild: true }), P.x, P.y - 14, true);
     this.fx?.chest?.();
   }
+  // (1.25) A treasure chest still on the ground when the run ends (pickups.js sweepGround): opened for you,
+  // quietly, keeping what lasts past the run (coins, berries' survivalmon EXP, stones, materials, eggs,
+  // gear); its hearts and EXP gems only mattered during the run. Only chests in the wild: a chest inside a
+  // building is never on the ground.
+  sweepChest(n, x, y) {
+    const P = this.player, s = this.swept;
+    for (const d of rollContainer(P, { type: 'chest', tier: n > 1 ? 'gold' : 'wood', wild: true }).drops) {
+      if (d.kind === 'coin') { const v = Math.round(d.value * (this.tierMult?.coins || 1) * (this.fx?.chestCoinK || 1)); P.coins += v; this.runStats.coins += v; }
+      else if (d.kind === 'berry') { if (P.pets.length) this.monPool = (this.monPool || 0) + d.value * P.pets.length * (this.tierMult?.petXp || 1); }
+      else if (d.kind === 'stone') { Box.addItem(d.value); s.stones++; }
+      else if (d.kind === 'mats') this.addMats(d.value);
+      else if (d.kind === 'egg') { this.findEgg(x, y); s.eggs++; }
+      else if (d.kind === 'gear') { const gear = this.rollGear(); if (gear) { s.gear++; if ('lm'.includes(GEAR_SETS[gear.set]?.tier)) s.legend++; this.collectGear(gear); } }
+    }
+  }
   // The zone you're in (checked twice a second); the HUD shows it under the radar.
   updateZone(dt) {
     this.zoneT -= dt;
@@ -752,13 +776,14 @@ export class Game {
   addMats(m) { for (const [k, v] of Object.entries(m)) this.player.mats[k] += Math.max(1, Math.round(v * (this.matMult || 1))); }
   gatherTime() { return Meta.gatherSpeed(); }
   // A gear piece: its tier first (Epic by the gate's chance: none at North Gate Lv 1, more with every
-  // gate; else Regular; want 'l': a Legendary piece, which only a Night Lord asks for), then a hero (6
-  // times in 10 the one you're playing; a Legendary piece is always theirs), then any of that hero's
-  // pieces of the tier. The pick is fully random: a piece you already have is as likely as one you don't
-  // (it is a blueprint then, or materials once it has all its stars: see collectGear).
+  // gate; else Regular; want 'l': a Legendary piece, which only a Night Lord asks for), then a hero (7
+  // times in 10 the one you're playing, else one of your other unlocked heroes, never a locked one (1.25,
+  // the owner's call; it was 6 in 10, any hero); a Legendary piece is always theirs), then any of that
+  // hero's pieces of the tier. The pick is fully random: a piece you already have is as likely as one you
+  // don't (it is a blueprint then, or materials once it has all its stars: see collectGear).
   rollGear(want) {
-    const hero = this.player.hero.id;
-    const h = want || Math.random() < 0.6 ? hero : choice(Object.keys(SETS).filter((x) => x !== hero));
+    const hero = this.player.hero.id, others = Object.keys(SETS).filter((x) => x !== hero && Meta.isHeroUnlocked(x));
+    const h = want || !others.length || Math.random() < OWN_GEAR ? hero : choice(others);
     const t = want || (Math.random() < epicChance(this.tier || 0) ? 'e' : 'r');
     return { hero: h, slot: choice(SLOTS), set: choice(HERO_SETS[h].filter((id) => GEAR_SETS[id].tier === t)) };
   }
@@ -842,6 +867,7 @@ export class Game {
     if (!item || !Meta.itemCount(key) || (this.mode !== 'world' && this.mode !== 'house')) return false;
     const v = item.eff(g), onScreen = (e) => !e.dead && Math.abs(e.x - P.x) < this.view.w / 2 + 20 && Math.abs(e.y - P.y) < this.view.h / 2 + 20;
     const no = (why) => { this.ui.toast(why); return false; };
+    if ((this.itemUses?.[id] || 0) >= SHOP_CAP) return no(`Up to ${SHOP_CAP} of each kind a run: no more ${item.name} this run.`);
     if (item.kind === 'boost') {
       // another of the same kind adds a minute and keeps the stronger one
       const b = this.boosts[item.stat], on = b && b.end > this.time;
@@ -882,6 +908,7 @@ export class Game {
       Box.warmEggs(v);
     }
     Meta.takeItem(key);
+    (this.itemUses ||= {})[id] = (this.itemUses[id] || 0) + 1;
     this.feed(`Used ${itemName(id, g)}`, '#ffe07a');
     Audio.play(item.kind === 'boost' ? 'levelup' : 'heal');
     return true;

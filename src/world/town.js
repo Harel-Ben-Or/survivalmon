@@ -652,6 +652,7 @@ export const TownMode = {
     const notes = [];
     if (this.unlockNote) { notes.push(this.unlockNote); this.unlockNote = null; }
     if (Box.migratedCoins) { notes.push(`Monsters can't be kept any more: your old monster catches became ${Box.migratedCoins} coins.`); Box.migratedCoins = 0; }
+    if (Meta.data.runtimeBack) { notes.push(`Every run lasts 8:00 now, so Run time is gone from the Training Hall: you got back the ${Meta.data.runtimeBack.toLocaleString()} coins you paid for it.`); delete Meta.data.runtimeBack; Meta.save(); }
     const lv = Shrine.settle();
     if (lv) notes.push(`Spirit Shrine research finished: better skill tiers (level ${lv}).`);
     const hatched = Box.hatchReady();
