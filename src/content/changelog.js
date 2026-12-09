@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.26', date: '9 Dec 2026',
+    notes: [
+      { h: 'The gates go round in a circle', t: 'The gates now open one after another in a circle round Hearthvale: North, East, South, West, then North again a level up (North Lv 2, East Lv 2, ...), all the way to West Lv 4. Win the newest gate to open the next one. Every gate level you have already won stays open to play again.' },
+      { h: 'A map of the gates', t: 'On the team screen, tap the little map to see all 16 gate levels on one road that spirals out from Hearthvale: the ones you won, the next one, and the ones still locked. Tap a gate you have opened to pick it.' },
+      'The East Gate is the second gate now and the South Gate the third, so Lyra is found before Bram.',
+    ],
+  },
+  {
     v: '1.25', date: '9 Dec 2026',
     notes: [
       { h: 'A quicker road to Hearthvale', t: 'The first run is half as long. An arrow shows the way to town, and fewer ink blobs come up the road ahead, so you can always get through.' },

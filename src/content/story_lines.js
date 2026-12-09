@@ -26,14 +26,15 @@ export const FRIEND_REUNION = {
     ['friend', 'When the star fell we were all asleep in the tents. We split up, so at least one of us would get away.'],
     ['friend', 'I don\'t know where the others ran. But you came looking. Let\'s find them, together.'],
   ],
-  bram: [
-    ['friend', 'Took you long enough! I\'ve been holding this road with a spear and a bad mood.'],
-    ['you', 'Bram! Rowan made it too. He\'s safe in Hearthvale.'],
-    ['friend', 'Good. Then Lyra and Pip are still out there. Let\'s go get them.'],
-  ],
+  // (1.26) Lyra (East Gate) is found second and Bram (South Gate) third
   lyra: [
     ['friend', 'Don\'t look at me like that, I\'m fine! Mostly. My wand kept them back.'],
-    ['you', 'Lyra! We\'ve been looking everywhere for you.'],
+    ['you', 'Lyra! Rowan made it too. He\'s safe in Hearthvale.'],
+    ['friend', 'Good. Then Bram and Pip are still out there. Let\'s go get them.'],
+  ],
+  bram: [
+    ['friend', 'Took you long enough! I\'ve been holding this road with a spear and a bad mood.'],
+    ['you', 'Bram! We\'ve been looking everywhere for you.'],
     ['friend', 'The creatures keep coming from the west. Whatever the star left behind, it\'s out there.'],
   ],
   pip: [

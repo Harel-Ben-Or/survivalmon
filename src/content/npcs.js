@@ -151,11 +151,12 @@ export const NPCS = {
     ],
   },
   tove: {
-    name: 'Tove', role: 'South Gate guard', home: 'gate', gate: 'south', tier: 1, act: ['Head out', 'showTeam'],
-    hello: 'You beat the Night Lord up north, {name}? Then the South Gate is yours.',
+    // (1.26) the gates open in a circle, North, East, South, West: the South Gate is the third
+    name: 'Tove', role: 'South Gate guard', home: 'gate', gate: 'south', tier: 2, act: ['Head out', 'showTeam'],
+    hello: 'You beat the Night Lord past the East Gate, {name}? Then the South Gate is yours.',
     blocked: [
-      'Halt! You haven\'t even beaten the Night Lord past the North Gate. You\'re not strong enough to enter here.',
-      'Survive a whole night out north and beat the Night Lord. Then come back and we\'ll talk.',
+      'Halt! You haven\'t even beaten the Night Lord past the East Gate. You\'re not strong enough to enter here.',
+      'Kestrel sends me the ones who make it through the east. You\'re not one of them yet.',
       'The Blight is thicker past this gate. I\'m not sending you out there to get eaten.',
     ],
     lines: [
@@ -165,11 +166,12 @@ export const NPCS = {
     ],
   },
   kestrel: {
-    name: 'Kestrel', role: 'East Gate guard', home: 'gate', gate: 'east', tier: 2, act: ['Head out', 'showTeam'],
-    hello: 'You beat the Night Lord past the South Gate? Then go on, {name}. Mind the haze.',
+    // (1.26) the second gate in the circle, right after the North Gate
+    name: 'Kestrel', role: 'East Gate guard', home: 'gate', gate: 'east', tier: 1, act: ['Head out', 'showTeam'],
+    hello: 'You beat the Night Lord up north? Then go on, {name}. Mind the haze.',
     blocked: [
-      'Sorry, {name}. You haven\'t even beaten the Night Lord past the South Gate. You\'re not strong enough to enter here.',
-      'Tove sends me the ones who make it through the south. You\'re not one of them yet.',
+      'Sorry, {name}. You haven\'t even beaten the Night Lord past the North Gate. You\'re not strong enough to enter here.',
+      'Survive a whole night out north and beat the Night Lord. Then come back and we\'ll talk.',
       'Out east the haze is so thick you can taste it. Get stronger first.',
     ],
     lines: [
@@ -180,15 +182,15 @@ export const NPCS = {
   },
   rook: {
     name: 'Rook', role: 'West Gate guard', home: 'gate', gate: 'west', tier: 3, act: ['Head out', 'showTeam'],
-    hello: 'The East Gate\'s Night Lord fell to you. Fine. Go west, {name}.',
+    hello: 'The South Gate\'s Night Lord fell to you. Fine. Go west, {name}.',
     blocked: [
-      'No. You haven\'t beaten the Night Lord past the East Gate. You are not strong enough to enter here.',
-      'Turn around. Come back when the east is behind you.',
+      'No. You haven\'t beaten the Night Lord past the South Gate. You are not strong enough to enter here.',
+      'Turn around. Come back when the south is behind you.',
       'Past this gate, the Blight eats heroes for breakfast.',
     ],
     lines: [
       { text: 'Few come back from the west. You will.' },
-      { text: 'Beat the Night Lord out here and every gate opens again, one level darker.' },
+      { text: 'Beat the Night Lord out here and the North Gate opens again, one level darker.' },
       { text: 'I don\'t talk much. Go.' },
     ],
   },

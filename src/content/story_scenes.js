@@ -153,5 +153,6 @@ export function endingScene(g, side) {
   ];
 }
 
-// Which friend a win at this gate tier finds (the first win at North, South, East, West Lv 1)
-export const FRIEND_AT_TIER = ['rowanf', 'bram', 'lyra', 'pip'];
+// Which friend a win at this gate tier finds (the first win at North, East, South, West Lv 1; 1.26: Lyra past
+// the East Gate is found before Bram past the South Gate)
+export const FRIEND_AT_TIER = ['rowanf', 'lyra', 'bram', 'pip'];

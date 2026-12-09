@@ -33,8 +33,8 @@ const BUILDINGS = [
   // lead to the wild (Choose your team), not into a room; a guard turns you back from a gate until
   // you've beaten the Night Lord past the gate before it.
   { id: 'gate', name: 'North Gate', spr: 'town_gate', door: [GX, 7], always: true, gate: 'north', tier: 0 },
-  { id: 'gate_s', name: 'South Gate', spr: 'town_gate_s', door: [GSX, 31], always: true, gate: 'south', tier: 1 },
-  { id: 'gate_e', name: 'East Gate', spr: 'town_gate_e', at: [654, 292], always: true, gate: 'east', tier: 2 },
+  { id: 'gate_s', name: 'South Gate', spr: 'town_gate_s', door: [GSX, 31], always: true, gate: 'south', tier: 2 },
+  { id: 'gate_e', name: 'East Gate', spr: 'town_gate_e', at: [654, 292], always: true, gate: 'east', tier: 1 },
   { id: 'gate_w', name: 'West Gate', spr: 'town_gate_w', at: [18, 292], always: true, gate: 'west', tier: 3 },
   { id: 'training', name: 'Training Hall', spr: 'town_training', door: [13, 8], always: true, yard: T.DIRT },
   { id: 'workshop', name: 'Workshop', spr: 'town_workshop', door: [27, 8], yard: T.GRAVEL },
@@ -666,7 +666,7 @@ export const TownMode = {
     // new heroes
     // your friends: one is found past each gate, the first time you win at its Lv 1 (old saves keep theirs)
     const found = [];
-    for (const [h, tier] of [['rowanf', 0], ['bram', 1], ['lyra', 2], ['pip', 3]]) if (Meta.gates > tier && Meta.unlockHero(h)) found.push(h);
+    for (const [h, side] of [['rowanf', 'north'], ['lyra', 'east'], ['bram', 'south'], ['pip', 'west']]) if (Meta.gateWon(side) >= 1 && Meta.unlockHero(h)) found.push(h);
     const nw = Meta.data.gateNew, opened = Array.isArray(nw) ? nw : nw ? [nw] : []; // the gate levels that just opened
     if (opened.length) {
       Meta.data.gateNew = 0; Meta.save();

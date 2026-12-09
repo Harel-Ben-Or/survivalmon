@@ -21,12 +21,13 @@ import { TIERS } from '../content/skills.js';
 import { HERO_BOOST, HERO_UNLOCK } from '../content/gear.js';
 
 import { Meta, TRAINING } from '../systems/meta.js';
-import { GATE_SIDES, GATE_COLOR, GATE_LEVELS, gateName, gateColor, gateLevel, tierOf, tierMult } from '../content/gates.js';
+import { GATE_SIDES, gateName, gateColor, tierOf } from '../content/gates.js';
 import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
 import { Update, appVersion } from '../core/update.js';
 import { Analytics } from '../systems/analytics.js';
 import { xBtn } from './xbtn.js';
+import { gateMapSVG, gateInfo } from './gate_map.js';
 import { Infini, buildLine } from '../systems/infini.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -353,7 +354,7 @@ export const TownUI = {
     if (Infini.on) Infini.on = false; // (1.24) a gate is always a gate run: Infiniwild is through the portal
     this.heroOpen = false;
     this.renderTeam();
-    if (Meta.gates >= GATE_SIDES.length) this.tip('gatelevels');
+    if (Meta.gates >= GATE_SIDES.length) this.tip('gatecircle'); // (1.26: a new tip, so players who saw the old one learn the circle)
   },
   // (1.24) The Starfall Tower's keeper: the same team screen, set for Infiniwild, with the Depth to start at
   showInfini() {
@@ -459,27 +460,36 @@ export const TownUI = {
       this.renderTeam();
     }));
   },
-  // The gate and the level for the next run: a button for each gate (a guarded one is locked) and for each
-  // of the picked gate's levels (the ones not open yet are locked; the newest one not won yet is marked)
+  // The gate for the next run (1.26): a small copy of the gate map with the picked gate's name and what it's
+  // like; tap it for the big map (showGateMap). Infiniwild shows its Depth instead.
   gateChooser() {
-    const t = Meta.pickedTier(), side = GATE_SIDES[t % 4], lv = gateLevel(t), open = Meta.gateOpen(side), won = Meta.gateWon(side);
-    const inf = Infini.on;
-    const sides = GATE_SIDES.map((s) => {
-      const o = Meta.gateOpen(s), name = s[0].toUpperCase() + s.slice(1);
-      return `<button class="gc-b ${s === side && !inf ? 'sel' : ''}" data-mact="gate-side" data-side="${s}" style="--gc:${GATE_COLOR[s]}" ${o ? '' : 'disabled'} aria-label="${name} Gate${o ? '' : ' (locked)'}">${o ? name : '🔒'}</button>`;
-    }).join('');
-    const lvs = Array.from({ length: GATE_LEVELS }, (_, i) => {
-      const L = i + 1, o = L <= open;
-      return `<button class="gc-b gc-lv ${L === lv && !inf ? 'sel' : ''} ${o && L > won ? 'next' : ''}" data-mact="gate-lv" data-lv="${L}" style="--gc:${GATE_COLOR[side]}" ${o ? '' : 'disabled'} aria-label="Level ${L}${o ? '' : ' (locked)'}">${o ? `Lv ${L}` : '🔒'}</button>`;
-    }).join('');
-    const m = tierMult(t), x = (v) => `×${v >= 10 ? Math.round(v).toLocaleString() : +v.toFixed(1)}`;
-    if (inf) return `<div class="t2-gate"><span class="small">Infiniwild · start at</span><div class="gc-row gc-irow">${this.depthPicker()}</div><div class="small gc-note">${this.depthNote()}</div></div>`;
-    const lap1 = Meta.gates < GATE_SIDES.length, last = t === GATE_SIDES.length - 1;
-    const goal = lap1 ? (last ? "open every gate's Lv 2" : 'open the next gate') : lv < GATE_LEVELS ? `open Lv ${lv + 1}` : 'conquer this gate';
-    const note = `${lv <= won ? 'Won ✓' : `Win it to ${goal}`}${t ? ` · monsters ${x(m.hp)} health · ${x(m.coins)} coins` : ''}`;
-    // in the first lap every gate has only Lv 1, so the level row shows up once the West Gate is won
-    // (Infiniwild, past every gate's Lv 4, is entered through the portal in town: showInfini)
-    return `<div class="t2-gate"><span class="small">Gate</span><div class="gc-row">${sides}</div>${lap1 ? '' : `<span class="small">Level</span><div class="gc-row">${lvs}</div>`}<div class="small gc-note">${note}</div></div>`;
+    if (Infini.on) return `<div class="t2-gate"><span class="small">Infiniwild · start at</span><div class="gc-row gc-irow">${this.depthPicker()}</div><div class="small gc-note">${this.depthNote()}</div></div>`;
+    const t = Meta.pickedTier(), info = gateInfo(t);
+    return `<button class="t2-gate gm-inline" data-mact="gate-map" style="--gc:${gateColor(t)}" aria-label="Gate map: pick a gate">
+      <span class="gm-thumb">${gateMapSVG({ mini: true, picked: t })}</span>
+      <span class="gm-txt"><b>${esc(gateName(t))} ›</b><span class="small">${esc(info.status)}</span><span class="small">${esc(info.tough)}</span></span></button>`;
+  },
+  // The gate map (gate_map.js): the 16 gate levels on a road spiralling out from Hearthvale. Tap one you've
+  // opened to pick it for the next run; the map stays open to show what it's like.
+  showGateMap() {
+    const t = Meta.pickedTier(), info = gateInfo(t);
+    this.openModal(`<div class="modal-box panel gm-pop">${xBtn('data-mact="gm-close"')}
+      <div class="gm-body"><div class="gm-map">${gateMapSVG({ picked: t })}</div>
+      <div class="gm-col">
+        <h2>Gates</h2>
+        <p class="small">They open in a circle round Hearthvale: North, East, South, West, then North again a level up. Tap a gate you've opened to pick it.</p>
+        <div class="gm-info" style="--gc:${gateColor(t)}"><b>${esc(gateName(t))}</b><span>${esc(info.status)}</span><span>${esc(info.tough)}</span></div>
+        <div class="gm-legend small"><span class="won">Won</span><span class="next">Next</span><span class="locked">Locked</span></div>
+        <button class="btn small" data-mact="gm-close">Done</button>
+      </div></div></div>`);
+    this.modalKind = 'gatemap';
+  },
+  pickGateMap(t) {
+    if (!Meta.tierOpen(t)) { this.toast(`${gateName(t)} opens after the ${gateName(t - 1)}.`); return; }
+    Infini.on = false;
+    Meta.data.gateTier = t; Meta.save();
+    this.renderTeam();
+    this.showGateMap();
   },
   // Infiniwild's start: Depth 1, or the Depth after any boss this hero beat (with the build saved there)
   depthPicker() {

@@ -28,7 +28,7 @@ lightning and Fairy-type attacks.
 
 **Gates.** Four gates stand in town from the start, each with its guard: Ollie at the North Gate, Tove at the
 South Gate, Kestrel at the East Gate and Rook at the West Gate. Each gate has levels 1 to 4, opened in this
-order: North Lv 1, South Lv 1, East Lv 1, West Lv 1, then North Lv 2 ... up to the West Gate Lv 4, the last
+order (a circle round the town since 1.26): North Lv 1, East Lv 1, South Lv 1, West Lv 1, then North Lv 2 ... up to the West Gate Lv 4, the last
 (16 in all). A guard won't let you through until you've defeated the Night Lord past the gate before it.
 Past each gate the Blight is thicker: monsters have (1 + t/2)^3 times the health and (1 + 0.6t)^1.2 times the
 damage, where t counts the gates before it (West Lv 1: x16 health, x3.4 damage; West Lv 4: x614, x16), under

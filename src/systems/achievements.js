@@ -47,7 +47,7 @@ export const ACHIEVEMENTS = [
   { id: 'starborn', name: 'Five stars', desc: (n) => (n === 1 ? 'Raise a survivalmon to all five stars' : `Have ${n} survivalmons with all five stars`), tiers: [1, 5, 15, 40], pay: [25, 60, 150, 350], have: () => Box.mons.filter((m) => (m.stars || 0) >= 5).length },
   { id: 'master', name: 'Master trainer', desc: (n) => (n === 1 ? 'Raise a survivalmon to Lv 70' : `Raise ${n} different survivalmons to Lv 70`), tiers: [1, 5, 20], pay: [30, 100, 300], have: () => medals('master') },
   { id: 'limit', name: 'Limit breaker', desc: (n) => (n === 1 ? 'Raise a survivalmon to Lv 100 with Starseeds' : `Raise ${n} survivalmons to Lv 100`), tiers: [1, 5, 20], pay: [60, 200, 600], have: () => Box.mons.filter((m) => m.level >= 100).length },
-  { id: 'gates', name: 'Gate opener', desc: (n) => (n === 1 ? 'Open the South Gate Lv 1' : `Win through ${n} gate levels (each gate has 4)`),
+  { id: 'gates', name: 'Gate opener', desc: (n) => (n === 1 ? 'Open the East Gate Lv 1' : `Win through ${n} gate levels (each gate has 4)`),
     tiers: [1, 4, 8, 12, 15], pay: [20, 60, 120, 200, 400], have: () => Meta.gates },
   { id: 'depths', name: 'Into the Scar', desc: (n) => `Beat the Depth ${n} boss in Infiniwild`, tiers: [5, 10, 20, 30], pay: [60, 150, 300, 600], have: () => Meta.data.inf?.best || 0 },
   { id: 'perfect', name: 'Perfect', desc: () => 'Have a survivalmon with every skill at S', tiers: [1], pay: [150],

@@ -51,7 +51,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
   ] },
   { h: 'Bosses and the Night Lord', body: [
     { tbl: [['Time', 'Boss'], ['2:00', 'The Ink King'], ['4:00', 'The Blighted Elder'], ['6:00', 'The Star Colossus'], ['7:30', 'The **Night Lord**']] },
-    'Every boss drops a **gear piece**, a gold chest, coins, berries and materials, often an egg (35%), and an evolution stone 40% of the time at North Gate Lv 1, more past each gate (always from East Gate Lv 2 on). The three bosses before the Night Lord also give a **skill pick**: one survivalmon skill goes up a grade for the rest of the run.',
+    'Every boss drops a **gear piece**, a gold chest, coins, berries and materials, often an egg (35%), and an evolution stone 40% of the time at North Gate Lv 1, more past each gate (always from South Gate Lv 2 on). The three bosses before the Night Lord also give a **skill pick**: one survivalmon skill goes up a grade for the rest of the run.',
     '**Elite** monsters (bigger and tougher) come every 20 seconds. They drop a chest and berries, and sometimes gear.',
     'Big groups come at set times, sometimes in a ring around you. A ring always leaves a gap to run through.',
   ] },
@@ -121,8 +121,8 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
     { tbl: [['Hero', 'Weapon', 'Their own perks', 'Boost for your survivalmons', 'Joins'],
       ['You', 'Bow', 'None', 'Attack 15% faster', 'From the start'],
       ['Rowan', 'Boomerang', '+10% Move speed, +4% Crit chance', 'Attack 15% faster', 'Win North Gate Lv 1'],
-      ['Bram', 'Spear', '+40 Max HP, +2 Armor, −5% Move speed', '+20% HP, take 10% less damage', 'Win South Gate Lv 1'],
       ['Lyra', 'Wand', '+11% Attack speed, +10% Area, −5 Max HP', 'Skills hit 15% harder', 'Win East Gate Lv 1'],
+      ['Bram', 'Spear', '+40 Max HP, +2 Armor, −5% Move speed', '+20% HP, take 10% less damage', 'Win South Gate Lv 1'],
       ['Pip', 'Sling', '+35% Team damage, +50% survivalmon EXP, +10% Luck', '+25% EXP, wild survivalmons 20% more often', 'Win West Gate Lv 1']] },
     'Each hero has their own gear sets (see [[gear]]).',
   ] },
@@ -256,7 +256,7 @@ const LEVELS = { id: 'levels', name: 'Levels and EXP', icon: 'up_exp', where: 'Y
     ] },
     'Monsters **your hero** defeats give survivalmons no EXP. When the run ends, however it ends, the pool is **shared evenly** by every survivalmon that came, fainted ones too. The run summary shows their bars filling up.',
     'Harder gates pay more survivalmon EXP:',
-    { tbl: [['Gate', 'North Lv 1', 'South Lv 1', 'East Lv 1', 'West Lv 1', 'North Lv 2', 'South Lv 2', 'East Lv 2 and after'], ['Survivalmon EXP', '×1', '×1.4', '×2', '×2.7', '×3.8', '×5.4', '×7']] },
+    { tbl: [['Gate', 'North Lv 1', 'East Lv 1', 'South Lv 1', 'West Lv 1', 'North Lv 2', 'East Lv 2', 'South Lv 2 and after'], ['Survivalmon EXP', '×1', '×1.4', '×2', '×2.7', '×3.8', '×5.4', '×7']] },
     'More EXP: Pip (+50%, and +25% for the team), the Star Diary gear, and training at the Ranch while they stay home (see [[mons|Survivalmons]]).',
   ] },
   { h: 'EXP for each level', body: [
@@ -325,7 +325,7 @@ const EVOLVING = { id: 'evolving', name: 'Evolving', icon: 'stone_fire', where: 
   ] },
   { h: 'Evolution stones', body: [
     { tbl: [['Stone', 'Type', 'Stone', 'Type'], ['Ember Stone', 'Fire', 'Dusk Stone', 'Shadow'], ['Tide Stone', 'Water', 'Frost Stone', 'Ice'], ['Leaf Stone', 'Grass', 'Venom Stone', 'Toxic'], ['Thunder Stone', 'Storm', 'Steel Stone', 'Metal'], ['Earth Stone', 'Rock', 'Sun Stone', 'Light'], ['Moon Stone', 'Fairy', 'Dragon Stone', 'Dragon'], ['Dream Stone', 'Mind', 'Comet Stone', 'Cosmic']] },
-    'Stones drop from **bosses** (40% at North Gate Lv 1, more past each gate, always from East Gate Lv 2 on), gold and silver chests, altars, elites and freed wild survivalmons, and come from goals and Tower Defense wins. Harder gates drop them more often. Most stones that drop are ones your team needs. They wait at your Ranch.',
+    'Stones drop from **bosses** (40% at North Gate Lv 1, more past each gate, always from South Gate Lv 2 on), gold and silver chests, altars, elites and freed wild survivalmons, and come from goals and Tower Defense wins. Harder gates drop them more often. Most stones that drop are ones your team needs. They wait at your Ranch.',
   ] },
   { h: 'Evolve now or later', body: [
     'When a run ends, you are asked **once** in town about each survivalmon that can evolve. Tap **Not now** and it stays as it is for good, so you can raise it to Lv 70 in this form. You can evolve it any time later from its page at the Ranch, or from the pause menu in a run.',
@@ -451,33 +451,33 @@ const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 
 ] };
 
 const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', where: 'The four gates out of Hearthvale. Pick one on the team screen, or talk to its guard.', sections: [
-  { h: 'The first time round', body: [
-    'At first only the **North Gate** is open. Win a run through it (beat the Night Lord at the end) and the **South Gate** opens, then the **East Gate**, then the **West Gate**.',
-    'The first win at each gate also brings back a friend: Rowan (North), Bram (South), Lyra (East) and Pip (West).',
+  { h: 'A circle round the town', body: [
+    'Every gate has **levels 1 to 4**, and they open one after another in a circle: **North, East, South, West**, then North again a level up. At first only the **North Gate Lv 1** is open. Win a run through the newest gate (beat the Night Lord at the end) and the next one in the circle opens.',
+    { ul: ['North Lv 1 → East Lv 1 → South Lv 1 → West Lv 1', 'North Lv 2 → East Lv 2 → South Lv 2 → West Lv 2', '... and so on up to West Lv 4'] },
+    'The first win at each Lv 1 gate also brings back a friend: Rowan (North), Lyra (East), Bram (South) and Pip (West).',
   ] },
-  { h: 'Gate levels', body: [
-    'Once you have won the West Gate Lv 1, every gate has **levels 1 to 4**, and all four Lv 2 gates open at once. Win a gate\'s newest level and its next level opens.',
-    'Talking to a gate\'s guard picks that gate\'s newest level. On the team screen you can pick **any gate and any level** you have opened.',
+  { h: 'Picking a gate', body: [
+    'Every gate level you have won stays open, so you can play it again any time. Talking to a gate\'s guard picks that gate\'s highest open level. On the team screen, tap the **gate map** to see all 16 gate levels on one road spiralling out from Hearthvale, and tap any gate you have opened to pick it.',
     'Win every gate at **Lv 4** and the **Starfall Tower** past the Ranch opens: its portal goes to [[infini|Infiniwild]].',
   ] },
   { h: 'Harder and richer', body: [
     'Past each gate step the Blight is thicker: monsters have more health and hit harder, but they pay more. Wild survivalmons are 4 levels higher each step.',
     { tbl: [['Gate', 'Monster health', 'Monster damage', 'Coins', 'Spirit', 'Materials', 'Mon EXP', 'Epic gear', 'Legendary (Night Lord)'],
       ['North Lv 1', '×1', '×1', '×1', '×1', '×1', '×1', '0%', ''],
-      ['South Lv 1', '×3.4', '×1.8', '×1.6', '×1.5', '×1.3', '×1.4', '8%', ''],
-      ['East Lv 1', '×8', '×2.6', '×2.6', '×2.2', '×1.7', '×2', '11%', '10%'],
+      ['East Lv 1', '×3.4', '×1.8', '×1.6', '×1.5', '×1.3', '×1.4', '8%', ''],
+      ['South Lv 1', '×8', '×2.6', '×2.6', '×2.2', '×1.7', '×2', '11%', '10%'],
       ['West Lv 1', '×16', '×3.4', '×4.1', '×3.4', '×2.2', '×2.7', '13%', '15%'],
       ['North Lv 2', '×27', '×4.3', '×6.6', '×5.1', '×2.9', '×3.8', '16%', 'always'],
-      ['South Lv 2', '×43', '×5.3', '×10', '×7.6', '×3.7', '×5.4', '19%', 'always'],
-      ['East Lv 2', '×64', '×6.2', '×17', '×11', '×4.8', '×7', '21%', 'always'],
+      ['East Lv 2', '×43', '×5.3', '×10', '×7.6', '×3.7', '×5.4', '19%', 'always'],
+      ['South Lv 2', '×64', '×6.2', '×17', '×11', '×4.8', '×7', '21%', 'always'],
       ['West Lv 2', '×91', '×7.2', '×27', '×17', '×6.3', '×7', '24%', 'always'],
       ['North Lv 3', '×144', '×8.9', '×43', '×26', '×8.2', '×7', '26%', 'always'],
-      ['South Lv 3', '×220', '×11', '×69', '×38', '×11', '×7', '29%', 'always'],
-      ['East Lv 3', '×329', '×13', '×110', '×58', '×14', '×7', '32%', 'always'],
+      ['East Lv 3', '×220', '×11', '×69', '×38', '×11', '×7', '29%', 'always'],
+      ['South Lv 3', '×329', '×13', '×110', '×58', '×14', '×7', '32%', 'always'],
       ['West Lv 3', '×480', '×15', '×176', '×86', '×18', '×7', '34%', 'always'],
       ['North Lv 4', '×690', '×18', '×281', '×130', '×23', '×7', '37%', 'always'],
-      ['South Lv 4', '×976', '×21', '×450', '×195', '×30', '×7', '40%', 'always'],
-      ['East Lv 4', '×1,362', '×24', '×721', '×292', '×39', '×7', '42%', 'always'],
+      ['East Lv 4', '×976', '×21', '×450', '×195', '×30', '×7', '40%', 'always'],
+      ['South Lv 4', '×1,362', '×24', '×721', '×292', '×39', '×7', '42%', 'always'],
       ['West Lv 4', '×1,879', '×28', '×1,153', '×438', '×51', '×7', '45%', 'always']] },
     'From the **North Gate Lv 3** on, every gate level adds an extra 15% health and 7.5% damage on top. The Lv 3 and Lv 4 gates are made for a team of **evolved** survivalmons (see [[evolving]]): basic mons alone, even at Lv 70, have a very hard time there.',
     'Hero EXP and the chance of an evolution stone grow too, and from North Gate Lv 2 bosses drop Skyfall Shards. The gate picker shows each gate\'s numbers.',
@@ -568,8 +568,8 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
       '**7 in 10** pieces are for the hero you play, and 3 in 10 for one of your other heroes. Until a friend joins you, every piece is for the hero you play.',
       'The **Skyfall counter** at the Merchant sells gear for the hero you play: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, and the day\'s Legendary piece for 800.',
     ] },
-    '**Epic:** none at North Gate Lv 1, 8% of drops at South Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
-    '**Legendary:** a Night Lord can leave one from the East Gate Lv 1 (10%), and from the **North Gate Lv 2** on he always does. From North Gate Lv 2 the other bosses have a 3% chance too. It is always a piece for the hero you play.',
+    '**Epic:** none at North Gate Lv 1, 8% of drops at East Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
+    '**Legendary:** a Night Lord can leave one from the South Gate Lv 1 (10%), and from the **North Gate Lv 2** on he always does. From North Gate Lv 2 the other bosses have a 3% chance too. It is always a piece for the hero you play.',
     '**Mythic:** only Night Lords in [[infini|Infiniwild]] leave Mythic pieces, from Depth 10 on: 10% at Depth 10, 2% more every Depth, up to 50%. 10 Legendary [[cards|card stamps]] also buy one.',
   ] },
   { h: 'Levels', body: [

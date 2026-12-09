@@ -131,7 +131,8 @@ export const TIPS = {
     'Wild survivalmons will start turning up in runs now too. Catch as many as you can!',
   ],
   gates: ['A new gate is open! Past each new gate the monsters are much tougher, but they pay more. Pick your gate on the team screen.'],
-  gatelevels: [{ t: "Every gate has its own levels now, from Lv 1 to Lv 4. Pick the gate and the level right here. Win a gate's newest level and its next one opens.", focus: '.t2-gate' }],
+  // (1.26) a new id, so players who saw the old "every gate has its own levels" tip learn the circle too
+  gatecircle: [{ t: "Every gate has levels from Lv 1 to Lv 4, and they open in a circle: North, East, South, West, then North again a level up. Win the newest one to open the next. Tap the map to see them all and pick any gate you've opened.", focus: '.t2-gate' }],
   achv: ['An achievement! They pay Skyfall Shards. See them all in the Survilection.'],
   cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
   binder: [{ t: 'Your binder has two parts: Achievement cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],

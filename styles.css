@@ -1497,6 +1497,53 @@ body .tbtn.pause-btn { top: calc(var(--strip) + var(--mini) + 28px + env(safe-ar
 .gc-b:disabled { cursor: default; opacity: .45; color: var(--muted); }
 .gc-note { grid-column: 1 / -1; color: var(--muted); font-size: calc(11px * var(--ts)); line-height: 1.3; }
 @media (max-height: 300px) { .gc-b { padding: 0; border-width: 1px; font-size: max(8px, calc(10px * var(--ts))); } } /* North and South fit a narrow panel */
+/* (1.26) the gate map (ui/gate_map.js): a small copy on the team screen, the big one in a pop-up */
+.gm-inline { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; color: var(--text); background: rgba(0,0,0,.3); border: 2px solid var(--panel-edge); border-radius: 8px; padding: 4px 6px; cursor: pointer; }
+.gm-inline:hover, .gm-inline:focus-visible { border-color: var(--gc); }
+.gm-thumb { flex: 0 0 auto; width: 56px; height: 56px; }
+.gm-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.gm-txt b { color: var(--gc); font-size: calc(12px * var(--ts)); }
+.gm-txt .small { color: var(--muted); font-size: calc(10.5px * var(--ts)); line-height: 1.25; }
+.gm-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gm-road { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.gm-road.done { stroke: #e9d9a6; }
+.gm-road.todo { stroke: rgba(255,255,255,.25); stroke-dasharray: 4 5; }
+.gm-svg.mini .gm-road { stroke-width: 10; }
+.gm-svg.mini .gm-road.todo { stroke: rgba(255,255,255,.14); stroke-dasharray: none; }
+.gm-arw { fill: rgba(255,255,255,.3); }
+.gm-arw.done { fill: #e9d9a6; }
+.gm-town { fill: #2c4428; stroke: #e9d9a6; stroke-width: 2; }
+.gm-svg.mini .gm-town { stroke-width: 6; }
+.gm-town-t { font-size: 17px; text-anchor: middle; }
+.gm-side { font: 800 13px var(--font); }
+.gm-node rect { fill: rgba(10,12,20,.75); stroke: var(--gc); stroke-width: 2; }
+.gm-node text { font: 800 13px var(--font); text-anchor: middle; fill: var(--gc); pointer-events: none; }
+.gm-node.won rect { fill: var(--gc); }
+.gm-node.won text { fill: #15151d; }
+.gm-node.next rect { stroke-width: 3; animation: gm-pulse 1.3s ease-in-out infinite; }
+.gm-node.locked rect { fill: rgba(0,0,0,.45); stroke: rgba(255,255,255,.22); }
+.gm-node.locked text { font-size: 10px; opacity: .55; }
+.gm-node.sel rect { stroke: #fff; stroke-width: 3.5; }
+.gm-svg.mini .gm-node rect { stroke-width: 5; }
+.gm-svg.mini .gm-node.sel rect { stroke-width: 8; }
+.gm-node[data-mact] { cursor: pointer; }
+.gm-node.locked[data-mact] { cursor: default; }
+.gm-hit { fill: transparent; }
+@keyframes gm-pulse { 50% { stroke-opacity: .35; } }
+.gm-pop { width: auto; max-width: 780px; padding: 10px 14px; }
+.gm-body { display: flex; align-items: center; gap: 16px; }
+.gm-map { flex: 0 0 auto; height: min(calc(100vh - 60px), 440px); aspect-ratio: 1; }
+.gm-col { display: flex; flex-direction: column; gap: 8px; max-width: 250px; }
+.gm-col h2 { margin: 0; }
+.gm-col p { margin: 0; color: var(--muted); }
+.gm-info { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 2px solid var(--gc); border-radius: 8px; background: rgba(0,0,0,.3); font-size: calc(12px * var(--ts)); }
+.gm-info b { color: var(--gc); font-size: calc(14px * var(--ts)); }
+.gm-legend { display: flex; gap: 10px; color: var(--muted); }
+.gm-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 2px solid #e9d9a6; }
+.gm-legend .won::before { background: #e9d9a6; }
+.gm-legend .next::before { background: rgba(10,12,20,.75); }
+.gm-legend .locked::before { border-color: rgba(255,255,255,.25); background: rgba(0,0,0,.45); }
+@media (orientation: portrait) { .gm-body { flex-direction: column; } .gm-map { height: auto; width: min(calc(100vw - 64px), 420px); } .gm-col { max-width: none; align-self: stretch; } }
 .t2-slots { display: flex; flex-direction: column; gap: 4px; }
 .t2-slot { position: relative; min-height: 46px; padding: 3px 26px 3px 6px; gap: 6px; border-style: solid; background: var(--panel); }
 .t2-slot.empty { border-style: dashed; justify-content: center; }

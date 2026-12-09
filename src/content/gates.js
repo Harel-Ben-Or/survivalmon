@@ -1,15 +1,15 @@
-// The gates out of town: North, South, East and West, each at levels 1 to 4. The first time round they open
-// one after another: win a full run (defeat the Night Lord) through North Lv 1 and South Lv 1 opens, then
-// East Lv 1, then West Lv 1. Once the West Gate Lv 1 is won (1.20, the player's call), every gate has its own
-// levels: win a gate's newest level and that gate's next level opens, so you pick any gate and any level
-// you've opened (Meta.gateOpen). Past each one the Blight is thicker (monsters have more health and hit
-// harder) and it pays a little more.
-// A gate's tier says how hard it is: North Lv 1 is 0, South Lv 1 is 1, ... West Lv 1 is 3, North Lv 2 is 4,
-// ... West Lv 4 is 15.
+// The gates out of town: North, East, South and West, each at levels 1 to 4. (1.26, the owner's call) They
+// open one after another in a circle round the town: North Lv 1, East Lv 1, South Lv 1, West Lv 1, then
+// North Lv 2, East Lv 2 ... West Lv 4. Win a full run (defeat the Night Lord) through the newest one and the
+// next one opens. Every gate level you've won stays open to play again (Meta.tierOpen). (1.20 to 1.25: after
+// West Lv 1 each gate had its own levels, and South came before East.) Past each one the Blight is thicker
+// (monsters have more health and hit harder) and it pays more.
+// A gate's tier says how hard it is, its place in the circle: North Lv 1 is 0, East Lv 1 is 1, South Lv 1 is
+// 2, West Lv 1 is 3, North Lv 2 is 4, ... West Lv 4 is 15.
 import { epicChance, legendChance, bossLegendChance } from './gear.js';
 import { lateMult } from './economy.js';
 
-export const GATE_SIDES = ['north', 'south', 'east', 'west'];
+export const GATE_SIDES = ['north', 'east', 'south', 'west']; // the circle, clockwise (1.26; was north, south, east, west)
 export const GATE_MAX = 15;
 export const GATE_LEVELS = 4; // every gate has levels 1 to 4
 const SIDE_NAME = { north: 'North', south: 'South', east: 'East', west: 'West' };
@@ -29,7 +29,7 @@ export const GATE_DMG = (t) => Math.pow(1 + 0.6 * t, 1.2) * lateMult(t).dmg;
 // Coins and materials grow with every gate (the player's call, 1.08): each gate pays GATE_COINS times the
 // coins of the gate before it (monsters, chests and anything else found) and GATE_MATS times the materials
 // (gathering spots, chests, bosses). So the North Gate pays what it always did (about 8,000 to 10,000 a
-// full run), the South Gate 1.6x, the East Gate 2.56x, the West Gate 4.1x, and on.
+// full run), the East Gate 1.6x, the South Gate 2.56x, the West Gate 4.1x, and on.
 // Spirit (what your survivalmons' kills and your catches earn) grows GATE_SPIRIT times a gate: Shrine
 // upgrades cost 1.35x a level, so 1.5 keeps Spirit in step with them the way coins are with the Training Hall.
 // An evolution stone is always a single stone, at any gate: only the chance of one grows.

@@ -8,7 +8,7 @@ import { MEDALS, MEDAL_IDS, ACHIEVEMENTS, tierName, tiersReached } from '../syst
 import { ZONES } from '../world/world.js';
 import { ENEMIES } from '../content/creatures.js';
 import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES } from '../content/bestiary.js';
-import { gateName, gateSide, gateLevel, tierOf } from '../content/gates.js';
+import { gateName } from '../content/gates.js';
 import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
 import { Box, STARTER_HATCH, EGG_SLOTS, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
@@ -812,10 +812,11 @@ export const MonsUI = {
       case 'hero-toggle': this.heroToggle(); break;
       case 'train-sel': this.trainSel = el.dataset.u; Audio.play('click'); this.renderTraining(); break;
       case 'use-pair': this.breedPick = [+el.dataset.a, +el.dataset.b]; this.hatchTab = 'pair'; Audio.play('click'); this.showHatchery(); break;
-      // the team screen's gate and level buttons: another gate keeps the level if it's open there
       case 'inf-depth': if (+el.dataset.d) { Infini.pick(+el.dataset.d); Audio.play('click'); this.renderTeam(); } break;
-      case 'gate-side': { const s = el.dataset.side, o = Meta.gateOpen(s); Infini.on = false; if (o) { Meta.data.gateTier = tierOf(s, Math.min(gateLevel(Meta.pickedTier()), o)); Meta.save(); this.renderTeam(); } break; }
-      case 'gate-lv': { const t = tierOf(gateSide(Meta.pickedTier()), +el.dataset.lv); Infini.on = false; if (Meta.tierOpen(t)) { Meta.data.gateTier = t; Meta.save(); this.renderTeam(); } break; }
+      // (1.26) the gate map: open it, pick a gate on it, close it (town_ui: showGateMap)
+      case 'gate-map': this.showGateMap(); break;
+      case 'gm-pick': this.pickGateMap(+el.dataset.t); break;
+      case 'gm-close': this.closeModal(); break;
       case 'hatch-next': this.hatchNext(); break;
       case 'train':
         if (!Box.toggleTraining(id)) this.toast(`All ${Box.trainSpots()} training spots are taken.`);

@@ -7,7 +7,7 @@
 export const SLOTS = ['helmet', 'armor', 'gloves', 'boots', 'main', 'off'];
 export const SLOT_NAME = { helmet: 'Helmet', armor: 'Body armor', gloves: 'Gloves', boots: 'Boots', main: 'Weapon', off: 'Off hand' };
 
-// Tiers: stat = how much stronger a piece's own stat is. Epic drops past the South Gate, Legendary only
+// Tiers: stat = how much stronger a piece's own stat is. Epic drops past the North Gate Lv 1, Legendary only
 // from Night Lords: sometimes at the East and West Gates' Lv 1, always from the North Gate Lv 2 on (see
 // epicChance / legendChance). The Skyfall counter sells all three.
 export const TIERS = {
@@ -17,11 +17,11 @@ export const TIERS = {
   m: { name: 'Mythic', color: '#ff4f6d', stat: 1.8 }, // (1.23) only from Infiniwild's Night Lords
 };
 // How often a gear drop is Epic, by gate (tier 0 = North Gate Lv 1 ... 15 = West Gate Lv 4): nothing at
-// the first gate, 8% at the South Gate, rising evenly to 45% at the last gate (the player's numbers: a
+// the first gate, 8% at the second (tier 1), rising evenly to 45% at the last gate (the player's numbers: a
 // run has several gear drops, so it stays under half).
 export const epicChance = (tier) => (tier < 1 ? 0 : Math.min(0.45, 0.08 + (0.37 * (tier - 1)) / 14));
-// How often a Night Lord leaves a Legendary piece: nothing at the North and South Gates' Lv 1, 10% at the
-// East Gate Lv 1 and 15% at the West Gate Lv 1, and every time from the North Gate Lv 2 on (tier 4; the
+// How often a Night Lord leaves a Legendary piece: nothing at the North and East Gates' Lv 1, 10% at the
+// South Gate Lv 1 and 15% at the West Gate Lv 1, and every time from the North Gate Lv 2 on (tier 4; the
 // player's call, 1.22: a sure Legendary for beating a level, still a random piece). It was 10% rising to 70%.
 export const LEGEND_SURE = 4;
 export const legendChance = (tier) => (tier < 2 ? 0 : tier >= LEGEND_SURE ? 1 : 0.1 + (0.6 * (tier - 2)) / 13);

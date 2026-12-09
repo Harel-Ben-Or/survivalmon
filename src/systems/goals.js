@@ -49,7 +49,7 @@ const best = () => { try { return JSON.parse(localStorage.getItem(Profiles.key('
 // unit (how progress reads): 's' time in a run m:ss, 'lv' levels, '★' stars,
 //      'gate' gates, 'grade' skill grade letters, 'play' hours and minutes; none: plain numbers
 // The order is the track: goals come up three at a time, roughly in the order a player gets to them.
-// the highest gate level won at any gate (each gate climbs on its own once all four Lv 1s are won)
+// the highest gate level won at any gate
 const gateBest = () => Math.max(0, ...GATE_SIDES.map((s) => Meta.gateWon(s)));
 export const GOALS = [
   // ---------------------------------------------------------------- your first hour
@@ -114,7 +114,8 @@ export const GOALS = [
   // ---------------------------------------------------------------- the middle of the game
   { id: 'lv30', text: 'Raise a survivalmon to Lv 30', need: 30, have: () => most((m) => m.level), unit: 'lv', rew: { coins: 400, evo: 1 } },
   { id: 'evo1', text: 'Evolve a survivalmon', need: 1, have: () => how('evolved'), rew: { coins: 500, spirit: 30 } },
-  { id: 'gateS', text: "Defeat the South Gate's Night Lord", need: 2, have: () => Meta.gates, unit: 'gate', rew: { coins: 800, spirit: 40, egg: 1 } },
+  // (1.26) the second gate is the East Gate now (the id stays for saves)
+  { id: 'gateS', text: "Defeat the East Gate's Night Lord", need: 2, have: () => Meta.gates, unit: 'gate', rew: { coins: 800, spirit: 40, egg: 1 } },
   { id: 'training2', text: 'Build the Training Hall up to Lv 2', need: 2, have: bLv('training'), unit: 'lv', rew: { coins: 500, mats: { wood: 20, stone: 20 } } },
   { id: 'workshop2', text: 'Build the Workshop up to Lv 2', need: 2, have: bLv('workshop'), unit: 'lv', rew: { coins: 500, mats: { iron: 10 } } },
   { id: 'runs25', text: 'Go out on 25 runs', need: 25, have: () => Meta.data.runs || 0, rew: { coins: 500, spirit: 25 } },
@@ -131,7 +132,8 @@ export const GOALS = [
   { id: 'surv300', text: 'Last 5 minutes in a run', need: 300, have: () => Math.floor(Meta.data.bestTime || 0), unit: 's', rew: { coins: 800, spirit: 30 } },
   { id: 'hatch10', text: 'Hatch 10 eggs', need: 10, have: () => Math.max(0, how('egg') - 1), rew: { coins: 700, egg: 1 } },
   { id: 'evo3', text: 'Evolve 3 survivalmons', need: 3, have: () => how('evolved'), rew: { coins: 800, spirit: 40 } },
-  { id: 'gateE', text: "Defeat the East Gate's Night Lord", need: 3, have: () => Meta.gates, unit: 'gate', rew: { coins: 1500, spirit: 60, egg: 1, evo: 1 } },
+  // (1.26) the third gate
+  { id: 'gateE', text: "Defeat the South Gate's Night Lord", need: 3, have: () => Meta.gates, unit: 'gate', rew: { coins: 1500, spirit: 60, egg: 1, evo: 1 } },
   { id: 'team4', text: 'Take 4 survivalmons on a run (build up the gate)', need: 4, have: () => Box.teamSize(), rew: { coins: 800, spirit: 30 } },
   { id: 'lv40', text: 'Raise a survivalmon to Lv 40', need: 40, have: () => most((m) => m.level), unit: 'lv', rew: { coins: 1000, evo: 1 } },
   { id: 'medal1', text: 'Win a medal (see the Survilection)', need: 1, have: medals, rew: { coins: 800, spirit: 30 } },

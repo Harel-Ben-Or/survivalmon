@@ -361,8 +361,8 @@ export class Game {
     Meta.bankMats(P.mats);
     Meta.addShards(P.shards || 0);
     if (!this.infini) Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, this.time); // (an endless Infiniwild run isn't a gate run's time)
-    // won through a gate's newest level: its next level opens (the first time round, the next gate's Lv 1;
-    // with the West Gate Lv 1, every gate's Lv 2)
+    // won through the newest gate in the circle: the next one opens (North, East, South, West, then North a
+    // level up; content/gates.js)
     this.gateOpened = won ? Meta.winGate(this.tier || 0) : [];
     // (1.25) losses in a row at one gate: after 3 at a Lv 2+ gate with nobody evolved on the team, Moss
     // tells you about evolving back in town (TIPS.evonudge, town_ui)
@@ -1097,7 +1097,7 @@ export class Game {
     // what is still on the ground comes along (the Night Lord's own drops land as the run ends)
     this.sweepGround();
     const id = FRIEND_AT_TIER[this.tier || 0];
-    if (id && (this.tier || 0) === Meta.gates && !Meta.isHeroUnlocked(id)) {
+    if (id && !Meta.isHeroUnlocked(id)) { // (a Lv 1 gate's first win; 1.26: not by the count of gates won, which old saves may have out of turn)
       this.clearEnemies();
       const run = this.runId;
       this.playScene(reunionScene(this, id)).then(() => { if (this.mode === 'world' && this.runId === run) this.victory(); });

@@ -96,7 +96,7 @@ export const Meta = {
     // West Lv 1, North Lv 2 ...) and `gates` was the newest one's tier, so every tier below it was won
     if (!D.gateWon) {
       const g = D.allGates ? GATE_MAX + 1 : D.gates || 0;
-      D.gateWon = Object.fromEntries(GATE_SIDES.map((s, i) => [s, g - 1 >= i ? Math.min(GATE_LEVELS, Math.floor((g - 1 - i) / 4) + 1) : 0]));
+      D.gateWon = Object.fromEntries(['north', 'south', 'east', 'west'].map((s, i) => [s, g - 1 >= i ? Math.min(GATE_LEVELS, Math.floor((g - 1 - i) / 4) + 1) : 0])); // (that line's order)
       D.gates = GATE_SIDES.reduce((n, s) => n + D.gateWon[s], 0);
       if (typeof D.gateNew === 'number') D.gateNew = D.gateNew ? [D.gateNew] : 0;
     }
@@ -165,14 +165,17 @@ export const Meta = {
   get coins() { return this.data.coins; },
   get gates() { return this.data.gates || 0; },
   gateWon(side) { return this.data.gateWon?.[side] || 0; },
-  // The highest level you can take a gate at (0: its guard won't let you through yet). The first time
-  // round they open in a line, North to West at Lv 1; after that each gate's next level opens when you
-  // win its newest one.
+  // (1.26) The gates open in a circle (content/gates.js): North, East, South, West, then North a level up.
+  // A gate level is open once you've won it, and so is the next one in the circle after all the ones before
+  // it are won (saves from 1.20-1.25, which may have won gates out of turn, keep everything they won).
+  tierWon(t) { return gateLevel(t) <= this.gateWon(gateSide(t)); },
+  nextTier() { for (let t = 0; t <= GATE_MAX; t++) if (!this.tierWon(t)) return t; return GATE_MAX + 1; }, // the newest gate in the circle (16: all won)
+  tierOpen(t) { return t >= 0 && t <= GATE_MAX && (this.tierWon(t) || t === this.nextTier()); },
+  // The highest level you can take a gate at (0: its guard won't let you through yet)
   gateOpen(side) {
-    if (this.gates < GATE_SIDES.length) return GATE_SIDES.indexOf(side) <= this.gates ? 1 : 0;
-    return Math.min(GATE_LEVELS, this.gateWon(side) + 1);
+    const n = this.nextTier();
+    return Math.max(this.gateWon(side), n <= GATE_MAX && gateSide(n) === side ? gateLevel(n) : 0);
   },
-  tierOpen(t) { return t >= 0 && t <= GATE_MAX && gateLevel(t) <= this.gateOpen(gateSide(t)); },
   openTiers() { return Array.from({ length: GATE_MAX + 1 }, (_, t) => t).filter((t) => this.tierOpen(t)); },
   topTier() { return Math.max(0, ...this.openTiers()); }, // the hardest gate you can take (the Hall of Fame's "furthest gate")
   // the gate picked for the next run; one that isn't open becomes that gate's newest level (or North Lv 1)
@@ -182,8 +185,8 @@ export const Meta = {
     const lv = this.gateOpen(gateSide(t));
     return lv ? tierOf(gateSide(t), lv) : 0;
   },
-  // A full run won through a gate: if it was that gate's newest level, the next one opens. Returns the gate
-  // levels that just opened (all four Lv 2s at once when the West Gate Lv 1 is won).
+  // A full run won through a gate: if it was the newest one in the circle, the next one opens. Returns the
+  // gate levels that just opened.
   winGate(t) {
     const side = gateSide(t), lv = gateLevel(t);
     if (lv <= this.gateWon(side)) return [];
