@@ -142,7 +142,9 @@ export class Game {
     this.pickups = []; this.pickupCount = { xp: 0 };
     this.particles.clear();
     this.boss = null;
-    this.runStats = { damage: 0, taken: 0, coins: 0, casts: 0, houses: 0, chars: {} };
+    // (1.27) bosses, elites, chests and loot are for the run report (ui/run_report.js): loot.gear holds each piece
+    // picked up and what became of it, loot.stones the stones' ids, loot.eggs the eggs' basic mons
+    this.runStats = { damage: 0, taken: 0, coins: 0, casts: 0, houses: 0, chars: {}, bosses: 0, elites: 0, chests: 0, loot: { gear: [], stones: [], eggs: [] } };
     this.runOver = false; // true from the Night Lord's fall to the end screen: no more cards to pick
   }
 
@@ -692,6 +694,7 @@ export class Game {
   // Chests dropped by elites (1) and bosses (2) open where you pick them up.
   openWorldChest(n) {
     const P = this.player;
+    this.runStats.chests++;
     Audio.play('chest');
     this.applyDrops(rollContainer(P, { type: 'chest', tier: n > 1 ? 'gold' : 'wood', wild: true }), P.x, P.y - 14, true);
     this.fx?.chest?.();
@@ -702,10 +705,11 @@ export class Game {
   // building is never on the ground.
   sweepChest(n, x, y) {
     const P = this.player, s = this.swept;
+    this.runStats.chests++;
     for (const d of rollContainer(P, { type: 'chest', tier: n > 1 ? 'gold' : 'wood', wild: true }).drops) {
       if (d.kind === 'coin') { const v = Math.round(d.value * (this.tierMult?.coins || 1) * (this.fx?.chestCoinK || 1)); P.coins += v; this.runStats.coins += v; }
       else if (d.kind === 'berry') { if (P.pets.length) this.monPool = (this.monPool || 0) + d.value * P.pets.length * (this.tierMult?.petXp || 1); }
-      else if (d.kind === 'stone') { Box.addItem(d.value); s.stones++; }
+      else if (d.kind === 'stone') { Box.addItem(d.value); this.noteStone(d.value); s.stones++; }
       else if (d.kind === 'mats') this.addMats(d.value);
       else if (d.kind === 'egg') { this.findEgg(x, y); s.eggs++; }
       else if (d.kind === 'gear') { const gear = this.rollGear(); if (gear) { s.gear++; if ('lm'.includes(GEAR_SETS[gear.set]?.tier)) s.legend++; this.collectGear(gear); } }
@@ -813,6 +817,7 @@ export class Game {
     if (Meta.ownsPiece(v.hero, v.slot, set)) {
       // a piece you already have: a blueprint of it. Enough blueprints add a star to the piece.
       const r = Meta.addBlueprint(v.hero, v.slot, set);
+      this.noteGear(v, set, r ? (r.up ? 'star' : 'bp') : 'mats', r);
       if (!r) { // it has all 5 stars: the piece turns into materials (more for a higher tier)
         const m = SALVAGE[GEAR_SETS[set].tier];
         this.addMats(m);
@@ -826,12 +831,17 @@ export class Game {
       return;
     }
     Meta.addGear(v.hero, v.slot, set);
+    this.noteGear(v, set, 'new');
     const locked = !Meta.isHeroUnlocked(v.hero);
     this.feed(`${T.name} gear: ${heroName}'s ${name}${locked ? ` (waits until you unlock ${heroName})` : ''}`, T.color);
     if (Meta.unlock('workshop')) this.toast('The Workshop is open in town!');
     Audio.play('chest');
     if (!this.sweeping) this.ui.tip(GEAR_SETS[set].tier === 'm' ? 'mythic' : 'gear');
   }
+
+  // (1.27) the run report's list of gear: new, a blueprint (bp), a star added (star) or turned into materials
+  noteGear(v, set, res, r) { this.runStats.loot?.gear.push({ hero: v.hero, slot: v.slot, set, res, stars: r?.stars || 0, bp: r?.bp || 0, need: r?.need || 0 }); }
+  noteStone(id) { this.runStats.loot?.stones.push(id); }
 
   // ------------------------------------------------------------ survivalmons: team, eggs, evolving
   // mon is a saved Ranch record. Returns the in-run Pet, or null if the team is full.
@@ -964,6 +974,7 @@ export class Game {
   findEgg(x, y) {
     const species = choice([...BASE_IDS, ...BASE_IDS.slice(0, 5)]);
     if (Box.addEgg({ species, skills: rollSkills(species, { odds: this.tierOdds }), need: FOUND_HATCH, kind: 'found' })) {
+      this.runStats.loot?.eggs.push(species);
       this.feed('An egg! It waits in your Hatchery', '#ffe07a');
       if (!this.sweeping) this.ui.tip('egg');
     } else {
@@ -991,7 +1002,7 @@ export class Game {
     Audio.play('gem');
   }
   gainStone(id) {
-    Box.addItem(id);
+    Box.addItem(id); this.noteStone(id);
     this.feed(`Rare find: ${STONES[id].name}! Kept at your Ranch`, '#c88aff');
     Audio.play('chest');
     this.ui.tip('stone');

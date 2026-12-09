@@ -73,11 +73,11 @@ export const TIPS = {
   bag: [{ t: 'You have items in your bag! Open it with {bag} and tap one to use it. The run waits while the bag is open.', focus: '.bag-btn' }],
   shard: ["A Skyfall Shard! They're rare. Spend them at Mags' Skyfall counter, or to finish building upgrades right away."],
   end: [
-    { t: 'Back home! Everything you picked up comes with you, even if you fell: coins, Spirit and the materials you gathered. Spend them in town and go again.', focus: '.end-coins' },
+    { t: 'Back home! Everything you picked up comes with you, even if you fell: coins, Spirit and the materials you gathered. Each shows what you have now, and in green what this run added. Spend them in town and go again.', focus: '.rr-wallet' },
   ],
   news: [{ t: "The game was updated! Tap What's new to see what changed.", focus: '.t-news' }],
-  meter: [{ t: 'Here is what everyone did this run: the damage they dealt, the damage they took and the healing they gave. The bar shows who dealt the most damage.', focus: '.end-team' }],
-  monpool: [{ t: 'Every monster your survivalmons defeat earns them EXP. At the end of a run it is shared evenly by the whole team, so a helper grows too.', focus: '.end-pool' }],
+  meter: [{ t: 'Here is what everyone did this run: the damage they dealt, the damage they took and the healing they gave. The bar shows who dealt the most damage.', focus: '.rr-team' }],
+  monpool: [{ t: 'Every monster your survivalmons defeat earns them EXP. At the end of a run it is shared evenly by the whole team, so a helper grows too.', focus: '.rr-pool' }],
 
   // ---------------------------------------------------------------- town
   town: [

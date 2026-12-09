@@ -508,6 +508,7 @@ export const Combat = {
     e.dead = true;
     const P = this.player, S = P.stats;
     P.kills++;
+    if (e.boss) this.runStats.bosses++; else if (e.elite) this.runStats.elites++; // (1.27) for the run report
     Box.foeKilled(e.type, this.tier || 0);
     if (o.pet || o.by) P.spirit += (e.boss ? 20 : e.elite ? 2 : 0.2) * (this.tierMult?.spirit || 1); // Spirit for what your survivalmons defeat (their burns too)
     const cx = e.x, cy = e.y - 4;

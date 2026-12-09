@@ -39,6 +39,7 @@ import { itemName, itemText, SHOP_CAP } from '../content/shop.js';
 import { unseenUpdates, gameVersion } from '../content/changelog.js';
 import { COMMUNITY_URL } from '../systems/community.js';
 import { xBtn } from './xbtn.js';
+import { walletHTML, reportBody } from './run_report.js';
 // "1:05:12" / "4:30": time left on a town timer
 const countdown = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = Math.floor(sec % 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 
@@ -47,14 +48,6 @@ const CONTROL_NAMES = { auto: 'Auto', touch: 'Touch', keys: 'Keyboard' };
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => App.installed || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// A dot per skill in the colour of its grade (its own attack first), for a survivalmon's picture in the
-// run summary; the tooltip names them
-function skillDots(mon) {
-  const sk = [...(mon?.skills || [])].sort((a, b) => (a.k === 'u' ? 0 : 1) - (b.k === 'u' ? 0 : 1));
-  if (!sk.length) return '';
-  const name = (k) => (k.k === 'u' ? SPECIES[k.sp]?.unique?.name || 'Attack' : PASSIVES[k.id]?.name || 'Skill');
-  return `<span class="end-dots" title="${esc(sk.map((k) => `${name(k)} ${TIERS[k.t] || ''}`).join(' · '))}">${sk.map((k) => `<i class="end-dot t${k.t || 0}"></i>`).join('')}</span>`;
-}
 const icon = (id, s = 3) => iconURL('icon', id, s);
 const typePill = (t) => `<span class="rar type-pill" style="background:${TYPES[t].color}">${TYPES[t].name}</span>`;
 
@@ -788,23 +781,21 @@ export class UI {
       ['Team defense', `+${pct(T.def)}`], ['Team max HP', `+${pct(T.hp)}`],
     ].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
     const st = g.settings;
+    // (1.27) two tabs: This run (the run report, as on the end screen: ui/run_report.js) and Hero & team
+    // (weapons, team, stats); the last one looked at opens next time
+    const tab = this.pauseTab || 'run';
     this.openModal(`
-      <div class="modal-box panel pause-box">${xBtn('data-act="resume"', { label: 'Resume' })}
+      <div class="modal-box panel pause-box${tab === 'run' ? ' rr' : ''}">${xBtn('data-act="resume"', { label: 'Resume' })}
         <div class="pause-head"><h2>Paused</h2>
-        <div class="pause-run">${(() => {
-          // this run so far: what the HUD strip leaves out (Spirit, materials, the zone, what you caught)
-          const mats = Object.entries(P.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => `<span><img class="px" src="${icon(MATERIALS[k].icon, 2)}" alt="${esc(MATERIALS[k].name)}">${n}</span>`).join('');
-          const caught = P.caught.map((id) => `<img class="px" title="${esc(SPECIES[id].name)}" src="${artURL('creature', id)}" alt="">`).join('');
-          return `<span><img class="px" src="${icon('coin', 2)}" alt="Coins">${Math.floor(P.coins)}</span><span><img class="px" src="${icon('spirit', 2)}" alt="Spirit">${Math.floor(P.spirit || 0)}</span>${P.shards ? `<span><img class="px" src="${icon('shard', 2)}" alt="Skyfall Shards">${P.shards}</span>` : ''}<span>KO ${P.kills}</span>${mats}${ZONES[g.zoneNow] ? `<span style="color:${ZONES[g.zoneNow].color}">${esc(ZONES[g.zoneNow].name)}</span>` : ''}${caught ? `<span class="pr-caught">Caught: ${caught}</span>` : ''}`;
-        })()}</div></div>
+          <div class="rr-tabs"><button class="${tab === 'run' ? 'sel' : ''}" data-act="ptab" data-t="run">This run</button><button class="${tab === 'build' ? 'sel' : ''}" data-act="ptab" data-t="build">Hero &amp; team</button></div></div>
         <div class="pause-body">
-        <div class="pause-grid">
+        ${tab === 'run' ? `${walletHTML(g, false)}${reportBody(g, { zone: ZONES[g.zoneNow] })}` : `<div class="pause-grid">
           <div class="pause-sec">
             <h3>Weapons</h3><div class="inv-row">${mainRow}${P.weapons.length ? row('weapon', P.weapons) : ''}</div>
             <h3 class="pause-team-h">Team ${P.pets.length}/${Box.teamSize()}</h3><div class="inv-row pet-row">${pets}</div>
           </div>
           <div class="pause-sec pause-stats"><h3>Stats</h3><div class="stat-list">${stats}</div></div>
-        </div>
+        </div>`}
         </div>
         <div class="pause-foot">
           <div class="loot-actions pause-actions"><button class="btn" data-act="resume">Resume <span class="key">Esc</span></button><button class="btn secondary" data-act="quit">End run</button></div>
@@ -850,84 +841,37 @@ export class UI {
     this.g.modal = null;
   }
 
-  // Run summary: stats, how the team grew, what was caught, and where to go next.
-  // Sized to fit a landscape phone without scrolling; the menu row always stays on screen.
+  // Run summary (1.27: ui/run_report.js): what you have now and what the run added, the run's numbers, who did
+  // what, the gear and finds, and where to go next. The body scrolls on a small screen; the buttons stay.
   // kind: 'timeup' | 'won' | 'died' | 'quit'; earned = coins banked from this run
   showEnd(kind, rec, newBest, earned) {
-    const g = this.g, P = g.player, R = g.runStats;
+    const g = this.g, P = g.player;
     this.prompt(null);
     this.touch.setVisible(false);
     this.h?.paused.classList.add('hidden');
     const won = kind === 'won', quit = kind === 'quit';
     const I = g.infini;
-    const title = I ? `Infiniwild: Depth ${I.depth}` : { won: 'You defeated the Night Lord!', timeup: 'Time\'s up!', quit: 'Run ended', died: 'You were overwhelmed...' }[kind];
+    const title = I ? `Infiniwild: Depth ${I.depth}` : { won: 'You defeated the Night Lord!', timeup: "Time's up!", quit: 'Run ended', died: 'You were overwhelmed...' }[kind];
     const color = won || kind === 'timeup' ? '#9af08a' : quit ? 'var(--gold)' : '#ff8a7a';
-    const tiles = [
-      ['Survived', formatTime(rec.time)], ['Level', rec.level], ['Defeated', rec.kills.toLocaleString()],
-      ['Damage', Math.round((R.heroDmg || 0) + (R.monDmg || 0)).toLocaleString()], // (no overkill, like the team's lines)
-      ['Coins', earned.toLocaleString()], I ? ['Bosses', I.beaten ? I.beaten - I.start + 1 : 0] : ['Houses', R.houses],
-      ['Caught', P.caught.length], ['Team', P.pets.length],
-    ].map(([k, v]) => `<div class="end-tile"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
-    // Who did what: damage dealt, damage taken and healing given, for your hero and each survivalmon
-    // (game.noteChar counts them during the run); the bar under a line is its share of the damage
-    const startLv = g.runStart?.petLv || new Map(), C = R.chars || {};
-    const rows = [{ key: 'hero', hero: true, img: artURL('hero', P.hero.id) || iconURL('hero', P.hero.id, 5), name: Meta.heroName(P.hero.id), sub: `Lv ${rec.level}` }];
-    // each survivalmon's level and EXP bar start where they were before the team's EXP was shared
-    // out; animateTeamExp then fills them up to where they are now
-    const before = g.poolShare?.before;
-    for (const p of P.pets) {
-      const b = before?.get(p.mon.id), lv = b ? b.level : p.mon.level, xp = b ? b.xp : p.mon.xp;
-      const pct = lv >= MAX_PET_LEVEL ? 100 : Math.min(100, (100 * xp) / petXpFor(lv));
-      const tag = p.fainted ? '<i class="end-tag faint">fainted</i>' : startLv.get(p.mon.id) ? '' : '<i class="end-tag new">new</i>';
-      rows.push({ key: `m${p.mon.id}`, mon: p.mon.id, img: artURL('creature', p.species), name: p.name, tag: skillDots(p.mon) + tag, out: p.fainted,
-        prog: `<span class="end-lv">Lv <b>${lv >= MAX_PET_LEVEL ? 'MAX' : lv}</b></span><i class="end-xp"><i style="width:${pct.toFixed(1)}%"></i></i>` });
-    }
-    for (const [k, c] of Object.entries(C)) if (!rows.some((r) => r.key === k)) rows.push({ key: k, img: artURL('creature', c.species), name: c.name || '?', sub: 'Left the team' });
-    const total = rows.reduce((s, r) => s + (C[r.key]?.dealt || 0), 0);
-    const short = (n) => { n = Math.round(n || 0); return n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n); };
-    const cell = (n, k) => `<b class="end-n ${k}${Math.round(n || 0) ? '' : ' none'}">${Math.round(n || 0) ? short(n) : '–'}</b>`;
-    const team = `<div class="end-row end-heads"><span></span><span class="dealt">Damage</span><span class="taken">Taken</span><span class="healed">Healed</span></div>`
-      + rows.map((r) => {
-        const c = C[r.key] || {}, pct = total ? (100 * (c.dealt || 0)) / total : 0;
-        return `<div class="end-row${r.hero ? ' hero' : ''}"${r.mon != null ? ` data-mon="${r.mon}"` : ''}>
-          <div class="end-mon"><span class="end-pic${r.out ? ' out' : ''}"><img class="px" src="${r.img}" alt="">${r.tag || ''}</span><div><b title="${esc(r.name)}">${esc(r.name)}</b>${r.prog ? `<span class="end-prog">${r.prog}</span>` : `<span>${r.sub}</span>`}</div></div>
-          ${cell(c.dealt, 'dealt')}${cell(c.taken, 'taken')}${cell(c.healed, 'healed')}
-          <i class="end-share" title="${Math.round(pct)}% of the damage"><i style="width:${pct.toFixed(1)}%"></i></i>
-        </div>`;
-      }).join('') + (P.pets.length ? '' : '<em>No critters came along</em>');
-    // what was caught, each with its skill dots (an older run that only kept the species shows just the picture)
-    // what was left on the ground and picked up for you as the run ended (game.sweepGround)
-    const sw = g.swept || {}, pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
-    const swept = [sw.chests && `${pl(sw.chests, 'treasure chest')} (opened)`, sw.gear && `${pl(sw.gear, 'piece')} of gear${sw.legend ? ` <b style="color:#ffc83c">(${sw.legend} Legendary)</b>` : ''}`,
-      sw.stones && pl(sw.stones, 'evolution stone'), sw.eggs && pl(sw.eggs, 'egg')].filter(Boolean).join(', ');
-    const caughtMons = (P.caughtMons || []).map((id) => Box.get(id)).filter(Boolean);
-    const caught = caughtMons.length
-      ? caughtMons.map((m) => `<span class="end-pic" title="${esc(monName(m))}"><img class="px" src="${artURL('creature', m.species)}" alt="">${skillDots(m)}</span>`).join('')
-      : P.caught.map((id) => `<img class="px" title="${esc(SPECIES[id].name)}" src="${artURL('creature', id)}">`).join('');
+    const news = [
+      g.gateOpened?.length && `<div class="end-gate" style="color:${gateColor(g.gateOpened[0])}">${g.gateOpened.length > 1 ? `You beat the Night Lord! Every gate's Lv ${gateLevel(g.gateOpened[0])} is open now: pick any gate and level.` : `You beat the Night Lord! The ${gateName(g.gateOpened[0])} is open to you now.`}</div>`,
+      g.allGates && '<div class="end-gate" style="color:#ffd84a">You beat every gate at Lv 4: every gate is conquered! The road to the Scar is open: Infiniwild.</div>',
+      I && `<div class="end-gate" style="color:#ff8fa3">${I.beaten ? `You beat the Depth ${I.beaten} boss: next time you can start at Depth ${I.beaten + 1} with this build.` : 'No Depth boss beaten this run.'} Your record: Depth ${Infini.best || 0}.</div>`,
+    ].filter(Boolean).join('');
     setTimeout(() => {
       if (g.mode !== 'end') return;
       this.openModal(`
-        <div class="modal-box panel end-box">
-          <div class="end-head">
-            <img class="px end-hero" src="${artURL('hero', P.hero.id) || iconURL('hero', P.hero.id, 5)}">
-            <div class="end-title">
+        <div class="modal-box panel end-box rr">
+          <div class="rr-head">
+            <img class="px rr-hero" src="${artURL('hero', P.hero.id) || iconURL('hero', P.hero.id, 5)}" alt="">
+            <div class="rr-title">
               <h2 style="color:${color}">${title}</h2>
-              <div class="end-sub">${esc(Meta.heroName(P.hero.id))} · ${formatTime(rec.time)} survived${I ? ` · <span style="color:#ff4f6d">Infiniwild from Depth ${I.start}</span>` : g.tier ? ` · <span style="color:${gateColor(g.tier)}">${gateName(g.tier)}</span>` : ''}${newBest ? ' <span class="end-best">New best!</span>' : ''}</div>
-              ${g.gateOpened?.length ? `<div class="end-gate" style="color:${gateColor(g.gateOpened[0])}">${g.gateOpened.length > 1 ? `You beat the Night Lord! Every gate's Lv ${gateLevel(g.gateOpened[0])} is open now: pick any gate and level.` : `You beat the Night Lord! The ${gateName(g.gateOpened[0])} is open to you now.`}</div>` : ''}
-              ${g.allGates ? '<div class="end-gate" style="color:#ffd84a">You beat every gate at Lv 4: every gate is conquered! The road to the Scar is open: Infiniwild.</div>' : ''}
-              ${I ? `<div class="end-gate" style="color:#ff8fa3">${I.beaten ? `You beat the Depth ${I.beaten} boss: next time you can start at Depth ${I.beaten + 1} with this build.` : 'No Depth boss beaten this run.'} Your record: Depth ${Infini.best || 0}.</div>` : ''}
-              <div class="end-coins"><img class="px" src="${icon('coin', 2)}" alt="">+${earned.toLocaleString()} coins · ${Meta.coins.toLocaleString()} in the bank · <img class="px" src="${icon('spirit', 2)}" alt="">+${(this.g.spiritEarned || 0).toLocaleString()} Spirit${P.shards ? ` · <img class="px" src="${icon('shard', 2)}" alt="">+${P.shards} Skyfall Shards` : ''}${I?.seeds ? ` · <img class="px" src="${icon('starseed', 2)}" alt="">+${I.seeds} Starseeds` : ''}${Object.entries(P.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => ` · <img class="px" src="${icon(MATERIALS[k].icon, 2)}" alt="">+${n}`).join('')}</div>
-              ${swept ? `<div class="end-swept">Picked up from the ground for you: ${swept}</div>` : ''}
+              <div class="rr-sub">${esc(Meta.heroName(P.hero.id))} · ${formatTime(rec.time)} survived${I ? ` · <span style="color:#ff4f6d">Infiniwild from Depth ${I.start}</span>` : g.tier ? ` · <span style="color:${gateColor(g.tier)}">${gateName(g.tier)}</span>` : ''}${newBest ? ' <span class="end-best">New best!</span>' : ''}</div>
+              ${news}
             </div>
           </div>
-          <div class="end-body">
-            <div class="end-tiles">${tiles}</div>
-            <div class="end-side">
-              <div class="end-label end-pool">Your team${g.poolShare ? ` · +${g.poolShare.share.toLocaleString()} EXP each` : ''}</div>
-              <div class="end-team">${team}</div>
-              ${caught ? `<div class="end-label">Caught this run · now at your Ranch</div><div class="end-caught">${caught}</div>` : ''}
-            </div>
-          </div>
+          ${walletHTML(g, true)}
+          ${reportBody(g, { ended: true, time: rec.time, level: rec.level, kills: rec.kills })}
           <div class="end-actions">
             <button class="btn" data-act="town">Back to town <span class="key">Enter</span></button>
             <button class="btn secondary" data-act="again">Run again</button>
@@ -950,12 +894,12 @@ export class UI {
     if (!before || this.modalKind !== 'end') return;
     const pos = (lv, xp) => (lv >= MAX_PET_LEVEL ? MAX_PET_LEVEL : lv + Math.min(0.999, xp / petXpFor(lv)));
     const jobs = [];
-    for (const row of this.el.modal.querySelectorAll('.end-row[data-mon]')) {
+    for (const row of this.el.modal.querySelectorAll('.rr-row[data-mon]')) {
       const id = +row.dataset.mon, b = before.get(id), mon = Box.get(id);
       if (!b || !mon) continue;
       const from = pos(b.level, b.xp), to = pos(mon.level, mon.xp);
       if (to <= from) continue;
-      jobs.push({ from, to, lv: b.level, dur: Math.min(2.6, 0.8 + 0.5 * (mon.level - b.level)), fill: row.querySelector('.end-xp > i'), bar: row.querySelector('.end-xp'), lvEl: row.querySelector('.end-lv') });
+      jobs.push({ from, to, lv: b.level, dur: Math.min(2.6, 0.8 + 0.5 * (mon.level - b.level)), fill: row.querySelector('.rr-xp > i'), bar: row.querySelector('.rr-xp'), lvEl: row.querySelector('.rr-lv') });
     }
     if (!jobs.length) return;
     const t0 = performance.now();
@@ -1050,6 +994,7 @@ export class UI {
       case 'hatch': this.hatch(); break;
       case 'next': this.nextLoot(); break;
       case 'resume': this.closePause(); break;
+      case 'ptab': this.pauseTab = t.dataset.t; this.openPause(); break;
       case 'bag-close': this.closeBag(); break;
       case 'quit': // ask once more so a stray tap can't throw a run away
         t.dataset.act = 'quit-yes'; t.textContent = 'Tap again to end the run'; t.classList.add('danger');

@@ -2411,3 +2411,97 @@ body.touch .t-chips { right: calc(64px + env(safe-area-inset-right)); }
 .t-chips .t-goals, .t-chips .t-news { position: static; }
 .t-guide { font: 700 calc(14px * var(--ts)) var(--font); padding: 4px 12px; cursor: pointer; pointer-events: auto; color: var(--text); }
 @media (max-height: 420px) { .t-chips { top: calc(10px + env(safe-area-inset-top)); gap: 4px; } .t-guide { font-size: calc(14px * var(--ts)); padding: 2px 8px 2px 4px; } /* the same size as Goals next to it */ }
+
+/* (1.27) The run report (ui/run_report.js): the end screen and the pause menu's "This run" tab.
+   Small pictures, one wallet line (what you have now and, in green, what this run added), the run's numbers
+   down the left, the team table and what you found on the right. */
+.rr.end-box { max-width: 860px; padding: 12px 14px; gap: 8px; }
+.rr-head { display: flex; align-items: center; gap: 10px; align-self: stretch; flex-shrink: 0; }
+.rr-hero { width: 44px; height: 44px; object-fit: contain; background: #6dbd48; border: 2px solid var(--ink); border-radius: 6px; flex-shrink: 0; }
+.rr-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rr-title h2 { margin: 0; font-size: calc(22px * var(--ts-big)); line-height: 1.1; }
+.rr-sub { font-size: calc(13px * var(--ts)); color: var(--muted); }
+.rr .end-gate { margin-top: 1px; font-size: calc(13px * var(--ts)); line-height: 1.25; }
+.rr .end-best { font-size: calc(11px * var(--ts)); padding: 0 6px; }
+.rr-wallet { display: flex; flex-wrap: wrap; gap: 4px 6px; align-self: stretch; flex-shrink: 0; }
+.rr-cur { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 4px; background: rgba(0,0,0,.25); border: 1px solid rgba(0,0,0,.45); border-radius: 12px; font-size: calc(13px * var(--ts)); white-space: nowrap; }
+.rr-cur img { width: 16px; height: 16px; }
+.rr-cur b { color: var(--text); font-variant-numeric: tabular-nums; }
+.rr-cur i { font-style: normal; font-weight: 800; color: #9af08a; font-variant-numeric: tabular-nums; }
+.rr-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.rr-stats { display: grid; grid-template-columns: auto auto; align-content: start; gap: 2px 10px; padding: 6px 8px; background: var(--panel-2); border: 2px solid var(--ink); border-radius: 6px; font-size: calc(12.5px * var(--ts)); white-space: nowrap; }
+.rr-stats span { color: var(--muted); }
+.rr-stats b { color: var(--gold); text-align: right; font-variant-numeric: tabular-nums; }
+.rr-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rr-sec { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; background: var(--panel-2); border: 2px solid var(--ink); border-radius: 6px; min-width: 0; }
+.rr-label { font-size: calc(11px * var(--ts)); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+.rr-label b { color: var(--text); }
+.rr-none { color: var(--muted); font-size: calc(12.5px * var(--ts)); }
+/* the team table: picture, name over level and EXP, damage with its share, taken, healed */
+.rr-team { display: flex; flex-direction: column; }
+.rr-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 92px 46px 46px; align-items: center; column-gap: 6px; padding: 3px 0; border-top: 1px solid rgba(0,0,0,.25); }
+.rr-row.rr-heads { padding: 0 0 2px; border-top: 0; }
+.rr-heads span { font-size: calc(10.5px * var(--ts)); font-weight: 800; text-align: right; text-transform: uppercase; letter-spacing: .04em; }
+.rr-row .end-pic img { width: 28px; height: 28px; object-fit: contain; }
+.rr-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.rr-who > b { font-size: calc(13.5px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rr-prog { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: calc(11.5px * var(--ts)); color: #9af08a; }
+.rr-row.hero .rr-prog { color: var(--gold); }
+.rr-lv { flex: none; min-width: 3.4em; white-space: nowrap; }
+.rr-lv b { display: inline-block; min-width: 1.2em; font: inherit; color: inherit; }
+.rr-lv.up { color: var(--gold); }
+.rr-lv.up b { animation: endLvPop .55s ease-out; }
+.rr-xp { flex: 1 1 auto; max-width: 120px; min-width: 20px; height: 5px; background: #1a2a30; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
+.rr-xp > i { display: block; height: 100%; width: 0; background: linear-gradient(#a8ecff, #4ab8f0); }
+.rr-xp.flash { animation: endXpFlash .35s ease-out; }
+.rr-gone { color: var(--muted); }
+.rr-dmg { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 4px; }
+.rr-dmg .rr-n { grid-column: 1 / -1; }
+.rr-share { display: block; height: 4px; background: rgba(0,0,0,.35); border-radius: 2px; overflow: hidden; }
+.rr-share > i { display: block; height: 100%; background: linear-gradient(90deg, #5fae4a, #9af08a); }
+.rr-row.hero .rr-share > i { background: linear-gradient(90deg, #f0b030, #ffe07a); }
+.rr-dmg small { font-size: calc(10px * var(--ts)); color: var(--muted); min-width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
+.rr-n { font: 700 calc(13.5px * var(--ts)) var(--font); text-align: right; font-variant-numeric: tabular-nums; }
+.rr-heads .dealt, .rr-n.dealt { color: var(--gold); }
+.rr-heads .taken, .rr-n.taken { color: #ff8a7a; }
+.rr-heads .healed, .rr-n.healed { color: #9af08a; }
+.rr-n.none { color: var(--muted); opacity: .6; }
+/* what was found: a line each for gear, stones and eggs, and the survivalmons caught */
+.rr-loot { display: flex; flex-direction: column; gap: 5px; }
+.rr-lrow { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); align-items: center; gap: 6px; }
+.rr-lrow .rr-label { white-space: normal; line-height: 1.2; }
+.rr-pics { display: flex; flex-wrap: wrap; gap: 4px; }
+.rr-gear { position: relative; display: inline-flex; padding: 1px; background: rgba(0,0,0,.3); border: 2px solid var(--tc); border-radius: 5px; }
+.rr-gear img { width: 26px; height: 26px; }
+.rr-badge { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 3px; border-radius: 3px; font: 800 max(7px, calc(8px * var(--ts)))/10px var(--font); font-style: normal; white-space: nowrap; color: #1b1022; }
+.rr-badge.new { background: var(--gold); }
+.rr-badge.bp { background: #9ec9ff; }
+.rr-badge.star { background: #ffd84a; }
+.rr-badge.mats { background: #c4bcb2; }
+.rr-item { position: relative; display: inline-flex; align-items: center; gap: 1px; padding: 1px 3px; background: rgba(0,0,0,.22); border-radius: 4px; }
+.rr-item img { width: 22px; height: 22px; object-fit: contain; }
+.rr-item b { font-size: calc(11px * var(--ts)); }
+.rr-mon img { width: 26px; height: 26px; object-fit: contain; background: rgba(0,0,0,.22); border-radius: 4px; }
+.rr .end-actions .btn { padding-top: 6px; padding-bottom: 6px; }
+/* the pause menu's tabs */
+.rr-tabs { display: flex; gap: 4px; }
+.rr-tabs button { font: 800 calc(13px * var(--ts)) var(--font); color: var(--muted); background: rgba(0,0,0,.25); border: 2px solid var(--panel-edge); border-radius: 14px; padding: 3px 12px; cursor: pointer; }
+.rr-tabs button.sel { color: var(--ink); background: var(--gold); border-color: var(--ink); }
+.pause-box.rr .pause-body { gap: 8px; }
+.pause-box.rr .rr-body { overflow: visible; }
+/* a small landscape phone: a bit tighter */
+@media (max-height: 520px) {
+  .rr.end-box { padding: 8px 10px; gap: 6px; }
+  .rr-hero { width: 36px; height: 36px; }
+  .rr-title h2 { font-size: calc(18px * var(--ts-big)); }
+  .rr-row { padding: 2px 0; }
+  .rr-row .end-pic img { width: 24px; height: 24px; }
+  .rr-row { grid-template-columns: 24px minmax(0, 1fr) 84px 42px 42px; }
+}
+/* a narrow screen (portrait): the numbers go above the team, three across */
+@media (max-width: 640px) {
+  .rr-body { grid-template-columns: minmax(0, 1fr); }
+  .rr-stats { grid-template-columns: repeat(3, auto auto); justify-content: space-between; }
+  .rr-row { grid-template-columns: 24px minmax(0, 1fr) 70px 40px 40px; column-gap: 4px; }
+  .rr-lrow { grid-template-columns: minmax(0, 1fr); }
+}

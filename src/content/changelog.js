@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.27', date: '9 Dec 2026',
+    notes: [
+      { h: 'A tidier run summary', t: 'The end of a run is easier to read: smaller pictures, more numbers (bosses, elites, coins a minute, chests...) and a neat table of what everyone did. Every gear piece you got is shown, with New, BP (a blueprint) or a star, next to the stones, eggs and survivalmons you found.' },
+      { h: 'What you have, and what the run added', t: 'Coins, Spirit, Skyfall Shards and materials show what you have now, with what this run added in green, like 1.09M (+1.07M).' },
+      { h: 'This run, in the pause menu', t: 'The pause menu has two tabs: This run shows the same summary while the run goes on, and Hero & team your weapons, team and stats.' },
+    ],
+  },
+  {
     v: '1.26', date: '9 Dec 2026',
     notes: [
       { h: 'The gates go round in a circle', t: 'The gates now open one after another in a circle round Hearthvale: North, East, South, West, then North again a level up (North Lv 2, East Lv 2, ...), all the way to West Lv 4. Win the newest gate to open the next one. Every gate level you have already won stays open to play again.' },

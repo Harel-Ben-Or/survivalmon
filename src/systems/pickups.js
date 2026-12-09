@@ -144,7 +144,7 @@ export const Pickups = {
         switch (k.kind) {
           case 'gear': k.taken = true; s.gear++; if ('lm'.includes(GEAR_SETS[k.value.set]?.tier)) s.legend++; this.collectGear(k.value); break;
           case 'coin': { k.taken = true; const v = k.value * (this.tierMult?.coins || 1); P.coins += v; this.runStats.coins += v; break; }
-          case 'stone': k.taken = true; Box.addItem(k.value); s.stones++; break;
+          case 'stone': k.taken = true; Box.addItem(k.value); this.noteStone(k.value); s.stones++; break;
           case 'shard': k.taken = true; P.shards = (P.shards || 0) + k.value; break;
           case 'egg': k.taken = true; this.findEgg(k.x, k.y); s.eggs++; break;
           case 'berry': k.taken = true; if (P.pets.length) this.monPool = (this.monPool || 0) + P.pets.length * (this.tierMult?.petXp || 1); break;

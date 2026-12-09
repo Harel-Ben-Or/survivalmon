@@ -64,6 +64,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you, and treasure chests left on the ground are opened for you.',
     '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill picks. Only a **won** run opens a new gate level.',
     'At the end your eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, the run is counted when you open it again.',
+    '**The run summary** shows each currency and material as what you have now, with what this run added in green: **1.09M (+1.07M)**. Down the left are the run\'s numbers (bosses, elites, damage, coins a minute, chests...). On the right is every gear piece you got (**New**, a blueprint **BP**, a star **★** or turned into materials), the stones, eggs and survivalmons you found, and what each of your team did: damage with its share, damage taken and healing. The pause menu\'s **This run** tab shows the same while the run goes on.',
   ] },
   { h: 'Houses and buildings', body: [
     'Walk to a door in the wild and use ! (or E) to step inside. **Inside, the clock stops and nothing can hurt you.** Search shelves, crates, barrels, pots, cupboards and chests for coins, berries, materials, hearts and EXP.',
@@ -158,7 +159,7 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
       ['Luck', 'More Rare and Epic cards, and better drops from chests and bosses.'],
       ['EXP gain', 'More EXP from every gem.'],
       ['Team damage', 'How hard your survivalmons hit.']] },
-    'The pause menu shows all your stats during a run.',
+    'The pause menu\'s **Hero & team** tab shows all your stats during a run.',
   ] },
   { h: 'Dash', body: ['A quick dodge in the way you are moving. **You can\'t be hurt while dashing.** It is ready again after about 2 seconds, sooner with more Attack speed.'] },
 ] };
@@ -539,7 +540,7 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
   { h: 'The town menu', body: [
     { ul: ['📱 Controls: Auto, Touch or Keyboard.', '⛶ Fullscreen, and 📲 Full screen on iPhone (adds the game to your Home Screen).', '🎵 Music on or off.', '💬 Tips: Moss\'s tips on or off.', '📊 Share play stats: anonymous numbers (no names, nothing from your save) that help make the game better.', '▶ Watch the opening, ✨ What\'s new, 💬 Community (the Discord server) and 🐞 Copy bug info for a bug report.'] },
   ] },
-  { h: 'The pause menu', body: ['In a run, II (or Esc) pauses. It shows your weapons, team and stats, and has Shake, Music, Controls, Tips, this Guide and **End run**.'] },
+  { h: 'The pause menu', body: ['In a run, II (or Esc) pauses. **This run** shows what the run has brought so far (as on the run summary), and **Hero & team** your weapons, team and stats. It also has Shake, Music, Controls, Tips, this Guide and **End run**.'] },
   { h: "What's new and gifts", body: ['When the game is updated, **✨ What\'s new** lights up in town. Some updates come with a gift: claim it on the What\'s new page before its last day.'] },
   { h: 'Install the app', body: ['On Android, **📲 Install app** on the title screen puts Survivalmon on your home screen. On iPhone, tap **📲 Full screen** to see how to add it to your Home Screen.'] },
 ] };
