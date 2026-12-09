@@ -104,7 +104,7 @@ export const NPCS = {
     lines: [
       { text: 'I watched the Night Star from this tower for years. When it fell, a piece of it came through my roof. Now I keep its door, so nothing walks out of it.' },
       { text: 'Through here is Infiniwild: the Scar itself. It never ends. Every two minutes the dark grows a Depth stronger.' },
-      { text: "Beat a Depth's boss and the portal remembers you there. Next time, you can step in deeper." },
+      { text: "Beat a Depth's boss and the portal remembers it. Next time you can step in as deep as one past it, but you go in fresh, every time." },
       { text: 'The Night Lords down there can drop Mythic gear from Depth 15 on, made from the star itself. It is rare.' },
       { text: 'There is no bottom to the Scar. There is only how far you dare to go.' },
     ],

@@ -104,11 +104,14 @@ export function cardRows(g, c) {
     // a weapon step: what changes between this level and the next, each named so it reads on its own
     // ("Arrows in each rain 8 → 12", "Goes through 1 foe → 2 foes"). A 4th item is the gain to show
     // ('' for none: "every 4 volleys → 3 volleys" is better but not a "+").
-    const w = c.w, a = wStats(w), b = wStats({ id: w.id, level: c.next.to, path: w.path, gs: w.gs });
+    // (1.32) both with the hero's team-level multiplier (w.hk), and the Damage row with Attack too, so it
+    // reads like the numbers the hits show
+    const w = c.w, a = wStats(w), b = wStats({ id: w.id, level: c.next.to, path: w.path, gs: w.gs, hk: w.hk });
     const rows = [];
     // past level 4 every level trims damage a little (wStats): only a step that adds damage gets a row
     const trim = (L) => (L > 4 ? 1 - 0.02 * (L - 4) : 1);
-    if (Math.abs(a.dmg / trim(w.level) - b.dmg / trim(c.next.to)) > 0.01) rows.push(['Damage', `${Math.round(a.dmg)}`, `${Math.round(b.dmg)}`]);
+    const hit = (v) => Math.round(v * S.might).toLocaleString();
+    if (Math.abs(a.dmg / trim(w.level) - b.dmg / trim(c.next.to)) > 0.01 * (a.hk || 1)) rows.push(['Damage', hit(a.dmg), hit(b.dmg)]);
     const num = (v) => `${Math.round(v * 10) / 10}`;
     const foes = (v) => (v === Infinity ? 'every foe' : `${num(v)} foe${v === 1 ? '' : 's'}`);
     const secs = (v) => `${num(v)} s`;

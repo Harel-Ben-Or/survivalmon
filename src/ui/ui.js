@@ -12,7 +12,7 @@ import { Box, monName } from '../systems/collection.js';
 import { HERO_ART, artURL } from '../gfx/art.js';
 import { playEvolve as playEvolveScene } from './cutscene.js';
 import { CAT_LABEL, itemDef, nameOf, iconOf } from '../systems/loot.js';
-import { SLOTS } from '../entities/player.js';
+import { SLOTS, HERO_MAX_LV } from '../entities/player.js';
 import { formatTime } from '../core/util.js';
 import { DEPTH_TIME, Infini } from '../systems/infini.js';
 import { gateName, gateColor, gateLevel } from '../content/gates.js';
@@ -317,7 +317,7 @@ export class UI {
     if (!H) return;
     this.set('xp', H.xp, 'width', `${Math.min(100, (P.xp / P.xpNext) * 100).toFixed(1)}%`);
     // the gold line is your hero's EXP (gems); the thin teal line under it is the team's berry bar
-    this.set('lv', H.lv, 'text', `Lv ${P.level}`);
+    this.set('lv', H.lv, 'text', P.level >= HERO_MAX_LV ? `Lv ${P.level} MAX` : `Lv ${P.level}`);
     this.set('xpk', H.xpbar, 'class', 'xpbar next-hero');
     const teamOn = P.pets.length > 0;
     this.set('teamOn', H.teambar, 'class', teamOn ? 'teambar' : 'teambar hidden');
@@ -858,7 +858,7 @@ export class UI {
     const news = [
       g.gateOpened?.length && `<div class="end-gate" style="color:${gateColor(g.gateOpened[0])}">${g.gateOpened.length > 1 ? `You beat the Night Lord! Every gate's Lv ${gateLevel(g.gateOpened[0])} is open now: pick any gate and level.` : `You beat the Night Lord! The ${gateName(g.gateOpened[0])} is open to you now.`}</div>`,
       g.allGates && '<div class="end-gate" style="color:#ffd84a">You beat every gate at Lv 4: every gate is conquered! The road to the Scar is open: Infiniwild.</div>',
-      I && `<div class="end-gate" style="color:#ff8fa3">${I.beaten ? `You beat the Depth ${I.beaten} boss: next time you can start at Depth ${I.beaten + 1} with this build.` : 'No Depth boss beaten this run.'} Your record: Depth ${Infini.best || 0}.</div>`,
+      I && `<div class="end-gate" style="color:#ff8fa3">${I.beaten ? `You beat the Depth ${I.beaten} boss.${I.beaten >= Infini.best && I.beaten >= I.start ? ` You can start a run at Depth ${I.beaten + 1} now.` : ''}` : 'No Depth boss beaten this run.'} Your record: Depth ${Infini.best || 0}.</div>`,
     ].filter(Boolean).join('');
     setTimeout(() => {
       if (g.mode !== 'end') return;

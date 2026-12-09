@@ -91,6 +91,14 @@ export class Pet {
   get power() {
     return MON_DMG * this.shape.atk * this.growth * (1 + 0.02 * (this.g.player.level - 1)) * (1 + this.team.dmg + (this.g.cry || 0));
   }
+  // (1.32) About how much damage a second its attacks do (no foes, crits or areas counted): each attack's
+  // damage x shots / cooldown, at its attack speed, times its power. A new Lv 1 basic mon is about 7.
+  dpsIndex() {
+    const rate = this.shape.spd / ((1 - (this.pass.swift || 0)) * (1 - Math.min(0.75, this.team.haste)));
+    let d = 0;
+    for (const a of this.attacks) if (a.q.dmg) d += (a.q.dmg * (a.q.count || 1)) / (a.q.cd || 1);
+    return d * rate * this.power;
+  }
   // Level and species upgrades, without the attack-type shape (heals use this)
   get growth() { return (1 + LEVEL_ATK * (this.mon.level - 1)) * Box.speciesMul(this.species) * Box.starMul(this.mon); }
   // Added to the hero's stats while this survivalmon is on the team

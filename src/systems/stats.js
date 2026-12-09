@@ -11,6 +11,16 @@ import { HEROES } from '../content/heroes.js';
 import { statsFromMods } from '../entities/player.js';
 import { armorCut } from './armor.js';
 import { heroPower } from './ranking.js';
+import { HERO_ZONE } from '../content/economy.js';
+import { tierMult } from '../content/gates.js';
+import { Infini, depthMult } from './infini.js';
+
+// (1.32) The danger bonus in town: for the next run, at the gate picked (or Infiniwild's starting Depth, where it
+// grows as the run goes deeper). In a run: Game.heroZoneK.
+export function heroZoneTown() {
+  const hp = Infini.on ? depthMult(Infini.start()).hp : tierMult(Meta.pickedTier()).hp;
+  return Math.max(1, HERO_ZONE * hp);
+}
 
 export const SOURCES = {
   base: { name: 'Base', color: '#9aa7ad' },

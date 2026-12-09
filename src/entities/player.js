@@ -16,7 +16,12 @@ const DASH_T = 0.2, DASH_SPEED = 225, DASH_ANIM = 0.3, GHOST_LIFE = 0.24;
 export const SLOTS = { weapon: 4, pet: 3 };
 // EXP for each hero level (every level is the hero's now; the team has its own berry bar). A strong full
 // run passes level 30, enough for 40% weapon cards to take the weapon to level 12.
-export const xpFor = (L) => Math.floor(4 + L * 4 + Math.pow(L, 1.75));
+// (1.32) The hero's level in a run tops out at HERO_MAX_LV. Up to Lv 70 (about 10 minutes, Depth 5) the curve is
+// as it was; from Lv 70 each level costs STEEP_K times the one before (Lv 80 about Depth 20).
+export const HERO_MAX_LV = 80, STEEP_FROM = 70, STEEP_BASE = 3000, STEEP_K = 1.6;
+export const xpFor = (L) => (L >= STEEP_FROM ? Math.round(STEEP_BASE * Math.pow(STEEP_K, L - STEEP_FROM)) : Math.floor(4 + L * 4 + Math.pow(L, 1.75)));
+// Past the top level EXP fills this bar again and again: each full bar heals OVER_HEAL of max HP
+export const OVER_BAR = 50000, OVER_HEAL = 0.25;
 
 // (1.30) The hero's stats from the sum of their mods: the one formula, for runs and the Stats screen (systems/stats.js)
 export function statsFromMods(m) {
@@ -127,11 +132,19 @@ export class Player {
 
   addXp(n) {
     this.xp += n * this.stats.growth;
-    while (this.xp >= this.xpNext) {
+    while (this.level < HERO_MAX_LV && this.xp >= this.xpNext) {
       this.xp -= this.xpNext;
       this.level++;
-      this.xpNext = xpFor(this.level);
+      this.xpNext = this.level >= HERO_MAX_LV ? OVER_BAR : xpFor(this.level);
       this.pendingLevels++;
+      if (this.level >= HERO_MAX_LV) this.g.ui?.tip?.('maxlevel');
+    }
+    // (1.32) at the top level the bar keeps filling: each full bar heals the hero
+    while (this.level >= HERO_MAX_LV && this.xp >= OVER_BAR) {
+      this.xp -= OVER_BAR;
+      this.xpNext = OVER_BAR;
+      this.heal(this.stats.maxHp * OVER_HEAL);
+      this.g.feed?.('Max level: a full EXP bar healed you', '#9af08a');
     }
   }
 
@@ -238,10 +251,11 @@ export class Player {
     if (regen > 0) { const was = this.hp; this.hp = Math.min(S.maxHp, this.hp + regen * dt); g.noteChar?.(null, 'healed', this.hp - was); }
 
     // the main weapon (with its evolves), then the off-hand weapon
-    if (this.main) updateMain(g, this.main, dt);
+    const hk = g.heroZoneK ? g.heroZoneK() : 1; // (1.32) the danger bonus
+    if (this.main) { this.main.hk = hk; updateMain(g, this.main, dt); }
     for (const w of this.weapons) {
       const def = WEAPONS[w.id];
-      const st = def.stats(w.level);
+      const st0 = def.stats(w.level), st = hk > 1 && st0.dmg ? { ...st0, dmg: st0.dmg * hk } : st0;
       if (def.update) { def.update(g, w, st, dt); continue; }
       w.cd -= dt;
       if (w.cd <= 0) {

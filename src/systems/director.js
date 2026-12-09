@@ -4,7 +4,7 @@ import { weightedChoice, rand, TAU, dist2 } from '../core/util.js';
 import { Audio } from '../core/audio.js';
 import { SPECIES, LIVE_NEW } from '../content/species.js';
 import { ZONES } from '../world/world.js';
-import { Infini, DEPTH_TIME, depthMult, bossOf, snapshot, seedDrop } from './infini.js';
+import { Infini, DEPTH_TIME, depthMult, bossOf, seedDrop } from './infini.js';
 import { Meta } from './meta.js';
 
 // The longest run. Waves, bosses and monster scaling were written for a 25 minute run; PACE
@@ -61,7 +61,7 @@ export class Director {
       this.trigger(pool[(Math.random() * pool.length) | 0]);
     }
   }
-  // A Depth's boss fell (Game.onBossDeath): the record moves, and the build is saved for that Depth
+  // A Depth's boss fell (Game.onBossDeath): the record moves, and the next Depth opens as a start
   infBossDown(e) {
     const g = this.g, I = g.infini, d = e.infDepth;
     if (I.boss === e) I.boss = null;
@@ -73,8 +73,8 @@ export class Director {
     Meta.addStarseeds(seeds); I.seeds = (I.seeds || 0) + seeds;
     g.feed(`+${seeds} Starseed${seeds > 1 ? 's' : ''}!`, '#ffe9a8');
     g.ui.tip('starseeds');
-    Infini.beat(g.player.hero.id, d, g.time, snapshot(g));
-    g.feed(`Depth ${d} cleared! Your build is saved: next time you can start at Depth ${d + 1}`, '#ff8fa3');
+    Infini.beat(d, g.time);
+    g.feed(d > was ? `Depth ${d} cleared! You can start a run at Depth ${d + 1} now` : `Depth ${d} cleared!`, '#ff8fa3');
     if (d > was) g.feed(`New record: Depth ${d}!`, '#ffd84a');
   }
   // Night creatures come out after dark: Moonfang packs once the sun is down, a Nightshade Witch
@@ -202,7 +202,7 @@ export class Director {
       const p = this.spawnPos(!!ENEMIES[ev.enemy].flying) || { x: P.x + 150, y: P.y };
       const boss = g.spawnEnemy(ev.enemy, p.x, p.y);
       g.bossBar(boss);
-      if (ev.depth) g.banner(`Depth ${ev.depth} boss: ${ENEMIES[ev.enemy].name}!`, '#ff4f6d', true, `Beat it to start at Depth ${ev.depth + 1} next time`);
+      if (ev.depth) g.banner(`Depth ${ev.depth} boss: ${ENEMIES[ev.enemy].name}!`, '#ff4f6d', true, ev.depth > Infini.best ? `Beat it to start at Depth ${ev.depth + 1} next time` : 'Beat it to go on');
       else g.banner(`${ENEMIES[ev.enemy].name} appears!`, '#ff6a5a', true);
       Audio.play('boss');
       g.ui.tip('boss');

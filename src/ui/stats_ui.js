@@ -9,7 +9,7 @@ import { Meta } from '../systems/meta.js';
 import { Box, monName } from '../systems/collection.js';
 import { HEROES } from '../content/heroes.js';
 import { ATK_TYPES } from '../content/species.js';
-import { SOURCES, runSources, evaluate, breakdown, teamMonStats, powers, withGear, evalTown } from '../systems/stats.js';
+import { SOURCES, runSources, evaluate, breakdown, teamMonStats, powers, withGear, evalTown, heroZoneTown } from '../systems/stats.js';
 import { armorPct } from '../systems/armor.js';
 import { Audio } from '../core/audio.js';
 
@@ -115,7 +115,10 @@ export const StatsUI = {
     const head = `<div class="stx-power"><span class="stx-pw"><small>Power</small><b>${P.total.toLocaleString()}</b>${pDelta}</span>
       <span class="stx-pw sub"><small>Hero</small><b>${P.hero.toLocaleString()}</b></span><span class="stx-pw sub"><small>Team</small><b>${P.team.toLocaleString()}</b></span>
       <span class="stx-pwhy small">${opt.town ? `As your next run starts${since ? '. ▲ ▼ show what changed since you last looked' : ''}.` : 'Right now in this run, with the cards you picked.'}</span></div>`;
-    const body = tab === 'team' ? this.stxTeamHTML(ev, since, opt) : tab === 'other' ? this.stxOtherHTML(ev, opt) : this.stxRowsHTML(HERO_ROWS, ev, since);
+    // (1.32) the danger bonus: what the hero's weapons are multiplied by where the (next) run is
+    const hk = opt.g?.heroZoneK ? opt.g.heroZoneK() : heroZoneTown(), hkTxt = hk >= 10 ? Math.round(hk).toLocaleString() : hk.toFixed(1);
+    const danger = `<p class="small stx-note">Danger bonus: your weapons hit <b>×${hkTxt}</b> ${opt.town ? 'where your next run goes' : 'here'}. The tougher the monsters (the gate's level, or the Depth in Infiniwild), the harder your hero hits. Attack and the rest multiply on top.</p>`;
+    const body = tab === 'team' ? this.stxTeamHTML(ev, since, opt) : tab === 'other' ? this.stxOtherHTML(ev, opt) : this.stxRowsHTML(HERO_ROWS, ev, since) + danger;
     return `${head}<div class="rr-tabs stx-tabs">${tabs}</div><div class="stx-body">${body}</div>`;
   },
   // rows: a stat's name, its number (▲ ▼ since last time) and its parts by source

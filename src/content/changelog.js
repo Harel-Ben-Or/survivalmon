@@ -8,6 +8,16 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.32', date: '9 Dec 2026',
+    notes: [
+      { h: "⚔️ A stronger hero: the danger bonus", t: "Past the first gates your survivalmons used to do almost all the damage. Now your hero's weapons grow with the danger: from the East Gate Lv 2 on, the tougher the monsters, the harder your hero hits (×3 at the West Gate Lv 2, ×56 at Lv 4, and more every Depth in Infiniwild). Attack from the Training Hall, gear levels and Mythic sets multiply on top, so your hero is worth building up all game long. Weapon cards show the real damage, like Damage 1,240 → 1,650, and the Stats screen shows the danger bonus." },
+      { h: "🌌 Infiniwild: a fresh start every run", t: "When you fall in Infiniwild, the run's build is gone: every run starts at hero Lv 1 and weapon Lv 1. Everything you found stays. You can start at any Depth from 1 to one past your record, with « and » to jump to either end. Start deep to save time, or start at Depth 1 to grow first." },
+      { h: "Hero levels top out at Lv 80", t: "Up to Lv 70 nothing changes. From Lv 70 each level needs 1.6 times the EXP of the one before, so Lv 80 takes a long Infiniwild run. At Lv 80 the bar says MAX, and every full bar after that heals you a quarter of your Max HP." },
+      "The Hall of Fame's Best Depth board counts only the deepest Depth whose boss you beat, not how long it took.",
+      "Fixed: since 1.30 a Hearthvale Pack couldn't be opened (bought, free or as a prize), and day 2 of the login calendar couldn't be claimed.",
+    ],
+  },
+  {
     v: '1.31', date: '9 Dec 2026',
     notes: [
       { h: "🥚 Every egg hatches at once", t: "An egg now hatches the moment you get it: from bosses, chests, altars and houses, goals, missions, daily gifts, Tower Defense and the Skyfall counter. In a run the new survivalmon joins your team right there if there's room (or waits at the Ranch), and the run summary lists it under Hatched. No more full nests, and no egg turns into coins." },

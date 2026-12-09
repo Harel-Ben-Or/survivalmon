@@ -30,6 +30,12 @@ export const ECON_OPTIONS = {
 export const ECON_DEFAULT = 'K'; // (Dec 8 evening: the owner picked F with a bit tougher Infiniwild)
 export const ECON_ID = ECON_OPTIONS[globalThis.SURVIVALMON_ECON] ? globalThis.SURVIVALMON_ECON : ECON_DEFAULT;
 export const ECON = ECON_OPTIONS[ECON_ID];
+// (1.32) The danger bonus (Game.heroZoneK): the hero's weapons hit HERO_ZONE times the monsters' health
+// multiplier where the run is (the gate's, or the Depth's as it grows), never less than as before: from about the
+// East Gate Lv 2 on. Fitted on Dec 9 bot data (mockups/balance/fit12.mjs) so the hero does about a quarter of
+// the damage from the Lv 2 gates to deep Infiniwild. (A first try followed the team's growth instead: the hero
+// did 85-90% at the Lv 2 gates and still too little deep down.) Test tools may set SURVIVALMON_HERO_ZONE.
+export const HERO_ZONE = +globalThis.SURVIVALMON_HERO_ZONE || 0.03;
 export const TRAIN_FROM = 20;  // Training Hall: levels up to here work and cost as before
 export const SHRINE_FROM = 15; // Spirit Shrine: the same
 

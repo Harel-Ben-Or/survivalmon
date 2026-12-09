@@ -38,7 +38,9 @@ function stepAt(T, w, L) {
 export function hasTree(id) { return !!TREES[id]; }
 // The weapon's stats at its level and path (cached on the weapon until it changes)
 export function wStats(w) {
-  if (w.st && w.stKey === `${w.level}|${w.path.join(',')}`) return w.st;
+  // (1.32) w.hk: the danger bonus (Game.heroZoneK), kept to 3 figures so the cache holds
+  const hk = w.hk > 1 ? +w.hk.toPrecision(3) : 1, key = `${w.level}|${w.path.join(',')}|${hk}`;
+  if (w.st && w.stKey === key) return w.st;
   const T = TREES[w.id];
   const s = { critAdd: 0, critMultAdd: 0, ...T.base };
   for (let L = 2; L <= w.level; L++) stepAt(T, w, L)?.apply?.(s);
@@ -46,8 +48,9 @@ export function wStats(w) {
   // level 12), so a weapon-heavy run still leaves real work for your survivalmons
   if (w.level > 4) s.dmg *= 1 - 0.02 * (w.level - 4);
   w.gs?.(s); // what the gear sets worn change about the weapon (systems/setfx.js)
+  s.dmg *= hk; if (s.trailDps) s.trailDps *= hk; s.hk = hk; // the danger bonus
   s.r1 = w.path[0]; s.r2 = w.path[1]; s.el = w.level >= 12 ? w.path[2] : null;
-  w.st = s; w.stKey = `${w.level}|${w.path.join(',')}`;
+  w.st = s; w.stKey = key;
   return s;
 }
 // What the next weapon card says: { evolve: tier } or { text }

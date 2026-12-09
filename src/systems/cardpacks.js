@@ -28,7 +28,9 @@ export const STAMP_COPY = 5, STAMP_TRADE = 10;
 
 // odds per card, in percent (they add up to 100)
 export const PACKS = {
-  basic: { name: 'Hearthvale Pack', cost: { coins: 50000 }, size: 5, // (1.30: was 2,000 coins, and Premium 40 shards) odds: { C: 60, U: 25, R: 10, E: 4, L: 1 },
+  // (1.30: was 2,000 coins, and Premium 40 shards. 1.32 fix: 1.30 put the basic pack's odds inside this comment,
+  // so opening one failed)
+  basic: { name: 'Hearthvale Pack', cost: { coins: 50000 }, size: 5, odds: { C: 60, U: 25, R: 10, E: 4, L: 1 },
     text: '5 random cards from the Hearthvale set.' },
   premium: { name: 'Premium Pack', cost: { shards: 100 }, size: 5, odds: { C: 25, U: 33, R: 25, E: 13, L: 4 }, guarantee: 'R',
     text: '5 cards with better odds, and at least one Rare or better.' },

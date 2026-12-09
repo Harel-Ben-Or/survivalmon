@@ -31,11 +31,10 @@ import { xBtn } from './xbtn.js';
 import { gateMapSVG, gateInfo } from './gate_map.js';
 import { qtyBar, plan, affordCoins, times } from './bulk.js';
 import { bigNum } from './shop_ui.js';
-import { Infini, buildLine } from '../systems/infini.js';
+import { Infini } from '../systems/infini.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
-const runTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // The Hall of Fame's boards (1.23): what orders the players (bigger first; later numbers break ties),
 // what each row shows, and which players are listed at all. The top 3 stand on a podium.
@@ -43,9 +42,10 @@ const RANK_SHOW = 50;
 const RANK_TABS = [
   { id: 'player', name: 'Strongest player', has: (r) => r.teamPower > 0, by: (r) => [r.teamPower], val: (r) => `Team Power ${r.teamPower.toLocaleString()}`,
     sub: (r) => `${r.team.hero === 'rowan' ? 'Their hero' : HEROES[r.team.hero]?.name || 'Hero'} + ${r.team.team.length} survivalmons`, empty: 'No one has a Team Power yet: it counts from your next run.' },
-  // Infiniwild's deepest boss beaten, quickest first; players not there yet follow by their furthest gate
-  { id: 'depth', name: 'Best Depth', by: (r) => [r.depth, r.depth ? -r.depthT : 0, r.gate, r.level], val: (r) => (r.depth ? `Depth ${r.depth}` : gateName(r.gate)),
-    sub: (r) => (r.depth ? `its boss fell at ${runTime(r.depthT)}` : 'not in Infiniwild yet'), empty: 'No one is in the Hall of Fame yet.' },
+  // Infiniwild's deepest boss beaten (1.32: only the Depth counts, not how long it took); players not there
+  // yet follow by their furthest gate
+  { id: 'depth', name: 'Best Depth', by: (r) => [r.depth, r.gate, r.level], val: (r) => (r.depth ? `Depth ${r.depth}` : gateName(r.gate)),
+    sub: (r) => (r.depth ? 'the deepest boss they beat' : 'not in Infiniwild yet'), empty: 'No one is in the Hall of Fame yet.' },
   { id: 'mon', name: 'Strongest mon', has: (r) => !!r.mon, by: (r) => [r.power], title: (r) => r.mon.nick || SPECIES[r.mon.sp].name, val: (r) => `Power ${r.power.toLocaleString()}`,
     sub: (r) => `${r.name} · Lv ${r.mon.level}${r.mon.stars ? ` · ${'★'.repeat(r.mon.stars)}` : ''}`, empty: 'No survivalmons in the Hall of Fame yet.' },
   { id: 'dex', name: 'Survilection', by: (r) => [r.dex], val: (r) => `${r.dex} / ${DEX_IDS.length}`, sub: () => 'survivalmons found', empty: 'No one is in the Hall of Fame yet.' },
@@ -401,7 +401,7 @@ export const TownUI = {
     Infini.on = true;
     this.heroOpen = false;
     this.renderTeam();
-    this.tip('infini');
+    this.tip('infini2');
   },
   // Left: the hero (tap to change), the gate, and the team's slots as rows. Right: every survivalmon as
   // a tile (tap one to put it in the first empty slot or take it out; drag onto a slot to place it).
@@ -530,16 +530,16 @@ export const TownUI = {
     this.renderTeam();
     this.showGateMap();
   },
-  // Infiniwild's start: Depth 1, or the Depth after any boss this hero beat (with the build saved there)
+  // (1.32) Infiniwild's start: any Depth from 1 to one past the record. « and » jump to the ends.
   depthPicker() {
-    const hero = Meta.hero, starts = Infini.starts(hero), d = Infini.start(hero), i = starts.indexOf(d);
-    return `<button class="gc-b gc-dp" data-mact="inf-depth" data-d="${starts[i - 1] || ''}" style="--gc:#ff4f6d" ${i > 0 ? '' : 'disabled'} aria-label="Start shallower">−</button>`
+    const d = Infini.start(), top = Infini.deepest;
+    const b = (to, lbl, aria, on) => `<button class="gc-b gc-dp" data-mact="inf-depth" data-d="${on ? to : ''}" style="--gc:#ff4f6d" ${on ? '' : 'disabled'} aria-label="${aria}">${lbl}</button>`;
+    return (top > 2 ? b(1, '«', 'Start at Depth 1', d > 1) : '') + b(d - 1, '−', 'Start shallower', d > 1)
       + `<b class="gc-depth">Depth ${d}</b>`
-      + `<button class="gc-b gc-dp" data-mact="inf-depth" data-d="${starts[i + 1] || ''}" style="--gc:#ff4f6d" ${i < starts.length - 1 ? '' : 'disabled'} aria-label="Start deeper">+</button>`;
+      + b(d + 1, '+', 'Start deeper', d < top) + (top > 2 ? b(top, '»', 'Start at the deepest Depth', d < top) : '');
   },
   depthNote() {
-    const hero = Meta.hero, d = Infini.start(hero), b = Infini.buildFor(hero, d);
-    return `Start: ${esc(buildLine(b))}${b ? ", plus today's gear and Training" : ''} · Record: ${Infini.best ? `Depth ${Infini.best}` : 'none yet'}`;
+    return `Every run starts at hero Lv 1 · Record: ${Infini.best ? `Depth ${Infini.best}` : 'none yet'}`;
   },
   heroToggle() { this.heroOpen = !this.heroOpen; Audio.play('click'); this.renderTeam(); },
   pickHero(id) {

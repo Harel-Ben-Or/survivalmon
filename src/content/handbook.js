@@ -128,9 +128,15 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
     'Each hero has their own gear sets (see [[gear]]).',
   ] },
   { h: 'Levels in a run', body: [
-    'Monsters drop blue {i:gem_s} **EXP gems**. Walk near them to pick them up. A full EXP bar is a **level up**: pick 1 of 3 cards. There is no top level.',
+    'Monsters drop blue {i:gem_s} **EXP gems**. Walk near them to pick them up. A full EXP bar is a **level up**: pick 1 of 3 cards.',
     'Your level only lasts for the run: every run starts again at level 1. Each level also makes your survivalmons hit 2% harder.',
+    'The top level is **Lv 80**. Up to Lv 70 levels come quickly; from Lv 70 each level needs 1.6 times the EXP of the one before, so Lv 80 takes a long Infiniwild run. At Lv 80 the bar says MAX, and every full bar of EXP after that heals you a quarter of your Max HP.',
     'For strength that lasts, train at the [[training|Training Hall]] and level up your [[gear]].',
+  ] },
+  { h: 'The danger bonus', body: [
+    'The tougher the monsters, the harder your hero\'s weapons hit. From the **East Gate Lv 2** on, every weapon hit, burn and poison of your hero is multiplied by the danger bonus. In Infiniwild it grows with every Depth.',
+    { tbl: [['Where', 'Danger bonus'], ['Gates Lv 1, North Gate Lv 2', '×1 (none)'], ['East, South, West Gate Lv 2', '×1.3, ×1.9, ×2.7'], ['Gates Lv 3', '×4 to ×14'], ['Gates Lv 4', '×21 to ×56'], ['Infiniwild Depth 1, 10, 20, 30', '×56, ×232, ×1,113, ×5,350']] },
+    'Attack, Attack speed, crit and set effects from the [[training|Training Hall]] and [[gear]] multiply on top, so a well-trained hero with good gear does a big part of the damage all game long. The Stats screen shows the danger bonus under the hero\'s stats.',
   ] },
   { h: 'Level-up cards', body: [
     'Most level-up cards make your hero stronger:',
@@ -628,10 +634,10 @@ const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The
     'When a Depth ends, its **boss** comes. Only one boss is out at a time: the next waits until it falls. Each boss is as strong as its own Depth.',
     'Every **5th Depth** the boss is a **Night Lord**. Beating him does not end the run. Every boss gives a skill pick.',
   ] },
-  { h: 'Saved builds', body: [
-    'Beat a Depth\'s boss and your whole build is saved there: your hero\'s level, weapon level and evolves, your cards and skill picks.',
-    'Next time you can **start at the Depth after it** with that build, plus your gear, Training Hall and team as they are today. Builds are kept for each hero. Beating the same Depth again saves over the old build, even a weaker one.',
-    'Starting at **Depth 1** is always possible, with a fresh build.',
+  { h: 'Where to start', body: [
+    'Every Infiniwild run starts fresh: **hero Lv 1, weapon Lv 1, no cards**. When you fall, the run\'s build is gone, but everything it found stays: coins, gear, Starseeds, catches and the rest.',
+    'You can **start at any Depth** from 1 to one past your record. Beat Depth 14\'s boss and you can start anywhere from Depth 1 to Depth 15.',
+    'A deeper start saves time, but you meet strong monsters with a fresh hero. Right at your record a Lv 1 hero falls in seconds; a start about **halfway to your record** usually gets as deep as a start at Depth 1, in less time. The « and » buttons jump to Depth 1 and your deepest start.',
   ] },
   { h: 'Starseeds', body: [
     'Every Depth boss drops {i:starseed} **Starseeds**, and they go straight to your bank. Starseeds take a survivalmon past Lv 70 (see [[levels]]).',
@@ -639,7 +645,7 @@ const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The
   ] },
   { h: 'Other rewards', body: [
     { ul: ['45% of gear drops are Epic. Every Night Lord leaves a Legendary piece.', 'From **Depth 15**, Night Lords can leave **Mythic** gear, one piece a run at most (see [[gear]]).', 'Skyfall Shards, and the achievement Into the Scar for Depth 5, 10, 20 and 30.'] },
-    'Your record is your deepest Depth (then your fastest time). It is on the Hall of Fame\'s Best Depth board.',
+    'Your record is the deepest Depth whose boss you beat. It is on the Hall of Fame\'s Best Depth board.',
   ] },
 ] };
 
@@ -720,7 +726,7 @@ const HALL = { id: 'hall', name: 'Hall of Fame', icon: 'up_crit', where: 'Champi
     'Everyone who plays is ranked on five boards. The top 3 of each stand on a podium with their hero and survivalmons.',
     { tbl: [['Board', 'What counts'],
       ['Strongest player', 'Team Power: your hero (with gear and Training) plus your 5 strongest team members, as a run starts. Your best ever is kept.'],
-      ['Best Depth', 'Your deepest Depth in Infiniwild, then your fastest time. Players who haven\'t reached it are ranked by their furthest gate.'],
+      ['Best Depth', 'The deepest Depth whose boss you beat in Infiniwild. Players who haven\'t reached it are ranked by their furthest gate.'],
       ['Strongest mon', 'The Power of your single strongest survivalmon. Tap a row to see it.'],
       ['Survilection', 'How many survivalmons you have found.'],
       ['Cards', 'Points for your cards (below).']] },

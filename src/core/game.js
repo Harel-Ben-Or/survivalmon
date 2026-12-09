@@ -13,6 +13,7 @@ import { TileGround } from '../world/tileground.js';
 import { World, TILE, ZONES } from '../world/world.js';
 import { buildInterior, buildBasement } from '../world/interior.js';
 import { Player } from '../entities/player.js';
+import { HERO_ZONE } from '../content/economy.js';
 import { Enemy } from '../entities/enemy.js';
 import { Pet } from '../entities/pet.js';
 import { Particles } from '../systems/particles.js';
@@ -39,7 +40,7 @@ import { BASE_ODDS, TIERS, PASSIVES } from '../content/skills.js';
 import { rollSkills, FOUND_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
-import { Infini, depthMult, INF_TIER, DEPTH_TIME, STAGE_CAP, baseOf, loadBuild, snapshot } from '../systems/infini.js';
+import { Infini, depthMult, INF_TIER, DEPTH_TIME, STAGE_CAP } from '../systems/infini.js';
 import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, mythicChance, MYTHIC_PER_RUN, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, SHOP_CAP, itemName, parseKey } from '../content/shop.js';
@@ -247,7 +248,7 @@ export class Game {
       this.tier = INF_TIER;
       this.tierMult = depthMult(start);
       // a deeper start: the clock behind the waves stands where a climb from Depth 1 would have it
-      this.infini = { start, depth: start, t0: (start - 1) * DEPTH_TIME, queue: [], boss: null, beaten: 0, base: null };
+      this.infini = { start, depth: start, t0: (start - 1) * DEPTH_TIME, queue: [], boss: null, beaten: 0 };
     }
     this.blessing = { dmg: 0, haste: 0, def: 0, end: 0 };
     this.runId = (this.runId || 0) + 1;
@@ -301,12 +302,8 @@ export class Game {
     for (const mon of Box.team()) if (mon.hp > 0) this.addPet(mon, true);
     this.applyTeamPassives();
     if (!Meta.data.tester) Ranking.noteTeam(this); // (1.23) the Hall of Fame's Team Power: hero + team as the run starts
-    if (this.infini) {
-      this.infini.base = baseOf(this);
-      const build = Infini.buildFor(heroId, this.infini.start);
-      if (build) loadBuild(this, build);
-      Meta.data.inf.runs = (Meta.data.inf.runs || 0) + 1;
-    }
+    // (1.32) every Infiniwild run starts fresh: hero Lv 1, weapon Lv 1, no cards, whatever Depth it starts at
+    if (this.infini) Meta.data.inf.runs = (Meta.data.inf.runs || 0) + 1;
     // until you've freed your first one, a wild survivalmon turns up 10 s into the run
     this.director.catchT = Meta.isUnlocked('survilection') ? 75 / (this.wildMult || 1) : 10;
     this.runStart = { petLv: new Map(P.pets.map((p) => [p.mon.id, p.mon.level])) };
@@ -321,12 +318,13 @@ export class Game {
     const banner = () => {
       if (this.mode !== 'world') return;
       if (story) this.banner('Run to Hearthvale!', '#ffffff', false, 'Follow the arrow. Hollis said Granny Wren would help.');
-      else if (this.infini) this.banner(`Infiniwild: Depth ${this.infini.start}`, '#ff4f6d', true, "Every 2 minutes the monsters grow a Depth stronger. Beat each Depth's boss to start deeper next time.");
+      else if (this.infini) this.banner(`Infiniwild: Depth ${this.infini.start}`, '#ff4f6d', true, "Every 2 minutes the monsters grow a Depth stronger. Beat a new Depth's boss to start deeper next time.");
       else if (this.tier) this.banner(`${gateName(this.tier)}: ${goal}!`, gateColor(this.tier), true, gateBlurb(this.tier));
       else this.banner(`${goal[0].toUpperCase()}${goal.slice(1)}! Every monster you defeat pays coins.`, '#ffffff', false, 'The Blight is weak in daylight. It grows stronger after sunset.');
     };
     if (!Meta.data.runs) this.ui.tip('run_start', banner); else if (this.infini) { if (!this.ui.tip('infini_run', banner)) banner(); } else banner(); // a new player's first run: Moss first
     if (Meta.bagSize()) this.ui.tip('bag');
+    if (this.heroZoneK() >= 2) this.ui.tip('danger'); // (1.32) once the danger bonus starts to count
   }
   gameOver() {
     if (this.mode === 'end') return;
@@ -864,6 +862,18 @@ export class Game {
     if (this.mode === 'world') this.applyTeamPassives();
     if (!silent) Audio.play('hatch');
     return pet;
+  }
+  // (1.32) The danger bonus: the hero's weapons are multiplied by HERO_ZONE times the monsters' health
+  // multiplier here (the gate's; in Infiniwild the Depth's, which grows as the run goes on), never less than 1
+  // (evolve.js wStats, the off-hand weapon in Player.update)
+  heroZoneK() { return (this.hk = Math.max(1, HERO_ZONE * (this.tierMult?.hp || 1))); }
+  // (1.32 tests, tools/career.js) the team's strength: average growth x hero level x team cards (teamK), and its
+  // average attack rate over a new Lv 1 basic mon's (teamK2)
+  teamFactors() {
+    const P = this.player, pets = P?.pets || [];
+    if (!pets.length) return { k: 1, k2: 1 };
+    const avg = pets.reduce((s, p) => s + p.growth, 0) / pets.length;
+    return { k: avg * (1 + 0.02 * (P.level - 1)) * (1 + (this.team?.dmg || 0) + (this.cry || 0)), k2: pets.reduce((s, p) => s + p.dpsIndex(), 0) / pets.length / 7 };
   }
   // Team-wide bonuses for this run: the Spirit Shrine (and later the hero's boost and gear).
   teamBonus() {
