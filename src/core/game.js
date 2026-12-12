@@ -250,7 +250,7 @@ export class Game {
     else if (resume) { this.world = new World(resume.seed); this.tileGround?.attach(this.world); this.zoneNow = null; this.zoneT = 0; }
     else if (!this.freshWorld) this.newWorld();
     this.freshWorld = false;
-    this.runSaveT = 0;
+    this.runSaveT = 0; this.runCloudN = 0;
     this.resetRunState();
     this.time = 0;
     // the gate this run goes through (picked at the gate): how thick the Blight is, and how it pays
@@ -463,9 +463,10 @@ export class Game {
     if (Profiles.leaving) return; // this save was just erased (reset or deleted)
     if (this.mode === 'boot') return; // still loading: the save hasn't been read yet, so there's nothing to keep
     Box.save(); Meta.save(); Shrine.save();
-    Cloud.autoSave(true); // (1.37) the cloud save goes up too, when signed in
-    if (this.mode !== 'world' && this.mode !== 'house') return;
-    if (RunSave.write(this)) return; // (1.37) the whole run waits to be continued (systems/runsave.js)
+    const inRun = this.mode === 'world' || this.mode === 'house';
+    const waits = inRun && RunSave.write(this); // (1.37) the whole run waits to be continued (systems/runsave.js)
+    Cloud.autoSave(true); // (1.37) the cloud save goes up too, when signed in (1.38: with the run just written)
+    if (!inRun || waits) return;
     const P = this.player;
     save(PENDING_KEY, {
       coins: Math.floor(P.coins), spirit: Math.floor(P.spirit), shards: P.shards || 0, mats: { ...P.mats }, time: this.time, kills: P.kills,
@@ -522,7 +523,11 @@ export class Game {
         else this.updateHouse(dt);
       }
       // (1.37) the run is written down every 10 s, so closing the app (or a crash) never loses it
-      if ((this.runSaveT = (this.runSaveT || 0) + dt) >= 10) { this.runSaveT = 0; RunSave.write(this); }
+      if ((this.runSaveT = (this.runSaveT || 0) + dt) >= 10) {
+        this.runSaveT = 0;
+        // (1.38) and every third time (30 s) it goes to the cloud save too, when signed in, so the run can go on on another device
+        if (RunSave.write(this) && (this.runCloudN = ((this.runCloudN || 0) + 1) % 3) === 0) Cloud.autoSave();
+      }
     } else if (this.mode === 'town') {
       if (Input.anyPressed('Escape', 'KeyP') && !this.modal) this.ui.openTownMenu();
       if (!this.modal) this.updateTown(dt);

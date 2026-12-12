@@ -7,6 +7,7 @@ import { Audio } from '../core/audio.js';
 import { xBtn } from './xbtn.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clock = (sec) => `${Math.floor((sec || 0) / 60)}:${String(Math.floor((sec || 0) % 60)).padStart(2, '0')}`; // a run's clock
 const playTime = (sec) => { const m = Math.floor((sec || 0) / 60), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
 function ago(t) {
   if (!t) return '';
@@ -23,7 +24,8 @@ const G_LOGO = `<svg class="cl-g" viewBox="0 0 48 48" aria-hidden="true"><path f
 // one game, for choosing which to keep
 function gameCard(title, s, when, act, label) {
   const bits = [s.name, `${playTime(s.played)} played`, `${s.runs || 0} run${s.runs === 1 ? '' : 's'}`, `${s.mons || 0} survivalmon${s.mons === 1 ? '' : 's'}`,
-    s.gates ? `${s.gates} gate level${s.gates === 1 ? '' : 's'} won` : '', s.depth ? `Depth ${s.depth}` : '', `${(s.coins || 0).toLocaleString()} coins`].filter(Boolean);
+    s.gates ? `${s.gates} gate level${s.gates === 1 ? '' : 's'} won` : '', s.depth ? `Depth ${s.depth}` : '', `${(s.coins || 0).toLocaleString()} coins`,
+    s.run ? `▶ a run waiting (${s.run.where} · ${clock(s.run.time)})` : ''].filter(Boolean);
   return `<div class="prof-card panel cl-game">
     <div class="prof-head"><b class="prof-name">${title}</b>${when ? `<span class="prof-tag">${esc(when)}</span>` : ''}</div>
     <div class="prof-line">${bits.map(esc).join(' · ')}</div>
@@ -64,13 +66,13 @@ export const CloudUI = {
     const me = Cloud.me;
     let body;
     if (!Cloud.ready) {
-      body = `<div class="cl-box panel"><p class="sub-note">Sign in with Google and your game is saved online after every run. On another phone or computer, sign in with the same Google account and keep playing where you left off.</p>
+      body = `<div class="cl-box panel"><p class="sub-note">Sign in with Google and your game is saved online by itself, even in the middle of a run. On another phone or computer, sign in with the same Google account and keep playing where you left off.</p>
         <button class="btn cl-google" disabled>${G_LOGO}Sign in with Google</button>
         <p class="sub-note cl-small">Cloud save works on the game's website and in the Google Play app (not on this test copy).</p></div>`;
     } else if (Cloud.google === false) {
       body = '<div class="cl-box panel"><p class="sub-note">Cloud save is almost ready. Check back soon!</p></div>';
     } else if (!Cloud.on) {
-      body = `<div class="cl-box panel"><p class="sub-note">Sign in with Google and your game is saved online after every run. On another phone or computer, sign in with the same Google account and keep playing where you left off.</p>
+      body = `<div class="cl-box panel"><p class="sub-note">Sign in with Google and your game is saved online by itself, even in the middle of a run. On another phone or computer, sign in with the same Google account and keep playing where you left off.</p>
         ${Cloud.error ? `<p class="cl-err">${esc(Cloud.error)}</p>` : ''}
         <button class="btn cl-google" data-cact="signin" ${Cloud.busy || Cloud.google == null ? 'disabled' : ''}>${G_LOGO}${Cloud.busy ? 'Opening Google…' : 'Sign in with Google'}</button>
         <p class="sub-note cl-small">Only your Google email is kept, to find your save. ${me?.email ? `Last time you used ${esc(me.email)}.` : ''} You can delete it any time.</p>
@@ -90,7 +92,7 @@ export const CloudUI = {
             : Cloud.status === 'big' ? '⚠ Your save is too big for the cloud. Please tell us on the Discord!'
               : Cloud.savedAt ? `✔ Saved online ${ago(Cloud.savedAt)}` : 'Not saved online yet';
       const b = Cloud.backup;
-      body = `<div class="cl-box panel"><p class="sub-note">Signed in as <b>${esc(Cloud.email || 'your Google account')}</b>. Your game is saved online after every run and when you leave the game.</p>
+      body = `<div class="cl-box panel"><p class="sub-note">Signed in as <b>${esc(Cloud.email || 'your Google account')}</b>. Your game is saved online by itself: every 30 seconds during a run, after every run and when you leave the game.</p>
         <div class="cl-status">${esc(st)}</div>
         <div class="cl-acts">
           <button class="btn" data-cact="save" ${Cloud.busy ? 'disabled' : ''}>☁️ Save now</button>

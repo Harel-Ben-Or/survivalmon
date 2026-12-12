@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.38', date: '12 Dec 2026',
+    notes: [
+      { h: '☁️ Cloud save in the middle of a run', t: "When you're signed in, a run is saved online every 30 seconds and the moment you leave the game, not only at the end. Leave a run on your phone, open the game on another phone or computer, sign in, and continue the same run there." },
+    ],
+  },
+  {
     v: '1.37', date: '12 Dec 2026',
     notes: [
       { h: '☁️ Cloud save', t: "Sign in with Google and your game is saved online after every run. On a new phone or computer, tap ☁️ Cloud save on the title screen, sign in with the same Google account, and keep playing where you left off. It works on the website, on iPhone and in the Google Play app. Find it on the title screen and in 📋 Menu in town." },

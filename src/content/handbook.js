@@ -595,7 +595,7 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
     'A waiting run stays on this device: the cloud save doesn\'t carry it.',
   ] },
   { h: 'Cloud save', body: [
-    '**☁️ Cloud save** (on the title screen, and in the **📋 Menu** in town) keeps your game online too. Sign in with Google once: your game is saved online after every run and when you leave the game.',
+    '**☁️ Cloud save** (on the title screen, and in the **📋 Menu** in town) keeps your game online too. Sign in with Google once: your game is saved online by itself, every 30 seconds during a run, after every run and when you leave the game. A run you leave in the middle goes along too, so you can continue it on another phone or computer.',
     'On a new phone or computer, open Survivalmon, tap **☁️ Cloud save** on the title screen and sign in with the same Google account. Your game comes with you. It works on the website, on iPhone and in the Google Play app.',
     'Played on two devices without signing in between? The game shows both and asks which one to keep. When you load the cloud\'s game, this device\'s game is kept as a backup you can bring back.',
     'Each player (👤 Players) has their own cloud save. **Sign out** keeps the game on the device. **Delete my cloud save** deletes the online copy and your sign-in.',

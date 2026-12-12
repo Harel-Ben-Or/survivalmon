@@ -12,7 +12,8 @@
 // When only the cloud changed (this device was just left alone), the newer game is loaded by itself.
 //
 // Each player (Profiles) has its own sign-in. A save here is the player's parts (Ranch, town, Shrine,
-// best run, Hall of Fame entry), not the shared settings, and never a run left open.
+// best run, Hall of Fame entry and (1.38) a run left open), not the shared settings. During a run the
+// game sends it every 30 s and as the app is left (Game), so a run can go on on another device too.
 //
 // Off unless the page settings hold the project's address and public key (window.SURVIVALMON_RANK). On
 // the live site the buttons show only once the project has Google sign-in turned on; anywhere else
@@ -28,7 +29,7 @@ const CFG = globalThis.SURVIVALMON_RANK || {};
 const BASE = String(CFG.url || '').replace(/\/+$/, '');
 const APIKEY = String(CFG.key || '');
 const LIVE = /\.github\.io$/i.test(location.hostname) && window.top === window;
-const PARTS = ['box', 'meta', 'shrine', 'best', 'rank'];
+const PARTS = ['box', 'meta', 'shrine', 'best', 'rank', 'run']; // (1.38) 'run': a run left open (systems/runsave.js)
 const PKCE = 'survivelmon.cloud.pkce'; // a sign-in under way: { v (the code verifier), profile, at }
 const BACKUP = 'survivelmon.cloud.backup'; // this device's game from before the last load: { profile, at, parts }
 const LOADED = 'survivelmon.cloud.loaded'; // (this visit) a cloud game was just loaded: say so after the reload
@@ -55,6 +56,7 @@ export function summarize(parts) {
     name: meta?.named ? String(meta.name || '').slice(0, 16) : '',
     played: Math.floor(meta?.played || 0), runs: meta?.runs || 0, mons: box?.mons?.length || 0, coins: Math.floor(meta?.coins || 0),
     gates: meta?.gates || 0, depth: meta?.inf?.best || 0, best: Math.floor(Math.max(best?.time || 0, meta?.bestTime || 0)),
+    run: parts?.run?.sum ? { where: String(parts.run.sum.where || ''), time: Math.floor(parts.run.sum.time || 0) } : null, // (1.38) a run waiting
   };
 }
 const fresh = (s) => !s.runs && !s.mons;
@@ -279,7 +281,7 @@ export const Cloud = {
     if (backup) { drop(BACKUP); write(BACKUP, { profile: id, at: Date.now(), parts: old }); } // (if there's no room, the load still goes on)
     const put = (ps) => PARTS.every((p) => (ps[p] != null ? write(Profiles.key(p, id), ps[p]) : (drop(Profiles.key(p, id)), true)));
     if (!put(parts)) { put(old); this.status = 'error'; return false; } // no room on the device: everything as it was
-    drop(Profiles.key('pending', id)); drop(Profiles.key('run', id)); // a run left open belongs to the old game
+    drop(Profiles.key('pending', id)); // (the run left open, if any, came with the parts: 1.38)
     Profiles.leaving = true; // the game still in memory must not be saved over the new one
     this.patch({ rev, hash: hash(JSON.stringify(localParts(id))), at: Date.now(), sum: summarize(parts), conflict: null });
     Analytics.track('cloud', { act: 'load' });
