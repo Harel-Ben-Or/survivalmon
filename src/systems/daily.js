@@ -129,10 +129,10 @@ export const BIG_GIFTS = [
   { id: 'b_cardsAll', text: 'Collect every Collection card', need: PACK_CARDS.length, have: packOwnedCount, rew: { shards: 3000, gear: L(2) } },
   { id: 'b_medals42', text: 'Win 42 achievement cards', need: 42, have: medals, rew: { shards: 1000, gear: ['l'] } },
   { id: 'b_medalsAll', text: 'Win every achievement card', need: CARD_MONS.length * MEDAL_IDS.length, have: medals, rew: { shards: 4000, gear: ['M'] } },
-  { id: 'b_depth10', text: 'Beat the Depth 10 boss in Infiniwild', need: 10, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 1000, seeds: 50 } },
-  { id: 'b_depth25', text: 'Beat the Depth 25 boss in Infiniwild', need: 25, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 2000, gear: ['m'] } },
-  { id: 'b_depth50', text: 'Beat the Depth 50 boss in Infiniwild', need: 50, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 4000, gear: ['m', 'm'] } },
-  { id: 'b_depth100', text: 'Beat the Depth 100 boss in Infiniwild', need: 100, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 8000, gear: ['m', 'm', 'm'] } },
+  { id: 'b_depth10', text: 'Win Depth 3 in Infiniwild', need: 3, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 1000, seeds: 50 } },
+  { id: 'b_depth25', text: 'Win Depth 6 in Infiniwild', need: 6, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 2000, gear: ['m'] } },
+  { id: 'b_depth50', text: 'Win Depth 12 in Infiniwild', need: 12, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 4000, gear: ['m', 'm'] } },
+  { id: 'b_depth100', text: 'Win Depth 25 in Infiniwild', need: 25, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 8000, gear: ['m', 'm', 'm'] } },
 ];
 
 // ---------------------------------------------------------------- days and weeks (local time)

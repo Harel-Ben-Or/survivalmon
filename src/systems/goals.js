@@ -207,15 +207,16 @@ export const GOALS = [
   { id: 'shrine50', text: 'Learn 50 levels at the Spirit Shrine', need: 50, have: shrineLevels, rew: { coins: 8000, spirit: 250 } },
   { id: 'dex150', text: 'Find 150 different survivalmons', need: 150, have: () => known(DEX_IDS), rew: { coins: 12000, egg: 2, evo: 2 } },
   { id: 'gateAll', text: 'Win through every gate at Lv 4', need: 1, have: () => (Meta.data.allGates ? 1 : 0), rew: { coins: 15000, spirit: 400, egg: 2, evo: 3 } },
-  // ---------------------------------------------------------------- Infiniwild (1.23): a Depth's boss beaten
-  { id: 'depth5', text: 'Beat the Depth 5 boss in Infiniwild', need: 5, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { coins: 15000, spirit: 400, evo: 3 } },
-  { id: 'depth10', text: 'Beat the Depth 10 boss in Infiniwild', need: 10, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { coins: 25000, spirit: 600, egg: 2, evo: 3 } },
+  // ---------------------------------------------------------------- Infiniwild (1.23): a Depth won
+  // (1.36: a Depth is a full 8:00 run, worth 4 old ones; the ids stay, so goals already claimed stay claimed)
+  { id: 'depth5', text: 'Win Depth 1 in Infiniwild', need: 1, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { coins: 15000, spirit: 400, evo: 3 } },
+  { id: 'depth10', text: 'Win Depth 3 in Infiniwild', need: 3, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { coins: 25000, spirit: 600, egg: 2, evo: 3 } },
   { id: 'play24h', text: 'Play for 24 hours in all', need: 24 * 3600, have: played, unit: 'play', rew: { coins: 10000, spirit: 300 } },
   { id: 'kills50k', text: 'Defeat 50,000 monsters', need: 50000, have: kills, rew: { coins: 12000, spirit: 300 } },
   { id: 'allS', text: 'Have a survivalmon with every skill at S', need: 1, have: () => count((m) => m.skills.length > 0 && m.skills.every((k) => (k.t || 0) >= 4)), rew: { coins: 15000, spirit: 400 } },
   { id: 'dexAll', text: 'Find every survivalmon there is', need: DEX_IDS.length, have: () => known(DEX_IDS), rew: { coins: 25000, spirit: 500, egg: 3, evo: 3 } },
-  { id: 'depth20', text: 'Beat the Depth 20 boss in Infiniwild', need: 20, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { coins: 40000, spirit: 800, egg: 3, evo: 3 } },
-  { id: 'depth30', text: 'Beat the Depth 30 boss in Infiniwild', need: 30, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { coins: 60000, spirit: 1200, egg: 3, evo: 5 } },
+  { id: 'depth20', text: 'Win Depth 5 in Infiniwild', need: 5, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { coins: 40000, spirit: 800, egg: 3, evo: 3 } },
+  { id: 'depth30', text: 'Win Depth 8 in Infiniwild', need: 8, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { coins: 60000, spirit: 1200, egg: 3, evo: 5 } },
 ];
 
 const ACTIVE = 3; // goals on the page at once

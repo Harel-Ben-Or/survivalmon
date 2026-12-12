@@ -7,6 +7,7 @@ import { Ranking } from './systems/ranking.js';
 import { Meta } from './systems/meta.js';
 import { Box } from './systems/collection.js';
 import { App } from './core/app.js';
+import { Cloud } from './systems/cloud.js';
 
 const unlock = () => Audio.unlock();
 window.addEventListener('pointerdown', unlock);
@@ -24,6 +25,7 @@ game.boot().then(() => {
   const returning = Meta.data.runs > 0 || Box.mons.length > 0;
   Analytics.track('$pageview');
   Ranking.sync(game.best); // bring this save's ranking row up to date
+  Cloud.start(game); // (1.37) cloud save: finish a Google sign-in, or bring the save up to date
   Analytics.track('app_open', { returning, runs: Meta.data.runs || 0, mons: Box.mons.length, gates: Meta.gates || 0 });
   Analytics.person({ runs: Meta.data.runs || 0, mons: Box.mons.length, gates: Meta.gates || 0, version: globalThis.SURVIVALMON_VERSION || '' },
     { first_source: Analytics.source, first_version: globalThis.SURVIVALMON_VERSION || '', first_seen: new Date().toISOString() });

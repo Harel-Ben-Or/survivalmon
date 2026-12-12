@@ -140,14 +140,15 @@ export const TIPS = {
   // (Dec 12) the cards' small bonus (systems/cardpacks.js CARD_BONUS), for everyone the first time the binder opens after it
   cardbonus: [{ t: 'Cards make you stronger now! Every Achievement card gives your hero and your whole team +0.15% Attack and Max HP. Every Collection card frame gives +0.03%, so a Rainbow card gives +0.15%. Small, but it all adds up.', focus: '.bk-bonus' }],
   binder: [{ t: 'Your binder has two parts: Achievement cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
-  // (1.32) a new id, so players who learned about saved builds hear how starts work now
-  infini2: [{ t: "This portal leads straight to the Scar, {name}: Infiniwild. It never ends, and every 2 minutes the monsters grow a Depth stronger.", focus: '.gc-irow' },
-    { t: "Every run here starts fresh: hero Lv 1, weapon Lv 1. Beat a Depth's boss and you can start at any Depth up to the next one. Deeper saves time; Depth 1 gives you time to grow. Pick your start here.", focus: '.gc-irow' }],
-  infini_run: ['Infiniwild! The Depth at the top is how strong the monsters are, and the bar fills to the next one. One boss at a time: beat a Depth\'s boss to start deeper next time. It is always night here.'],
+  // (1.32) a new id, so players who learned about saved builds hear how starts work now; (1.36) and again, so
+  // everyone hears that a Depth is a full 8:00 run now
+  infini3: [{ t: "This portal leads straight to the Scar, {name}: Infiniwild. Every Depth is a full 8:00 run, like a gate, and every Depth is stronger than the one before.", focus: '.gc-irow' },
+    { t: "Beat a Depth's Night Lord and the next Depth opens. Every run starts fresh: hero Lv 1, weapon Lv 1. You can start at any Depth you have opened. Pick it here.", focus: '.gc-irow' }],
+  infini_run2: ['Infiniwild! This Depth is a full run, like a gate: bosses at 2, 4 and 6 minutes, and the Night Lord at the end. Beat him to win the Depth. It is always night here, and every boss leaves Starseeds.'],
   danger: ["The monsters out here are tough, {name}, so your weapon hits harder too: that's the danger bonus. The higher the gate's level, or the deeper the Depth, the bigger it gets. Attack from the Training Hall and your gear multiplies on top. It's on the Stats screen."],
   maxlevel: ['Lv 80, the top level! The bar says MAX now. Keep picking up EXP gems: every full bar heals you a quarter of your Max HP.'],
   starseeds: ['A Starseed! Only the bosses deep in the Scar drop them. At the Ranch they take a survivalmon past Lv 70: open one at Lv 70 and tap Break the limit.'],
-  mythic: ["Mythic gear, {name}! It's made from the fallen star, and only the Night Lords deep in the Scar leave it, from Depth 15 on, and rarely. Each hero has two Mythic sets. All 6 pieces charge every 4th attack with 4 times the damage. Equip it at the Workshop."],
+  mythic: ["Mythic gear, {name}! It's made from the fallen star, and only the Night Lords deep in the Scar leave it, from Depth 4 on, and rarely. Each hero has two Mythic sets. All 6 pieces charge every 4th attack with 4 times the damage. Equip it at the Workshop."],
   limit: [{ t: 'This one is Lv 70, as far as EXP goes. Starseeds take it further, up to Lv 100: choose how many levels, see what it gains, then Level up.', focus: '.lim-btn' }],
   stamps: [{ t: "Stamps! A copy of a card that's already Rainbow becomes a stamp of its rarity. 5 stamps make a copy of any card of that rarity you have: tap the card, then Use stamps. Save them up for a new card, or trade 10 for 1 of the next rarity.", focus: '.bk-stamps' }],
   cards: ['A new card! Every medal a basic mon wins comes with its own trading card. Open the Survilection and tap Cards to see it. Can you collect them all?'],
@@ -171,6 +172,8 @@ export const TIPS = {
   // (Dec 12) rerolls: free, 3 + 3 a run
   rerolls: ["Rerolls are free now, {name}, but each run has only 3 for hero cards and 3 for team cards. Then they're gone, so keep them for when the cards really don't fit."],
   mweapon: [{ t: "A new kind of card, {name}! Your survivalmons teach you their weapons: every basic mon has one (Leafkit's leaves, Voltowl's lightning...). Pick its card to add it, up to 4 a run, up to Lv 10. The more of that mon your team has, and the more evolved and starred, the stronger it hits." }],
+  cloud: [{ t: "Keep your game safe, {name}! Open 📋 Menu up here and tap ☁️ Cloud save. Sign in with Google and your game is saved online after every run, so you can go on playing it on another phone or computer.", focus: '.t-menu' }], // (1.37)
+  run_back: [{ t: "Welcome back, {name}! Your run waited for you: same map, same clock, same levels, cards and loot. The monsters around you are new, so get ready. A run you leave in the middle is always kept like this until you continue it or end it, and what it earned is never lost." }], // (1.37)
   mystats: [{ t: 'Want to know how strong you are, {name}? Open 📋 Menu up here and tap 📊 Stats: every stat of your hero and team, and where each one comes from. ▲ and ▼ show what changed since you last looked, so you can tell if new gear or survivalmons made you stronger.', focus: '.t-menu' }],
   goals: [{ t: 'A goal is done! Open 📋 Menu up here and tap 📜 Goals to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-menu' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)

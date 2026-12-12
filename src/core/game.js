@@ -38,13 +38,15 @@ import { hasCards } from '../content/cards.js';
 import { Goals } from '../systems/goals.js';
 import { Analytics } from '../systems/analytics.js';
 import { Ranking } from '../systems/ranking.js';
+import { Cloud } from '../systems/cloud.js';
+import { RunSave } from '../systems/runsave.js';
 import { WEAPONS } from '../content/weapons.js';
 import { SPECIES, BASE_IDS, STONES, BERRY_XP, ATK_TYPES, ATK_TYPE_IDS, TYPES } from '../content/species.js';
 import { BASE_ODDS, TIERS, PASSIVES } from '../content/skills.js';
 import { rollSkills, FOUND_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
-import { Infini, depthMult, INF_TIER, DEPTH_TIME, STAGE_CAP } from '../systems/infini.js';
+import { Infini, depthMult, INF_TIER } from '../systems/infini.js';
 import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, mythicChance, MYTHIC_PER_RUN, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, SHOP_CAP, itemName, parseKey } from '../content/shop.js';
@@ -232,28 +234,39 @@ export class Game {
     this.mode = 'title'; this.modal = null;
     this.ui.showTitle();
   }
-  startRun(heroId = Meta.hero) {
+  // (1.37) opts.resume: a run left before its end (systems/runsave.js), put back as it was. Starting any other run
+  // while one is waiting asks first (UI.showRunWaiting): continue it, or start over (UI.runWaitAct: the waiting run
+  // is put back quietly, opts.silent, and ended at once as End run would, so everything it earned comes home).
+  startRun(heroId = Meta.hero, opts = {}) {
+    const resume = opts.resume || null;
+    if (!resume && !opts.fresh && RunSave.has()) { this.ui.showRunWaiting(heroId); return; }
+    if (resume) heroId = resume.hero;
     if (this.scene) this.endScene(true); // a story scene can never carry over into a new run
     // the story's first run, out of the ruins: the road to Hearthvale, no clock; the egg Hollis gave
     // you hatches on the way
     // (until you reach Hearthvale: a road closed half way, or lost, is walked again)
-    const story = Meta.data.sawOpening && !Meta.data.metWren && !Box.mons.length && Box.eggs.some((e) => e.kind === 'starter');
+    const story = !resume && Meta.data.sawOpening && !Meta.data.metWren && !Box.mons.length && Box.eggs.some((e) => e.kind === 'starter');
     if (story) { this.world = new World(undefined, { story: true }); this.tileGround?.attach(this.world); this.zoneNow = null; this.zoneT = 0; }
+    else if (resume) { this.world = new World(resume.seed); this.tileGround?.attach(this.world); this.zoneNow = null; this.zoneT = 0; }
     else if (!this.freshWorld) this.newWorld();
     this.freshWorld = false;
+    this.runSaveT = 0;
     this.resetRunState();
     this.time = 0;
     // the gate this run goes through (picked at the gate): how thick the Blight is, and how it pays
     this.tier = Meta.pickedTier();
     this.tierMult = tierMult(this.tier);
-    // Infiniwild (systems/infini.js): West Gate Lv 4's monsters and pay, then one Depth stronger every 2 minutes
+    // Infiniwild (systems/infini.js): West Gate Lv 4's monsters and pay, and the Depth's own on top. (1.36) A Depth is a
+    // full 8:00 run like a gate's: beat its Night Lord and the Depth is won
     this.infini = null;
-    if (!story && Infini.on) {
+    if (resume) {
+      this.tier = resume.tier || 0;
+      if (resume.infini) { this.tier = INF_TIER; this.infini = { ...resume.infini }; this.tierMult = depthMult(resume.infini.depth); } else this.tierMult = tierMult(this.tier);
+    } else if (!story && Infini.on) {
       const start = Infini.start(heroId);
       this.tier = INF_TIER;
       this.tierMult = depthMult(start);
-      // a deeper start: the clock behind the waves stands where a climb from Depth 1 would have it
-      this.infini = { start, depth: start, t0: (start - 1) * DEPTH_TIME, queue: [], boss: null, beaten: 0 };
+      this.infini = { start, depth: start, beaten: 0 };
     }
     this.blessing = { dmg: 0, haste: 0, def: 0, end: 0 };
     this.runId = (this.runId || 0) + 1;
@@ -265,7 +278,7 @@ export class Game {
     this.power = this.heroBonus.power ? { n: 0, name: this.heroBonus.power, every: this.heroBonus.powerEvery || 0, mult: this.heroBonus.powerMult || 0 } : null;
     this.charging = false;
     this.dressHeroes();
-    this.runLength = story || this.infini ? Infinity : Meta.runLength();
+    this.runLength = story ? Infinity : this.infini ? RUN_LENGTH : Meta.runLength(); // (1.36: an Infiniwild Depth is a full run)
     // (1.30 fix) the hero's sets and boost add theirs: Treasure Hunter's +15% coins, Harvest's +30% materials,
     // Pip's and the King's sets' wild survivalmons were shown but never counted before
     this.coinMult = Meta.coinMult() + (this.heroBonus.coins || 0);
@@ -320,32 +333,42 @@ export class Game {
     this.canCatch = Box.data.firstHatch;
     this.storyRun = story;
     this.storyHatched = false;
-    Analytics.track('run_start', { gate: this.tier || 0, hero: heroId, team: Box.team().length, run_no: (Meta.data.runs || 0) + 1, story, ...(this.infini ? { depth: this.infini.start } : {}) });
+    if (!opts.silent) Analytics.track(resume ? 'run_resume' : 'run_start', { gate: this.tier || 0, hero: heroId, team: Box.team().length, run_no: (Meta.data.runs || 0) + 1, story, ...(this.infini ? { depth: this.infini.start } : {}), ...(resume ? { seconds: Math.round(resume.time), away_min: Math.round((Date.now() - (resume.at || Date.now())) / 60000) } : {}) });
     if (story) this.startStoryRoad();
     for (const mon of Box.team()) if (mon.hp > 0) this.addPet(mon, true);
     this.applyTeamPassives();
-    if (!Meta.data.tester) Ranking.noteTeam(this); // (1.23) the Hall of Fame's Team Power: hero + team as the run starts
+    if (!Meta.data.tester && !resume) Ranking.noteTeam(this); // (1.23) the Hall of Fame's Team Power: hero + team as the run starts
     // (1.32) every Infiniwild run starts fresh: hero Lv 1, weapon Lv 1, no cards, whatever Depth it starts at
-    if (this.infini) Meta.data.inf.runs = (Meta.data.inf.runs || 0) + 1;
+    if (this.infini && !resume) Meta.data.inf.runs = (Meta.data.inf.runs || 0) + 1;
     // until you've freed your first one, a wild survivalmon turns up 10 s into the run
     this.director.catchT = Meta.isUnlocked('survilection') ? 75 / (this.wildMult || 1) : 10;
     this.runStart = { petLv: new Map(P.pets.map((p) => [p.mon.id, p.mon.level])) };
+    if (resume) RunSave.apply(this, resume); // (1.37) the run that was left: its hero, team, clock, map and loot
     this.world.flowFrom = -1;
     this.world.updateFlow(P.x, P.y);
     this.snapCamera();
     this.mode = 'world'; this.modal = null;
     this.ui.showHUD();
-    this.darkStep = this.infini ? 2 : 0; this.dark = this.darkness(); this.finalStand = false; // (the Scar is always night)
+    if (!resume) { this.darkStep = this.infini ? 2 : 0; this.dark = this.darkness(); this.finalStand = false; } // (the Scar is always night)
+    if (resume && opts.silent) return; // (being ended at once: no banner, tips or bosses)
+    if (resume) {
+      RunSave.bosses(this, resume);
+      P.iframes = 2; // a moment to look around
+      this.banner('Your run goes on!', '#9af08a', false, `${resume.sum?.where || ''} · ${formatTime(this.time)}`);
+      this.ui.tip('run_back');
+      RunSave.write(this);
+      return;
+    }
     // a full run is won by defeating the Night Lord; a shorter one by lasting until its time is up
     const goal = this.runLength >= RUN_LENGTH ? 'defeat the Night Lord' : `survive ${formatTime(this.runLength)}`;
     const banner = () => {
       if (this.mode !== 'world') return;
       if (story) this.banner('Run to Hearthvale!', '#ffffff', false, 'Follow the arrow. Hollis said Granny Wren would help.');
-      else if (this.infini) this.banner(`Infiniwild: Depth ${this.infini.start}`, '#ff4f6d', true, "Every 2 minutes the monsters grow a Depth stronger. Beat a new Depth's boss to start deeper next time.");
+      else if (this.infini) this.banner(`Infiniwild: Depth ${this.infini.depth}: ${goal}!`, '#ff4f6d', true, this.infini.depth > Infini.best ? `Win it and Depth ${this.infini.depth + 1} opens. It is always night here.` : 'It is always night here.');
       else if (this.tier) this.banner(`${gateName(this.tier)}: ${goal}!`, gateColor(this.tier), true, gateBlurb(this.tier));
       else this.banner(`${goal[0].toUpperCase()}${goal.slice(1)}! Every monster you defeat pays coins.`, '#ffffff', false, 'The Blight is weak in daylight. It grows stronger after sunset.');
     };
-    if (!Meta.data.runs) this.ui.tip('run_start', banner); else if (this.infini) { if (!this.ui.tip('infini_run', banner)) banner(); } else banner(); // a new player's first run: Moss first
+    if (!Meta.data.runs) this.ui.tip('run_start', banner); else if (this.infini) { if (!this.ui.tip('infini_run2', banner)) banner(); } else banner(); // a new player's first run: Moss first
     if (Meta.bagSize()) this.ui.tip('bag');
     if (this.heroZoneK() >= 2) this.ui.tip('danger'); // (1.32) once the danger bonus starts to count
   }
@@ -375,6 +398,7 @@ export class Game {
     if (this.mode === 'house') { P.x = P.worldX; P.y = P.worldY; this.ui.setPaused(false); this.snapCamera(); }
     if (this.scene) this.endScene(true);
     this.mode = 'end'; this.modal = null; this.endWon = won;
+    RunSave.clear(); // (1.37) the run is over: nothing waits any more
     this.timers = []; this.shakeT = 0; // attacks still on their way don't land (or shake) after the run
     this.fx = null; // (and the gear sets' effects end with it)
     this.sweepGround(); // whatever was left on the ground comes along (systems/pickups.js)
@@ -397,7 +421,7 @@ export class Game {
     if (!this.infini) Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, this.time); // (an endless Infiniwild run isn't a gate run's time)
     // won through the newest gate in the circle: the next one opens (North, East, South, West, then North a
     // level up; content/gates.js)
-    this.gateOpened = won ? Meta.winGate(this.tier || 0) : [];
+    this.gateOpened = won && !this.infini ? Meta.winGate(this.tier || 0) : []; // (an Infiniwild Depth won isn't a gate won)
     // (1.25) losses in a row at one gate: after 3 at a Lv 2+ gate with nobody evolved on the team, Moss
     // tells you about evolving back in town (TIPS.evonudge, town_ui)
     if (!this.infini && !this.storyRun && kind !== 'arrived') {
@@ -422,6 +446,7 @@ export class Game {
     };
     save(BEST_KEY, this.best);
     Ranking.submit(this.best); // the ranking (systems/ranking.js): this save's newest results
+    Cloud.autoSave(); // (1.37) and the cloud save, when the player is signed in (systems/cloud.js)
     this.clearPending();
     Analytics.track('run_end', { kind, seconds: Math.round(this.time), level: P.level, kills: P.kills, gate: this.tier || 0, coins: earned, caught: P.caught.length, team: P.pets.length, story: !!this.storyRun, best: newBest,
       ...(this.infini ? { depth: this.infini.depth, start: this.infini.start, beaten: this.infini.beaten } : {}) });
@@ -438,7 +463,9 @@ export class Game {
     if (Profiles.leaving) return; // this save was just erased (reset or deleted)
     if (this.mode === 'boot') return; // still loading: the save hasn't been read yet, so there's nothing to keep
     Box.save(); Meta.save(); Shrine.save();
+    Cloud.autoSave(true); // (1.37) the cloud save goes up too, when signed in
     if (this.mode !== 'world' && this.mode !== 'house') return;
+    if (RunSave.write(this)) return; // (1.37) the whole run waits to be continued (systems/runsave.js)
     const P = this.player;
     save(PENDING_KEY, {
       coins: Math.floor(P.coins), spirit: Math.floor(P.spirit), shards: P.shards || 0, mats: { ...P.mats }, time: this.time, kills: P.kills,
@@ -494,6 +521,8 @@ export class Game {
         if (this.mode === 'world') this.updateWorld(dt);
         else this.updateHouse(dt);
       }
+      // (1.37) the run is written down every 10 s, so closing the app (or a crash) never loses it
+      if ((this.runSaveT = (this.runSaveT || 0) + dt) >= 10) { this.runSaveT = 0; RunSave.write(this); }
     } else if (this.mode === 'town') {
       if (Input.anyPressed('Escape', 'KeyP') && !this.modal) this.ui.openTownMenu();
       if (!this.modal) this.updateTown(dt);
@@ -649,7 +678,7 @@ export class Game {
   // ------------------------------------------------------------ houses
   enterHouse(h) {
     const P = this.player;
-    if (!h.interior) h.interior = buildInterior(h, this.world.seed + h.id * 977);
+    if (!h.interior) { h.interior = buildInterior(h, this.world.seed + h.id * 977); RunSave.openRoom(this, h, h.interior, false); }
     this.room = h.interior; this.house = h;
     this.roomOff = { x: Math.floor((this.view.w - this.room.pw) / 2), y: Math.floor((this.view.h - this.room.ph) / 2) };
     if (!h.visited) { h.visited = true; this.runStats.houses++; }
@@ -670,7 +699,7 @@ export class Game {
   // Down the trapdoor into the house's basement (made the first time), and back up the ladder
   enterBasement() {
     const P = this.player, h = this.house, up = h.interior;
-    if (!up.cellar) up.cellar = buildBasement(h, this.world.seed + h.id * 977 + 1);
+    if (!up.cellar) { up.cellar = buildBasement(h, this.world.seed + h.id * 977 + 1); RunSave.openRoom(this, h, up.cellar, true); }
     this.room = up.cellar;
     this.placeInRoom(up.cellar.spawn.x, up.cellar.spawn.y, 'down');
     Audio.play('door');
@@ -892,7 +921,7 @@ export class Game {
     return pet;
   }
   // (1.32) The danger bonus: the hero's weapons are multiplied by HERO_ZONE times the monsters' health
-  // multiplier here (the gate's; in Infiniwild the Depth's, which grows as the run goes on), never less than 1
+  // multiplier here (the gate's; in Infiniwild the Depth's), never less than 1
   // (evolve.js wStats, the off-hand weapon in Player.update)
   heroZoneK() { return (this.hk = Math.max(1, HERO_ZONE * (this.tierMult?.hp || 1))); }
   // (1.32 tests, tools/career.js) the team's strength: average growth x hero level x team cards (teamK), and its
@@ -1119,7 +1148,7 @@ export class Game {
 
   onBossDeath(e) {
     // a skill pick for your team (not after the last boss: the run is won then)
-    const skillUp = this.player.pets.length && (e.type !== 'night_lord' || !!this.infini);
+    const skillUp = this.player.pets.length && e.type !== 'night_lord';
     this.banner(`${e.def.name} defeated!`, '#7af08a', true, skillUp ? 'Pick a survivalmon skill to power up' : '');
     if (skillUp) this.player.skillPicks++;
     this.spawnPickup('chest', e.x - 10, e.y, 2);
@@ -1129,8 +1158,8 @@ export class Game {
     // North Gate Lv 2 on (1.22); the bosses before him, rarely (bossLegendChance)
     const lgc = e.type === 'night_lord' ? legendChance(this.tier || 0) : bossLegendChance(this.tier || 0);
     if (Math.random() < lgc) { const g = this.rollGear('l'); if (g) this.spawnPickup('gear', e.x + 16, e.y + 8, g); }
-    // (1.23) an Infiniwild Night Lord may leave a Mythic piece, for the hero you play (1.30: from Depth 15, rarer, one a run at most)
-    if (this.infini && e.type === 'night_lord' && (this.mythicDrops || 0) < MYTHIC_PER_RUN && Math.random() < mythicChance(e.infDepth || 0)) {
+    // (1.23) an Infiniwild Night Lord may leave a Mythic piece, for the hero you play (1.30: deeper only, rarer, one a run at most)
+    if (this.infini && e.type === 'night_lord' && (this.mythicDrops || 0) < MYTHIC_PER_RUN && Math.random() < mythicChance(this.infini.depth)) {
       const g = this.rollGear('m'); if (g) { this.mythicDrops = (this.mythicDrops || 0) + 1; this.spawnPickup('gear', e.x - 18, e.y - 10, g); }
     }
     this.addMats({ wood: 4, stone: 4, clay: 2, iron: 2 });
@@ -1141,7 +1170,7 @@ export class Game {
     if (this.boss === e) this.boss = null;
     this.ui.bossBar(null);
     const run = this.runId;
-    if (this.infini) { this.director.infBossDown(e); return; } // Infiniwild goes on: a Depth boss moves the record
+    if (this.infini) this.director.infBossDown(e); // Starseeds; the Night Lord wins the Depth (1.36)
     if (e.type === 'night_lord') {
       this.runOver = true;
       setTimeout(() => this.mode === 'world' && this.runId === run && this.winRun(), 1500);
@@ -1350,7 +1379,7 @@ export class Game {
   }
 
   // How far along the 25 minute timeline of waves, bosses and monster scaling this run is.
-  get stage() { return this.infini ? Math.min(STAGE_CAP, (this.time + this.infini.t0) * PACE) : this.time * PACE; }
+  get stage() { return this.time * PACE; }
   // Time of day, in the old 25 minute day: the longest run goes from morning to full night.
   get dayMinute() { return this.infini ? 25 : (this.time / RUN_LENGTH) * 25; } // (Infiniwild: always night)
 

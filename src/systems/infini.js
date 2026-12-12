@@ -1,33 +1,30 @@
-// Infiniwild (1.23): the endless run past every gate, on the road to the Scar where the star fell. It opens once
-// every gate is won at Lv 4 (Meta.data.allGates). Every DEPTH_TIME seconds the monsters grow one Depth
-// stronger; each Depth ends with its boss (one boss at a time: the next waits until the current one falls,
-// while the monsters keep growing), and every 5th Depth's boss is a Night Lord. Always night. Design doc:
-// "Survivalmon Endgame: Infiniwild" (Claude Docs).
-// (1.32, the owner's plan) When you die the run's build is gone: every run starts with hero Lv 1 and weapon
-// Lv 1, at any Depth from 1 to one past your record (the record is the deepest Depth whose boss you beat).
+// Infiniwild (1.23): the endless road past every gate, to the Scar where the star fell. It opens once every
+// gate is won at Lv 4 (Meta.data.allGates). Always night. Design doc: "Survivalmon Endgame: Infiniwild" (Claude Docs).
+// (1.32, the owner's plan) Every run starts fresh: hero Lv 1, weapon Lv 1, no cards, whatever Depth it starts at.
 // Everything a run found stays. The hero's level tops out at 80 (entities/player.js).
-// Save: Meta.data.inf = { on, start, best, bestT, runs } (bestT: the record run's time, kept, not shown)
+// (1.36, the owner's plan of Dec 10) A Depth is a full 8:00 run, the same as a gate: bosses at 2, 4 and 6 minutes
+// and the Night Lord at the end. Beat him and the Depth is won: the next one opens. It used to be one endless run
+// that grew a Depth stronger every 2 minutes; one Depth now grows as much as 4 of those did (DEPTH_STEPS), and an
+// old record counts one Depth for every 4 (Meta.migrate).
+// Save: Meta.data.inf = { on, start, best, bestT, runs, v } (best: the deepest Depth won; bestT: that run's time)
 import { Meta } from './meta.js';
 import { tierMult, GATE_MAX } from '../content/gates.js';
 import { ECON } from '../content/economy.js';
 
-export const DEPTH_TIME = 120; // seconds a Depth lasts
-export const INF_TIER = GATE_MAX; // Depth 1 is as hard as West Gate Lv 4, and pays the same
-export const STAGE_CAP = 1440; // the content clock stops at the last wave; past it only the Depths grow
-// per Depth (they compound): health, damage; speed adds up to SPEED_MAX; spawns add; rewards add PAY a Depth
-// (1.25: the economy option may make the Depths climb faster, content/economy.js `inf`)
-export const PER = { hp: ECON.inf?.hp || 1.15, dmg: ECON.inf?.dmg || 1.08, speed: 0.02, spawns: 0.05, pay: 0.1 };
+export const INF_TIER = GATE_MAX; // the gate a Depth is built on: West Gate Lv 4's monsters and pay, then the Depth's own
+export const DEPTH_STEPS = 4; // (1.36) how many of the old 2-minute Depths one Depth is worth
+// per Depth (they compound): health, damage; speed adds up to SPEED_MAX; spawns add; rewards add PAY a Depth.
+// (1.25: the economy option sets how fast; content/economy.js `inf`, given per old 2-minute Depth)
+const STEP = { hp: ECON.inf?.hp || 1.15, dmg: ECON.inf?.dmg || 1.08 };
+export const PER = { hp: STEP.hp ** DEPTH_STEPS, dmg: STEP.dmg ** DEPTH_STEPS, speed: 0.02 * DEPTH_STEPS, spawns: 0.05 * DEPTH_STEPS, pay: 0.1 * DEPTH_STEPS };
 const SPEED_MAX = 0.4;
-// Night Lord every 5th Depth, the other bosses in turn between
-const BOSSES = ['inkking', 'elder', 'colossus', 'snareboss', 'alpha_wolf'];
-// Starseeds a Depth's boss leaves (only bosses drop them; first guesses, to tune): 1, plus 1 every 5 Depths;
-// a Night Lord 5 plus half its Depth
-export const seedDrop = (d, nightLord) => (nightLord ? 5 + Math.floor(d / 2) : 1 + Math.floor(d / 5));
-export const bossOf = (d) => (d % 5 === 0 ? 'night_lord' : BOSSES[(d - 1 - Math.floor(d / 5)) % BOSSES.length]);
+// Starseeds a boss leaves in Infiniwild (only bosses drop them): the three bosses 1 plus half the Depth, the
+// Night Lord 4 plus two a Depth (Depth 1: 3 x 1 + 6 = 9 a won run; Depth 5: 3 x 3 + 14 = 23; Depth 10: 42)
+export const seedDrop = (d, nightLord) => (nightLord ? 4 + 2 * d : 1 + Math.floor(d / 2));
 
-// What a Depth does to the run: West Gate Lv 4's numbers, then the Depth's own on top
+// What a Depth does to the run: West Gate Lv 4's numbers, then the Depth's own on top (Depth 1 is one step past it)
 export function depthMult(d) {
-  const m = tierMult(INF_TIER), k = d - 1, pay = 1 + PER.pay * k;
+  const m = tierMult(INF_TIER), k = Math.max(0, d), pay = 1 + PER.pay * k;
   m.hp *= Math.pow(PER.hp, k);
   m.dmg *= Math.pow(PER.dmg, k);
   m.speed = 1 + Math.min(SPEED_MAX, PER.speed * k);
@@ -38,7 +35,7 @@ export function depthMult(d) {
 }
 
 const D = () => {
-  const d = (Meta.data.inf ||= { on: false, start: 1, best: 0, bestT: 0, runs: 0 });
+  const d = (Meta.data.inf ||= { on: false, start: 1, best: 0, bestT: 0, runs: 0, v: 2 });
   if (d.builds) { delete d.builds; Meta.save(); } // (1.32) saved builds are gone
   return d;
 };
@@ -53,7 +50,7 @@ export const Infini = {
   starts() { return Array.from({ length: this.deepest }, (_, i) => i + 1); },
   start() { return Math.max(1, Math.min(this.deepest, D().start || 1)); },
   pick(d) { D().start = Math.max(1, Math.min(this.deepest, d)); Meta.save(); },
-  // a Depth's boss is down: a new record opens the next Depth as a start (the picker stays where you put it)
+  // a Depth is won (its Night Lord is down): a new record opens the next Depth as a start (the picker stays where you put it)
   beat(depth, time) {
     const S = D();
     if (depth > S.best) { S.best = depth; S.bestT = Math.round(time); }

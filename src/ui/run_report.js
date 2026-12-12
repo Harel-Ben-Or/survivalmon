@@ -55,7 +55,7 @@ export function statsHTML(g, { time, level, kills, zone, ended } = {}) {
   const dmg = (R.heroDmg || 0) + (R.monDmg || 0), min = Math.max(1 / 60, (time ?? g.time) / 60);
   const list = [
     ['Survived', formatTime(time ?? g.time)],
-    I ? ['Depth', `${I.depth}${I.start > 1 ? ` (from ${I.start})` : ''}`] : null,
+    I ? ['Depth', `${I.depth}${I.beaten ? ' won' : ''}`] : null,
     ['Hero level', level ?? P.level],
     ['Defeated', (kills ?? P.kills).toLocaleString()],
     ['Bosses', R.bosses || 0],

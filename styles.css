@@ -680,6 +680,11 @@ body.touch .t-news { right: calc(64px + env(safe-area-inset-right)); }
 .rank-skills { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-height: 420px) { .rank-row { padding: 3px 6px; } .rank-pic { width: 28px; height: 28px; } .rank-card-top img { width: 56px; height: 56px; } }
 .ios-fs { max-width: 460px; text-align: left; }
+.rw-box { max-width: 420px; }
+.rw-box h2 { margin: 0 0 6px; }
+.rw-box .rw-line { font-weight: 700; color: #ffe07a; margin: 4px 0 8px; }
+.rw-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.rw-acts .rw-lose { background: #9a6a2a; border-color: #d8a24a; }
 .ios-fs h2 { margin: 0 0 6px; text-align: center; }
 .ios-fs p { margin: 0 0 8px; font-size: calc(14px * var(--ts)); line-height: 1.4; }
 .ios-fs ol { margin: 0 0 8px; padding-left: 22px; font-size: calc(14px * var(--ts)); line-height: 1.45; }
@@ -907,6 +912,20 @@ body.in-town .pause-btn { top: calc(10px + env(safe-area-inset-top)); }
 .prof-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 34px; }
 .prof-name { font-size: calc(20px * var(--ts-big)); overflow-wrap: anywhere; }
 .prof-tag { font-size: calc(11px * var(--ts)); font-weight: 800; color: var(--ink); background: var(--gold); border-radius: 4px; padding: 1px 6px; }
+/* (1.37) ☁️ Cloud save (ui/cloud_ui.js) */
+.cl-page { align-items: center; }
+.cl-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; width: min(600px, 100%); }
+.cl-box .sub-note { color: var(--text); }
+.cl-box .sub-note.cl-small { color: var(--muted); }
+.btn.cl-google { display: inline-flex; align-items: center; gap: 10px; background: #fff; color: #1f1f1f; font-weight: 800; padding: 10px 18px; box-shadow: inset 0 -4px 0 #c9c9c9, 0 4px 0 var(--ink); }
+.btn.cl-google:disabled { opacity: .6; }
+.cl-g { width: 20px; height: 20px; flex: none; }
+.cl-small { font-size: calc(12px * var(--ts)); }
+.cl-err { margin: 0; color: #ffb3a8; font-weight: 800; text-align: center; }
+.cl-status { padding: 6px 12px; font-weight: 800; text-align: center; background: rgba(0,0,0,.25); border-radius: 6px; }
+.cl-two { width: min(640px, 100%); }
+.cl-game .prof-line { color: var(--text); }
+.cl-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .prof-line { font-size: calc(13px * var(--ts)); color: var(--muted); }
 .prof-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .prof-input { flex: 1; min-width: 0; font: 800 calc(18px * var(--ts-big)) var(--font); color: var(--ink); background: #f3eedc; border: 3px solid var(--ink); border-radius: 6px; padding: 4px 8px; }
@@ -1319,8 +1338,6 @@ body.in-scene #hud, body.in-scene .town-hud, body.in-scene #touch, body.in-scene
 /* Infiniwild (1.23): the Depth with a thin bar to the next one under it */
 #hud .hs-mid .timer { position: relative; }
 #hud .hs-mid .timer.inf .t { color: #ff8fa3; }
-#hud .timer .dbar { position: absolute; left: 0; right: 0; bottom: -4px; height: 3px; border-radius: 2px; background: rgba(0,0,0,.55); overflow: hidden; }
-#hud .timer .dbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff4f6d, #ffd0d8); }
 #hud .hs-mid .phase { font-size: calc((var(--hud-fs) - 1px) * var(--ts)); color: #d3e0da; }
 #hud .hs-mid .phase.dark { color: #ff9a8a; }
 #hud .hs-mid .paused-chip { font-size: calc((var(--hud-fs) - 1px) * var(--ts)); padding: 0 8px; }
@@ -2411,6 +2428,8 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 .t-chips { position: absolute; top: calc(10px + env(safe-area-inset-top)); /* (1.25: where the Next run chip was; every run is 8:00 now) */ right: calc(10px + env(safe-area-inset-right)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 body.touch .t-chips { right: calc(64px + env(safe-area-inset-right)); }
 .t-chips .t-row { display: flex; gap: 6px; }
+.t-chips .t-runwait { pointer-events: auto; position: static; color: #b9f5a8; border-color: #6fcf5a; font-weight: 700; animation: rw-pulse 2.4s ease-in-out infinite; }
+@keyframes rw-pulse { 50% { box-shadow: 0 0 0 3px rgba(111, 207, 90, 0.35); } }
 .t-chips .t-goals, .t-chips .t-news { position: static; }
 /* (1.30) a narrow screen: the Menu button sits under the coins, so it never covers them */
 @media (max-width: 600px) { .t-chips { top: calc(50px + env(safe-area-inset-top)); } }

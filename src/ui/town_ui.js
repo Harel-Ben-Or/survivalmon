@@ -18,6 +18,8 @@ import { MATERIALS } from '../content/buildings.js';
 import { ITEMS } from '../content/shop.js';
 import { pickTile, skillName, viewMons, listBar, gridTile, listTools, lvDrawer, starBadge, stars, skillChips, statBars } from './mons_ui.js';
 import { Ranking, CARD_SCORE_MAX } from '../systems/ranking.js';
+import { Cloud } from '../systems/cloud.js';
+import { RunSave } from '../systems/runsave.js';
 import { TIERS } from '../content/skills.js';
 import { HERO_BOOST, HERO_UNLOCK } from '../content/gear.js';
 
@@ -84,15 +86,23 @@ export const TownUI = {
             <button class="t-item t-stx" data-act="mystats"><span>📊</span>Stats<b></b></button>
             <button class="t-item t-guide" data-act="help"><span>📖</span>Guide<b></b></button>
             <button class="t-item t-news" data-act="news"><span>✨</span>What's new<b></b></button>
+            <button class="t-item t-cloud" data-act="cloud" hidden><span>☁️</span>Cloud save<b></b></button>
           </div>
         </div>
+        <button class="town-chip panel t-runwait" data-act="run-wait" hidden>▶ Continue run</button>
       </div>`;
     this.tDropOpen = false;
     this.el.hud.classList.remove('hidden');
     this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), tree: this.el.hud.querySelector('.t-tree'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
     this.last = {};
+    this.updateCloudItem(); // (1.37) ☁️ Cloud save, once it's there
+    this.updateRunChip(); // (1.37) ▶ Continue run, while a run left before its end waits
     this.touch.setVisible(this.g.touchMode);
     Input.endFrame();
+  },
+  updateRunChip() {
+    const b = this.el.hud.querySelector('.t-runwait');
+    if (b) b.hidden = !RunSave.has();
   },
   // The arrow to the next place to go (Meta.nextPlace): over its door, with its name, or at the edge
   // of the screen pointing the way when it's off screen. Hidden while anything else is going on.
@@ -165,7 +175,7 @@ export const TownUI = {
     document.querySelectorAll('.news-pill').forEach((b) => b.classList.remove('glow'));
     if (this.g.mode === 'town') this.g.modal = 'news';
     this.prompt?.(null);
-    const art = (n) => (n.img ? `<img class="news-img" src="${n.img}" alt="" loading="lazy">` : '')
+    const art = (n) => (n.img ? `<img class="news-img" src="${n.img}" alt="" loading="lazy" onerror="this.remove()">` : '')
       + (n.icons ? `<div class="news-icons">${n.icons.map((id) => `<img class="px" src="${iconURL('icon', id, 3)}" alt="">`).join('')}</div>` : '');
     const big = (n) => (typeof n === 'string' ? '' : `<div class="news-big"><h3>${esc(n.h)}</h3>${art(n)}<p>${esc(n.t)}</p></div>`);
     const small = (e) => e.notes.filter((n) => typeof n === 'string');
@@ -380,6 +390,7 @@ export const TownUI = {
     else if (this.rwReady > 0 && !Meta.tipSeen('rewards') && realRun && free && !this.guide) this.tip('rewards'); // (1.30) after the first run, once (1.34: the first real one, not the road)
     else if (Meta.data.runs >= 3 && free && !this.guide && !Meta.tipSeen('handbook')) this.tip('handbook');
     else if (this.treeLeft?.() > 0 && !Meta.tipSeen('tree') && realRun && free && !this.guide) this.tip('tree'); // (1.34) points to spend in the Skill tree
+    else if (Cloud.visible && !Cloud.on && Meta.data.runs >= 6 && free && !this.guide && !Meta.tipSeen('cloud')) this.tip('cloud'); // (1.37) keep the game safe online
     else if (Meta.data.runs >= 4 && free && !this.guide) this.tip('mystats'); // (1.30) once the Guide tip has been shown // the Guide, once a player knows the basics
     // (1.30) the Rewards button: how many prizes wait (the login prize, missions, big gifts)
     const now = performance.now();
@@ -411,7 +422,7 @@ export const TownUI = {
     Infini.on = true;
     this.heroOpen = false;
     this.renderTeam();
-    this.tip('infini2');
+    this.tip('infini3');
   },
   // Left: the hero (tap to change), the gate, and the team's slots as rows. Right: every survivalmon as
   // a tile (tap one to put it in the first empty slot or take it out; drag onto a slot to place it).
@@ -448,7 +459,7 @@ export const TownUI = {
       title: `Team ${team.length}/${size}`, noBuilding: true,
       tools: Box.mons.length ? listTools('team') : '',
       chips: inf ? `<span class="pg-chip" style="color:#ff4f6d">Infiniwild · Depth ${depth}</span>` : Meta.gates && tier ? `<span class="pg-chip" style="color:${gateColor(tier)}">${esc(gateName(tier))}</span>` : '',
-      foot: inf ? `<button class="btn go-btn" data-act="go">Into Infiniwild: Depth ${depth}! <small>endless</small></button>`
+      foot: inf ? `<button class="btn go-btn" data-act="go">Into Infiniwild: Depth ${depth}!</button>`
         : `<button class="btn go-btn" data-act="go">${Meta.gates ? `Through the ${esc(gateName(tier))}!` : "Let's run!"}</button>`,
       drawer: lvDrawer('team', this.lvOpen === 'team'),
     });
@@ -548,8 +559,10 @@ export const TownUI = {
       + `<b class="gc-depth">Depth ${d}</b>`
       + b(d + 1, '+', 'Start deeper', d < top) + (top > 2 ? b(top, '»', 'Start at the deepest Depth', d < top) : '');
   },
+  // (1.36) a Depth is an 8:00 run; a record from before then was counted again (Meta.migrate)
   depthNote() {
-    return `Every run starts at hero Lv 1 · Record: ${Infini.best ? `Depth ${Infini.best}` : 'none yet'}`;
+    const old = Meta.data.inf?.oldBest;
+    return `Beat the Night Lord at 8:00 to win · Record: ${Infini.best ? `Depth ${Infini.best}` : 'none yet'}${old ? ` (old Depth ${old})` : ''}`;
   },
   heroToggle() { this.heroOpen = !this.heroOpen; Audio.play('click'); this.renderTeam(); },
   pickHero(id) {
@@ -904,6 +917,7 @@ export const TownUI = {
           <button class="btn secondary" data-act="news">✨ What's new</button>
           <button class="btn secondary" data-act="rename-player">✎ Your character: ${esc(Meta.playerName)}</button>
           <button class="btn secondary" data-act="profiles">👤 Players</button>
+          ${Cloud.visible ? `<button class="btn secondary" data-act="cloud">${this.cloudLabel()}</button>` : ''}
         </div>
         <div class="menu-foot">
           <button class="btn small secondary" data-act="title">Title screen</button>

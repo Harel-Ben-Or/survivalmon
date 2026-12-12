@@ -72,7 +72,7 @@ export function monSheet(lines) {
 }
 
 // ------------------------------------------------------------ monsters' Armor
-// by kind, then +15% for every gate step (North Lv 1 = 0 ... West Lv 4 = 15, then Infiniwild's Depths go on: 15 + Depth)
+// by kind, then +15% for every gate step (North Lv 1 = 0 ... West Lv 4 = 15, then Infiniwild's Depths go on: 15 + 4 a Depth)
 export const FOE_ARMOR = { '': 0, light: 3, tank: 20, elite: 10, boss: 25 };
 export const FOE_ARMOR_GROW = 0.15;
 export const foeArmor = (kind, step) => (FOE_ARMOR[kind] || 0) * (1 + FOE_ARMOR_GROW * Math.max(0, step || 0));

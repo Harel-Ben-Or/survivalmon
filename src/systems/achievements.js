@@ -49,7 +49,8 @@ export const ACHIEVEMENTS = [
   { id: 'limit', name: 'Limit breaker', desc: (n) => (n === 1 ? 'Raise a survivalmon to Lv 100 with Starseeds' : `Raise ${n} survivalmons to Lv 100`), tiers: [1, 5, 20], pay: [60, 200, 600], have: () => Box.mons.filter((m) => m.level >= 100).length },
   { id: 'gates', name: 'Gate opener', desc: (n) => (n === 1 ? 'Open the East Gate Lv 1' : `Win through ${n} gate levels (each gate has 4)`),
     tiers: [1, 4, 8, 12, 15], pay: [20, 60, 120, 200, 400], have: () => Meta.gates },
-  { id: 'depths', name: 'Into the Scar', desc: (n) => `Beat the Depth ${n} boss in Infiniwild`, tiers: [5, 10, 20, 30], pay: [60, 150, 300, 600], have: () => Meta.data.inf?.best || 0 },
+  // (1.36) a Depth is a full 8:00 run now, worth 4 of the old 2-minute ones: tiers 5, 10, 20, 30 became 1, 3, 5, 8
+  { id: 'depths', name: 'Into the Scar', desc: (n) => `Win Depth ${n} in Infiniwild`, tiers: [1, 3, 5, 8], pay: [60, 150, 300, 600], have: () => Meta.data.inf?.best || 0 },
   { id: 'perfect', name: 'Perfect', desc: () => 'Have a survivalmon with every skill at S', tiers: [1], pay: [150],
     have: () => (Box.mons.some((m) => m.skills.length > 1 && m.skills.every((k) => k.t === 4)) ? 1 : 0) },
 ];

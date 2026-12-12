@@ -8,6 +8,23 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.37', date: '12 Dec 2026',
+    notes: [
+      { h: '☁️ Cloud save', t: "Sign in with Google and your game is saved online after every run. On a new phone or computer, tap ☁️ Cloud save on the title screen, sign in with the same Google account, and keep playing where you left off. It works on the website, on iPhone and in the Google Play app. Find it on the title screen and in 📋 Menu in town." },
+      "Played on two devices? The game shows both games and asks which one to keep, and keeps a backup of the one you replace",
+      { h: '▶ Leave a run, continue it later', t: "Need to go in the middle of a run? Just close the game. The next time you open it, continue the run where you left off: same map, clock, levels, cards, team and loot. Or start over: that run ends as with End run, and everything it earned is yours. While a run waits, ▶ Continue run shows in town." },
+    ],
+  },
+  {
+    v: '1.36', date: '12 Dec 2026',
+    notes: [
+      { h: '🌌 Infiniwild: every Depth is a full run', t: "Each Infiniwild Depth is now an 8:00 run, like a gate: bosses at 2, 4 and 6 minutes and the Night Lord at the end. Beat him to win the Depth, and the next one opens. Every Depth is much stronger than the one before. Every boss drops Starseeds, the Night Lord the most." },
+      { h: 'Your Infiniwild record', t: "A Depth used to be 2 minutes of one long run. Now one Depth counts for 4 of the old ones, so a record of Depth 13 is Depth 3 now. Achievements, goals, big gifts and the skill tree's bonus points count the new Depths. Anything you already claimed stays yours." },
+      'Mythic gear: from Depth 4 on, the Night Lord can leave a piece',
+      "The skill tree's hero level bonus point is for hero Lv 75 in a run (was Lv 80)",
+    ],
+  },
+  {
     v: '1.35', date: '12 Dec 2026',
     notes: [
       "Every mon weapon has its own icon, with the mon that teaches it on the corner",

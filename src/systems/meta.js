@@ -143,6 +143,15 @@ export const Meta = {
       D.runtimeBack = back;
       delete D.training.runtime;
     }
+    // 1.36: an Infiniwild Depth is a full 8:00 run (it was 2 minutes of one endless run), worth 4 old Depths
+    // (systems/infini.js DEPTH_STEPS): an old record counts one Depth for every 4 (oldBest is kept for the
+    // town's note), and the start goes back to one the new record opens
+    if (D.inf && (D.inf.v || 1) < 2) {
+      const b = D.inf.best || 0;
+      if (b) { D.inf.oldBest = b; D.inf.best = Math.floor(b / 4); D.inf.bestT = 0; }
+      D.inf.start = Math.max(1, Math.min(D.inf.start || 1, D.inf.best + 1));
+      D.inf.v = 2;
+    }
   },
   // Never before load(): until then this.data is a blank new save, and writing it would erase the real
   // one (the game reads its save only after loading all its art; leaving during that used to save).

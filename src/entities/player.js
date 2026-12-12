@@ -18,7 +18,7 @@ export const SLOTS = { weapon: 4, pet: 3 };
 // EXP for each hero level (every level is the hero's now; the team has its own berry bar). A strong full
 // run passes level 30, enough for 40% weapon cards to take the weapon to level 12.
 // (1.32) The hero's level in a run tops out at HERO_MAX_LV. Up to Lv 70 (about 10 minutes, Depth 5) the curve is
-// as it was; from Lv 70 each level costs STEEP_K times the one before (Lv 80 about Depth 20).
+// as it was; from Lv 70 each level costs STEEP_K times the one before (1.36: the strongest 8:00 runs end at Lv 68-75).
 export const HERO_MAX_LV = 80, STEEP_FROM = 70, STEEP_BASE = 3000, STEEP_K = 1.6;
 export const xpFor = (L) => (L >= STEEP_FROM ? Math.round(STEEP_BASE * Math.pow(STEEP_K, L - STEEP_FROM)) : Math.floor(4 + L * 4 + Math.pow(L, 1.75)));
 // Past the top level EXP fills this bar again and again: each full bar heals OVER_HEAL of max HP

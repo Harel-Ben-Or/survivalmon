@@ -366,6 +366,23 @@ up by `tools/ranking.sql`: anyone can read it, but it takes writes only through 
 so does erasing or deleting the save. Nothing is sent from anywhere but the live site, or without the
 project's address and public key in `window.SURVIVALMON_RANK` (index.html).
 
+## Cloud save
+
+**☁️ Cloud save** (title screen and the town's 📋 Menu; `src/systems/cloud.js`, page in `src/ui/cloud_ui.js`)
+keeps a player's save online so the same game can be played on another device. The player signs in with
+Google through Supabase Auth (the same project as the ranking; a PKCE sign-in by hand, no library), and the
+save goes into the `cloud_saves` table set up by `tools/cloud.sql`: one row per signed-in player, reached
+only through `cloud_head`, `cloud_get`, `cloud_put` and `cloud_delete_me`, always as that player. The game
+saves after every run and when the app goes to the background. Every save raises the row's `rev`; a device
+only saves over the rev its game is built on, so when two devices both changed the game the player picks
+which one to keep (a load keeps the replaced game as a backup). On the live site the buttons show only once
+Google sign-in is turned on in the Supabase project; signing in works only on the live site.
+
+Setup (once): a Google Cloud OAuth client (web) with the redirect URI
+`https://qghklmbiqfmviukpxyjj.supabase.co/auth/v1/callback`; its id and secret go into Supabase →
+Authentication → Sign In / Providers → Google; Supabase → Authentication → URL Configuration: Site URL
+`https://harel-ben-or.github.io/survivalmon/`, Redirect URLs `https://harel-ben-or.github.io/survivalmon/**`.
+
 ## Copyright
 
 Copyright © 2026 Harel Ben-Or. **All rights reserved.** You're welcome to play the game and look at this

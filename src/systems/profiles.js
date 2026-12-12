@@ -2,7 +2,7 @@
 // Spirit Shrine, best run). Settings are shared. Profile 1 uses the original save keys, so a save
 // from before profiles simply becomes profile 1. Switching profile reloads the page.
 const INDEX = 'survivelmon.profiles';
-const PARTS = ['box', 'meta', 'shrine', 'best', 'pending', 'rank'];
+const PARTS = ['box', 'meta', 'shrine', 'best', 'pending', 'rank', 'cloud', 'run']; // (1.37 'cloud': a reset player is signed out of the cloud save too; 'run': a run left to continue)
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
 export const Profiles = {

@@ -78,7 +78,28 @@ export class World {
     this.flowDist = new Int16Array(FLOW * FLOW);
     this.flowX0 = 0; this.flowY0 = 0;
     this.flowFrom = -1;
+    // (1.38) what this run has used up on the map (gathered spots, searched houses), so a run left and
+    // continued later (Game.resumeRun) finds the same map as it was: usedState() / restoreUsed()
+    this.gone = new Set(); this.houseFlags = new Map();
     this.activate(this.spawn.x, this.spawn.y);
+  }
+  objKey(o) { return `${Math.round(o.x)},${Math.round(o.y)}`; }
+  usedState() {
+    const houses = [];
+    for (const c of this.chunks.values()) for (const h of c.houses) if (h.visited || h.looted) houses.push([h.id, h.visited ? 1 : 0, h.looted ? 1 : 0]);
+    return { gone: [...this.gone], houses };
+  }
+  restoreUsed(u) {
+    if (!u) return;
+    for (const k of u.gone || []) this.gone.add(k);
+    for (const [id, v, l] of u.houses || []) this.houseFlags.set(id, { v, l });
+    for (const c of this.chunks.values()) this.applyUsed(c);
+    this.activeKey = null; this.activate(this.spawn.x, this.spawn.y);
+  }
+  // (a new chunk, or one made before the restore)
+  applyUsed(c) {
+    if (this.gone.size) { const keep = (o) => !this.gone.has(this.objKey(o)); c.objects = c.objects.filter(keep); c.nodes = c.nodes.filter(keep); }
+    for (const h of c.houses) { const f = this.houseFlags.get(h.id); if (f) { h.visited = !!f.v; h.looted = !!f.l; } }
   }
 
   // ------------------------------------------------------------ chunks
@@ -106,6 +127,7 @@ export class World {
   }
   // Take an object off the map for good (a gathered spot).
   removeObject(o) {
+    this.gone.add(this.objKey(o));
     const c = o.chunk;
     if (c) { c.objects = c.objects.filter((x) => x !== o); c.nodes = c.nodes.filter((x) => x !== o); }
     this.objects = this.objects.filter((x) => x !== o);
@@ -247,6 +269,7 @@ class Chunk {
     this.seed = world.seed;
     this.rng = mulberry32(ihash(world.seed, cx, cy));
     this.generate();
+    if (world.gone) world.applyUsed(this); // (1.38) a continued run: what it had used up stays used
   }
   r() { return this.rng(); }
   ri(a, b) { return Math.floor(a + this.rng() * (b - a + 1)); }

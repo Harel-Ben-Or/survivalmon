@@ -14,7 +14,7 @@ import { playEvolve as playEvolveScene } from './cutscene.js';
 import { CAT_LABEL, itemDef, nameOf, iconOf } from '../systems/loot.js';
 import { SLOTS, HERO_MAX_LV } from '../entities/player.js';
 import { formatTime } from '../core/util.js';
-import { DEPTH_TIME, Infini } from '../systems/infini.js';
+import { Infini } from '../systems/infini.js';
 import { gateName, gateColor, gateLevel } from '../content/gates.js';
 import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
@@ -22,6 +22,10 @@ import { TouchControls } from './touch.js';
 import { TownUI } from './town_ui.js';
 import { TDUI } from './td_ui.js';
 import { ProfilesUI } from './profiles_ui.js';
+import { CloudUI } from './cloud_ui.js';
+import { Cloud } from '../systems/cloud.js';
+import { RunSave } from '../systems/runsave.js';
+import { Analytics } from '../systems/analytics.js';
 import { GuideUI } from './guide_ui.js';
 import { HandbookUI } from './handbook_ui.js';
 import { CardsUI } from './cards_ui.js';
@@ -157,6 +161,7 @@ export class UI {
         <button class="t-pill news-pill ${news ? 'glow' : ''}" data-act="news">✨ What's new</button>
         <a class="t-pill" href="${COMMUNITY_URL}" target="_blank" rel="noopener" data-act="community">💬 Community</a>
         <button class="t-pill" data-act="profiles">👤 ${esc(Profiles.active.name)}</button>
+        ${Cloud.visible ? `<button class="t-pill ${Cloud.conflict ? 'glow' : ''}" data-act="cloud">${this.cloudLabel()}</button>` : ''}
         <button class="t-pill" data-act="controls">📱 ${this.controlsLabel()}</button>
         ${document.fullscreenEnabled && !standalone() ? '<button class="t-pill" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
         ${window.__install && !standalone() ? '<button class="t-pill go" data-act="install">📲 Install app</button>' : ''}
@@ -235,6 +240,47 @@ export class UI {
     this.modalKind = 'iosfs';
   }
 
+  // (1.37) A run left before its end is waiting (systems/runsave.js): continue it, or start over. Starting over ends it
+  // as End run does: everything it earned comes home and its run summary shows (Run again starts the new run).
+  // heroId: a new run was just asked for (at a gate); null: the game was just opened (or the town's ▶ button)
+  showRunWaiting(heroId = null, sure = false) {
+    const s = RunSave.peek();
+    if (!s) return;
+    const g = this.g, m = s.sum || {}, fmt = (n) => Math.floor(n || 0).toLocaleString('en-US');
+    this.runAsk = heroId;
+    const line = [m.where, formatTime(m.time || 0), `hero Lv ${m.level || 1}`, `${fmt(m.kills)} KO`, `${fmt(m.coins)} coins`].filter(Boolean).join(' · ');
+    this.openModal(sure ? `
+      <div class="modal-box panel rw-box">${xBtn('data-act="rw-back"')}
+        <h2>End that run?</h2>
+        <p>The run you left (${esc(line)}) ends now, as with End run. Everything it earned so far is yours, but you can't continue it.</p>
+        <div class="rw-acts"><button class="btn rw-lose" data-act="rw-new-yes">End it</button><button class="btn secondary" data-act="rw-back">Back</button></div>
+      </div>` : `
+      <div class="modal-box panel rw-box">${xBtn('data-act="close"')}
+        <h2>You have a run going</h2>
+        <p class="rw-line">${esc(line)}</p>
+        <p>Continue it where you left off, or start over: that run ends and everything it earned is yours.</p>
+        <div class="rw-acts"><button class="btn go-btn" data-act="rw-go">▶ Continue the run</button><button class="btn secondary" data-act="rw-new">Start over</button></div>
+      </div>`);
+    this.modalKind = 'runwait';
+    if (g.mode === 'town') g.modal = 'runwait';
+  }
+  runWaitAct(act) {
+    const g = this.g, s = RunSave.peek();
+    if (act === 'rw-back') { this.showRunWaiting(this.runAsk); return; }
+    if (act === 'rw-new') { this.showRunWaiting(this.runAsk, true); return; }
+    const hero = this.runAsk;
+    this.closeModal(); g.modal = null;
+    if (act === 'rw-go' && s) { Box.save(); if (g.touchMode) this.enterFullscreen(); g.startRun(s.hero, { resume: s }); return; }
+    if (act === 'rw-new-yes') {
+      // the waiting run is put back without a sound and ended at once, as End run would: its coins, Spirit, shards,
+      // materials, team EXP and Ranger EXP come home, and its run summary shows (Run again starts a new run)
+      Analytics.track('run_drop', { seconds: Math.round(s?.time || 0) });
+      if (!s) { RunSave.clear(); this.updateRunChip?.(); return; }
+      try { Box.save(); g.startRun(s.hero, { resume: s, silent: true }); g.endRun('quit'); }
+      catch (e) { console.error(e); RunSave.clear(); if (hero) g.startRun(hero, { fresh: true }); else this.updateRunChip?.(); }
+    }
+  }
+
   showHelp() {
     const controls = this.g.touchMode
       ? `<b>Left thumb</b> — drag anywhere on the left side to move<br>
@@ -276,7 +322,7 @@ export class UI {
       <div class="xpbar"><div class="fill"></div></div><div class="teambar hidden"><div class="fill"></div></div>
       <div class="hud-strip">
         <div class="hs-left"><span class="hs-lv">Lv 1</span><span class="hs-boosts"></span><span class="hs-items"></span></div>
-        <div class="hs-mid"><span class="timer"><span class="t">00:00</span><small>left</small><i class="dbar hidden"><i></i></i></span><span class="phase"></span><span class="paused-chip hidden">⏸ paused</span></div>
+        <div class="hs-mid"><span class="timer"><span class="t">00:00</span><small>left</small></span><span class="phase"></span><span class="paused-chip hidden">⏸ paused</span></div>
         <div class="hs-right"><span class="cnt"><img class="px" src="${icon('coin', 2)}" alt="Coins"><b class="coins">0</b></span><span class="cnt hs-spirit"><img class="px" src="${icon('spirit', 2)}" alt="Spirit"><b class="spirit">0</b></span><span class="cnt">KO <b class="kills">0</b></span></div>
       </div>
       <div class="bossbar hidden"><div class="name"></div><div class="bar"><div></div></div></div>
@@ -293,7 +339,7 @@ export class UI {
     this.h = {
       xp: q('.xpbar .fill'), lv: q('.hs-lv'), xpbar: q('.xpbar'), team: q('.teambar .fill'), teambar: q('.teambar'), items: q('.hs-items'),
       coins: q('.coins'), spirit: q('.spirit'), kills: q('.kills'),
-      time: q('.timer .t'), dbar: q('.timer .dbar'), phase: q('.phase'), paused: q('.paused-chip'), boss: q('.bossbar'), bossName: q('.bossbar .name'), bossFill: q('.bossbar .bar div'),
+      time: q('.timer .t'), phase: q('.phase'), paused: q('.paused-chip'), boss: q('.bossbar'), bossName: q('.bossbar .name'), bossFill: q('.bossbar .bar div'),
       mini: q('.minimap canvas'), minimap: q('.minimap'), zone: q('.zone-chip'), feed: q('.feed'), catchCard: q('.catch-card'),
       boosts: q('.hs-boosts'), bag: q('.bag-btn'), bagN: q('.bag-n'),
       spells: [...this.el.hud.querySelectorAll('.spell')], dash: q('.dash .pip div'), combos: q('.combos-chip'),
@@ -341,20 +387,12 @@ export class UI {
       if (!first) { H.zone.classList.remove('pulse'); void H.zone.offsetWidth; H.zone.classList.add('pulse'); }
     }
     const left = Math.max(0, g.runLength - g.time), I = g.infini;
-    H.dbar.classList.toggle('hidden', !I);
     H.time.parentElement.classList.toggle('inf', !!I);
-    if (I) {
-      // Infiniwild: how strong the monsters are (their Depth) and a bar to the next one
-      const into = g.time - (I.depth - I.start) * DEPTH_TIME;
-      this.set('time', H.time, 'text', `Depth ${I.depth}`);
-      this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', `${formatTime(Math.ceil(Math.max(0, DEPTH_TIME - into)))} to ${I.depth + 1}`);
-      this.set('dbar', H.dbar.firstChild, 'width', `${Math.min(100, (100 * into) / DEPTH_TIME).toFixed(1)}%`);
-    } else {
-      // the story's road has no clock: how far it still is to Hearthvale instead
-      this.set('time', H.time, 'text', g.storyRun ? `${g.roadLeft()} m` : formatTime(Math.ceil(left)));
-      this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', g.storyRun ? 'to Hearthvale' : g.finalStand ? 'defeat the Night Lord' : 'left');
-    }
-    H.time.parentElement.classList.toggle('ending', !I && !g.storyRun && left < 5.5 && !g.finalStand);
+    // the story's road has no clock: how far it still is to Hearthvale instead. (1.36) An Infiniwild Depth is a full
+    // run with a clock like a gate's; the label says which Depth
+    this.set('time', H.time, 'text', g.storyRun ? `${g.roadLeft()} m` : formatTime(Math.ceil(left)));
+    this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', g.storyRun ? 'to Hearthvale' : g.finalStand ? 'defeat the Night Lord' : I ? `left · Depth ${I.depth}` : 'left');
+    H.time.parentElement.classList.toggle('ending', !g.storyRun && left < 5.5 && !g.finalStand);
     H.time.parentElement.classList.toggle('final', !!g.finalStand);
     const m = g.dayMinute;
     const blight = Math.round(((g.dark?.dmg ?? 1) - 1) * 10) * 10; // how much harder monsters hit, to the nearest 10%
@@ -369,8 +407,7 @@ export class UI {
 
     if (g.boss && !g.boss.dead) {
       H.boss.classList.remove('hidden');
-      const wait = I?.queue.length ? ` · ${I.queue.length} more waiting` : '';
-      this.set('bossn', H.bossName, 'text', g.boss.infDepth ? `Depth ${g.boss.infDepth} boss: ${g.boss.def.name}${wait}` : g.boss.def.name);
+      this.set('bossn', H.bossName, 'text', g.boss.def.name);
       this.set('bossf', H.bossFill, 'width', `${Math.max(0, (g.boss.hp / g.boss.maxHp) * 100).toFixed(1)}%`);
     } else H.boss.classList.add('hidden');
 
@@ -879,12 +916,12 @@ export class UI {
     this.h?.paused.classList.add('hidden');
     const won = kind === 'won', quit = kind === 'quit';
     const I = g.infini;
-    const title = I ? `Infiniwild: Depth ${I.depth}` : { won: 'You defeated the Night Lord!', timeup: "Time's up!", quit: 'Run ended', died: 'You were overwhelmed...' }[kind];
+    const title = I ? (won ? `Depth ${I.depth} won!` : `Infiniwild: Depth ${I.depth}`) : { won: 'You defeated the Night Lord!', timeup: "Time's up!", quit: 'Run ended', died: 'You were overwhelmed...' }[kind];
     const color = won || kind === 'timeup' ? '#9af08a' : quit ? 'var(--gold)' : '#ff8a7a';
     const news = [
       g.gateOpened?.length && `<div class="end-gate" style="color:${gateColor(g.gateOpened[0])}">${g.gateOpened.length > 1 ? `You beat the Night Lord! Every gate's Lv ${gateLevel(g.gateOpened[0])} is open now: pick any gate and level.` : `You beat the Night Lord! The ${gateName(g.gateOpened[0])} is open to you now.`}</div>`,
       g.allGates && '<div class="end-gate" style="color:#ffd84a">You beat every gate at Lv 4: every gate is conquered! The road to the Scar is open: Infiniwild.</div>',
-      I && `<div class="end-gate" style="color:#ff8fa3">${I.beaten ? `You beat the Depth ${I.beaten} boss.${I.beaten >= Infini.best && I.beaten >= I.start ? ` You can start a run at Depth ${I.beaten + 1} now.` : ''}` : 'No Depth boss beaten this run.'} Your record: Depth ${Infini.best || 0}.</div>`,
+      I && `<div class="end-gate" style="color:#ff8fa3">${I.beaten ? `You beat Depth ${I.beaten}'s Night Lord!${I.record ? ` New record: Depth ${I.beaten + 1} is open now.` : ''}` : `Depth ${I.depth}'s Night Lord still stands.`} Your record: ${Infini.best ? `Depth ${Infini.best}` : 'none yet'}.</div>`,
     ].filter(Boolean).join('');
     setTimeout(() => {
       if (g.mode !== 'end') return;
@@ -894,7 +931,7 @@ export class UI {
             <img class="px rr-hero" src="${artURL('hero', P.hero.id) || iconURL('hero', P.hero.id, 5)}" alt="">
             <div class="rr-title">
               <h2 style="color:${color}">${title}</h2>
-              <div class="rr-sub">${esc(Meta.heroName(P.hero.id))} · ${formatTime(rec.time)} survived${I ? ` · <span style="color:#ff4f6d">Infiniwild from Depth ${I.start}</span>` : g.tier ? ` · <span style="color:${gateColor(g.tier)}">${gateName(g.tier)}</span>` : ''}${newBest ? ' <span class="end-best">New best!</span>' : ''}</div>
+              <div class="rr-sub">${esc(Meta.heroName(P.hero.id))} · ${formatTime(rec.time)} survived${I ? ` · <span style="color:#ff4f6d">Infiniwild Depth ${I.depth}</span>` : g.tier ? ` · <span style="color:${gateColor(g.tier)}">${gateName(g.tier)}</span>` : ''}${newBest ? ' <span class="end-best">New best!</span>' : ''}</div>
               ${news}
             </div>
           </div>
@@ -955,7 +992,7 @@ export class UI {
 
   // ------------------------------------------------------------ input
   onClick(e) {
-    const t = e.target.closest('[data-guide],[data-act],[data-hero],[data-pick],[data-swap],[data-starter],[data-evolve],[data-buy],[data-pickhero],[data-mact],[data-pact],[data-talk],[data-hb-go],[data-hb-sec]');
+    const t = e.target.closest('[data-guide],[data-act],[data-hero],[data-pick],[data-swap],[data-starter],[data-evolve],[data-buy],[data-pickhero],[data-mact],[data-pact],[data-cact],[data-talk],[data-hb-go],[data-hb-sec]');
     if (!t) return;
     Audio.unlock();
     const g = this.g;
@@ -976,6 +1013,7 @@ export class UI {
     if (t.dataset.starter) { this.chooseStarter(t.dataset.starter); return; }
     if (t.dataset.mact) { Audio.play('click'); this.monsAct(t.dataset.mact, t); return; }
     if (t.dataset.pact) { Audio.play('click'); this.profAct(t.dataset.pact, t); return; }
+    if (t.dataset.cact) { Audio.play('click'); this.cloudAct(t.dataset.cact, t); return; } // (1.37) ☁️ Cloud save
     if (t.dataset.talk) { Audio.play('click'); this.talkAct(t.dataset.talk); return; }
     if (t.dataset.evolve) {
       const mon = Box.get(+t.dataset.evolve);
@@ -987,6 +1025,7 @@ export class UI {
     Audio.play('click');
     switch (t.dataset.act) {
       case 'profiles': this.closeModal(); this.showProfiles(); break;
+      case 'cloud': this.closeModal(); this.showCloud(); break; // (1.37)
       case 'rename-player': this.closeModal(); this.openCreator(true); break;
       case 'opening': this.replayOpening(); break;
       case 'goals': Audio.play('click'); this.openGoals(); break;
@@ -1011,11 +1050,13 @@ export class UI {
       }
       case 'play':
         if (g.touchMode) this.enterFullscreen();
-        if (Box.isEmpty && !Box.eggs.length) this.startOpening(); else g.toTown();
+        if (Box.isEmpty && !Box.eggs.length) this.startOpening(); else { g.toTown(); if (RunSave.has() && !this.modalKind && !g.modal && !this.guide && !document.querySelector('.story')) this.showRunWaiting(null); } // (1.37) a run left before its end
         break;
       case 'box': this.showRanch(); break;
       case 'town': g.toTown(true); break;
       case 'go': Box.save(); g.startRun(Meta.hero); break;
+      case 'rw-go': case 'rw-new': case 'rw-new-yes': case 'rw-back': this.runWaitAct(t.dataset.act); break; // (1.37) a run left to continue
+      case 'run-wait': this.closeModal(); this.showRunWaiting(null); break;
       case 'leave': this.closeModal(); g.modal = null; break;
       case 'evolve-go': this.playEvolve(); break;
       case 'evolve-later': case 'evolve-close': this.closeEvolve(); break;
@@ -1064,6 +1105,7 @@ export class UI {
       if (k === 'Escape') this.back();
       return;
     }
+    if (this.screen === 'cloud' && !this.modalKind) { if (k === 'Escape') this.back(); return; } // (1.37)
     if (this.modalKind === 'breedpreview') {
       if (k === 'Escape') this.closeModal();
       else if (k === 'Enter' || k === 'NumpadEnter') this.monsAct('breed', { dataset: {} });
@@ -1158,6 +1200,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, StatsUI, TreeUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, StatsUI, TreeUI);
 
 export { iconOf };

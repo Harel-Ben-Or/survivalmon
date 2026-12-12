@@ -10,6 +10,7 @@ export const WILD_TIME = 25; // seconds a wild survivalmon stays before it runs 
 import { rand, TAU, dist2 } from '../core/util.js';
 import { Audio } from '../core/audio.js';
 import { foeArmor } from '../systems/power.js';
+import { DEPTH_STEPS } from '../systems/infini.js';
 
 let nextId = 1;
 const COLORS = {
@@ -52,7 +53,7 @@ export class Enemy {
     this.xp = def.xp * (this.elite ? 12 : 1) * XP_PACE * tier.xp;
     // (1.34) Armor by kind (bosses 25, tanks 20, the rest 3, elites +10), +15% for every gate step past the North Gate
     // Lv 1 and on down Infiniwild's Depths (systems/power.js foeArmor); it blocks a share of every hit (Combat.damageEnemy)
-    const step = g.infini ? 15 + (g.infini.depth || 0) : Math.max(0, (g.tier || 1) - 1);
+    const step = g.infini ? 15 + DEPTH_STEPS * (g.infini.depth || 0) : Math.max(0, (g.tier || 1) - 1); // (1.36: a Depth is 4 old ones)
     this.armor = g.mode === 'td' ? 0 : foeArmor(this.boss ? 'boss' : def.behavior === 'tank' ? 'tank' : 'light', step) + (this.elite ? foeArmor('elite', step) : 0);
     this.knockRes = this.elite ? Math.max(0.6, def.knockRes || 0) : def.knockRes || 0;
     this.flying = def.behavior === 'flyer' || !!def.flying;

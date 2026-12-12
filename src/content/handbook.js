@@ -63,7 +63,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     'A run ends when you beat the Night Lord, when your health runs out, or when you tap **End run** in the pause menu (tap it twice).',
     '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you, and treasure chests left on the ground are opened for you.',
     '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill picks. Only a **won** run opens a new gate level.',
-    'At the end your bred eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, the run is counted when you open it again.',
+    'At the end your bred eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, it waits for you: continue it or end it the next time you play (see Leaving in the middle of a run).',
     '**The run summary** shows each currency and material as what you have now, with what this run added in green: **1.09M (+1.07M)**. Down the left are the run\'s numbers (bosses, elites, damage, coins a minute, chests...). On the right is every gear piece you got (**New**, a blueprint **BP**, a star **★** or turned into materials), the stones, eggs and survivalmons you found, and what each of your team did: damage with its share, damage taken and healing. The pause menu\'s **This run** tab shows the same while the run goes on.',
   ] },
   { h: 'Houses and buildings', body: [
@@ -130,7 +130,7 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
   { h: 'Levels in a run', body: [
     'Monsters drop blue {i:gem_s} **EXP gems**. Walk near them to pick them up. A full EXP bar is a **level up**: pick 1 of 3 cards.',
     'Your level only lasts for the run: every run starts again at level 1. Each level also makes your survivalmons hit 2% harder, and gives Ranger EXP for your [[tree|Ranger Rank]].',
-    'The top level is **Lv 80**. Up to Lv 70 levels come quickly; from Lv 70 each level needs 1.6 times the EXP of the one before, so Lv 80 takes a long Infiniwild run. At Lv 80 the bar says MAX, and every full bar of EXP after that heals you a quarter of your Max HP.',
+    'The top level is **Lv 80**. Up to Lv 70 levels come quickly; from Lv 70 each level needs 1.6 times the EXP of the one before, so Lv 80 is a long way off. At Lv 80 the bar says MAX, and every full bar of EXP after that heals you a quarter of your Max HP.',
     'For strength that lasts, raise your Ranger Rank, train at the [[training|Training Hall]] and level up your [[gear]].',
   ] },
   { h: 'Ranger Rank', body: [
@@ -588,6 +588,18 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
   { h: 'Your save', body: [
     'Your game saves by itself, on this device, in this browser or app. Clearing the browser\'s data erases it. On iPhone, the Home Screen game keeps its own save, apart from Safari\'s.',
   ] },
+  { h: 'Leaving in the middle of a run', body: [
+    'Need to go? Just close the game. Your run is kept as it is: the map, the clock, your hero\'s level, cards and weapons, your team, the bosses still up and everything you\'ve earned so far.',
+    'The next time you open the game, it asks: **▶ Continue the run**, or **Start over**. While a run is waiting, **▶ Continue run** shows in town too. Starting a new run at a gate asks first.',
+    '**Start over** ends the waiting run as **End run** does: everything it earned so far comes home (coins, Spirit, Skyfall Shards, materials, EXP, and the survivalmons, gear, stones and Starseeds you found) and its run summary shows. Nothing from a run is ever lost.',
+    'A waiting run stays on this device: the cloud save doesn\'t carry it.',
+  ] },
+  { h: 'Cloud save', body: [
+    '**☁️ Cloud save** (on the title screen, and in the **📋 Menu** in town) keeps your game online too. Sign in with Google once: your game is saved online after every run and when you leave the game.',
+    'On a new phone or computer, open Survivalmon, tap **☁️ Cloud save** on the title screen and sign in with the same Google account. Your game comes with you. It works on the website, on iPhone and in the Google Play app.',
+    'Played on two devices without signing in between? The game shows both and asks which one to keep. When you load the cloud\'s game, this device\'s game is kept as a backup you can bring back.',
+    'Each player (👤 Players) has their own cloud save. **Sign out** keeps the game on the device. **Delete my cloud save** deletes the online copy and your sign-in.',
+  ] },
   { h: 'Players', body: [
     '**👤 Players** keeps several saves on one device, one for each player: New player, Rename, Reset and Delete (tap twice to be sure). Each player has their own progress. Music, controls, play stats and Hide me are shared.',
     '**✎ Your character** in the town menu changes your name and whether you play as a boy or a girl.',
@@ -626,7 +638,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
     ] },
     '**Epic:** none at North Gate Lv 1, 8% of drops at East Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
     '**Legendary:** a Night Lord can leave one from the South Gate Lv 1 (10%), and from the **North Gate Lv 2** on he always does. From North Gate Lv 2 the other bosses have a 3% chance too. It is always a piece for the hero you play.',
-    '**Mythic:** Night Lords in [[infini|Infiniwild]] leave Mythic pieces from Depth 15 on: 2% at Depth 15, 1% more every Depth, up to 12%, and one piece a run at most. The login calendar and big gifts give some too (see [[rewards]]), and 10 Legendary [[cards|card stamps]] buy one.',
+    '**Mythic:** Night Lords in [[infini|Infiniwild]] leave Mythic pieces from Depth 4 on: 2% at Depth 4, 3% more every Depth, up to 12% from Depth 8, and one piece a run at most. The login calendar and big gifts give some too (see [[rewards]]), and 10 Legendary [[cards|card stamps]] buy one.',
   ] },
   { h: 'Levels', body: [
     'Tap a piece at the Workshop to level it up. A level belongs to the piece, so it keeps it when you swap pieces.',
@@ -660,32 +672,30 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
 ] };
 
 const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The **Starfall Tower**, past the Ranch (Keeper Vesper). It opens once you have won every gate at Lv 4.', sections: [
-  { h: 'A run that never ends', body: [
-    'Infiniwild is the crater where the star fell. There is no timer: the run goes on until you fall or end it.',
+  { h: 'Depth by Depth', body: [
+    'Infiniwild is the crater where the star fell, and it goes down **Depth** by Depth, with no bottom.',
     'The night the star fell, a piece of it hit the Starfall Tower. It beats with the heart of the Scar, so once you have seen the Scar, its portal takes you there.',
     'To go in, talk to **Keeper Vesper** in the Starfall Tower and tap **Step through**. The team screen then has the **Depth** to start at instead of a gate. The gate guards only take you through the gates.',
     { ul: [
-      'Every **2 minutes** you go a **Depth** deeper. Depth 1 is as hard as the West Gate Lv 4.',
-      'Each Depth, monsters get 17% more health, hit 9% harder, move a little faster and come a little more often. Rewards grow 10% a Depth.',
+      'Every Depth is a full **8:00 run**, like a gate: bosses at 2, 4 and 6 minutes, and the **Night Lord** at the end.',
+      'Beat the Night Lord and you **win the Depth**: the next one opens.',
+      'Depth 1 is one step harder than the West Gate Lv 4. Each Depth after it, monsters have 36% more health, hit 22% harder, come 20% more often and move 8% faster (up to 40% faster). Rewards grow 40% of the West Gate Lv 4\'s a Depth.',
       'It is always night in the Scar.',
     ] },
   ] },
-  { h: 'Bosses', body: [
-    'When a Depth ends, its **boss** comes. Only one boss is out at a time: the next waits until it falls. Each boss is as strong as its own Depth.',
-    'Every **5th Depth** the boss is a **Night Lord**. Beating him does not end the run. Every boss gives a skill pick.',
-  ] },
   { h: 'Where to start', body: [
     'Every Infiniwild run starts fresh: **hero Lv 1, weapon Lv 1, no cards**. When you fall, the run\'s build is gone, but everything it found stays: coins, gear, Starseeds, catches and the rest.',
-    'You can **start at any Depth** from 1 to one past your record. Beat Depth 14\'s boss and you can start anywhere from Depth 1 to Depth 15.',
-    'A deeper start saves time, but you meet strong monsters with a fresh hero. Right at your record a Lv 1 hero falls in seconds; a start about **halfway to your record** usually gets as deep as a start at Depth 1, in less time. The « and » buttons jump to Depth 1 and your deepest start.',
+    'You can **start at any Depth** you have opened: from Depth 1 to one past your record. Win Depth 4 and you can start anywhere from Depth 1 to Depth 5. The « and » buttons jump to Depth 1 and your deepest.',
+    'Until **1.36** a Depth was 2 minutes of one long run. A record from then counts one Depth for every 4 of the old ones (Depth 13 became Depth 3).',
   ] },
   { h: 'Starseeds', body: [
-    'Every Depth boss drops {i:starseed} **Starseeds**, and they go straight to your bank. Starseeds take a survivalmon past Lv 70 (see [[levels]]).',
-    { tbl: [['Boss', 'Starseeds'], ['A normal boss', '1, plus 1 more every 5 Depths (Depth 10: 3)'], ['A Night Lord', '5, plus 1 for every 2 Depths (Depth 10: 10, Depth 20: 15, Depth 30: 20)']] },
+    'Every boss in Infiniwild drops {i:starseed} **Starseeds**, and they go straight to your bank. Starseeds take a survivalmon past Lv 70 (see [[levels]]).',
+    { tbl: [['Boss', 'Starseeds'], ['Each of the 3 bosses', '1, plus 1 for every 2 Depths (Depth 4: 3)'], ['The Night Lord', '4, plus 2 a Depth (Depth 1: 6, Depth 5: 14, Depth 10: 24)']] },
+    'A won Depth 1 pays 9 Starseeds, Depth 5 pays 23, Depth 10 pays 42.',
   ] },
   { h: 'Other rewards', body: [
-    { ul: ['45% of gear drops are Epic. Every Night Lord leaves a Legendary piece.', 'From **Depth 15**, Night Lords can leave **Mythic** gear, one piece a run at most (see [[gear]]).', 'Skyfall Shards, and the achievement Into the Scar for Depth 5, 10, 20 and 30.'] },
-    'Your record is the deepest Depth whose boss you beat. It is on the Hall of Fame\'s Best Depth board.',
+    { ul: ['45% of gear drops are Epic. Every Night Lord leaves a Legendary piece.', 'From **Depth 4**, the Night Lord can leave **Mythic** gear, one piece a run at most (see [[gear]]).', 'Skyfall Shards, and the achievement Into the Scar for Depth 1, 3, 5 and 8.'] },
+    'Your record is the deepest Depth you have won. It is on the Hall of Fame\'s Best Depth board.',
   ] },
 ] };
 
@@ -743,7 +753,7 @@ const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', wh
   ] },
   { h: 'Big gifts', body: [
     'One-time prizes for big moments, with lots of Skyfall Shards and Epic, Legendary or Mythic gear:',
-    { ul: ['Your first won run, and every gate won at Lv 1, 2, 3 and 4.', 'A survivalmon at Lv 50, 70 and 100.', 'Finding 50, 150 and every survivalmon.', '50 and all 100 Collection cards; 42 and all 84 achievement cards.', 'Beating the Depth 10, 25, 50 and 100 bosses in [[infini|Infiniwild]].'] },
+    { ul: ['Your first won run, and every gate won at Lv 1, 2, 3 and 4.', 'A survivalmon at Lv 50, 70 and 100.', 'Finding 50, 150 and every survivalmon.', '50 and all 100 Collection cards; 42 and all 84 achievement cards.', 'Winning Depth 3, 6, 12 and 25 in [[infini|Infiniwild]].'] },
     'Something you did before these came still counts: its gift is ready to claim.',
   ] },
 ] };
@@ -771,7 +781,7 @@ const HALL = { id: 'hall', name: 'Hall of Fame', icon: 'up_crit', where: 'Champi
     'Everyone who plays is ranked on five boards. The top 3 of each stand on a podium with their hero and survivalmons.',
     { tbl: [['Board', 'What counts'],
       ['Strongest player', 'Team Power: your hero (with gear and Training) plus your 5 strongest team members, as a run starts. Your best ever is kept.'],
-      ['Best Depth', 'The deepest Depth whose boss you beat in Infiniwild. Players who haven\'t reached it are ranked by their furthest gate.'],
+      ['Best Depth', 'The deepest Depth you have won in Infiniwild. Players who haven\'t reached it are ranked by their furthest gate.'],
       ['Strongest mon', 'The Power of your single strongest survivalmon. Tap a row to see it.'],
       ['Survilection', 'How many survivalmons you have found.'],
       ['Cards', 'Points for your cards (below).']] },

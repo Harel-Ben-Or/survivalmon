@@ -14,21 +14,24 @@ export const MAX_RANK = 100;
 export const TREE_HEROES = TH; // (Dec 12) every hero has a skill tree
 // Ranger EXP (hero levels reached in runs) from Rank r to r + 1: about 2 runs a Rank at first, 25 near Rank 100
 export const rankNeed = (r) => Math.round(6 + (r * r) / 120);
-// A save from before 1.34: the Rank its progress would have reached (gate levels won, then Infiniwild's Depths).
+// A save from before 1.34: the Rank its progress would have reached (gate levels won, then Infiniwild's Depths;
+// 1.36: a Depth is worth 4 of the old 2-minute ones the curve was made for).
 // (Dec 12) the first gates raised to the Ranks the round 8 bots had there, so 1 gate won already opens a path
 const FIRST = [1, 28, 41, 52, 61];
 export function rankFromProgress(gates, depth) {
   if (!gates) return 1;
-  const s = gates + (depth || 0);
+  const s = gates + 4 * (depth || 0);
   return Math.min(MAX_RANK, Math.round(s <= 4 ? FIRST[s] : 61 + 2.5 * (s - 4)));
 }
 
-// The bonus points (25 at most), from milestones: 4 for the Lv 4 gates, 6 for Infiniwild's Depths 5 to 30, 1 for hero
-// Lv 80 in a run, 3 for bosses defeated, 3 for monsters defeated, 1 for every 10 achievement cards (8 at most)
+// The bonus points (25 at most), from milestones: 4 for the Lv 4 gates, 6 for Infiniwild's Depths 1 to 6 (1.36; were
+// the old 2-minute Depths 5, 10 ... 30), 1 for hero
+// Lv 75 in a run (was 80), 3 for bosses defeated, 3 for monsters defeated, 1 for every 10 achievement cards (8 at most)
 export const BONUS_RULES = [
   { id: 'gates4', name: 'Lv 4 gates won', max: 4, have: () => ['north', 'east', 'south', 'west'].filter((s) => (Meta.data.gateWon?.[s] || 0) >= 4).length },
-  { id: 'depths', name: 'Infiniwild Depths 5, 10 ... 30', max: 6, have: () => Math.min(6, Math.floor((Meta.data.inf?.best || 0) / 5)) },
-  { id: 'lv80', name: 'Hero Lv 80 in a run', max: 1, have: () => (bestLevel() >= 80 ? 1 : 0) },
+  { id: 'depths', name: 'Infiniwild Depths 1 to 6', max: 6, have: () => Math.min(6, Meta.data.inf?.best || 0) },
+  // (1.36) Lv 75: with Infiniwild's Depths 8:00 long, Lv 80 is out of reach (the strongest 8:00 runs end at Lv 68-75)
+  { id: 'lv80', name: 'Hero Lv 75 in a run', max: 1, have: () => (bestLevel() >= 75 ? 1 : 0) },
   { id: 'bosses', name: 'Bosses defeated: 25, 100, 400', max: 3, have: () => [25, 100, 400].filter((n) => (Meta.data.bossKills || 0) >= n).length },
   { id: 'kills', name: 'Monsters defeated: 10,000, 100,000, 1,000,000', max: 3, have: () => [1e4, 1e5, 1e6].filter((n) => kills() >= n).length },
   { id: 'cards', name: 'Every 10 achievement cards', max: 8, have: () => Math.min(8, Math.floor(achvCards() / 10)) },
