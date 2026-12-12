@@ -28,7 +28,7 @@ import { CardsUI } from './cards_ui.js';
 import { RewardsUI } from './rewards_ui.js';
 import { StatsUI } from './stats_ui.js';
 import { TreeUI } from './tree_ui.js';
-import { MW, mwText, mwDps } from '../systems/monweapons.js';
+import { MW, mwText, mwDps, mwIconURL } from '../systems/monweapons.js';
 import { NPCS } from '../content/npcs.js';
 
 const NPCS_ACT = (id) => !!NPCS[id]?.act;
@@ -383,7 +383,7 @@ export class UI {
     const pip = (id, lvl, max, title) => `<span class="hs-item" title="${esc(title)} Lv ${lvl}"><img class="px" src="${icon(id, 2)}" alt=""><b>${lvl >= max ? 'M' : lvl}</b></span>`;
     const main = P.main ? `<span class="hs-item hs-main" title="${esc(wName(P.main))} Lv ${P.main.level}"><img class="px" src="${icon(wIcon(P.main), 2)}" alt=""><b>${P.main.level >= MAX_WLV ? 'M' : P.main.level}</b></span>` : '';
     // (1.34) the mon weapons the team taught: the mon's face, the weapon's color, its level
-    const mw = (g.mw?.owned || []).map((o) => `<span class="hs-item hs-mw" style="--c:${MW[o.id].c}" title="${esc(MW[o.id].n)} Lv ${o.lv}"><img class="px" src="${artURL('creature', o.id)}" alt=""><b>${o.lv >= 10 ? 'M' : o.lv}</b></span>`).join('');
+    const mw = (g.mw?.owned || []).map((o) => `<span class="hs-item hs-mw" style="--c:${MW[o.id].c}" title="${esc(MW[o.id].n)} Lv ${o.lv}"><img class="px" src="${mwIconURL(o.id)}" alt=""><b>${o.lv >= 10 ? 'M' : o.lv}</b></span>`).join('');
     H.items.innerHTML = main + mw + P.weapons.map((w) => pip(WEAPONS[w.id].icon, w.level, WEAPONS[w.id].max, WEAPONS[w.id].name)).join('');
     H.spells.forEach((el) => el.classList.add('hidden')); // spells are gone from runs
     H.combos.innerHTML = '';
@@ -546,10 +546,10 @@ export class UI {
     // name and icon, and the change as "140% ──+8%──▶ 148%". No rarity label: the color says it.
     const face = (src) => (src ? `<img class="px" src="${src}" alt="">` : '');
     const heroFace = artURL('hero', P.hero.id), monFace = P.pets[0] ? artURL('creature', P.pets[0].species) : '';
-    const card = (i, { who, cls = '', style = '', title, img, lv = '', mid = '', num = '' }) => {
+    const card = (i, { who, cls = '', style = '', title, img, badge = '', lv = '', mid = '', num = '' }) => {
       const pat = cardPattern(who) ? '<div class="xc-pat"></div>' : '';
       return `<div class="card up-card k-${who} ${cls} clickable" data-pick="${i}" ${style ? `style="${style}"` : ''}>${pat}${mid.band || ''}
-        <div class="title">${esc(title)}</div>${img ? `<img class="px xc-ic" src="${img}" alt="">` : ''}${lv ? `<span class="xc-lv">${esc(lv)}</span>` : ''}
+        <div class="title">${esc(title)}</div>${img ? badge ? `<span class="xc-icw"><img class="px xc-ic" src="${img}" alt="">${badge}</span>` : `<img class="px xc-ic" src="${img}" alt="">` : ''}${lv ? `<span class="xc-lv">${esc(lv)}</span>` : ''}
         ${mid.html || ''}${num ? `<div class="xc-num">${num}</div>` : ''}<span class="key kb">${i + 1}</span></div>`;
     };
     const band = (inner, bg = '') => ({ band: `<div class="xc-band"${bg ? ` style="background:${bg}"` : ''}>${inner}</div>` });
@@ -564,8 +564,10 @@ export class UI {
       if (c.kind === 'mw') { // (1.34) a mon weapon: new, or a level (systems/monweapons.js)
         const W = MW[c.id], pts = g.mw?.pts[c.id] || 0, k = (P.stats.might || 1) * (1 + g.blessed().dmg);
         const was = c.to > 1 ? Math.round(mwDps(pts, c.to - 1) * k) : 0, now = Math.round(mwDps(pts, c.to) * k);
-        return card(i, { who: 'wpn', cls: 'wpn mw', style: `--rc:${W.c}`, title: W.n, img: artURL('creature', c.id), lv: c.to === 1 ? 'New' : `Lv ${c.to - 1} → ${c.to}`,
-          mid: { ...band(`${face(artURL('creature', c.id))}${esc(SPECIES[c.id]?.name || c.id)}'s weapon`, W.c), html: text(mwText(c.id, c.to)) },
+        // (Dec 12) the weapon's own icon, with the mon that teaches it as a badge on its corner (was a band on top)
+        const who = esc(SPECIES[c.id]?.name || c.id);
+        return card(i, { who: 'wpn', cls: 'wpn mw', style: `--rc:${W.c}`, title: W.n, img: mwIconURL(c.id), badge: `<img class="px xc-badge" src="${artURL('creature', c.id)}" alt="" title="${who}'s weapon">`, lv: c.to === 1 ? `New · ${who}'s` : `Lv ${c.to - 1} → ${c.to}`,
+          mid: { html: text(mwText(c.id, c.to)) },
           num: changeHTML([['Damage a second', c.to > 1 ? String(was) : '', String(now)], ['Weapon points', '', (Math.round(pts * 10) / 10).toString()]], '') });
       }
       if (c.kind === 'wpath') {
@@ -783,7 +785,7 @@ export class UI {
     g.modal = 'pause';
     this.prompt(null);
     const mainRow = (P.main ? `<div class="inv-item"><img class="px" src="${icon(wIcon(P.main), 2)}">${esc(wName(P.main))} <b>${P.main.tree ? 'from your skill tree' : `Lv ${P.main.level}`}</b></div>` : '')
-      + (g.mw?.owned || []).map((o) => `<div class="inv-item"><img class="px" src="${artURL('creature', o.id)}">${esc(MW[o.id].n)} <b>Lv ${o.lv}</b> <small style="color:var(--muted)">${Math.round(g.runStats.mw?.[o.id] || 0).toLocaleString()} damage</small></div>`).join('');
+      + (g.mw?.owned || []).map((o) => `<div class="inv-item"><img class="px" src="${mwIconURL(o.id)}">${esc(MW[o.id].n)} <b>Lv ${o.lv}</b> <small style="color:var(--muted)">${Math.round(g.runStats.mw?.[o.id] || 0).toLocaleString()} damage</small></div>`).join('');
     const row = (cat, list) => list.length ? list.map((i) => {
       const d = itemDef(cat, i.id);
       return `<div class="inv-item"><img class="px" src="${icon(d.icon, 2)}">${esc(d.name)} <b>Lv ${i.level}</b></div>`;

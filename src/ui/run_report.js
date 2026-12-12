@@ -11,6 +11,7 @@ import { SPECIES, STONES, petXpFor, MAX_PET_LEVEL } from '../content/species.js'
 import { pieceName, setTier, gearIcon } from '../content/gear.js';
 import { TIERS, PASSIVES } from '../content/skills.js';
 import { formatTime } from '../core/util.js';
+import { MW, mwIconURL } from '../systems/monweapons.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
@@ -103,6 +104,27 @@ export function teamHTML(g, { ended, level } = {}) {
     }).join('')}${P.pets.length ? '' : '<em class="rr-none">No survivalmons came along</em>'}</div>`;
 }
 
+// (Dec 12, the owner's ask) the mon weapons, laid out like the team: what each one dealt (its share of your hero's
+// damage, which counts it too), the damage its blocks kept off you, and the HP it healed (you and the team)
+export function mwHTML(g) {
+  const R = g.runStats || {}, D = R.mw || {}, X = R.mwx || {}, own = g.mw?.owned || [];
+  const ids = [...new Set([...own.map((o) => o.id), ...Object.keys(D), ...Object.keys(X)])].filter((id) => MW[id]);
+  if (!ids.length) return '';
+  const heroDealt = R.chars?.hero?.dealt || 0;
+  const num = (n, k) => { n = Math.round(n || 0); return `<b class="rr-n ${k}${n ? '' : ' none'}" title="${n.toLocaleString()}">${n ? short(n) : '–'}</b>`; };
+  ids.sort((a, b) => (D[b] || 0) - (D[a] || 0));
+  return `<div class="rr-sec"><div class="rr-team rr-mw"><div class="rr-row rr-heads"><span></span><span class="rr-label">Mon weapons</span><span class="dealt">Damage</span><span class="blocked">Blocked</span><span class="healed">Healed</span></div>${
+    ids.map((id) => {
+      const W = MW[id], o = own.find((x) => x.id === id), d = D[id] || 0, pct = heroDealt ? Math.min(100, (100 * d) / heroDealt) : 0;
+      return `<div class="rr-row" style="--c:${W.c}">
+        <span class="end-pic" title="${esc(SPECIES[id]?.name || '')}'s weapon"><img class="px" src="${mwIconURL(id)}" alt=""></span>
+        <div class="rr-who"><b title="${esc(W.n)}">${esc(W.n)}</b><span class="rr-prog"><span class="rr-mwlv">${o ? (o.lv >= 10 ? 'Max' : `Lv ${o.lv}`) : ''}</span><span class="rr-kind">${esc(W.kind)}</span></span></div>
+        <div class="rr-dmg">${num(d, 'dealt')}<i class="rr-share" title="${Math.round(pct)}% of your hero's damage"><i style="width:${pct.toFixed(1)}%"></i></i><small>${Math.round(pct)}%</small></div>
+        ${num(X[id]?.blocked, 'blocked')}${num(X[id]?.healed, 'healed')}
+      </div>`;
+    }).join('')}</div></div>`;
+}
+
 // What the run found: gear (with what became of each piece), stones, eggs and the survivalmons caught
 export function lootHTML(g, { ended } = {}) {
   const P = g.player, L = g.runStats?.loot || { gear: [], stones: [], eggs: [] };
@@ -135,5 +157,5 @@ export function lootHTML(g, { ended } = {}) {
 export function reportBody(g, o = {}) {
   return `<div class="rr-body">${statsHTML(g, o)}<div class="rr-main">
     <div class="rr-sec">${lootHTML(g, o)}</div>
-    <div class="rr-sec"><div class="rr-label rr-pool">Your team${o.ended && g.poolShare ? ` · +${g.poolShare.share.toLocaleString()} EXP each` : ''}</div>${teamHTML(g, o)}</div></div></div>`;
+    <div class="rr-sec"><div class="rr-label rr-pool">Your team${o.ended && g.poolShare ? ` · +${g.poolShare.share.toLocaleString()} EXP each` : ''}</div>${teamHTML(g, o)}</div>${mwHTML(g)}</div></div>`;
 }

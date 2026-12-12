@@ -8,6 +8,15 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.35', date: '12 Dec 2026',
+    notes: [
+      "Every mon weapon has its own icon, with the mon that teaches it on the corner",
+      'Mon weapons in the run summary: see how much damage each one did, how much Stone Shield blocked and how much Healing Halo healed',
+      'The Stats screen is a tidy table now: every source has its own column',
+      'The skill tree is smaller and cleaner',
+    ],
+  },
+  {
     v: '1.34', date: '12 Dec 2026',
     gift: { until: '2026-12-26', shards: 1000 }, // (the player's choice, Dec 12: "this update is big")
     notes: [

@@ -24,14 +24,14 @@ const pct = (f) => ({ get: f, unit: '%' });
 export const HERO_ROWS = [
   { k: 'maxHp', name: 'Max HP', get: (s) => s.maxHp, unit: '' },
   { k: 'regen', name: 'Regen', get: (s) => s.regen, unit: ' HP/s', dec: 2 },
-  { k: 'armor', name: 'Armor', get: (s) => s.armor, unit: '', note: (s) => `${armorPct(s.armor)}% less damage` },
+  { k: 'armor', name: 'Armor', get: (s) => s.armor, unit: '', note: (s) => `${armorPct(s.armor)}% less damage taken` },
   { k: 'might', name: 'Attack', ...pct((s) => s.might * 100) },
   { k: 'haste', name: 'Attack speed', get: (s) => s.atkSpeed ?? 100 / s.cooldown, unit: '' },
   { k: 'speed', name: 'Move speed', ...pct((s) => (s.speed / 64) * 100) },
   { k: 'area', name: 'Area', ...pct((s) => s.area * 100) },
   { k: 'amount', name: 'Extra projectiles', get: (s) => s.amount, unit: '' },
-  { k: 'crit', name: 'Crit chance', ...pct((s) => s.crit * 100), note: (s) => `counts up to ${Math.round((s.critTop ?? 1) * 100)}%${s.crit > 1 ? `; past 100% it lifts the crit range to ${Math.round(100 * Math.min(0.15, -0.15 + (s.crit - 1) * 0.1))}%…+15%` : ''}` },
-  { k: 'critMult', name: 'Crit damage', ...pct((s) => s.critMult * 100), note: () => 'a crit rolls 15% either way' },
+  { k: 'crit', name: 'Crit chance', ...pct((s) => s.crit * 100), note: (s) => `counts up to ${Math.round((s.critTop ?? 1) * 100)}%${s.crit > 1 ? ` · range ${Math.round(100 * Math.min(0.15, -0.15 + (s.crit - 1) * 0.1))}%…+15%` : ''}` },
+  { k: 'critMult', name: 'Crit damage', ...pct((s) => s.critMult * 100), note: () => 'each crit rolls 15% either way' },
   { k: 'magnet', name: 'Pickup range', ...pct((s) => (s.magnet / 30) * 100) },
   { k: 'growth', name: 'EXP gain', ...pct((s) => s.growth * 100) },
   { k: 'luck', name: 'Luck', opt: true, ...pct((s) => s.luck * 100) },
@@ -55,6 +55,8 @@ export const TEAM_ROWS = [
   { k: 'tcrit', name: 'Team crit chance', get: (s, T) => T.crit * 100, unit: '%', plus: true },
 ];
 const ALL_ROWS = [...HERO_ROWS, ...TEAM_ROWS];
+// the Stats table's column heads (the full name is the tooltip)
+const SHORT = { base: 'Base', rank: 'Rank', tree: 'Tree', hero: 'Hero', training: 'Hall', shrine: 'Shrine', cards: 'Cards', gear: 'Gear', sets: 'Sets', levels: 'Gear Lv', skills: 'Skills', run: 'Run' };
 const sign = (d) => (d > 0 ? '+' : '−');
 const showVal = (r, v) => `${r.plus && v > 0 ? '+' : ''}${fmtN(v, r.dec)}${r.unit}`;
 const showDelta = (r, d) => `${sign(d)}${fmtN(Math.abs(d), r.dec)}${r.unit}`;
@@ -99,6 +101,8 @@ export const StatsUI = {
     if (!box) return;
     const heroes = HEROES.filter((h) => Meta.isHeroUnlocked(h.id));
     const pick = heroes.length > 1 ? `<div class="hero-pick stx-heroes">${heroes.map((h) => `<button class="hero-chip ${h.id === this.stxHero ? 'sel' : ''}" data-act="stx-hero" data-h="${h.id}"><img class="px" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""><span>${esc(Meta.heroName(h.id))}${h.id === Meta.hero ? ' ★' : ''}</span></button>`).join('')}</div>` : '';
+    const bar = box.parentElement.querySelector('.ms-bar');
+    if (bar) box.parentElement.style.setProperty('--stx-top', `${bar.offsetHeight + 1}px`);
     box.innerHTML = pick + this.statsBody(evalTown(this.stxHero), { hero: this.stxHero, since: this.stxSince, tab: this.stxTab || 'hero', town: true });
   },
   // a snapshot of every number, to mark what changed next time
@@ -122,20 +126,33 @@ export const StatsUI = {
     const body = tab === 'team' ? this.stxTeamHTML(ev, since, opt) : tab === 'other' ? this.stxOtherHTML(ev, opt) : this.stxRowsHTML(HERO_ROWS, ev, since) + danger;
     return `${head}<div class="rr-tabs stx-tabs">${tabs}</div><div class="stx-body">${body}</div>`;
   },
-  // rows: a stat's name, its number (▲ ▼ since last time) and its parts by source
+  // (Dec 12, the owner's ask: tighter, every source lined up) a table: a stat a row, its total (▲ ▼ since last
+  // time), then one column for each source, in the same order on every row; a source nobody uses here gets no column
   stxRowsHTML(rows, ev, since) {
-    return `<div class="stx-list">${rows.map((r) => {
+    const list = rows.map((r) => {
       const b = breakdown(ev, r.get), base = b.parts[0]?.v ?? 0;
-      if (r.opt && !changed(r, b.total, base)) return '';
-      const was = since?.vals?.[r.k], d = was === undefined ? 0 : round(b.total, r.dec) - was;
-      const parts = b.parts.filter((p) => p.id !== 'base' || Math.abs(p.v) > 1e-9).map((p) => {
-        const S = SOURCES[p.id];
-        return `<i style="--c:${S.color}">${esc(S.name)} <b>${p.id === 'base' ? showVal(r, p.v) : showDelta(r, p.v)}</b></i>`;
-      }).join('');
-      return `<div class="stx-row"><span class="stx-name">${esc(r.name)}</span><b class="stx-val">${showVal(r, b.total)}${r.note ? ` <small>${esc(r.note(ev.stats))}</small>` : ''}</b>
-        ${d ? `<span class="stx-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${showDelta(r, d).replace(/^[+−]/, '')}</span>` : '<span class="stx-d"></span>'}
-        <span class="stx-parts">${parts}</span></div>`;
-    }).join('')}</div>`;
+      if (r.opt && !changed(r, b.total, base)) return null;
+      const was = since?.vals?.[r.k], d = was === undefined ? 0 : round(b.total, r.dec) - was, by = {};
+      for (const p of b.parts) by[p.id] = (by[p.id] || 0) + p.v;
+      return { r, b, d, by };
+    }).filter(Boolean);
+    const shows = (x, id) => (id === 'base' ? Math.abs(x.by.base || 0) > 1e-9 : changed(x.r, x.by[id] || 0, 0));
+    const cols = Object.keys(SOURCES).filter((id) => list.some((x) => shows(x, id)));
+    const anyD = list.some((x) => x.d);
+    const unit = (r) => (r.unit.startsWith(' ') ? '' : r.unit); // (HP/s only in the total)
+    const cell = (x, id) => {
+      if (!shows(x, id)) return '<td></td>';
+      const v = x.by[id], r = { ...x.r, unit: unit(x.r) };
+      return `<td style="--c:${SOURCES[id].color}">${id === 'base' ? showVal(r, v) : showDelta(r, v)}</td>`;
+    };
+    const head = `<tr><th class="stx-name"></th><th class="stx-tot">Total</th>${anyD ? '<th></th>' : ''}${cols.map((id) => `<th style="--c:${SOURCES[id].color}" title="${esc(SOURCES[id].name)}">${esc(SHORT[id] || SOURCES[id].name)}</th>`).join('')}</tr>`;
+    const body = list.map((x) => `<tr><th class="stx-name" scope="row">${esc(x.r.name)}</th>
+      <td class="stx-val">${showVal(x.r, x.b.total)}${x.r.note ? '<sup>*</sup>' : ''}</td>
+      ${anyD ? `<td class="stx-d ${x.d > 0 ? 'up' : x.d < 0 ? 'down' : ''}">${x.d ? `${x.d > 0 ? '▲' : '▼'}${showDelta({ ...x.r, unit: unit(x.r) }, x.d).replace(/^[+−]/, '')}` : ''}</td>` : ''}
+      ${cols.map((id) => cell(x, id)).join('')}</tr>`).join('');
+    // the notes (Armor's cut, the crit top) under the table, so every row stays one line
+    const notes = list.filter((x) => x.r.note).map((x) => `<b>${esc(x.r.name)}</b> ${esc(x.r.note(ev.stats))}`).join(' · ');
+    return `<div class="stx-tw"><table class="stx-tbl"><thead>${head}</thead><tbody>${body}</tbody></table></div>${notes ? `<p class="small stx-note stx-foot">* ${notes}</p>` : ''}`;
   },
   stxTeamHTML(ev, since, opt) {
     const team = opt.g ? opt.g.player.pets.map((p) => p.mon) : Box.team();

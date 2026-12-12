@@ -17,7 +17,7 @@ import { Audio } from '../core/audio.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sumMax = (list) => list.reduce((s, n) => s + n.max, 0);
-const ROW_H = 74; // px between rows on a board
+const ROW_H = 54; // px between rows on a board (Dec 12: 74 -> 54, the owner: cleaner and a bit smaller)
 const WEAPON_WORD = { bow: 'Bow', boomerang: 'Boomerang', pitchfork: 'Spear', emberwand: 'Wand', sling: 'Sling' };
 // a skill's picture: its cell in the skill atlas, else the old icon, else its first letter
 export function skillIcon(n, cls = '') {
@@ -125,7 +125,7 @@ export const TreeUI = {
         <div class="tr-xp"><i style="width:${xpPct}%"></i></div></div>
         <div class="tr-pts"><small>Points left</small><b class="${left > 0 ? 'go' : ''}">${left}</b></div></div>
       ${track}
-      <p class="small tr-note">Each Ranger Rank gives 1 point; bonus points come from feats (${Ranger.bonus()} of 25 so far). Every hero level ${esc(who)} reach${who === 'you' ? '' : 'es'} in a run is 1 Ranger EXP. A row opens with the points spent in its part (🔒 on the left), and a skill joined by a line needs the one above it. Taking points back is free here in town.</p>
+      <details class="tr-help"><summary>How it works</summary><p>Each Ranger Rank gives 1 point; bonus points come from feats (${Ranger.bonus()} of 25 so far). Every hero level ${esc(who)} reach${who === 'you' ? '' : 'es'} in a run is 1 Ranger EXP. A row opens with the points spent in its part (🔒 on the left), and a skill joined by a line needs the one above it. Taking points back is free here in town.</p></details>
       ${sec(T.trunk.c, `1 · ${esc(T.trunk.name)}`, `Open from the start. <b>${tPts}</b> of ${sumMax(T.trunk.nodes)} here.`, board(T.trunk.c, T.trunk.nodes, [0, 1, 2, 3], ROWS.trunk, tPts))}
       ${link(tPts >= GATE.path, `${GATE.path} points in ${esc(T.trunk.name)} open the paths`)}
       ${sec(vp.c, '2 · Path', `Pick one: it becomes your ${esc(weapon.toLowerCase())} in every run.`, `<div class="tr-keys">${T.paths.map((p) => keyCard(p, p.c, p === vp)).join('')}</div>

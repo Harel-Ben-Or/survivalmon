@@ -13,7 +13,9 @@ import { Box } from './collection.js';
 import { rand, TAU, dist2 } from '../core/util.js';
 import { Audio } from '../core/audio.js';
 import { biggestGroup, tryFreeze } from '../content/wcore.js';
-import { VFX, vfxHitTime, WS } from '../gfx/art.js';
+import { VFX, vfxHitTime, WS, artURL } from '../gfx/art.js';
+import { SKILL_ART, SKILL_COLS, SKILL_CELL } from '../content/skill_art.js';
+import { armorBlock } from './power.js';
 
 // (1.34) each weapon's own pictures, drawn with PixelLab's effects tool (assets/sprites/vfx/new/mw_*.png); until a
 // picture is there the weapon draws its old plain shapes
@@ -89,6 +91,22 @@ export const MW = {
     rate: (p) => 1 / p.cd },
 };
 export const MW_IDS = Object.keys(MW);
+// (Dec 12, the owner's ask) each weapon's own icon: PixelLab, kept in the skill tree's sheet
+// (assets/sprites/skills/skills.png, cell SKILL_ART['mw_<id>']) so the Claude link gets no new file. Cut out once
+// into a picture URL for <img>; until the sheet has loaded (or with no icon) the mon's own picture.
+let mwSheet = null;
+const mwUrls = {};
+export function mwIconURL(id) {
+  if (mwUrls[id]) return mwUrls[id];
+  const cell = SKILL_ART['mw_' + id];
+  if (cell == null || typeof document === 'undefined') return artURL('creature', id);
+  if (!mwSheet) { mwSheet = new Image(); mwSheet.src = 'assets/sprites/skills/skills.png'; }
+  if (!mwSheet.complete || !mwSheet.naturalWidth) return artURL('creature', id);
+  const c = document.createElement('canvas');
+  c.width = c.height = SKILL_CELL;
+  c.getContext('2d').drawImage(mwSheet, (cell % SKILL_COLS) * SKILL_CELL, Math.floor(cell / SKILL_COLS) * SKILL_CELL, SKILL_CELL, SKILL_CELL, 0, 0, SKILL_CELL, SKILL_CELL);
+  return (mwUrls[id] = c.toDataURL());
+}
 export const mwText = (id, L) => (L <= 1 ? MW[id].d : MW[id].up[L - 2]);
 
 // ------------------------------------------------------------ weapon points
@@ -114,7 +132,7 @@ export const mwDps = (pts, L) => MW_PER * 12 * pts * (1 + MW_GROW * (L - 1));
 export function mwStart(g) {
   const P = g.player;
   g.mw = P.main?.tree ? { pts: {}, owned: [], at: -1 } : null;
-  if (g.mw) mwRefresh(g);
+  if (g.mw) { mwRefresh(g); for (const id of Object.keys(g.mw.pts)) mwIconURL(id); } // (starts loading the icons' sheet)
 }
 // the team's points (again when someone joins)
 export function mwRefresh(g) {
@@ -153,6 +171,13 @@ export function mwTick(g, dt) {
     TICK[o.id](g, o, p, hit, dt);
   }
 }
+// (Dec 12) the run summary's numbers for each mon weapon (ui/run_report.js mwHTML): HP it healed (you and the
+// team) and the damage its blocks kept off you, after your Armor. The damage it dealt is counted in combat.js (R.mw).
+export function mwNote(g, id, k, n) {
+  if (!(n > 0) || !g.runStats) return;
+  const W = (g.runStats.mwx ||= {}), w = W[id] || (W[id] = { healed: 0, blocked: 0 });
+  w[k] += n;
+}
 // a mon weapon's hit: the hero's (Attack, crits), marked src 'mw'
 const HIT = (g, e, dmg, x = {}) => (e.dead || e.hidden || e.fainted ? { crit: false, dmg: 0 } : g.damageEnemy(e, dmg, { src: 'mw', small: true, silent: true, ...x }));
 const live = (e) => !e.dead && !e.hidden && !e.fainted;
@@ -168,7 +193,7 @@ const TICK = {
         update(g2, q2, dt2) { q2.a += o.p.w * dt2; const P2 = g2.player; q2.x = P2.x + Math.cos(q2.a) * o.p.R; q2.y = P2.y - 4 + Math.sin(q2.a) * o.p.R * 0.75; q2.vx = -Math.sin(q2.a); q2.vy = Math.cos(q2.a); return true; } });
       q.hit = (g2, q2, e) => o.H(g2, e, q2.dmg, { knock: q2.knock, fromX: g2.player.x, fromY: g2.player.y });
       q.mwLeaf = true; o.leaves.push(q);
-      if (p.heal) q.onHit = (g2) => { const P2 = g2.player; if ((o.healT || 0) <= g2.time) { o.healN = 0; o.healT = g2.time + 1; } if (o.healN++ < 3) P2.heal(1); return true; };
+      if (p.heal) q.onHit = (g2) => { const P2 = g2.player; if ((o.healT || 0) <= g2.time) { o.healN = 0; o.healT = g2.time + 1; } if (o.healN++ < 3) { const b = P2.hp; P2.heal(1); mwNote(g2, 'leafkit', 'healed', P2.hp - b); } return true; };
     }
     if (o.leaves.length > p.n) for (const q of o.leaves.splice(p.n)) q.dead = true;
     o.leaves.forEach((q, i) => { if (q.a === undefined || o.nLaid !== o.leaves.length) q.a = (i / o.leaves.length) * TAU; q.dmg = hit; q.knock = p.knock; });
@@ -337,13 +362,15 @@ const TICK = {
       g.addEffect({ type: 'ring', x: P.x, y: P.y, R: p.R, life: 0.45, color: '#fff2a0' });
       g.addEffect({ type: 'flashring', x: P.x, y: P.y, R: p.R * 0.7, life: 0.35, color: 'rgba(255,240,160,.5)' });
     }
+    const hp0 = P.hp + P.pets.reduce((s, q) => s + (q.fainted ? 0 : q.hp), 0);
     P.heal(P.stats.maxHp * k);
     for (const pet of P.pets) if (!pet.fainted) pet.heal(pet.maxHp * k);
+    mwNote(g, 'lumilamb', 'healed', P.hp + P.pets.reduce((s, q) => s + (q.fainted ? 0 : q.hp), 0) - hp0);
     g.enemiesInRadius(P.x, P.y, p.R, (e) => { if (live(e)) o.H(g, e, hit, { element: 'light' }); });
     if (p.atk) g.boosts.dmg = { v: Math.max(g.boost('dmg'), 0.1), end: Math.max(g.boosts.dmg?.end || 0, g.time + 3), icon: 'up_damage' };
     if (p.wake && (o.wakeT || 0) <= g.time) {
       const f = P.pets.find((q) => q.fainted && !q.carriedBy);
-      if (f) { o.wakeT = g.time + 60; f.fainted = false; f.hp = f.maxHp * 0.5; f.faintT = 0; g.feed?.(`${f.name} woke up! (Healing Halo)`, '#fff2a0'); P.recompute(); }
+      if (f) { o.wakeT = g.time + 60; f.fainted = false; f.hp = f.maxHp * 0.5; f.faintT = 0; mwNote(g, 'lumilamb', 'healed', f.hp); g.feed?.(`${f.name} woke up! (Healing Halo)`, '#fff2a0'); P.recompute(); }
     }
     Audio.play('heal');
   },
@@ -437,11 +464,12 @@ function starLands(g, o, x, y, R, dmg, p, big) {
 export function mwHooks(g, on) {
   if (!g.mw) return false;
   // the Stone Shield blocks a hit; its stones fly when the last charge breaks
-  on('block', () => {
+  on('block', (dmg) => {
     const o = g.mw?.owned.find((x) => x.id === 'pebblet');
     if (!o || !(o.ch > 0)) return false;
     o.ch--;
     const P = g.player;
+    mwNote(g, 'pebblet', 'blocked', Math.min(P.stats.maxHp, Math.round((dmg || 0) * (1 - armorBlock(P.stats.armor))))); // what the hit would have taken
     if (!g.playFx('mw_shield_break', P.x, P.y - 8, { scale: o.ch ? 0.7 : 1 })) g.addEffect({ type: 'flashring', x: P.x, y: P.y - 6, R: 20, life: 0.25, color: '#e8d8b8' });
     if (!o.ch && o.p.stones) for (const e of g.randomEnemies(P.x, P.y, 160, o.p.stones)) {
       const a = Math.atan2(e.y - P.y, e.x - P.x);

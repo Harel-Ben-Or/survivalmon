@@ -219,6 +219,7 @@ const TREE = { id: 'tree', name: 'Skill tree and mon weapons', icon: 'bow', wher
       ['Duskit', 'Shadow Claw', 'Slashes in front of you'], ['Snowpip', 'Frost Nova', 'Ice bursts around you and slows'], ['Venewt', 'Poison Puddle', 'Poison puddles on groups'],
       ['Ferrit', 'Saw Blades', 'Blades bounce round the screen'], ['Lumilamb', 'Healing Halo', 'Heals you and the team'], ['Drakling', 'Dragon Breath', 'Fire in a cone'],
       ['Psylotl', 'Mind Orbs', 'Orbs that seek foes and daze'], ['Cometail', 'Starfall', 'Stars fall on foes']] },
+    'Every mon weapon has its own icon, with the mon that teaches it on the corner. The run summary (and **This run** in the pause menu) lists your mon weapons: the damage each one did, what Stone Shield blocked and what Healing Halo healed.',
   ] },
 ] };
 
