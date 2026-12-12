@@ -14,6 +14,10 @@ import { World, TILE, ZONES } from '../world/world.js';
 import { buildInterior, buildBasement } from '../world/interior.js';
 import { Player } from '../entities/player.js';
 import { HERO_ZONE } from '../content/economy.js';
+import { treeFor, treeHeroMods, fireUlt } from '../systems/treefx.js';
+import { mwStart, mwTick, mwCards } from '../systems/monweapons.js';
+import { rankNeed, Ranger } from '../systems/ranger.js';
+import { packShot, trophyShot } from '../content/trees/bow.js';
 import { Enemy } from '../entities/enemy.js';
 import { Pet } from '../entities/pet.js';
 import { Particles } from '../systems/particles.js';
@@ -48,7 +52,8 @@ import { UI } from '../ui/ui.js';
 const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
 import { Tester } from '../systems/tester.js';
-import { upgradeFrames } from '../systems/cardpacks.js';
+import { upgradeFrames, cardMods } from '../systems/cardpacks.js';
+export const REROLLS = { hero: 3, team: 3 }; // (Dec 12) free level-up card rerolls a run (ui.js reroll)
 import { townSources } from '../systems/stats.js';
 
 const MAX_STEP = 1 / 60;
@@ -273,8 +278,17 @@ export class Game {
     P.x = this.world.spawn.x; P.y = this.world.spawn.y;
     // Training Hall upgrades
     const mods = { ...Meta.heroMods(), petXp: this.heroBonus.petXp };
+    // (Dec 12) the cards' small bonus (systems/cardpacks.js CARD_BONUS): its own part, so +0.1% is +0.1%
+    const cardHero = cardMods().hero;
+    for (const [k, v] of Object.entries(cardHero)) mods[k] = (mods[k] || 0) + v;
     for (const [k, v] of Object.entries(Meta.gearMods(heroId))) mods[k] = (mods[k] || 0) + v;
     for (const [k, v] of Object.entries(this.heroBonus.hero)) mods[k] = (mods[k] || 0) + v;
+    // (1.34) the skill tree (the archer): its hero stats, and the parts that multiply each other (Player.statsWith)
+    const tree = treeFor(heroId), treeMods = treeHeroMods(tree);
+    for (const [k, v] of Object.entries(treeMods)) mods[k] = (mods[k] || 0) + v;
+    const gearPart = { ...Meta.gearMods(heroId) };
+    for (const [k, v] of Object.entries(this.heroBonus.hero)) gearPart[k] = (gearPart[k] || 0) + v;
+    P.parts = { train: Meta.heroMods(), gear: gearPart, tree: treeMods, cards: cardHero };
     P.bonus = mods;
     P.baseBonus = { ...mods }; // (1.30) the Stats screen: what the run's own cards added is P.bonus minus this
     this.statSrc = townSources(heroId); // (1.30) where the hero's and team's stats came from as the run started
@@ -283,7 +297,15 @@ export class Game {
     P.recompute();
     P.hp = P.stats.maxHp;
     P.setMain(P.hero.weapon); // the hero's own weapon: 12 levels with three evolves
+    // (1.34) ...or, for a hero with a skill tree, what the tree made of it (no weapon cards in runs)
+    if (tree && P.main) P.main.tree = tree;
+    // (Dec 12) rerolls: 3 for hero cards and 3 for team cards a run, free, then none (the tree's Lucky Draw adds hero ones)
+    this.rr = { hero: REROLLS.hero, team: REROLLS.team };
+    this.ult = null; this.rainAt = null; this.killRush = null; this.called = null; this.rallyT = 0; this.tailwindT = 0; this.afterglowT = 0; this.berryHealK = 1;
+    this.packShot = (pet, t, st, k) => packShot(this, pet, t, st, k);
+    this.trophyShot = (e) => trophyShot(this, e);
     // what the gear sets worn do in this run (marks, blocks, falling stars...), and to the weapon's stats
+    mwStart(this); // (1.34) the team's mon weapons (systems/monweapons.js)
     this.fx = makeFx(this, heroId);
     if (P.main && this.fx?.wstat) P.main.gs = this.fx.wstat;
     this.team = this.teamBonus();
@@ -292,7 +314,8 @@ export class Game {
     P.berries = 0; P.teamNext = 5; P.teamLevel = 0; P.teamPicks = 0; P.houseBonus = 0; P.evolvePicks = 0;
     this.monPool = 0; this.poolShare = null; this.beacon = null; this.evolveTier = 0; this.swept = null;
     // type cards picked this run (n), and their damage, which starts at what the hero's sets give
-    this.typeUp = Object.fromEntries(ATK_TYPE_IDS.map((t) => [t, { dmg: this.heroBonus.types[t] || 0, n: 0 }]));
+    this.typeUp = Object.fromEntries(ATK_TYPE_IDS.map((t) => [t, { dmg: this.heroBonus.types[t] || 0, n: 0, jumps: 0, eff: 0 }]));
+    this.passUp = { v: 0, n: 0 }; // (1.34) Passive skills cards
     this.tierOdds = Shrine.odds();
     this.canCatch = Box.data.firstHatch;
     this.storyRun = story;
@@ -356,7 +379,8 @@ export class Game {
     this.fx = null; // (and the gear sets' effects end with it)
     this.sweepGround(); // whatever was left on the ground comes along (systems/pickups.js)
     // the mon EXP pool (what your survivalmons defeated) is split evenly between everyone on the team
-    const pool = Math.round((this.monPool || 0) * P.stats.petXp);
+    // (1.34) except on the road to Hearthvale: no EXP there, the first survivalmon starts its first real run at Lv 1
+    const pool = this.storyRun ? 0 : Math.round((this.monPool || 0) * P.stats.petXp);
     if (pool > 0 && P.pets.length) {
       const share = Math.max(1, Math.floor(pool / P.pets.length));
       const before = new Map(P.pets.map((p) => [p.mon.id, { level: p.mon.level, xp: p.mon.xp }])); // the run summary fills their EXP bars from here
@@ -383,6 +407,8 @@ export class Game {
     }
     this.allGates = false;
     if (won && !Meta.data.allGates && Meta.allGatesWon()) { Meta.data.allGates = true; this.allGates = true; }
+    // (1.34) the hero levels reached become Ranger EXP (systems/ranger.js)
+    if (!this.storyRun) { const r0 = Ranger.rank(P.hero.id); this.rankUp = { from: r0, got: Math.max(0, P.level - 1), gained: Ranger.addRun(P.hero.id, P.level), xp: Ranger.xp(P.hero.id), need: rankNeed(Ranger.rank(P.hero.id)) }; } else this.rankUp = null;
     const earned = Math.floor(P.coins);
     Meta.bank(earned);
     this.spiritEarned = Math.floor(P.spirit);
@@ -417,7 +443,7 @@ export class Game {
     save(PENDING_KEY, {
       coins: Math.floor(P.coins), spirit: Math.floor(P.spirit), shards: P.shards || 0, mats: { ...P.mats }, time: this.time, kills: P.kills,
       pets: P.pets.map((p) => ({ id: p.mon.id, hp: p.fainted ? 0 : p.hp / p.maxHp })),
-      pool: Math.round((this.monPool || 0) * P.stats.petXp), // the mon EXP pool, split as at a run's end
+      pool: this.storyRun ? 0 : Math.round((this.monPool || 0) * P.stats.petXp), // the mon EXP pool, split as at a run's end (none on the road)
     });
   }
   clearPending() { try { localStorage.removeItem(PENDING_KEY); } catch { /* ignore */ } }
@@ -463,6 +489,7 @@ export class Game {
         else if (!this.modal) this.ui.openPause();
       }
       if (Input.wasPressed('KeyB')) { if (this.modal === 'bag') this.ui.closeBag(); else if (!this.modal) this.ui.openBag(); }
+      if (Input.wasPressed('KeyQ') && !this.modal && this.ult) fireUlt(this); // (1.34) the ultimate (systems/treefx.js)
       if (!this.modal) {
         if (this.mode === 'world') this.updateWorld(dt);
         else this.updateHouse(dt);
@@ -537,6 +564,7 @@ export class Game {
     for (const e of this.enemies) if (!e.dead) e.update(this, dt);
     this.enemies = this.enemies.filter((e) => !e.dead);
     P.pets.forEach((p, i) => p.update(dt, i, false));
+    if (this.mw) mwTick(this, dt);
     this.updateProjectiles(dt);
     this.updateZones(dt);
     this.updateEffects(dt);
@@ -577,7 +605,7 @@ export class Game {
     const P = this.player;
     if (this.modal || this.runOver) return; // (the Night Lord is down: the run is won, nothing left to pick)
     if (P.evolvePicks > 0) { if (!this.ui.tip('evolve')) this.openLevelUp('evolve'); }
-    else if (P.pendingLevels > 0 && !this.ui.tip('levelup')) this.openLevelUp();
+    else if (P.pendingLevels > 0 && !this.ui.tip('levelup') && !(this.mw && mwCards(this).length && this.ui.tip('mweapon')) && !(Meta.data.runs >= 2 && this.ui.tip('rerolls'))) this.openLevelUp(); // (1.34) once: mon weapons; (Dec 12) once: rerolls
     else if (P.teamPicks > 0 && !this.modal && !this.ui.tip('teambar')) this.openLevelUp('team');
     else if (P.houseBonus > 0 && !this.ui.tip('house_card')) this.openLevelUp('house');
     else if (P.bonusPicks > 0 && !this.modal) this.openLevelUp('bonus');
@@ -877,8 +905,8 @@ export class Game {
   }
   // Team-wide bonuses for this run: the Spirit Shrine (and later the hero's boost and gear).
   teamBonus() {
-    const t = Shrine.teamBonus(), h = this.heroBonus?.team || {};
-    for (const k of Object.keys(t)) t[k] += h[k] || 0;
+    const t = Shrine.teamBonus(), h = this.heroBonus?.team || {}, c = cardMods().team; // (Dec 12) + the cards' bonus
+    for (const k of Object.keys(t)) t[k] += (h[k] || 0) + (c[k] || 0);
     return t;
   }
   // Support survivalmons' blessings: a short boost for the hero and the whole team
@@ -946,7 +974,7 @@ export class Game {
   bless(b) {
     const B = this.blessing ||= { dmg: 0, haste: 0, def: 0, end: 0 };
     if (B.end <= this.time) B.dmg = B.haste = B.def = 0;
-    B.dmg = Math.max(B.dmg, b.dmg || 0); B.haste = Math.max(B.haste, b.haste || 0); B.def = Math.max(B.def, b.def || 0);
+    B.dmg = Math.max(B.dmg, b.dmg || 0); B.haste = Math.min(0.5, Math.max(B.haste, b.haste || 0)); B.def = Math.min(0.6, Math.max(B.def, b.def || 0)); // (1.34) tops: Support cards make blessings stronger
     B.end = Math.max(B.end, this.time + b.dur);
   }
   // Passive skills that work for the whole team or the whole run.
@@ -1009,7 +1037,7 @@ export class Game {
   // They drop about 4 times as often as before the berry bar, so each one heals a quarter as much.
   feedTeam(n) {
     const P = this.player;
-    P.heal(0.5 * n);
+    P.heal(0.5 * n * (this.berryHealK || 1));
     if (!P.pets.length) { this.toast('Berries! (+HP) Bring survivalmons: berries power them up.'); return; }
     for (const pet of P.pets) pet.heal(0.75 * n);
     this.fx?.berry?.(n);

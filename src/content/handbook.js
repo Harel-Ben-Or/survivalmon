@@ -121,22 +121,21 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
     'You start as yourself, a boy or a girl with your own name. Your four friends are lost past the gates: the first win at each gate Lv 1 brings one back, and then you can play as them.',
     { tbl: [['Hero', 'Weapon', 'Their own perks', 'Boost for your survivalmons', 'Joins'],
       ['You', 'Bow', 'None', 'Attack 15% faster', 'From the start'],
-      ['Rowan', 'Boomerang', '+10% Move speed, +4% Crit chance', 'Attack 15% faster', 'Win North Gate Lv 1'],
-      ['Lyra', 'Wand', '+11% Attack speed, +10% Area, −5 Max HP', 'Skills hit 15% harder', 'Win East Gate Lv 1'],
-      ['Bram', 'Spear', '+40 Max HP, +2 Armor, −5% Move speed', '+20% HP, take 10% less damage', 'Win South Gate Lv 1'],
+      ['Rowan', 'Boomerang', '110 Move speed, 9% Crit chance', 'Attack 15% faster', 'Win North Gate Lv 1'],
+      ['Lyra', 'Wand', '111 Attack speed, +10% Area', 'Skills hit 15% harder', 'Win East Gate Lv 1'],
+      ['Bram', 'Spear', '195 Max HP, 12 Armor, 95 Move speed', '+20% HP, take 10% less damage', 'Win South Gate Lv 1'],
       ['Pip', 'Sling', '+35% Team damage, +50% survivalmon EXP, +10% Luck', '+25% EXP, wild survivalmons 20% more often', 'Win West Gate Lv 1']] },
     'Each hero has their own gear sets (see [[gear]]).',
   ] },
   { h: 'Levels in a run', body: [
     'Monsters drop blue {i:gem_s} **EXP gems**. Walk near them to pick them up. A full EXP bar is a **level up**: pick 1 of 3 cards.',
-    'Your level only lasts for the run: every run starts again at level 1. Each level also makes your survivalmons hit 2% harder.',
+    'Your level only lasts for the run: every run starts again at level 1. Each level also makes your survivalmons hit 2% harder, and gives Ranger EXP for your [[tree|Ranger Rank]].',
     'The top level is **Lv 80**. Up to Lv 70 levels come quickly; from Lv 70 each level needs 1.6 times the EXP of the one before, so Lv 80 takes a long Infiniwild run. At Lv 80 the bar says MAX, and every full bar of EXP after that heals you a quarter of your Max HP.',
-    'For strength that lasts, train at the [[training|Training Hall]] and level up your [[gear]].',
+    'For strength that lasts, raise your Ranger Rank, train at the [[training|Training Hall]] and level up your [[gear]].',
   ] },
-  { h: 'The danger bonus', body: [
-    'The tougher the monsters, the harder your hero\'s weapons hit. From the **East Gate Lv 2** on, every weapon hit, burn and poison of your hero is multiplied by the danger bonus. In Infiniwild it grows with every Depth.',
-    { tbl: [['Where', 'Danger bonus'], ['Gates Lv 1, North Gate Lv 2', '×1 (none)'], ['East, South, West Gate Lv 2', '×1.3, ×1.9, ×2.7'], ['Gates Lv 3', '×4 to ×14'], ['Gates Lv 4', '×21 to ×56'], ['Infiniwild Depth 1, 10, 20, 30', '×56, ×232, ×1,113, ×5,350']] },
-    'Attack, Attack speed, crit and set effects from the [[training|Training Hall]] and [[gear]] multiply on top, so a well-trained hero with good gear does a big part of the damage all game long. The Stats screen shows the danger bonus under the hero\'s stats.',
+  { h: 'Ranger Rank', body: [
+    'Your hero grows for good with their **Ranger Rank** (up to 100): every Rank adds 3% Attack and Max HP and a little Attack speed, Crit chance, Crit damage and Armor. Every hero level you reach in a run gives Ranger EXP. See [[tree|Skill tree and mon weapons]].',
+    'The [[training|Training Hall]], [[gear]] and the run\'s cards each multiply Attack, Max HP, Armor and Regen on top. The Stats screen shows where every number comes from.',
   ] },
   { h: 'Level-up cards', body: [
     'Most level-up cards make your hero stronger:',
@@ -145,7 +144,7 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
       'The color shows how rare a card is: cream is **Common**, blue is **Rare** (1.4× as strong) and purple is **Epic** (1.8×). Luck makes Rare and Epic come more often.',
       'About 1 level-up in 3 has a gold **weapon card** (see [[weapons]]).',
       'The strip on top of a card says who it is for: your hero, your team, one survivalmon or your weapon. The change shows as an arrow, like Attack 175% → 181%.',
-      '**Reroll** swaps the cards for new ones. It costs coins from the run, a little more each time.',
+      '**Reroll** swaps the cards for new ones, free: 3 times a run for hero cards (level-ups and chests) and 3 times for team cards (the berry bar and a boss\'s skill up). Then no more. Lucky Draw in a skill tree adds hero card rerolls.',
     ] },
     '**Move speed, Pickup range and EXP gain** cards only come from chests and altars inside buildings.',
     'Some cards stop coming once your hero has enough of that stat, counting the Training Hall, gear and cards together: **Attack speed** at +45% (Training Hall Attack speed Lv 15 is already there), **Crit chance** at 40%, **Armor** at 16 (Training Hall Armor Lv 8), **Move speed** at +70% and **Extra projectiles** at 2.',
@@ -190,6 +189,39 @@ const WEAPONS = { id: 'weapons', name: 'Weapons', icon: 'bow', where: "Each hero
   { h: 'Set weapons', body: ['Every gear set has its own weapon piece, and each one shoots its own way. With all 6 pieces of a Legendary or Mythic set equipped, your weapon also charges a big attack (see [[gear]]).'] },
 ] };
 
+// (1.34) the archer's skill tree, Ranger Ranks, the ultimate and the mon weapons
+const TREE = { id: 'tree', name: 'Skill tree and mon weapons', icon: 'bow', where: '**📋 Menu** at the top right in town, then **🌳 Skill tree**. Every hero has one, with a tab for each hero you have.', sections: [
+  { h: 'Ranger Ranks', body: [
+    'Every hero level you reach in a run gives **Ranger EXP**. Fill the bar and your **Ranger Rank** goes up, up to Rank 100. The run summary shows the EXP you got.',
+    'Each Rank makes your hero a little stronger for good (+3% Attack and Max HP, and a bit of Attack speed, Crit chance, Crit damage and Armor), and gives **1 skill point**.',
+    'Up to **25 bonus points** come from the rest of the game: gates cleared, Infiniwild depth, goals and more. The tree page lists them. That makes 125 points at most.',
+  ] },
+  { h: 'The tree', body: [
+    { tbl: [['Points', 'What opens'], ['0', '**Basics**: the hero\'s own part (You: Archer, Rowan: Catcher, Bram: Guardian, Lyra: Spellcraft, Pip: Keeper)'], ['25', '**Path**: pick one of three, and the weapon becomes it in every run (the bow: Volley, Longshot or Quickdraw)'], ['70', '**Second evolve**: 1 of 3 for your path, and at 10 points in it, its **element** (fire, ice, poison, lightning or glow)'], ['100', '**Ultimate**: a big move with its own skills']] },
+    'It grows like a tree. Inside each part the rows open with the points you spend in that part: the **🔒** and number on the left of a row say how many. A skill joined to one above it by a line needs a point in that one first. The round skills are the big ones.',
+    'Tap a skill to read it, tap it again (or **+**) to spend a point. **−** takes a point back. Taking points back is free, in town, any time: try things out.',
+    'With a tree, your weapon gets **no weapon cards** in runs: the tree decides it. Some skills add their own cards to your level-ups instead.',
+  ] },
+  { h: 'The ultimate', body: [
+    'Every hit fills the **★** meter (the round button above DASH, or **Q** on a keyboard). When it is full, tap it. After each ultimate the meter takes at least 30 seconds to fill again (a little less with **Charge**).',
+    { tbl: [['Hero', 'Ultimates (one for each path)'], ['You', '**Pack Volley** (your survivalmons fire volleys too), **Trophy Hunt** (every hit on the strongest foe is a crit), **Stampede** (you shoot 3 times as fast, safe for 2 s)'], ['Rowan', '**Rang Storm** (boomerangs circle you), **Titan Rang** (giant stunning throws), **Homing Flock** (your survivalmons throw seeking rangs)'], ['Bram', '**Harvest Moon** (a whirl that pulls foes in), **Skyfall Spears** (giant spears fall from the sky), **Iron Wall** (you and the team take much less damage and hit back)'], ['Lyra', '**Arcane Circle** (a magic ring that hurts and slows foes and speeds up your team), **Meteor Shower** (meteors on the biggest groups), **Familiar Choir** (your survivalmons cast your sparks)'], ['Pip', '**Treat Party** (the team heals and hits harder and faster), **Pebble Storm** (a downpour of pebbles), **Rolling Thunder** (giant boulders that stun)']] },
+    'In the pause menu, **Auto** fires it as soon as it is full.',
+  ] },
+  { h: 'Mon weapons', body: [
+    'Every basic mon teaches your hero **one extra weapon**. Only the weapons of your team show up on your level-up cards. A breed teaches both its parents\' weapons.',
+    'Up to **4 mon weapons** a run, each from Lv 1 to Lv 10 (Max). Every level adds 40%, and Lv 10 adds something special.',
+    'On a level-up, each of the 3 cards has a **30% chance** to be a mon weapon card, any of your team\'s weapons alike (once you have 4, one of those 4). The rest are hero cards.',
+    '**Weapon points** decide how strong each one is. Every survivalmon on your team gives points to its parents\' weapons: a basic mon 1, a level 1 breed 1 for each parent, a level 2 breed 1.5, a level 3 breed 2. Each star adds 20% of that. The mon\'s level doesn\'t count.',
+    'Each point is worth **18% of your hero\'s Attack a second** on one foe at Lv 1 (with your crits). Weapons that reach many foes do more in a crowd.',
+    { tbl: [['Basic mon', 'Weapon', 'What it does'],
+      ['Leafkit', 'Leaf Whirl', 'Leaves circle you'], ['Pebblet', 'Stone Shield', 'Blocks hits; stones fly when it breaks'], ['Emberpup', 'Fire Trail', 'Fire where you walk'],
+      ['Voltowl', 'Thunder Strike', 'Lightning on foes near you'], ['Puddlit', 'Bubbles', 'Bubbles that pop and slow'], ['Glimmoth', 'Glitter Cloud', 'A cloud that hurts foes around you'],
+      ['Duskit', 'Shadow Claw', 'Slashes in front of you'], ['Snowpip', 'Frost Nova', 'Ice bursts around you and slows'], ['Venewt', 'Poison Puddle', 'Poison puddles on groups'],
+      ['Ferrit', 'Saw Blades', 'Blades bounce round the screen'], ['Lumilamb', 'Healing Halo', 'Heals you and the team'], ['Drakling', 'Dragon Breath', 'Fire in a cone'],
+      ['Psylotl', 'Mind Orbs', 'Orbs that seek foes and daze'], ['Cometail', 'Starfall', 'Stars fall on foes']] },
+  ] },
+] };
+
 const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's **Ranch** keeps every survivalmon you own. Tap one there to see its page.", sections: [
   { h: 'Your team', body: [
     'Survivalmons fight beside you on runs. Your team holds **3** at first, and up to **5** as the **Enter the Wild** building levels up (3, 4, 4, 5, 5).',
@@ -198,7 +230,10 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
   { h: 'The berry bar', body: [
     'Berries drop from monsters, bushes, chests and bosses. Each berry fills the **teal line** under your EXP bar, heals you and your team a little, and gives your survivalmons EXP.',
     'When the bar is full your team gets an upgrade: pick 1 of 3 **team cards**. The bar needs 5 berries, then 7, 9, 11 and so on.',
-    { tbl: [['Team card', 'Gives (a Common card)'], ['Team damage', '+10%'], ['Team attack speed', '+7%'], ['Team defense', '+6%'], ['Team max HP', '+12%'], ['Team crit chance', '+4%'], ['Team heal', 'Heals and wakes up the whole team (only when one is hurt or fainted)'], ['Attack type cards', '+15% damage and a perk for one attack type on your team (up to 4 each)']] },
+    { tbl: [['Team card', 'Gives (a Common card)'], ['Team damage', '+10%'], ['Team attack speed', '+7%'], ['Team defense', '+6%'], ['Team max HP', '+12%'], ['Team crit chance', '+4%'], ['Team heal', 'Heals and wakes up the whole team (only when one is hurt or fainted)'], ['Passive skills', 'Every survivalmon\'s passive skills +10% stronger (up to 10)']] },
+    'Attack type cards make the **attacks** of one type stronger, not the survivalmons: a breed with an Area attack and a Projectile attack only gets an Area card on its Area attack. Up to **10 of each** a run, only for types on your team:',
+    { tbl: [['Card', 'Each card'], ['Projectile attacks', '+10% damage'], ['Area attacks', '+4% damage, the area 10% bigger'], ['Charge attacks', '+7% damage, rolls 7% faster (back sooner to roll again)'], ['Chain attacks', 'By turns: +10% damage, then +1 jump'], ['Support attacks', 'Blessings (heal, damage, Attack speed, less damage taken) and slows +10% stronger']] },
+    'Attack type cards and Passive skills cards have no rarity: every one gives the same. Only the cards for the whole team (Team damage, Team max HP...) can be Rare or Epic.',
     'Team attack speed, Team defense and Team crit chance cards stop coming at 40%, 50% and 40%, counting the Spirit Shrine and your hero\'s boost too: Team attack speed cards stop at Shrine Lv 20.',
   ] },
   { h: 'Stats', body: [
@@ -206,7 +241,7 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
     'Its attack type shapes its stats: Charge and Area survivalmons are tougher, Projectile and Chain ones hit harder, and Support ones help more than they hit.',
   ] },
   { h: 'Attack types', body: [
-    { tbl: [['Type', 'How it fights'], ['Projectile', 'Shoots at foes.'], ['Chain', 'Its attack jumps from foe to foe.'], ['Area', 'Hurts every foe around it or on a patch of ground.'], ['Charge', 'Rushes into foes.'], ['Support', 'Heals and helps the team: Lumilamb heals you and the team every 8 seconds, and everyone hits 10% harder for 4 seconds.']] },
+    { tbl: [['Type', 'How it fights'], ['Projectile', 'Shoots at foes.'], ['Chain', 'Its attack jumps from foe to foe.'], ['Area', 'Hurts every foe around it or on a patch of ground.'], ['Charge', 'Rushes into foes. Monsters that come close to it go for it instead of you.'], ['Support', 'Heals and helps the team: Lumilamb heals you and the team every 8 seconds, and everyone hits 10% harder for 4 seconds.']] },
     'Leafkit\'s Razor Leaf also heals you and the team every 9 seconds.',
   ] },
   { h: 'Skills and grades', body: [
@@ -322,7 +357,8 @@ const BREEDING = { id: 'breeding', name: 'Breeding', icon: 'egg_mystery', where:
     { ul: [
       '**Its own attack:** the better the parents\' own attack grades, the better the child\'s is likely to be.',
       '**One skill from each parent,** with the same grade. If both parents pass on the same skill, the child gets it **one grade higher**.',
-      'Its size takes after its parents.',
+      '**Its level:** it hatches at its parents\' **average level**, up to **Lv 25**. Two Lv 10 parents make a Lv 10 breed; two Lv 65 parents make a Lv 25 one.',
+      '**Its size** leans toward its parents\' height (weight goes with height), so big parents give big children and small parents small ones.',
     ] },
     'The Combine preview shows what the child can get before you breed. Tap the i on a parent to see its full page.',
   ] },
@@ -412,15 +448,18 @@ const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', wh
   { h: 'Upgrades that last', body: [
     'The Training Hall makes your hero stronger for good, with coins. Up to Lv 20 each level costs about 1.4× to 1.5× the last.',
     { tbl: [['Upgrade', 'Each level', 'Top level'],
-      ['Max HP', '+10 HP', 'None at Training Hall Lv 5'],
-      ['Attack', 'Your hero +5% Attack, survivalmons +3% damage', 'None at Training Hall Lv 5'],
+      ['Max HP', '+3% Max HP', 'None at Training Hall Lv 5'],
+      ['Attack', '+5% Attack for your hero', 'None at Training Hall Lv 5'],
       ['Move speed', '+3%', '15'],
-      ['Attack speed', 'Weapons fire 3% to 5.5% faster (more at higher levels)', '15'],
+      ['Attack speed', '+1 Attack speed', '40'],
+      ['Crit damage', '+2% Crit damage', '40'],
+      ['Regen', '+3% Regen', 'None at Training Hall Lv 5'],
       ['Pickup range', '+10%', '15'],
-      ['Armor', '+2 Armor, up to Lv 10', 'None at Training Hall Lv 5'],
+      ['Armor', '+1% Armor', 'None at Training Hall Lv 5'],
       ['Coin gain', '+10% coins from monsters you defeat', '30'],
       ['Wild survivalmons', 'They appear 10% more often', '10']] },
-    'The Training Hall\'s own level sets how high the upgrades can go: Lv 10, 15, 20 or 25. At **Training Hall Lv 5**, Max HP, Attack and Armor have **no top level**.',
+    'Max HP, Attack, Armor and Regen multiply what your hero has from their Ranger Rank, and gear and the run\'s cards each multiply again. Your survivalmons grow at the [[shrine|Spirit Shrine]] instead.',
+    'The Training Hall\'s own level sets how high the upgrades can go: Lv 10, 15, 20 or 25. At **Training Hall Lv 5**, Max HP, Attack, Armor and Regen have **no top level**.',
   ] },
   { h: 'Levels with no top', body: [
     'Past **Lv 20**, each level of Max HP and Attack adds a little less than the one before, and costs only a little more, so your coins always have a use, however many a run pays.',
@@ -432,7 +471,7 @@ const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', wh
 const SHRINE = { id: 'shrine', name: 'Spirit Shrine', icon: 'team_power', where: "Keeper Sol's **Spirit Shrine**. Opens when you have 3 survivalmons.", sections: [
   { h: 'Upgrades for every survivalmon', body: [
     'The Shrine spends **Spirit** on upgrades that help all your survivalmons at once. Up to Lv 15 each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25), and at **Shrine Lv 5** Team damage and Team HP have **no top level**: past Lv 15 each of their levels adds a little less and costs only a little more.',
-    { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team damage', '+3%', 'None at Shrine Lv 5'], ['Team attack speed', 'Survivalmons attack faster: Lv 25 is twice as often', '25'], ['Team crits', '+1% crit chance', '20'], ['Team HP', '+5%', 'None at Shrine Lv 5'], ['Team defense', '+2%', '20'], ['Restful Ranch', 'Survivalmons at home heal 5% more each run', '10'], ['Call of the wild', 'Wild survivalmons come 5% more often', '20'], ['Warm nests', 'Eggs hatch 5% faster (every egg already hatches in a run of 3:00)', '20']] },
+    { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team Attack', '+6% Attack', 'None at Shrine Lv 5'], ['Team Attack speed', '+1 Attack speed', '25'], ['Team crits', '+0.5% Crit chance', '20'], ['Team HP', '+2% Max HP and Regen', 'None at Shrine Lv 5'], ['Team Armor', '+1% Armor', '20']] },
   ] },
   { h: 'Research', body: [
     'Research makes better skill grades more likely for every new survivalmon you free, hatch or breed. It takes real time. The Shrine\'s level sets how far it goes.',
@@ -654,13 +693,18 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
     'The binder has two parts: **Achievement cards** and **Collection cards**. Each page holds 25 cards. Tap a card to see it big.',
     'Show all cards, the ones you own, the ones you\'re missing or the new ones, and sort or filter them.',
   ] },
+  { h: 'What cards give you', body: [
+    'Every card makes your hero **and your whole team** a little stronger, for good: more **Attack** and **Max HP**.',
+    { tbl: [['Card', 'Bonus', 'All of them'], ['Each Achievement card', '+0.15%', '+12.6% (84 cards)'], ['Each Collection card frame', '+0.03% (Bronze 1 frame, Rainbow 5)', '+15% (100 cards at Rainbow)']] },
+    'The binder shows what your cards give now, and the **📊 Stats** screen lists it as **Cards**.',
+  ] },
   { h: 'Achievement cards', body: [
     'There are **84**: 6 for each of the 14 basic mons. A card is won the first time you have one of that basic mon that is:',
     { tbl: [['Card', 'Won by', 'Rarity'], ['Giant', 'among the tallest 5%', 'Rare'], ['Mini', 'among the shortest 5%', 'Rare'], ['Heavyweight', 'among the heaviest 5%', 'Rare'], ['Featherweight', 'among the lightest 5%', 'Rare'], ['Star', 'an S grade on its own attack', 'Epic'], ['Master', 'Lv 70', 'Legendary']] },
     'Each one also pays 25 Spirit. A Master card turns gold when that survivalmon reaches Lv 100.',
   ] },
   { h: 'Collection cards and packs', body: [
-    'There are **100** Collection cards: survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story. They give no stats: they are for collecting (and the Hall of Fame).',
+    'There are **100** Collection cards: survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story. Each frame gives a tiny bonus (above), and they count in the Hall of Fame.',
     { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], ['Hearthvale Pack', '50,000 {i:coin}', '60%', '25%', '10%', '4%', '1%'], ['Premium Pack', '100 {i:shard}', '25%', '33%', '25%', '13%', '4%']] },
     'A pack holds 5 cards. A Premium Pack always has at least one Rare or better. Your **first Hearthvale Pack is free**.',
     'Open **1, 10, 50 or 100** packs at once. One pack deals its 5 cards face down for you to turn. More than one shows everything they held in one grid: each card once, rarest first, with **×** how many copies, **NEW** on new cards and **▲** where a frame went up. Tap a card to see what it is. Under the grid are the stamps the packs made.',
@@ -767,4 +811,4 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
   ] },
 ] };
 
-export const CHAPTERS = [START, RUNS, HERO, WEAPONS, MONS, LEVELS, EGGS, BREEDING, EVOLVING, STARS, TOWN, TRAINING, SHRINE, MONEY, REWARDS, STATS, GATES, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];
+export const CHAPTERS = [START, RUNS, HERO, WEAPONS, TREE, MONS, LEVELS, EGGS, BREEDING, EVOLVING, STARS, TOWN, TRAINING, SHRINE, MONEY, REWARDS, STATS, GATES, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];

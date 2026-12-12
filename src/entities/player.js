@@ -7,7 +7,8 @@ import { HEROES } from '../content/heroes.js';
 import { WEAPONS } from '../content/weapons.js';
 import { updateMain, hasTree } from '../content/evolve.js';
 import { TAU, rand } from '../core/util.js';
-import { armorCut } from '../systems/armor.js';
+import { armorBlock, heroSheet, GROW, rankAtkK, rankHpK } from '../systems/power.js';
+import { Ranger } from '../systems/ranger.js';
 
 // The dash: how long it moves you and how fast, how long its animation runs (it ends as you land),
 // and how long each after-image takes to fade
@@ -24,27 +25,38 @@ export const xpFor = (L) => (L >= STEEP_FROM ? Math.round(STEEP_BASE * Math.pow(
 export const OVER_BAR = 50000, OVER_HEAL = 0.25;
 
 // (1.30) The hero's stats from the sum of their mods: the one formula, for runs and the Stats screen (systems/stats.js)
-export function statsFromMods(m) {
-  const g = (k) => m[k] || 0;
+// (1.34) The new stat system (systems/power.js): the hero's own sheet (heroSheet) grows with their Ranger Rank; the
+// Training Hall, gear and run cards each multiply Attack, HP, Armor and Regen (ctx.parts, one mod object each; without
+// them everything counts as one part). Attack speed, crit chance and Crit damage add points. Crit chance stops at the
+// hero's top (critTop); past 100% it raises the Crit range.
+const MULT = ['might', 'hpPct', 'armorPct', 'regenPct'];
+export function statsFromMods(m, ctx = {}) {
+  const g = (k) => m[k] || 0, H = heroSheet(ctx.hero), rank = Math.max(1, ctx.rank || 1), n = rank - 1, G = GROW.hero;
+  const parts = ctx.parts || [m];
+  const mult = (k) => parts.reduce((x, p) => x * Math.max(0.05, 1 + ((p && p[k]) || 0)), 1);
+  const atkSpeed = Math.min(250, Math.max(25, H.as + G.as * n + 100 * g('haste')));
   return {
-    maxHp: Math.max(20, Math.round(100 + g('maxHp'))),
-    speed: 64 * Math.min(1.9, 1 + g('speed')),
+    rank,
+    maxHp: Math.max(20, Math.round(H.hp * rankHpK(rank) * mult('hpPct') + g('maxHp'))),
+    speed: 64 * (H.mv / 100) * Math.min(1.9, 1 + g('speed')),
     haste: g('haste'),
-    cooldown: Math.max(0.4, 1 - g('haste')),
-    might: 1 + g('might'),
+    atkSpeed,
+    cooldown: 100 / atkSpeed,
+    might: (H.a / 12) * rankAtkK(rank) * mult('might'),
     area: 1 + g('area'),
     amount: Math.round(g('amount')),
     projSpeed: 1 + g('projSpeed'),
     duration: 1 + g('duration'),
-    crit: Math.min(0.9, 0.05 + g('crit')),
-    critMult: 1.75 + g('critMult'),
+    crit: H.cc / 100 + (G.cc / 100) * n + g('crit'),
+    critTop: H.cap / 100,
+    critMult: H.cd / 100 + (G.cd / 100) * n + g('critMult'),
     magnet: 30 * (1 + g('magnet')),
     luck: 1 + g('luck'),
     growth: 1 + g('growth'),
     petPower: 1 + g('petPower'),
     petXp: 1 + g('petXp'),
-    regen: g('regen'),
-    armor: g('armor'),
+    regen: H.rg * rankHpK(rank) * mult('regenPct') + g('regen'),
+    armor: Math.max(0, (H.ar + G.ar * n + g('armor')) * mult('armorPct')),
     burnMult: 1 + g('burn'),
     chillChance: g('chill'),
     lightning: 1 + g('lightning'),
@@ -55,6 +67,7 @@ export function statsFromMods(m) {
     reviveHp: g('reviveHp'),
   };
 }
+void MULT;
 
 export class Player {
   constructor(g, heroId) {
@@ -77,6 +90,7 @@ export class Player {
     this.regenBoost = null;
     this.reviveUsed = false;
     this.trail = [];
+    this.rank = Ranger.rank(heroId); // (1.34) the hero's Ranger Rank: their stats grow with it
     this.recompute();
     this.hp = this.stats.maxHp;
   }
@@ -120,17 +134,26 @@ export class Player {
     this.g.refreshCombos?.();
   }
   // The hero's stats, with extra mods added on top (the level-up cards use it to show what a card would do)
+  // (1.34) Attack, HP, Armor and Regen multiply by part: the Training Hall, the gear and sets worn, and the run (cards,
+  // the hero's own perks, the team's passives). this.parts is set as the run starts (Game.startRun).
   statsWith(extra) {
-    const m = {};
-    const add = (mods) => { for (const [k, v] of Object.entries(mods)) m[k] = (m[k] || 0) + v; };
+    const m = {}, run = {};
+    const add = (mods, to = m) => { for (const [k, v] of Object.entries(mods || {})) to[k] = (to[k] || 0) + v; };
     add(this.hero.mods);
     add(this.bonus);
     for (const p of this.pets) if (!p.fainted) add(p.passives());
     if (extra) add(extra);
-    return statsFromMods(m);
+    let parts = null;
+    if (this.parts) {
+      const base = this.baseBonus || {};
+      for (const [k, v] of Object.entries(m)) run[k] = v - (base[k] || 0);
+      parts = [this.parts.train, this.parts.gear, this.parts.tree, this.parts.cards, run];
+    }
+    return statsFromMods(m, { hero: this.hero.id, rank: this.rank, parts });
   }
 
   addXp(n) {
+    if (this.g.storyRun) return; // (1.34) no EXP on the road to Hearthvale: the hero stays Lv 1 there
     this.xp += n * this.stats.growth;
     while (this.level < HERO_MAX_LV && this.xp >= this.xpNext) {
       this.xp -= this.xpNext;
@@ -162,7 +185,7 @@ export class Player {
     if (this.iframes > 0 || this.dashT > 0 || this.g.mode !== 'world') return false;
     const F = this.g.fx; // gear sets: a shield that blocks the hit, or one that softens it
     if (F?.block?.(dmg)) { this.iframes = 0.6; return false; }
-    const d = Math.max(1, Math.round(dmg * armorCut(this.stats.armor) * (1 - this.g.blessed().def) * (F?.hurtK ? F.hurtK() : 1)));
+    const d = Math.max(1, Math.round(dmg * (1 - armorBlock(this.stats.armor)) * (1 - this.g.blessed().def) * (F?.hurtK ? F.hurtK() : 1)));
     this.g.noteChar?.(null, 'taken', Math.min(d, Math.max(0, this.hp)));
     this.hp -= d;
     this.iframes = 0.6; this.flash = 0.15;
@@ -200,6 +223,7 @@ export class Player {
 
     const mv = Input.moveVector();
     this.moving = !!(mv.x || mv.y);
+    if (this.moving) { this.moveT = (this.moveT || 0) + dt; this.stillT = 0; } else { this.stillT = (this.stillT || 0) + dt; this.moveT = 0; } // (1.34) the skill tree's Patience and Momentum
     if (this.moving) {
       this.faceAngle = Math.atan2(mv.y, mv.x);
       if (Math.abs(mv.x) > Math.abs(mv.y) + 0.01) this.dir = mv.x > 0 ? 'right' : 'left';

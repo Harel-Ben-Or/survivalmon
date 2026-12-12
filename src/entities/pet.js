@@ -8,12 +8,12 @@ import { TIER_POWER, PASSIVES } from '../content/skills.js';
 import { Box, statShape } from '../systems/collection.js';
 import { rand, TAU } from '../core/util.js';
 import { Audio } from '../core/audio.js';
-import { armorCut } from '../systems/armor.js';
+import { armorBlock, monSheet, monHpK, GROW } from '../systems/power.js';
 
 // Shot sprites that turn as they fly (the rest point where they go or stay upright)
 const SPINNING = new Set(['p_blade']);
 
-const TEAM0 = { dmg: 0, hp: 0, haste: 0, def: 0, crit: 0 };
+const TEAM0 = { dmg: 0, hp: 0, haste: 0, def: 0, crit: 0, as: 0, arm: 0 };
 // A roller's tuck into a ball before it sets off, and its unrolling after (seconds)
 const CURL_T = 0.16, UNCURL_T = 0.16;
 
@@ -34,19 +34,28 @@ function tiered(sp, t) {
   return q;
 }
 
-// Type cards picked this run (g.typeUp): more damage for that attack type, plus the type's perk.
-export const TYPE_PERK = { shot: 0.92, charge: 0.9, area: 0.12, support: 0.9 }; // cooldown factor per card, or size per card
+// Type cards picked this run (g.typeUp, systems/loot.js TYPE_CARDS): they make each ATTACK of that type stronger,
+// not the survivalmon (its other attacks stay as they are). u.dmg: damage from the cards and the hero's gear
+// sets; u.n: cards picked; u.jumps: Chain jumps; u.eff: Support blessings and slows.
+export const TYPE_PERK = { area: 0.10, charge: 0.07 }; // per card: an area's size, a charge's roll speed
 const AREA_R = { aura: 30, slam: 36, lobber: 22 };
 function typedUp(q, arch, type, ups) {
   const u = ups?.[type];
-  if (!u?.n && !u?.dmg) return q; // type cards picked this run (n), and damage from them and the hero's gear sets
-  q.dmg *= 1 + u.dmg;
-  if (type === 'shot' || type === 'charge') q.cd = (q.cd || 1) * Math.pow(TYPE_PERK[type], u.n);
-  else if (type === 'chain') q.chains = (q.chains || 3) + u.n;
-  else if (type === 'area') q.radius = (q.radius || AREA_R[arch] || 30) * (1 + TYPE_PERK.area * u.n);
-  else if (type === 'support' && q.bless) q.bless = { ...q.bless, cd: q.bless.cd * Math.pow(TYPE_PERK.support, u.n), heal: q.bless.heal * (1 + u.dmg) };
+  if (!u?.n && !u?.dmg) return q;
+  q.dmg *= 1 + (u.dmg || 0);
+  const n = u.n || 0;
+  if (type === 'area') q.radius = (q.radius || AREA_R[arch] || 30) * (1 + TYPE_PERK.area * n);
+  else if (type === 'charge') { const k = 1 + TYPE_PERK.charge * n; q.speed = (q.speed || 220) * k; q.time = (q.time || 0.6) / k; } // the same distance, sooner back
+  else if (type === 'chain') q.chains = (q.chains || 3) + (u.jumps || 0);
+  else if (type === 'support') {
+    const k = 1 + (u.eff || 0), b = q.bless;
+    if (b) q.bless = { ...b, heal: b.heal * k, dmg: (b.dmg || 0) * k, haste: (b.haste || 0) * k, def: (b.def || 0) * k };
+    if (q.chill) q.chill *= k;
+  }
   return q;
 }
+// (1.34) Passive skills cards (g.passUp.v): every passive stronger, within these tops
+const PASS_TOP = { swift: 0.6, hide: 0.6, wind: 1 };
 
 export class Pet {
   constructor(g, mon) {
@@ -72,16 +81,32 @@ export class Pet {
     this.id = sp.line; // combos refer to the species line (Emberpup, not Cinderhound)
     this.art = CREATURE[sp.id];
     this.pass = {};
-    for (const s of this.mon.skills) if (s.k === 'p') this.pass[s.id] = Math.max(this.pass[s.id] || 0, PASSIVES[s.id].vals[this.tierOf(s)]);
+    const pk = 1 + (this.g.passUp?.v || 0);
+    for (const s of this.mon.skills) if (s.k === 'p') this.pass[s.id] = Math.max(this.pass[s.id] || 0, Math.min(PASS_TOP[s.id] ?? 9, PASSIVES[s.id].vals[this.tierOf(s)] * pk));
+    // (an attack keeps its timer when the cards change it: a refresh after every card must not reset them all)
+    const old = new Map((this.attacks || []).map((a) => [a.s, a]));
     this.attacks = this.mon.skills.filter((s) => s.k === 'u' && SPECIES[s.sp]).map((s) => {
-      const arch = SPECIES[s.sp].arch, type = archType(arch);
-      return { s, arch, type, q: typedUp(tiered(SPECIES[s.sp], this.tierOf(s)), arch, type, this.g.typeUp), fx: attackFx(s.sp), cd: rand(0.5, 1.5), healT: rand(2, 5) };
+      const arch = SPECIES[s.sp].arch, type = archType(arch), o = old.get(s);
+      return { s, arch, type, q: typedUp(tiered(SPECIES[s.sp], this.tierOf(s)), arch, type, this.g.typeUp), fx: attackFx(s.sp), cd: o ? o.cd : rand(0.5, 1.5), healT: o ? o.healT : rand(2, 5) };
     });
     this.q = this.attacks[0]?.q || {};
     this.guard = this.attacks.some((a) => a.arch === 'aura');
+    this.tank = this.attacks[0]?.type === 'charge'; // (Dec 12) a tank: nearby monsters go for it (entities/enemy.js)
     this.shape = statShape(this.mon); // HP, Attack, Speed and Defense by attack type
     const prev = this.maxHp;
-    this.maxHp = Math.round(sp.hp * this.shape.hp * (1 + LEVEL_HP * (this.mon.level - 1)) * (1 + (this.pass.heart || 0)) * Box.speciesMul(sp.id) * Box.starMul(this.mon) * (1 + this.team.hp));
+    // (1.34) its own sheet (systems/power.js: a basic mon's, or the average of a breed's two parents) and its level:
+    // HP and Regen +12% a level up to Lv 30 then +4%, Attack speed +0.2, Crit chance +0.3, Crit damage +0.5, Armor its own
+    const L = this.mon.level, n = L - 1, sh = this.sheet = monSheet(sp.lines), star = Box.starMul(this.mon), T = this.team;
+    const hpK = monHpK(L) * (1 + (this.pass.heart || 0)) * Box.speciesMul(sp.id) * star * (1 + T.hp);
+    this.maxHp = Math.round(sp.hp * this.shape.hp * hpK);
+    const hp0 = sp.lines.reduce((a, l) => a + (SPECIES[l]?.hp || sp.hp), 0) / sp.lines.length; // its parents' HP: Regen grows with each evolution too
+    this.regen = sh.rg * hpK * (sp.hp / hp0);
+    this.atkSpeed = Math.min(250, sh.as + GROW.mon.as * n + 100 * (T.as || 0));
+    this.crit = (sh.cc + GROW.mon.cc * n) / 100;
+    this.critTop = sh.cap / 100;
+    this.critMult = (sh.cd + GROW.mon.cd * n) / 100;
+    this.armor = (sh.ar + sh.arG * n) * star * (1 + (T.arm || 0));
+    void LEVEL_HP;
     if (prev && this.hp > 0) this.hp = Math.min(this.maxHp, this.hp * (this.maxHp / prev));
   }
   // A skill's tier in this run: its rolled tier plus any level-up boosts (S is the top)
@@ -94,13 +119,19 @@ export class Pet {
   // (1.32) About how much damage a second its attacks do (no foes, crits or areas counted): each attack's
   // damage x shots / cooldown, at its attack speed, times its power. A new Lv 1 basic mon is about 7.
   dpsIndex() {
-    const rate = this.shape.spd / ((1 - (this.pass.swift || 0)) * (1 - Math.min(0.75, this.team.haste)));
+    const rate = this.attackRate();
     let d = 0;
     for (const a of this.attacks) if (a.q.dmg) d += (a.q.dmg * (a.q.count || 1)) / (a.q.cd || 1);
     return d * rate * this.power;
   }
   // Level and species upgrades, without the attack-type shape (heals use this)
   get growth() { return (1 + LEVEL_ATK * (this.mon.level - 1)) * Box.speciesMul(this.species) * Box.starMul(this.mon); }
+  // (1.34) how fast its attacks come: its attack type's pace x its Attack speed (100 = 1x), faster with Quick Feet,
+  // this run's team cards and the hero's boost (and the skill tree's Rain Dance, Pack Speed, Rally...)
+  attackRate() {
+    const k = this.g.fx?.petHasteK ? this.g.fx.petHasteK(this) : 1;
+    return (this.shape.spd * ((this.atkSpeed || 100) / 100) * k) / ((1 - (this.pass.swift || 0)) * (1 - Math.min(0.75, this.team.haste)));
+  }
   // Added to the hero's stats while this survivalmon is on the team
   passives() {
     let armor = 0, magnet = 0;
@@ -110,8 +141,8 @@ export class Pet {
 
   hurt(dmg) {
     if (this.fainted || this.g.mode !== 'world') return;
-    // the hero's armor shields the team too, at half strength
-    const d = dmg * (1 - this.shape.def) * (1 - (this.pass.hide || 0)) * (1 - this.team.def) * (1 - this.g.blessed().def) * armorCut((this.g.player?.stats.armor || 0) * 0.5)
+    // (1.34) its own Armor (systems/power.js armorBlock), Thick Hide, this run's Team defense cards and blessings
+    const d = dmg * (1 - (this.pass.hide || 0)) * (1 - this.team.def) * (1 - this.g.blessed().def) * (1 - armorBlock(this.armor))
       * (this.g.fx?.petHurtK ? this.g.fx.petHurtK(this) : 1); // (gear sets that shield the team)
     this.g.noteChar?.(this, 'taken', Math.min(d, Math.max(0, this.hp)));
     this.hp -= d;
@@ -168,6 +199,7 @@ export class Pet {
     // out of the fight for a few seconds, a survivalmon slowly gets its breath back
     this.calmT = (this.calmT || 0) + dt;
     if (!this.fainted && g.mode === 'world' && this.calmT > 3 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.03 * dt);
+    else if (!this.fainted && g.mode === 'world' && this.regen && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.regen * dt); // (1.34) its Regen, in a fight too
     const trail = P.trail;
     const need = (index + 1) * 10;
     const side = P.faceAngle + (index % 2 ? -0.8 : 0.8);
@@ -198,13 +230,13 @@ export class Pet {
     this.moving = d > 3;
     if (d > 300) { this.x = tp.x; this.y = tp.y; }
     else if (d > 1) {
-      const sp = Math.min(d * 7, Math.max(P.stats.speed * 1.25, d * 4)) * (this.fainted ? 0.6 : 1);
+      const sp = Math.min(d * 7, Math.max(P.stats.speed * 1.25, d * 4)) * (this.fainted ? 0.6 : 1) * (g.fx?.petSpeedK ? g.fx.petSpeedK(this) : 1);
       this.x += (dx / d) * sp * dt; this.y += (dy / d) * sp * dt;
       if (Math.abs(dx) > 1) this.face = dx > 0 ? 1 : -1;
     }
     this.anim += dt * (this.moving ? 8 : 2);
     if (inRoom || this.fainted) return;
-    const rate = (g.combo('bestfriends') ? 1.5 : 1) * this.shape.spd / ((1 - (this.pass.swift || 0)) * (1 - Math.min(0.75, this.team.haste)) * (1 - g.blessed().haste)); // (capped: short team boosts from gear sets stack on top)
+    const rate = (g.combo('bestfriends') ? 1.5 : 1) * this.attackRate() / (1 - g.blessed().haste); // (capped: short team boosts from gear sets stack on top)
     for (const a of this.attacks) {
       a.cd -= dt * rate;
       if (a.cd <= 0) a.cd = ARCH[a.arch](this, g, a.q, a.fx || {}) ?? 0.4;
@@ -538,13 +570,16 @@ export function landSig(pet, g, id, x, y, R, dmg, q, then) {
 }
 
 // Lightning that jumps from one foe to the next nearest it hasn't hit yet, in the breed's colours.
-// Each jump hits 15% softer than the one before.
+// (1.34, round 8 bots: chain teams fell far behind deep in Infiniwild) 20% more damage, and each jump hits
+// 10% softer than the one before (was 15%). (Dec 12 bench, the user's OK: still the weakest damage type, +15% more)
+export const CHAIN_K = 1.2 * 1.15, CHAIN_FALL = 0.9;
 function chain(g, pet, first, n, dmg, extra, fx = {}, pts = [[first.x, first.y]], seen = new Set()) {
   let cur = first;
+  dmg *= CHAIN_K;
   while (cur && n-- > 0) {
     seen.add(cur.id); pts.push([cur.x, cur.y]);
     g.damageEnemy(cur, dmg, { pet: true, petRef: pet, element: 'light', ...extra });
-    dmg *= 0.85;
+    dmg *= CHAIN_FALL;
     if (fx.hit) g.playFx(fx.hit, cur.x, cur.y - 6);
     const from = cur;
     cur = g.nearestEnemy(from.x, from.y, 80, (o) => !seen.has(o.id));

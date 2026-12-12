@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "sm-mw-halo 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 1.png",
+   "frame": {
+    "x": 220,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 2.png",
+   "frame": {
+    "x": 440,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 3.png",
+   "frame": {
+    "x": 660,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 4.png",
+   "frame": {
+    "x": 0,
+    "y": 190,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 5.png",
+   "frame": {
+    "x": 220,
+    "y": 190,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 6.png",
+   "frame": {
+    "x": 440,
+    "y": 190,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 7.png",
+   "frame": {
+    "x": 660,
+    "y": 190,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 8.png",
+   "frame": {
+    "x": 0,
+    "y": 380,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 9.png",
+   "frame": {
+    "x": 220,
+    "y": 380,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 10.png",
+   "frame": {
+    "x": 440,
+    "y": 380,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-halo 11.png",
+   "frame": {
+    "x": 660,
+    "y": 380,
+    "w": 220,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-mw-halo.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 880,
+   "h": 570
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 110,
+   "y": 133
+  },
+  "frameTags": [
+   {
+    "name": "sm-mw-halo",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

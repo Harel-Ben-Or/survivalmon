@@ -4,6 +4,7 @@ import { SPECIES, STONES, STONE_OF, BASE_IDS, petXpFor, MAX_PET_LEVEL, LIMIT_LEV
 import { BASE_ODDS, rollTier, tierOdds, rollPassive, sameSkill, PASSIVES } from '../content/skills.js';
 import { Meta, cleanName } from './meta.js';
 import { Profiles } from './profiles.js';
+import { monSheet, monHpK, GROW, armorBlock } from './power.js';
 import { Analytics } from './analytics.js';
 
 const KEY = Profiles.key('box'); // this player's save
@@ -22,14 +23,22 @@ export function monPassives(m, tierOf = (s) => s.t) {
   return pass;
 }
 export function monStats(m) {
+  // (1.34) the new stats (systems/power.js): HP +12% a level up to Lv 30 then +4%, Attack +9% a level, its own
+  // Attack speed, Crit chance and top, Crit damage, Armor and Regen from its sheet (a breed: its parents' average).
+  // spd is its attack pace (100 = normal), def the share of a hit it doesn't take (Armor and Thick Hide).
   const sp = SPECIES[m.species], sh = statShape(m), pass = monPassives(m), mul = Box.speciesMul(sp.id) * Box.starMul(m), L = m.level - 1;
+  const S = monSheet(sp.lines), hpK = monHpK(m.level) * (1 + (pass.heart || 0)) * mul;
+  const as = Math.min(250, S.as + GROW.mon.as * L), armor = (S.ar + S.arG * L) * Box.starMul(m);
+  const hp0 = sp.lines.reduce((a, l) => a + (SPECIES[l]?.hp || sp.hp), 0) / sp.lines.length;
   return {
-    hp: Math.round(sp.hp * sh.hp * (1 + LEVEL_HP * L) * (1 + (pass.heart || 0)) * mul),
+    hp: Math.round(sp.hp * sh.hp * hpK),
     atk: Math.round(100 * MON_DMG * sh.atk * (1 + LEVEL_ATK * L) * mul),
-    spd: Math.round((100 * sh.spd) / (1 - (pass.swift || 0))),
-    def: Math.round(100 * (1 - (1 - sh.def) * (1 - (pass.hide || 0)))),
-    crit: Math.round(100 * (pass.claw || 0)),
-    next: { hp: Math.round(sp.hp * sh.hp * LEVEL_HP * (1 + (pass.heart || 0)) * mul), atk: Math.round(100 * MON_DMG * sh.atk * LEVEL_ATK * mul) },
+    spd: Math.round((sh.spd * as) / (1 - (pass.swift || 0))),
+    def: Math.round(100 * (1 - (1 - armorBlock(armor)) * (1 - (pass.hide || 0)))),
+    crit: Math.round(S.cc + GROW.mon.cc * L + 100 * (pass.claw || 0)),
+    as: Math.round(as), armor: Math.round(armor), regen: +(S.rg * hpK * (sp.hp / hp0)).toFixed(2),
+    critTop: Math.round(S.cap + 100 * (pass.claw || 0)), critDmg: Math.round(S.cd + GROW.mon.cd * L),
+    next: { hp: Math.round(sp.hp * sh.hp * (monHpK(m.level + 1) - monHpK(m.level)) * (1 + (pass.heart || 0)) * mul), atk: Math.round(100 * MON_DMG * sh.atk * LEVEL_ATK * mul) },
   };
 }
 // One number for how strong a survivalmon is (the ranking's Strongest tab): how hard it hits (Attack,
@@ -44,11 +53,14 @@ export function monPower(m, s = monStats(m)) {
 // goes up a grade; at 5 it shines gold. Stars stay through evolving; a baby starts with none.
 export const STAR_MAX = 5;
 export const STAR_COST = [10, 30, 80, 180, 400]; // coins for star 1..5
-export const STAR_BONUS = 0.1;
+export const STAR_BONUS = 0.15; // (1.34) +15% a star (was 10%)
 export const STAR_GRADE_AT = 3;
 export const STARTER_HATCH = 60;     // seconds in the wild before the starter egg hatches
 export const FOUND_HATCH = 120;      // eggs found in runs
 export const BRED_HATCH = 180;       // eggs from the Hatchery
+// (1.33) A bred egg hatches at its parents' average level (rounded), never above BRED_LV_MAX
+export const BRED_LV_MAX = 25;
+export const bredLevel = (a, b) => Math.max(1, Math.min(BRED_LV_MAX, Math.round(((a?.level || 1) + (b?.level || 1)) / 2)));
 export const TRAIN_XP_PER_MIN = 6;   // Ranch training, offline
 export const TRAIN_SKILL_EVERY = 2 * 3600 * 1000;           // a skill roll every 2 hours trained
 export const TRAIN_SKILL_CHANCE = { basic: 0.01, other: 0.013 }; // ...for a basic species, and the rest
@@ -324,7 +336,7 @@ export const Box = {
     this.data.eggs = this.data.eggs.filter((e) => {
       if (e.progress < e.need) return true;
       const fresh = !this.known(e.species);
-      const mon = this.add(e.species, { skills: e.skills, origin: e.kind === 'bred' ? 'bred' : 'egg', ...(e.sz ? { sz: e.sz } : {}) });
+      const mon = this.add(e.species, { skills: e.skills, origin: e.kind === 'bred' ? 'bred' : 'egg', level: e.level || 1, ...(e.sz ? { sz: e.sz } : {}) });
       if (e.kind === 'bred') this.data.discovered[e.species] = true;
       if (fresh) this.hatchedNew.add(mon.id);
       Meta.addSpirit(SPIRIT_FOR.hatch);
@@ -353,7 +365,7 @@ export const Box = {
       const c = combos.get(key);
       if (c) c.p += p; else combos.set(key, { skills, p });
     }
-    return { species, own, combos: [...combos.values()].sort((x, y) => y.p - x.p) };
+    return { species, own, combos: [...combos.values()].sort((x, y) => y.p - x.p), level: bredLevel(a, b) };
   },
   breed(aId, bId, odds = BASE_ODDS) {
     const a = this.get(aId), b = this.get(bId);
@@ -369,8 +381,9 @@ export const Box = {
     if (sameSkill(ia, ib)) skills = [own, { ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1) }];
     // a parent passing the breed's own species attack just strengthens it
     skills = skills.filter((s, i) => i === 0 || !(s.k === 'u' && s.sp === species));
+    const level = bredLevel(a, b);
     this.remove(aId); this.remove(bId);
-    this.data.eggs.push({ species, skills, need: BRED_HATCH, progress: 0, kind: 'bred', sz });
+    this.data.eggs.push({ species, skills, need: BRED_HATCH, progress: 0, kind: 'bred', sz, level });
     this.save();
     return species;
   },

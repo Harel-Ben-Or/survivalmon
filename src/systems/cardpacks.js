@@ -1,10 +1,12 @@
-// Booster packs and the Collection cards (content/packcards.js). Cards give no stats: they are only
-// for the binder. A pack holds 5 cards rolled by tier odds. Copies of a card you already have level it
+// Booster packs and the Collection cards (content/packcards.js). (Dec 12) Cards give a very small bonus (CARD_BONUS,
+// below); mostly they're for the binder. A pack holds 5 cards rolled by tier odds. Copies of a card you already have level it
 // up (Bronze -> Silver -> Gold -> Holo -> Rainbow frame); a copy past Rainbow becomes a stamp (below).
 // Saved in Box.data.packCards = { [cardId]: { n: copies, at: first time, seen: 1 once opened in the binder } }.
 import { PACK_CARDS } from '../content/packcards.js';
 import { Box } from './collection.js';
 import { Meta } from './meta.js';
+import { CARD_MONS } from '../content/cards.js';
+import { MEDAL_IDS } from './achievements.js';
 
 export const TIERS = {
   C: { name: 'Common', color: '#b9c3c7', dark: '#5b6a70' },
@@ -35,6 +37,26 @@ export const PACKS = {
   premium: { name: 'Premium Pack', cost: { shards: 100 }, size: 5, odds: { C: 25, U: 33, R: 25, E: 13, L: 4 }, guarantee: 'R',
     text: '5 cards with better odds, and at least one Rare or better.' },
 };
+
+// (Dec 12, the owner: "a very small bonus for achievement cards, and a very very small one for collectible cards")
+// Each achievement card won: +0.15% Attack and Max HP for your hero and your whole team (all 84: +12.6%). Each frame
+// level of a Collection card (Bronze 1 ... Rainbow 5): +0.03% (all 100 at Rainbow: +15%). (The owner: "a bit bigger"
+// than the first 0.1% / 0.02%.) A run takes them as it
+// starts (Game.startRun, Game.teamBonus). The hero's is its own part (Player.statsWith), so it multiplies the rest.
+export const CARD_BONUS = { medal: 0.0015, frame: 0.0003 };
+export const medalCardsWon = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => Box.data.dex?.[sp]?.medals?.[k]).length, 0);
+export const framesOwned = () => PACK_CARDS.reduce((n, c) => n + cardLevel(c.id), 0);
+export function cardBonus() {
+  const medals = medalCardsWon(), frames = framesOwned(), medal = medals * CARD_BONUS.medal, frame = frames * CARD_BONUS.frame;
+  return { medals, frames, medal, frame, k: medal + frame };
+}
+// the bonus as the hero's stat mods and the team's bonuses
+export function cardMods() {
+  const k = cardBonus().k;
+  return k > 0 ? { hero: { might: k, hpPct: k }, team: { dmg: k, hp: k } } : { hero: {}, team: {} };
+}
+// "+2.3%", for the screens
+export const pctText = (k) => { const p = k * 100; return `+${p < 1 ? +p.toFixed(2) : +p.toFixed(1)}%`; };
 
 export const CARD_BY_ID = Object.fromEntries(PACK_CARDS.map((c, i) => [c.id, { ...c, num: i + 1 }]));
 const BY_TIER = Object.fromEntries(TIER_IDS.map((t) => [t, PACK_CARDS.filter((c) => c.tier === t)]));

@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'tools', 'new_art', 'vfx')
 OUT = os.path.join(ROOT, 'assets', 'sprites', 'vfx', 'new')
 DATA = os.path.join(ROOT, 'src', 'content', 'vfx_data.js')
-LOOPS = {'glob', 'zone', 'proj', 'spinproj', 'missile'}
+LOOPS = {'glob', 'zone', 'proj', 'spinproj', 'missile', 'orbit', 'orb', 'shield', 'flame', 'aura', 'mark'}  # (1.34) + the mon weapons' and ultimates' loops
 ROW = 1024  # a picture is at most this wide
 MARK = '// ---- the new families\' effects'
 

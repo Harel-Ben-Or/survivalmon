@@ -12,20 +12,20 @@ export const HEROES = [
   {
     id: 'rowanf', name: 'Rowan', title: 'Ranger trainee', weapon: 'boomerang', color: '#d8473b',
     desc: 'Quick on his feet. His boomerang always comes back.',
-    perks: ['+10% move speed', '+4% crit chance'],
-    mods: { speed: 0.10, crit: 0.04 },
+    perks: ['Fast and lucky: 110 move speed, 9% crit chance'],
+    mods: {}, // (1.34) his own numbers are in systems/power.js HERO_SHEET now
   },
   {
     id: 'bram', name: 'Bram', title: 'Ranger trainee', weapon: 'pitchfork', color: '#4c7fbf',
     desc: 'Sturdy as an oak. His spear hits like a hay cart.',
-    perks: ['+40 max HP', '+2 armor', '-5% move speed'],
-    mods: { maxHp: 40, armor: 2, speed: -0.05 },
+    perks: ['Sturdy: 195 Max HP, 12 Armor, 95 move speed'],
+    mods: {}, // (1.34) his own numbers are in systems/power.js HERO_SHEET now
   },
   {
     id: 'lyra', name: 'Lyra', title: 'Ranger trainee', weapon: 'emberwand', color: '#6c4bc4',
     desc: 'Studied three spells. Mastered one: her magic wand.',
-    perks: ['+11% attack speed', '+10% area', '-5 max HP'],
-    mods: { haste: 0.10, area: 0.10, maxHp: -5 },
+    perks: ['Quick casting: 111 Attack speed', '+10% area'],
+    mods: { area: 0.10 }, // (1.34) her other numbers are in systems/power.js HERO_SHEET now
   },
   {
     id: 'pip', name: 'Pip', title: 'Ranger trainee', weapon: 'sling', color: '#2fa39a',
@@ -40,16 +40,18 @@ export const HEROES = [
 // the Nov 18 update (the team has its own berry bar), so the hero's seven cards were trimmed by about
 // a quarter to keep the hero's growth near what it was.
 export const UPGRADES = [
-  { id: 'vitality', name: 'Max HP', icon: 'up_hp', base: 12, fmt: (v) => `+${v} Max HP`, key: 'maxHp', round: true, w: 10 },
-  { id: 'power', name: 'Attack', icon: 'up_damage', base: 0.06, fmt: (v) => `+${pct(v)} attack`, key: 'might', w: 12 },
+  // (1.34) the new stats: Max HP, Attack and Armor cards multiply (each +8%, +8%, +6%); Attack speed 4 points,
+  // Crit chance 3 points, Crit damage 10 points. Caps count this run's cards only.
+  { id: 'vitality', name: 'Max HP', icon: 'up_hp', base: 0.08, fmt: (v) => `+${pct(v)} Max HP`, key: 'hpPct', w: 10 },
+  { id: 'power', name: 'Attack', icon: 'up_damage', base: 0.08, fmt: (v) => `+${pct(v)} Attack`, key: 'might', w: 12 },
   { id: 'swift', name: 'Move speed', icon: 'up_speed', base: 0.06, fmt: (v) => `+${pct(v)} move speed`, key: 'speed', w: 8, cap: 0.7 },
-  { id: 'haste', name: 'Attack speed', icon: 'up_haste', base: 0.04, fmt: (v) => `Weapons fire ${pct(v)} faster`, key: 'haste', w: 9, cap: 0.45 },
+  { id: 'haste', name: 'Attack speed', icon: 'up_haste', base: 0.04, fmt: (v) => `+${Math.round(v * 100)} Attack speed`, key: 'haste', w: 9, cap: 0.6 },
   { id: 'reach', name: 'Area', icon: 'up_area', base: 0.08, fmt: (v) => `+${pct(v)} area`, key: 'area', w: 8 },
   { id: 'multi', name: 'Extra projectiles', icon: 'up_multi', base: 1, fmt: (v) => `+${v} extra projectile`, key: 'amount', round: true, w: 2, cap: 2, noRarity: true },
-  { id: 'precision', name: 'Crit chance', icon: 'up_crit', base: 0.035, fmt: (v) => `+${pct(v)} crit chance`, key: 'crit', w: 7, cap: 0.4 },
-  { id: 'ferocity', name: 'Crit damage', icon: 'up_critdmg', base: 0.12, fmt: (v) => `+${pct(v)} crit damage`, key: 'critMult', w: 6 },
+  { id: 'precision', name: 'Crit chance', icon: 'up_crit', base: 0.03, fmt: (v) => `+${pct(v)} Crit chance`, key: 'crit', w: 7, cap: 0.6 },
+  { id: 'ferocity', name: 'Crit damage', icon: 'up_critdmg', base: 0.10, fmt: (v) => `+${pct(v)} Crit damage`, key: 'critMult', w: 6 },
   { id: 'regen', name: 'Regen', icon: 'up_regen', base: 0.2, fmt: (v) => `+${+v.toFixed(2)} HP/sec`, key: 'regen', w: 7 },
-  { id: 'armor', name: 'Armor', icon: 'up_armor', base: 1.4, fmt: (v) => `+${v} armor`, key: 'armor', round: true, w: 7, cap: 16 },
+  { id: 'armor', name: 'Armor', icon: 'up_armor', base: 0.06, fmt: (v) => `+${pct(v)} Armor`, key: 'armorPct', w: 7 },
   { id: 'magnet', name: 'Pickup range', icon: 'up_magnet', base: 0.25, fmt: (v) => `+${pct(v)} pickup range`, key: 'magnet', w: 6 },
   { id: 'luck', name: 'Luck', icon: 'up_luck', base: 0.10, fmt: (v) => `+${pct(v)} luck`, key: 'luck', w: 5 },
   { id: 'wisdom', name: 'EXP gain', icon: 'up_exp', base: 0.08, fmt: (v) => `+${pct(v)} EXP gain`, key: 'growth', w: 6 },

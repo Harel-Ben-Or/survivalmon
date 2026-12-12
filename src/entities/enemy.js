@@ -9,6 +9,7 @@ export const FAINT_TIME = 25;
 export const WILD_TIME = 25; // seconds a wild survivalmon stays before it runs away
 import { rand, TAU, dist2 } from '../core/util.js';
 import { Audio } from '../core/audio.js';
+import { foeArmor } from '../systems/power.js';
 
 let nextId = 1;
 const COLORS = {
@@ -20,6 +21,10 @@ const COLORS = {
 };
 // Survivalmons take this share of a monster's damage (they fight up close; the hero can dodge)
 const PET_HIT = 0.5;
+// (Dec 12 bench, the user's OK) tanks draw monsters: a monster that walks, flies or charges at you (not a boss, not
+// one that shoots or casts) and comes within TAUNT_R of a survivalmon whose main attack is a Charge goes for it
+// instead of you, for TAUNT_T s at least. (At 70 px it caught only 1 or 2 of 100-200 monsters in the bot runs.)
+const TAUNT_R = 140, TAUNT_T = 2, TAUNTED = new Set(['chase', 'tank', 'flyer', 'charger']);
 // How far the hero's lantern light reaches for night creatures
 export const LANTERN = 70;
 // Blight creatures splatter black ink and red sparks
@@ -45,6 +50,10 @@ export class Enemy {
     this.baseSpeed = def.speed * (this.boss ? 1 : rand(0.9, 1.1) * (tier.speed || 1)) * (this.elite ? 1.08 : 1); // (tier.speed: Infiniwild's Depths)
     this.baseDmg = def.dmg * (this.boss ? 1 : 1 + g.stage / 1200) * (this.elite ? 1.4 : 1) * tier.dmg * tough.dmg;
     this.xp = def.xp * (this.elite ? 12 : 1) * XP_PACE * tier.xp;
+    // (1.34) Armor by kind (bosses 25, tanks 20, the rest 3, elites +10), +15% for every gate step past the North Gate
+    // Lv 1 and on down Infiniwild's Depths (systems/power.js foeArmor); it blocks a share of every hit (Combat.damageEnemy)
+    const step = g.infini ? 15 + (g.infini.depth || 0) : Math.max(0, (g.tier || 1) - 1);
+    this.armor = g.mode === 'td' ? 0 : foeArmor(this.boss ? 'boss' : def.behavior === 'tank' ? 'tank' : 'light', step) + (this.elite ? foeArmor('elite', step) : 0);
     this.knockRes = this.elite ? Math.max(0.6, def.knockRes || 0) : def.knockRes || 0;
     this.flying = def.behavior === 'flyer' || !!def.flying;
     const look = opts.wild || def.look || type;
@@ -150,8 +159,15 @@ export class Enemy {
     }
 
     if (this.tdPath) { g.tdMoveEnemy(this, dt); return; } // Tower Defense: it walks the road (td/td.js)
-    const dx = P.x - this.x, dy = P.y - this.y;
-    const dist = Math.hypot(dx, dy) || 1;
+    let tx = P.x, ty = P.y;
+    if (!this.boss && !this.wild && TAUNTED.has(this.def.behavior || 'chase')) {
+      let t = this.tauntBy;
+      if (t && (t.fainted || t.carriedBy || (this.tauntT -= dt) <= 0)) t = this.tauntBy = null;
+      if (!t) for (const p of P.pets) if (p.tank && !p.fainted && !p.carriedBy && dist2(this.x, this.y, p.x, p.y) < TAUNT_R * TAUNT_R) { t = this.tauntBy = p; this.tauntT = TAUNT_T; break; }
+      if (t) { tx = t.x; ty = t.y; }
+    }
+    const dx = tx - this.x, dy = ty - this.y;
+    const dist = Math.hypot(dx, dy) || 1, pDist = tx === P.x && ty === P.y ? dist : Math.hypot(P.x - this.x, P.y - this.y);
     let mx = 0, my = 0;
     let spd = this.speed;
     const disabled = this.freeze > 0 || this.stun > 0;
@@ -162,8 +178,9 @@ export class Enemy {
       mx = res[0]; my = res[1]; spd = res[2] ?? spd;
     }
     if (this.chill > 0) spd *= 0.5;
+    if (this.slowT > 0) { this.slowT -= dt; spd *= 1 - (this.slowK || 0); } // (1.34) the skill tree's slows (Herding, Crowd Control, Pinned...)
     if (this.root > 0) spd *= 0.15;
-    if (this.def.night && dist < LANTERN) {
+    if (this.def.night && pDist < LANTERN) {
       spd *= 0.75; // the hero's lantern burns night creatures: slower, and they take more damage (Combat.lightHurt)
       if (Math.random() < dt * 6) g.particles.add({ x: this.x + rand(-5, 5), y: this.y - rand(6, 16), vx: 0, vy: -18, life: 0.5, color: Math.random() < 0.5 ? '#e8d8ff' : '#9a70c0' });
     }
@@ -332,7 +349,7 @@ export class Enemy {
 // ---------------------------------------------------------------- behaviours
 // Each returns [dirX, dirY, speed?]
 function seek(e, g, dx, dy, dist) {
-  if (e.flying || dist < 40) return [dx / dist, dy / dist];
+  if (e.flying || dist < 40 || e.tauntBy) return [dx / dist, dy / dist]; // (a tank close by: straight at it)
   const f = g.world.flowDir(e.x, e.y);
   return f ? [f.x, f.y] : [dx / dist, dy / dist];
 }

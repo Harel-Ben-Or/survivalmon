@@ -12,11 +12,13 @@ const pct = (v) => { const p = v * 100; return `${Math.abs(p - Math.round(p)) < 
 // ladder: no top level once the Shrine is at Lv 5, each level adding a little less past Lv 15 (content/economy.js)
 // Team attack speed: each level takes 0.02 off the time between attacks, so Lv 25 attacks twice as often
 export const SHRINE_NODES = [
-  { id: 'dmg', branch: 'Attack', name: 'Team damage', icon: 'team_power', per: 0.03, max: 25, base: 20, ladder: true, desc: (v) => `+${pct(v)} damage for every survivalmon` },
-  { id: 'haste', branch: 'Attack', name: 'Team attack speed', icon: 'team_haste', per: 0.02, max: 25, base: 25, desc: (v) => `Every survivalmon attacks ${pct(1 / (1 - v) - 1)} faster` },
-  { id: 'crit', branch: 'Attack', name: 'Team crits', icon: 'team_focus', per: 0.01, max: 20, base: 30, desc: (v) => `+${pct(v)} crit chance for every survivalmon` },
-  { id: 'hp', branch: 'Guard', name: 'Team HP', icon: 'team_vigor', per: 0.05, max: 25, base: 20, ladder: true, desc: (v) => `+${pct(v)} max HP for every survivalmon` },
-  { id: 'def', branch: 'Guard', name: 'Team defense', icon: 'team_guard', per: 0.02, max: 20, base: 25, desc: (v) => `Survivalmons take ${pct(v)} less damage` },
+  // (1.34) the new stats: Attack +6% a level, Attack speed +1 point, Crit chance +0.5 points, Max HP and Regen +2%,
+  // Armor +1% (was: damage 3%, attack speed 2% off the wait, crit 1%, HP 5%, 2% less damage taken)
+  { id: 'dmg', branch: 'Attack', name: 'Team Attack', icon: 'team_power', per: 0.06, max: 25, base: 20, ladder: true, desc: (v) => `+${pct(v)} Attack for every survivalmon` },
+  { id: 'haste', branch: 'Attack', name: 'Team Attack speed', icon: 'team_haste', per: 0.01, max: 25, base: 25, desc: (v) => `+${Math.round(v * 100)} Attack speed for every survivalmon` },
+  { id: 'crit', branch: 'Attack', name: 'Team crits', icon: 'team_focus', per: 0.005, max: 20, base: 30, desc: (v) => `+${pct(v)} Crit chance for every survivalmon` },
+  { id: 'hp', branch: 'Guard', name: 'Team HP', icon: 'team_vigor', per: 0.02, max: 25, base: 20, ladder: true, desc: (v) => `+${pct(v)} Max HP and Regen for every survivalmon` },
+  { id: 'def', branch: 'Guard', name: 'Team Armor', icon: 'team_guard', per: 0.01, max: 20, base: 25, desc: (v) => `+${pct(v)} Armor for every survivalmon` },
   { id: 'rest', branch: 'Guard', name: 'Restful Ranch', icon: 'berry', per: 0.05, max: 10, base: 30, desc: (v) => `Resting survivalmons heal ${pct(v)} more per run` },
   { id: 'wild', branch: 'Wild', name: 'Call of the wild', icon: 'up_wild', per: 0.05, max: 20, base: 30, desc: (v) => `Wild survivalmons appear ${pct(v)} more often` },
   { id: 'hatch', branch: 'Wild', name: 'Warm nests', icon: 'egg', per: 0.05, max: 20, base: 25, desc: (v) => `Eggs hatch ${pct(v)} faster` },
@@ -55,7 +57,9 @@ export const Shrine = {
     this.save();
     return true;
   },
-  teamBonus() { return { dmg: this.value('dmg'), hp: this.value('hp'), haste: this.value('haste'), def: this.value('def'), crit: this.value('crit') }; },
+  // (1.34) haste and def are the mons' own stats now: as (Attack speed points / 100) and arm (an Armor multiplier);
+  // the team's haste and def are left for this run's cards and the hero's boost
+  teamBonus() { return { dmg: this.value('dmg'), hp: this.value('hp'), haste: 0, def: 0, crit: this.value('crit'), as: this.value('haste'), arm: this.value('def') }; },
   bonus(id) { return this.value(id); },
 
   // ---------------------------------------------------------- tier research

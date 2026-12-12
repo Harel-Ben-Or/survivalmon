@@ -16,6 +16,7 @@ const FREED_T = 1.5;
 const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
 import { LANTERN } from '../entities/enemy.js';
 import { dmgMarks, tryFreeze } from '../content/wcore.js';
+import { rollCrit, armorBlock } from './power.js';
 
 export const Combat = {
   // ------------------------------------------------------------ queries
@@ -208,7 +209,7 @@ export const Combat = {
       const fade = Math.min(1, (z.life - z.age) * 3);
       if (z.fx && VFX[z.fx]) {
         // the pool art is drawn for a 24 px radius; it fades in and out
-        drawVfx(ctx, z.fx, z.age + (z.seed || 0), x, y, { scale: z.r / 24, alpha: Math.min(1, z.age * 5, fade) * 0.9 });
+        drawVfx(ctx, z.fx, z.age + (z.seed || 0), x, y, { scale: z.fxScale ?? z.r / 24, alpha: Math.min(1, z.age * 5, fade) * 0.9 });
         continue;
       }
       if (z.kind === 'fire') {
@@ -315,7 +316,8 @@ export const Combat = {
     }
     for (const e of this.effects) {
       e.age += dt;
-      if (e.follow) { e.x = this.player.x; e.y = this.player.y; }
+      if (e.follow) { e.x = this.player.x; e.y = this.player.y + (e.oy || 0); }
+      else if (e.followE) { e.x = e.followE.x; e.y = e.followE.y + (e.oy || 0); if (e.followE.dead) e.age = e.maxLife; } // (1.34) an effect that stays on a foe
     }
     this.effects = this.effects.filter((e) => e.age < e.maxLife);
   },
@@ -398,7 +400,7 @@ export const Combat = {
           break;
         }
         case 'vfx': {
-          drawVfx(ctx, e.fx, e.age, x, y, { scale: e.scale, flip: e.flip, alpha: e.alpha });
+          drawVfx(ctx, e.fx, e.age + (e.t0 || 0), x, y, { scale: e.scale, flip: e.flip, alpha: e.fade ? (e.alpha ?? 1) * Math.min(1, (e.maxLife - e.age) * 4, e.age * 6) : e.alpha, rot: e.rot });
           break;
         }
         case 'zap': {
@@ -447,8 +449,13 @@ export const Combat = {
       dmg *= (o.pet ? S.petPower : S.might) * (1 + this.blessed().dmg);
       const F = this.fx; // the gear sets worn: marks, far shots, bleeding foes... (systems/setfx.js)
       if (F?.dmgK) dmg *= F.dmgK(e, o);
-      const critChance = S.crit + (o.critAdd || 0) + (o.pet ? (o.petRef?.pass.claw || 0) + (this.team?.crit || 0) : 0) + (F?.critAdd ? F.critAdd(e, o) : 0);
-      if (!o.noCrit && Math.random() < critChance) { crit = true; dmg *= S.critMult + (o.critMultAdd || 0); }
+      // (1.34) crits: the hero's own, or each survivalmon's own (its chance, its top, its Crit damage); a crit
+      // rolls ±15% of itself, and crit chance past 100% raises the low end (systems/power.js rollCrit)
+      const pr = o.pet ? o.petRef : null;
+      const critChance = (pr ? pr.crit : o.pet ? S.crit : S.crit) + (o.critAdd || 0) + (o.pet ? (pr?.pass.claw || 0) + (this.team?.crit || 0) : 0) + (F?.critAdd ? F.critAdd(e, o) : 0);
+      const top = e.critAll > this.time ? 9 : pr ? pr.critTop + (pr.pass.claw || 0) : o.pet ? 1 : S.critTop + (o.critAdd || 0);
+      const cm = o.noCrit ? 0 : rollCrit(e.critAll > this.time ? Math.max(1, critChance) : critChance, top, (pr ? pr.critMult : S.critMult) + (o.critMultAdd || 0));
+      if (cm) { crit = true; dmg *= cm; }
       // a glowing foe (the Light element) takes more from your survivalmons
       if (o.pet && e.glow > 0) dmg *= 1 + (e.glowK || 0.25);
       if (o.element === 'fire') dmg *= S.burnMult;
@@ -456,6 +463,8 @@ export const Combat = {
       if (o.shatter && e.freeze > 0) dmg *= 3;
       if (o.steam && (e.freeze > 0 || e.chill > 0)) dmg *= 2;
       dmg *= rand(0.92, 1.08);
+      // (1.34) monsters' Armor: a share of every hit is blocked (systems/power.js armorBlock; 90% at most)
+      if (e.armor > 0) dmg *= 1 - armorBlock(e.armor);
     }
     if (e.def.night) dmg *= this.lightHurt(e, o);
     const hpBefore = Math.max(0, e.hp);
@@ -479,11 +488,12 @@ export const Combat = {
       e.kbx += kx * o.knock * res; e.kby += ky * o.knock * res;
     }
     const big = dmg >= 8 || crit;
-    if (!o.small || big) this.particles.number(e.x, e.y - e.hgt * 0.5 + 10, dmg, crit ? 'crit' : o.element === 'fire' ? 'burn' : 'white');
+    if ((!o.small || big) && (!o.mw || crit || o.loud)) this.particles.number(e.x, e.y - e.hgt * 0.5 + 10, dmg, crit ? 'crit' : o.element === 'fire' ? 'burn' : 'white');
     this.runStats.damage += dmg;
     // who did the damage (no overkill counted): your hero's weapons or your survivalmons
     const dealt = Math.min(dmg, hpBefore);
     if (o.pet || o.by) this.runStats.monDmg = (this.runStats.monDmg || 0) + dealt; else this.runStats.heroDmg = (this.runStats.heroDmg || 0) + dealt;
+    if (o.mw) { const M = (this.runStats.mw ||= {}); M[o.mw] = (M[o.mw] || 0) + dealt; } // (1.34) each mon weapon's share
     if (o.petRef || o.by || !o.pet) this.noteChar(o.petRef || o.by || null, 'dealt', dealt);
     if (e.hp <= 0) { if (e.wild) this.catchWild(e, o); else this.killEnemy(e, o); }
     else if (!o.silent) Audio.play('hit');
@@ -619,6 +629,7 @@ export const Combat = {
   },
 
   dropXp(x, y, total) {
+    if (this.storyRun) return; // (1.34) the road to Hearthvale is the story, not a run: no EXP there
     let left = Math.max(1, Math.round(total));
     while (left > 0) {
       const v = left >= 25 ? 25 : left >= 5 ? 5 : 1;

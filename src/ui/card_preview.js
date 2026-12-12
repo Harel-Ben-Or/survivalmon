@@ -65,20 +65,27 @@ export function cardText(g, c) {
       const hp = P.pets.reduce((s, p) => s + (p.fainted ? 0 : p.hp / p.maxHp), 0) / Math.max(1, P.pets.length);
       return { title: 'Team heal', val: 'Heals every survivalmon fully. Fainted ones get back up.', note: 'Heals every survivalmon fully. Fainted ones get back up.', rows: [['Team HP', pct(hp), '100%']] };
     }
+    if (c.up.pass) { // (1.34) Passive skills: every passive stronger
+      const u = g.passUp || { v: 0, n: 0 }, r100 = (x) => Math.round(x * 100);
+      return { title: 'Passive skills', val: `+${r100(v)}% to every passive skill`, note: 'Every survivalmon\'s passive skills (Swift Strike, Gem Nose...) get stronger.',
+        rows: [['Passive skills', `${r100(1 + u.v)}%`, `${r100(1 + u.v + v)}%`], ['Cards', `${u.n}/10`, `${u.n + 1}/10`]] };
+    }
     if (c.up.atk && c.up.atk !== 'all') {
-      // one attack type: more damage, plus that type's perk
-      // the rise is read off the rows, so "+9% attack speed" and "100% → 109%" agree
-      const t = c.up.atk, u = g.typeUp?.[t] || { dmg: 0, n: 0 }, n = u.n;
-      const r100 = (x) => Math.round(x * 100);
-      const rows = [['Damage', `${r100(1 + u.dmg)}%`, `${r100(1 + u.dmg + v)}%`]];
-      let perk;
-      if (t === 'chain') { rows.push(['Jumps', `+${n}`, `+${n + 1}`]); perk = '+1 jump'; } else {
-        const [label, a, b] = t === 'area' ? ['Size', 1 + TYPE_PERK.area * n, 1 + TYPE_PERK.area * (n + 1)]
-          : [t === 'shot' ? 'Attack speed' : t === 'support' ? 'Blessing rate' : 'Charge rate', Math.pow(TYPE_PERK[t], -n), Math.pow(TYPE_PERK[t], -(n + 1))];
-        rows.push([label, `${r100(a)}%`, `${r100(b)}%`]);
-        perk = `+${r100(b) - r100(a)}% ${label.toLowerCase()}`;
+      // (1.34) one attack type: its attacks get stronger (not the survivalmons' other attacks), up to 10 cards
+      const t = c.up.atk, u = { dmg: 0, n: 0, jumps: 0, eff: 0, ...g.typeUp?.[t] }, n = u.n;
+      const r100 = (x) => Math.round(x * 100), rows = [];
+      let val;
+      if (c.jump) { rows.push(['Jumps', `+${u.jumps}`, `+${u.jumps + 1}`]); val = '+1 jump'; }
+      else if (t === 'support') { rows.push(['Blessings and slows', `${r100(1 + u.eff)}%`, `${r100(1 + u.eff + v)}%`]); val = `Blessings and slows +${r100(v)}%`; }
+      else {
+        rows.push(['Damage', `${r100(1 + u.dmg)}%`, `${r100(1 + u.dmg + v)}%`]); val = `+${r100(1 + u.dmg + v) - r100(1 + u.dmg)}% damage`;
+        if (t === 'area' || t === 'charge') {
+          const a = 1 + TYPE_PERK[t] * n, b = 1 + TYPE_PERK[t] * (n + 1), label = t === 'area' ? 'Size' : 'Roll speed';
+          rows.push([label, `${r100(a)}%`, `${r100(b)}%`]); val += `, ${label.toLowerCase()} +${r100(b) - r100(a)}%`;
+        }
       }
-      return { title: `${ATK_TYPES[t].name} attacks`, val: `+${r100(1 + u.dmg + v) - r100(1 + u.dmg)}% damage, ${perk}`, rows };
+      rows.push(['Cards', `${n}/10`, `${n + 1}/10`]);
+      return { title: `${ATK_TYPES[t].name} attacks`, val, rows };
     }
     const st = TEAM_STATS[c.up.key];
     if (!st) return { title: c.up.name, val: c.up.fmt(v), rows: [] };

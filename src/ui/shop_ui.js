@@ -240,7 +240,8 @@ export const ShopUI = {
     const mods = { ...Meta.gearMods(hero) };
     for (const [k, v] of Object.entries(HB.hero)) mods[k] = (mods[k] || 0) + v;
     const FMT = { ...Object.fromEntries(Object.values(SLOT_STAT).map((s) => [s.key, s.fmt])), regen: (v) => `+${+v.toFixed(2)} HP a second`, luck: (v) => `+${pc(v)}% luck` };
-    const mine = ['might', 'crit', 'haste', 'maxHp', 'armor', 'speed', 'regen', 'luck'].filter((k) => mods[k]).map((k) => FMT[k](mods[k]));
+    FMT.maxHp = (v) => `+${Math.round(v)} Max HP`; FMT.armorPct = (v) => `+${pc(v)}% Armor`; FMT.critMult = (v) => `+${pc(v)}% Crit damage`;
+    const mine = ['might', 'crit', 'critMult', 'haste', 'hpPct', 'maxHp', 'armor', 'armorPct', 'speed', 'regen', 'luck'].filter((k) => mods[k] && FMT[k]).map((k) => FMT[k](mods[k]));
     const T = HB.team;
     const team = [T.dmg && `+${pc(T.dmg)}% damage`, T.hp && `+${pc(T.hp)}% HP`, T.haste && `attack ${pc(T.haste)}% faster`, T.def && `take ${pc(T.def)}% less damage`, T.crit && `+${pc(T.crit)}% crit chance`,
       ...Object.entries(HB.types).filter(([, v]) => v).map(([k, v]) => `${ATK_TYPES[k].name} ones +${pc(v)}% damage`)].filter(Boolean);

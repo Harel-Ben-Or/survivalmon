@@ -14,7 +14,7 @@ import { PACK_CARDS } from '../content/packcards.js';
 import { PACK_ART_READY } from '../content/packart.js'; // cards whose art is in (s1_0.jpg = cards 1-10, ...); the rest show a stand-in
 import { NPCS } from '../content/npcs.js';
 import { TIERS, TIER_IDS, PACKS, LEVEL_NAMES, LEVEL_AT, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, openPack, freePackReady, packOwnedCount,
-  STAMP_COPY, STAMP_TRADE, stamps, stampTotal, nextTier, stampCopiesMax, useStamps, tradeStamps, allLegendRainbow, mythicTradeReady, tradeForMythic } from '../systems/cardpacks.js';
+  STAMP_COPY, STAMP_TRADE, stamps, stampTotal, nextTier, stampCopiesMax, useStamps, tradeStamps, allLegendRainbow, mythicTradeReady, tradeForMythic, CARD_BONUS, cardBonus, pctText } from '../systems/cardpacks.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { artURL, npcFaceURL } from '../gfx/art.js';
@@ -41,6 +41,11 @@ const CAT_ONE = { people: 'Hearthvale', building: 'A Hearthvale building', famil
 export const cardsWon = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => won(sp, k)).length, 0);
 export const cardsNew = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => medalNew(sp, k)).length, 0) + PACK_CARDS.filter((c) => isNewCard(c.id)).length;
 
+// (Dec 12) the cards' bonus for the section shown: what each gives and what yours give now (systems/cardpacks.js)
+function bonusLine(pack) {
+  const B = cardBonus(), each = pack ? CARD_BONUS.frame : CARD_BONUS.medal, now = pack ? B.frame : B.medal;
+  return `<div class="bk-bonus small"><b>${pctText(each)}</b> Attack and Max HP for your hero and team per ${pack ? 'frame (Bronze 1, Rainbow 5)' : 'card'} · yours: <b>${pctText(now)}</b></div>`;
+}
 // every card in the binder as one entry
 function entries() {
   const out = [];
@@ -164,7 +169,8 @@ export const CardsUI = {
         <div class="bk-tools"><div class="bk-show">${chip('show', 'all', 'All')}${chip('show', 'owned', 'Owned')}${chip('show', 'missing', 'Missing')}${chip('show', 'new', `New${fresh ? ` ${fresh}` : ''}`)}</div>
           <button class="pg-tool ${nFilters ? 'on' : ''}" data-mact="bnd-more">⇅ Sort &amp; filter${nFilters ? ` <b>${nFilters}</b>` : ''}</button>
           <button class="btn small bk-shop" data-mact="bnd-shop">Card packs</button>
-          ${pack && stampTotal() ? `<button class="pg-tool bk-stamps" data-mact="stamps-open"><i class="stp"></i>Stamps <b>${stampTotal()}</b></button>` : ''}</div></div>
+          ${pack && stampTotal() ? `<button class="pg-tool bk-stamps" data-mact="stamps-open"><i class="stp"></i>Stamps <b>${stampTotal()}</b></button>` : ''}</div>
+        ${bonusLine(pack)}</div>
       ${more}
       <div class="bk-nav"><button class="btn small secondary" data-mact="bnd-page" data-d="-1" ${page > 0 ? '' : 'disabled'} aria-label="Previous page">‹</button>
         <div class="bk-book ${two ? 'two' : 'one'}" data-bk data-pages="${pages}">${this.bndPagesHTML(list, page)}${empty}</div>
@@ -258,6 +264,7 @@ export const CardsUI = {
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { this.bndSwiped = Date.now(); this.bndTurn(dx < 0 ? 1 : -1); }
     });
     this.tip('binder');
+    this.tip('cardbonus'); // (Dec 12)
     if (this.bndView().sec === 'pack' && stampTotal()) this.tip('stamps');
   },
 
@@ -433,7 +440,7 @@ export const CardsUI = {
         <div class="pk-info"><b>${esc(P.name)}</b><span class="small">${esc(P.text)}</span><div class="pk-odds small">${odds}</div>
           ${free ? '<button class="btn small" data-mact="pack-open" data-p="basic" data-free="1">Open your free pack</button>' : ''}<div class="pk-buys">${buys}</div></div></div>`;
     };
-    return `<p class="pg-note">Collection cards give no stats: they are just for your binder. A copy of a card you have raises its frame: Bronze, ${LEVEL_NAMES.slice(1).map((n, i) => `${n} (${LEVEL_AT[i + 1]}${i ? '' : ' copies'})`).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Past Rainbow a copy becomes a stamp of its rarity: ${STAMP_COPY} stamps make a copy of any card of that rarity you choose.</p>
+    return `<p class="pg-note">Each Collection card's frame gives ${pctText(CARD_BONUS.frame)} Attack and Max HP to your hero and team (Bronze 1 frame, Rainbow 5). A copy of a card you have raises its frame: Bronze, ${LEVEL_NAMES.slice(1).map((n, i) => `${n} (${LEVEL_AT[i + 1]}${i ? '' : ' copies'})`).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Past Rainbow a copy becomes a stamp of its rarity: ${STAMP_COPY} stamps make a copy of any card of that rarity you choose.</p>
       <div class="pk-offers">${pack('basic')}${pack('premium')}</div>
       <div class="pk-foot"><span class="small">You have ${packOwnedCount()} of ${PACK_CARDS.length} Hearthvale cards.</span><button class="btn small secondary" data-mact="bnd-open">Open the binder</button></div>`;
   },

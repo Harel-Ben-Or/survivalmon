@@ -27,6 +27,8 @@ import { HandbookUI } from './handbook_ui.js';
 import { CardsUI } from './cards_ui.js';
 import { RewardsUI } from './rewards_ui.js';
 import { StatsUI } from './stats_ui.js';
+import { TreeUI } from './tree_ui.js';
+import { MW, mwText, mwDps } from '../systems/monweapons.js';
 import { NPCS } from '../content/npcs.js';
 
 const NPCS_ACT = (id) => !!NPCS[id]?.act;
@@ -360,7 +362,7 @@ export class UI {
     H.phase.title = `${m < 6 ? 'Morning' : m < 11 ? 'Afternoon' : m < 16 ? 'Sunset' : m < 21 ? 'Dusk' : 'Night'}: monsters hit ${blight >= 0 ? `${blight}% harder` : `${-blight}% softer`}`;
     H.phase.classList.toggle('dark', blight >= 20);
 
-    const sig = `${P.main ? `${P.main.id}${P.main.level}${P.main.path.join('')}` : ''}|${P.weapons.map((i) => `${i.id}${i.level}`).join(',')}|${P.pets.map((p) => p.species + p.mon.level).join(',')}`;
+    const sig = `${P.main ? `${P.main.id}${P.main.level}${P.main.path.join('')}` : ''}|${P.weapons.map((i) => `${i.id}${i.level}`).join(',')}|${P.pets.map((p) => p.species + p.mon.level).join(',')}|${g.mw ? g.mw.owned.map((o) => o.id + o.lv).join(',') : ''}`;
     if (sig !== this.invSig) { this.invSig = sig; this.rebuildInventory(); }
 
     this.set('dash', H.dash, 'width', `${(100 * (1 - P.dashCd / (2 * S.cooldown))).toFixed(0)}%`);
@@ -380,7 +382,9 @@ export class UI {
     // weapons, then artifacts: small icons with their level, in the strip
     const pip = (id, lvl, max, title) => `<span class="hs-item" title="${esc(title)} Lv ${lvl}"><img class="px" src="${icon(id, 2)}" alt=""><b>${lvl >= max ? 'M' : lvl}</b></span>`;
     const main = P.main ? `<span class="hs-item hs-main" title="${esc(wName(P.main))} Lv ${P.main.level}"><img class="px" src="${icon(wIcon(P.main), 2)}" alt=""><b>${P.main.level >= MAX_WLV ? 'M' : P.main.level}</b></span>` : '';
-    H.items.innerHTML = main + P.weapons.map((w) => pip(WEAPONS[w.id].icon, w.level, WEAPONS[w.id].max, WEAPONS[w.id].name)).join('');
+    // (1.34) the mon weapons the team taught: the mon's face, the weapon's color, its level
+    const mw = (g.mw?.owned || []).map((o) => `<span class="hs-item hs-mw" style="--c:${MW[o.id].c}" title="${esc(MW[o.id].n)} Lv ${o.lv}"><img class="px" src="${artURL('creature', o.id)}" alt=""><b>${o.lv >= 10 ? 'M' : o.lv}</b></span>`).join('');
+    H.items.innerHTML = main + mw + P.weapons.map((w) => pip(WEAPONS[w.id].icon, w.level, WEAPONS[w.id].max, WEAPONS[w.id].name)).join('');
     H.spells.forEach((el) => el.classList.add('hidden')); // spells are gone from runs
     H.combos.innerHTML = '';
   }
@@ -536,7 +540,7 @@ export class UI {
   }
   renderLevelUp() {
     const g = this.g, P = g.player;
-    const cost = 10 + 5 * (g.rerolls || 0);
+    const rrPool = this.rerollPool(), rrLeft = this.rerollsLeft(rrPool);
     // Every card: a band on top saying who it's for (the hero, the team, a survivalmon, the weapon), the
     // card's color for its rarity (gold for a weapon), a faint pattern of every hero / mon / weapon, its
     // name and icon, and the change as "140% ──+8%──▶ 148%". No rarity label: the color says it.
@@ -556,6 +560,13 @@ export class UI {
         return card(i, { who: 'wpn', cls: ev ? 'evo' : 'wpn', title: wName(w), img: icon(wIcon(w), 4), lv: `Lv ${w.level} → ${c.next.to}`,
           mid: { ...band(`${face(icon(wIcon(w), 2))}${ev ? 'Evolve' : 'Weapon'}`), html: ev ? text(ev === 3 ? 'Evolve the weapon: choose its element' : 'Evolve the weapon') : rows.length ? '' : text(c.next.text) },
           num: changeHTML(rows) });
+      }
+      if (c.kind === 'mw') { // (1.34) a mon weapon: new, or a level (systems/monweapons.js)
+        const W = MW[c.id], pts = g.mw?.pts[c.id] || 0, k = (P.stats.might || 1) * (1 + g.blessed().dmg);
+        const was = c.to > 1 ? Math.round(mwDps(pts, c.to - 1) * k) : 0, now = Math.round(mwDps(pts, c.to) * k);
+        return card(i, { who: 'wpn', cls: 'wpn mw', style: `--rc:${W.c}`, title: W.n, img: artURL('creature', c.id), lv: c.to === 1 ? 'New' : `Lv ${c.to - 1} → ${c.to}`,
+          mid: { ...band(`${face(artURL('creature', c.id))}${esc(SPECIES[c.id]?.name || c.id)}'s weapon`, W.c), html: text(mwText(c.id, c.to)) },
+          num: changeHTML([['Damage a second', c.to > 1 ? String(was) : '', String(now)], ['Weapon points', '', (Math.round(pts * 10) / 10).toString()]], '') });
       }
       if (c.kind === 'wpath') {
         const el = c.el ? ELEMENTS[c.el] : null;
@@ -592,8 +603,8 @@ export class UI {
         <h2 class="lvl-head">${head}</h2>
         <div class="lvl-sub">${sub}</div>
         <div class="cards">${cards}</div>
-        <div class="reroll ${kind === 'evolve' ? 'hidden' : ''}"><button class="btn small secondary" data-act="reroll" ${P.coins < cost ? 'disabled' : ''}>Reroll — ${cost} coins</button>
-        <span style="font-size:calc(14px * var(--ts));color:var(--muted)">You have ${Math.floor(P.coins)} coins<span class="hint-keys"> · press <span class="key">1</span><span class="key">2</span><span class="key">3</span></span></span></div>
+        <div class="reroll ${kind === 'evolve' ? 'hidden' : ''}"><button class="btn small secondary" data-act="reroll" ${rrLeft > 0 ? '' : 'disabled'}>${rrLeft > 0 ? `Reroll · ${rrLeft} left` : 'No rerolls left'}</button>
+        <span style="font-size:calc(14px * var(--ts));color:var(--muted)">${rrPool === 'team' ? 'Team' : 'Hero'} card rerolls this run<span class="hint-keys"> · press <span class="key">1</span><span class="key">2</span><span class="key">3</span></span></span></div>
       </div>`);
     this.modalKind = 'levelup';
   }
@@ -604,11 +615,21 @@ export class UI {
     this.closeModal();
     this.onPick(c);
   }
+  // (Dec 12) rerolls: hero cards (level-ups, chests) and team cards (the berry bar, a boss's skill up) each have 3 a
+  // run, free; the skill tree's Lucky Draw adds hero ones (P.rerolls, spent first). Then none. (Before: coins, no end.)
+  rerollPool(kind = this.levelKind || 'hero') { return kind === 'team' || kind === 'skill' ? 'team' : 'hero'; }
+  rerollsLeft(pool) {
+    const g = this.g, R = (g.rr ||= { hero: 3, team: 3 });
+    return pool === 'team' ? R.team : R.hero + (g.player.rerolls || 0);
+  }
   reroll() {
-    const g = this.g, P = g.player;
-    const cost = 10 + 5 * (g.rerolls || 0);
-    if (P.coins < cost) return;
-    P.coins -= cost; g.rerolls = (g.rerolls || 0) + 1;
+    const g = this.g, P = g.player, kind = this.levelKind || 'hero';
+    if (kind === 'evolve' || this.modalKind !== 'levelup') return;
+    const pool = this.rerollPool(kind), R = (g.rr ||= { hero: 3, team: 3 });
+    if (this.rerollsLeft(pool) <= 0) return;
+    if (pool === 'team') R.team--;
+    else if (P.rerolls > 0) P.rerolls--;
+    else R.hero--;
     this.levelCards = g.rerollLevelUp();
     Audio.play('coin');
     this.renderLevelUp();
@@ -761,7 +782,8 @@ export class UI {
     const g = this.g, P = g.player, S = P.stats, T = g.team || { dmg: 0, haste: 0, def: 0, hp: 0 };
     g.modal = 'pause';
     this.prompt(null);
-    const mainRow = P.main ? `<div class="inv-item"><img class="px" src="${icon(wIcon(P.main), 2)}">${esc(wName(P.main))} <b>Lv ${P.main.level}</b></div>` : '';
+    const mainRow = (P.main ? `<div class="inv-item"><img class="px" src="${icon(wIcon(P.main), 2)}">${esc(wName(P.main))} <b>${P.main.tree ? 'from your skill tree' : `Lv ${P.main.level}`}</b></div>` : '')
+      + (g.mw?.owned || []).map((o) => `<div class="inv-item"><img class="px" src="${artURL('creature', o.id)}">${esc(MW[o.id].n)} <b>Lv ${o.lv}</b> <small style="color:var(--muted)">${Math.round(g.runStats.mw?.[o.id] || 0).toLocaleString()} damage</small></div>`).join('');
     const row = (cat, list) => list.length ? list.map((i) => {
       const d = itemDef(cat, i.id);
       return `<div class="inv-item"><img class="px" src="${icon(d.icon, 2)}">${esc(d.name)} <b>Lv ${i.level}</b></div>`;
@@ -808,12 +830,14 @@ export class UI {
             ${document.fullscreenEnabled ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
             <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>
             <button class="btn small secondary" data-act="hb-pause">📖 Guide</button>
+            ${g.ult ? `<label><input type="checkbox" data-set="ultAuto" ${st.ultAuto ? 'checked' : ''}> ★ ${esc(g.ult.name)} on its own</label>` : ''}
           </div>
         </div>
       </div>`);
     this.modalKind = 'pause';
     this.el.modal.querySelectorAll('[data-set]').forEach((cb) => cb.addEventListener('change', () => {
       st[cb.dataset.set] = cb.checked;
+      if (cb.dataset.set === 'ultAuto' && g.ult) g.ult.auto = cb.checked;
       g.saveSettings(); // music on or off: Game.updateMusic follows the setting
     }));
   }
@@ -968,6 +992,8 @@ export class UI {
       case 'rewards': Audio.play('click'); this.openRewards(); break;
       case 'mystats': Audio.play('click'); if (this.modalKind === 'townmenu') this.closeModal(); this.openStats(); break;
       case 'stx-tab': case 'stx-hero': this.stxAct(t.dataset.act, t); break;
+      case 'tree': if (this.modalKind === 'townmenu') this.closeModal(); this.openTree(); break;
+      case 'tr-node': case 'tr-plus': case 'tr-minus': case 'tr-reset': case 'tr-hero': this.treeAct(t.dataset.act, t); break;
       case 'rw-tab': case 'rw-login': case 'rw-mission': case 'rw-bonus': case 'rw-gift': case 'rw-ok': case 'rw-packs': this.rwAct(t.dataset.act, t); break;
       case 'rank': Audio.play('click'); this.openRanking(); break;
       case 'rank-tab': case 'rank-mon': case 'rank-back': case 'rank-retry': case 'rank-toggle': this.rankAct(t.dataset.act, t); break;
@@ -1124,11 +1150,12 @@ export class UI {
       this.tickFeed();
       if (this.g.touchMode) this.touch.update();
     }
+    this.touch?.updateUlt?.(); // (1.34) the ultimate's ★ button
     if (this.g.mode === 'td' && this.screen === 'td') this.tickFeed();
     void dt;
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, StatsUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, StatsUI, TreeUI);
 
 export { iconOf };

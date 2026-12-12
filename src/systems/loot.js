@@ -4,6 +4,8 @@ import { SPECIES, STONES, STONE_OF, ATK_TYPES, ATK_TYPE_IDS } from '../content/s
 import { UPGRADES, RARITIES } from '../content/heroes.js';
 import { weightedChoice, randInt, chance, shuffle } from '../core/util.js';
 import { nextCard, evolveChoices, MAX_WLV } from '../content/evolve.js';
+import { treeCards } from './treefx.js';
+import { mwCards, mwTake } from './monweapons.js';
 
 export const CAT_DEFS = { weapon: WEAPONS };
 export const CAT_LABEL = { weapon: 'Weapon', egg: 'Egg', pet: 'Pet' };
@@ -109,6 +111,8 @@ export const CHEST_CARDS = UPGRADES.filter((u) => ['swift', 'magnet', 'wisdom'].
 // the weapon card: 35% of hero level-ups show one (never more than one), until the weapon is maxed
 // (35%, from 40%: a full run reached weapon level 12 too often)
 export const WEAPON_CARD_CHANCE = 0.35;
+// (1.34) the chance each of a hero level-up's 3 cards is a mon weapon card (heroes with a skill tree)
+export const MW_CARD_CHANCE = 0.30; // (the user's pick, Dec 11: 30, from 35)
 const pct = (v) => `${Math.round(v * 100)}%`;
 // Survivalmon cards: boosts for the whole team for this run
 export const TEAM_CARDS = [
@@ -119,13 +123,28 @@ export const TEAM_CARDS = [
   { id: 't_focus', name: 'Team crit chance', icon: 'team_focus', base: 0.04, key: 'crit', w: 5, cap: 0.4, atk: 'all', fmt: (v) => `Your survivalmons get +${pct(v)} crit chance` },
   { id: 't_heal', name: 'Team heal', icon: 'team_heal', w: 6, noRarity: true, fmt: () => 'Heal your survivalmons fully. Fainted ones get back up.' },
 ];
-// Attack type cards: more damage for one attack type, plus that type's perk (see ATK_TYPES and
-// typedUp in pet.js). Only offered for types someone on the team has; up to 4 of each per run.
+// Attack type cards (1.34, the user's design): each makes the ATTACKS of one type stronger (a mon with two
+// attacks of two types only gets it on the one of that type), up to 10 of each a run, smaller steps than
+// before (it was 4 cards of +15% damage and a perk). No rarity: every card gives the same (only the cards
+// for the whole team, like Team HP or Team damage, roll Common, Rare or Epic). See typedUp in pet.js. Only
+// offered for types someone on the team has.
+//   Projectile  +10% damage
+//   Area        +4% damage, and the area +10% bigger (TYPE_PERK.area, every card)
+//   Charge      +7% damage, and the roll 7% faster (TYPE_PERK.charge): it's back sooner to roll again
+//   Chain       by turns: +10% damage, then +1 jump, then damage...
+//   Support     +10% to what its blessing does: the heal, the boost (damage, Attack speed or less damage
+//               taken) and the slow of its dust
+export const TYPE_BASE = { shot: 0.10, area: 0.04, charge: 0.07, chain: 0.10, support: 0.10 };
 export const TYPE_CARDS = ATK_TYPE_IDS.map((t) => ({
-  id: `t_${t}`, name: `${ATK_TYPES[t].name} attacks`, icon: ATK_TYPES[t].icon, base: 0.15, atk: t, w: 7,
-  fmt: (v) => `${ATK_TYPES[t].name} attacks: +${pct(v)} damage, ${ATK_TYPES[t].perk}`,
+  id: `t_${t}`, name: `${ATK_TYPES[t].name} attacks`, icon: ATK_TYPES[t].icon, base: TYPE_BASE[t], atk: t, w: 7, noRarity: true, // (no rarity: every card the same, the user's call)
+  fmt: (v) => (t === 'support' ? `Support attacks: their blessings and slows +${pct(v)} stronger` : `${ATK_TYPES[t].name} attacks: +${pct(v)} damage${ATK_TYPES[t].perk ? `, ${ATK_TYPES[t].perk}` : ''}`),
 }));
-const TYPE_MAX = 4;
+export const TYPE_MAX = 10;
+// the next Chain card: damage (1st, 3rd, 5th...) or a jump (2nd, 4th...)
+export const chainJumpNext = (g) => ((g.typeUp?.chain?.n || 0) % 2) === 1;
+// (1.34) Passive skills card: every survivalmon's passive skills (Swift Strike, Gem Nose...) +10% stronger, up to 10 a run
+export const PASS_CARD = { id: 't_pass', name: 'Passive skills', icon: 'up_luck', base: 0.10, w: 6, pass: true, noRarity: true, fmt: (v) => `Every survivalmon's passive skills +${pct(v)} stronger` };
+export const PASS_MAX = 10;
 const teamTypes = (P) => new Set(P.pets.filter((p) => !p.fainted).flatMap((p) => p.attacks.map((a) => a.type)));
 
 // Rare and epic cards come more often with luck, and much more often in a chest's bonus pick.
@@ -133,7 +152,11 @@ const rollRarity = (used) => weightedChoice(RARITIES, (r) => r.w * (r.id === 'co
 const hurtTeam = (P) => P.pets.some((p) => p.fainted || p.hp < p.maxHp * 0.6);
 
 function heroCard(used, list = HERO_CARDS) {
-  const pool = list.filter((u) => !used.has(u.id) && !(u.cap !== undefined && (used.P.bonus[u.key] || 0) >= u.cap));
+  // (1.34) a cap counts this run's cards only (P.bonus less what the hero brought from town); the skill tree's
+  // run cards join the hero's cards, each up to its own `max` a run
+  const P = used.P, run = (k) => (P.bonus[k] || 0) - (P.baseBonus?.[k] || 0);
+  if (list === HERO_CARDS && P.main?.tree) list = list.concat(treeCards(P.main.tree).filter((c) => (P.treeCardN?.[c.id] || 0) < c.max));
+  const pool = list.filter((u) => !used.has(u.id) && !(u.cap !== undefined && run(u.key) >= u.cap));
   const u = weightedChoice(pool, (x) => x.w);
   if (!u) return null;
   used.add(u.id);
@@ -145,10 +168,12 @@ function monCard(used) {
   const P = used.P, g = P.g;
   const types = teamTypes(P);
   const pool = TEAM_CARDS.filter((u) => !used.has(u.id) && (u.id !== 't_heal' || hurtTeam(P)) && !(u.cap !== undefined && (g.team?.[u.key] || 0) >= u.cap))
-    .concat(TYPE_CARDS.filter((u) => !used.has(u.id) && types.has(u.atk) && (g.typeUp?.[u.atk]?.n || 0) < TYPE_MAX));
+    .concat(TYPE_CARDS.filter((u) => !used.has(u.id) && types.has(u.atk) && (g.typeUp?.[u.atk]?.n || 0) < TYPE_MAX))
+    .concat(!used.has(PASS_CARD.id) && (g.passUp?.n || 0) < PASS_MAX && P.pets.some((p) => !p.fainted && Object.keys(p.pass).length) ? [PASS_CARD] : []);
   const u = weightedChoice(pool, (x) => x.w);
   if (!u) return null;
   used.add(u.id);
+  if (u.atk === 'chain' && chainJumpNext(g)) return { kind: 'team', up: u, rarity: RARITIES[0], value: 0, jump: true }; // (a jump has no rarity)
   const rar = u.noRarity ? RARITIES[0] : rollRarity(used);
   return { kind: 'team', up: u, rarity: rar, value: u.base ? +(u.base * rar.mult).toFixed(3) : 0 };
 }
@@ -199,6 +224,13 @@ export function levelUpOptions(P, kind = 'hero') {
     add(P.pets.length && chance(0.5) ? monCard(used) : heroCard(used));
   } else if (kind === 'house') {
     for (let i = 0; i < 3; i++) add(heroCard(used, CHEST_CARDS));
+  } else if (P.main?.tree) {
+    // (1.34) a skill tree: no cards for the main weapon, but the team's mon weapons (systems/monweapons.js).
+    // The user's rule: each of the 3 spots is a mon weapon card 30% of the time, which one at random, all
+    // equally likely (a new one while a slot is free, or a level of one you have; with 4 slots full, 25% each
+    // of your 4). Never the same weapon twice in one level-up; the other spots are hero cards.
+    const mw = shuffle(mwCards(P.g));
+    for (let i = 0; i < 3 && mw.length; i++) if (chance(MW_CARD_CHANCE)) add(mw.pop());
   } else if (P.main && P.main.level < MAX_WLV && chance(WEAPON_CARD_CHANCE)) {
     add({ kind: 'wcard', w: P.main, next: nextCard(P.main) });
   }
@@ -208,6 +240,7 @@ export function levelUpOptions(P, kind = 'hero') {
 
 export function applyLevelCard(P, card) {
   const g = P.g;
+  if (card.kind === 'mw') { mwTake(g, card.id); return; }
   if (card.kind === 'wcard') {
     // "Evolve the weapon" opens the evolve choice next (Game.openLevelUp('evolve')); a step just levels it
     if (card.next.evolve) { g.evolveTier = card.next.evolve; P.evolvePicks = (P.evolvePicks || 0) + 1; }
@@ -230,8 +263,18 @@ export function applyLevelCard(P, card) {
   if (card.kind === 'team') {
     if (card.up.atk && card.up.atk !== 'all') {
       const u = g.typeUp[card.up.atk];
-      u.dmg += card.value; u.n++;
+      if (card.jump) u.jumps = (u.jumps || 0) + 1;
+      else if (card.up.atk === 'support') u.eff = (u.eff || 0) + card.value;
+      else u.dmg += card.value;
+      u.n++;
       for (const p of P.pets) p.refresh();
+      return;
+    }
+    if (card.up.pass) { // (1.34) passive skills stronger
+      const u = (g.passUp ||= { v: 0, n: 0 });
+      u.v += card.value; u.n++;
+      for (const p of P.pets) p.refresh();
+      P.recompute(); g.applyTeamPassives?.();
       return;
     }
     if (card.up.id === 't_heal') {
@@ -244,6 +287,7 @@ export function applyLevelCard(P, card) {
     return;
   }
   const k = card.up.key;
+  if (card.up.max) (P.treeCardN ||= {})[card.up.id] = (P.treeCardN[card.up.id] || 0) + 1;
   P.bonus[k] = (P.bonus[k] || 0) + card.value;
   if (k === 'maxHp') P.hp += card.value;
   P.recompute();

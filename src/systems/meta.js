@@ -35,13 +35,18 @@ const OLD_BUFFS = { snack: 'power', tonic: 'iron', horn: 'horn', pick: 'pick', f
 // ladder: no top level once the Training Hall is at Lv 5, each level adding a little less past Lv 20
 // (content/economy.js). (1.25: Run time is gone, every run lasts 8:00; Meta.migrate refunds it.)
 const TL = (L, per) => ladder(L, per, TRAIN_FROM, ECON.train.K);
+// (1.34) The new stat system (systems/power.js): the Training Hall is the hero's alone now, and its levels multiply the
+// hero's own stats (with gear and run cards each multiplying again): Attack +5% a level, Max HP +3%, Armor +1%, Regen +3%;
+// Attack speed +1 and Crit damage +2 points a level. (Before: +5% hero and +3% team damage, +10 HP, flat Armor, 3% speed.)
 export const TRAINING = [
-  { id: 'maxHp', name: 'Max HP', icon: 'up_hp', max: 30, base: 6, ladder: true, desc: (L) => `+${num(TL(L, 10))} max HP`, mods: (L) => ({ maxHp: TL(L, 10) }) },
-  { id: 'might', name: 'Attack', icon: 'up_damage', max: 30, base: 8, ladder: true, desc: (L) => `+${num(TL(L, 5))}% attack for your hero, +${num(TL(L, 3))}% damage for your survivalmons`, mods: (L) => ({ might: TL(L, 0.05), petPower: TL(L, 0.03) }) },
+  { id: 'maxHp', name: 'Max HP', icon: 'up_hp', max: 30, base: 6, ladder: true, desc: (L) => `+${num(TL(L, 3))}% Max HP`, mods: (L) => ({ hpPct: TL(L, 0.03) }) },
+  { id: 'might', name: 'Attack', icon: 'up_damage', max: 30, base: 8, ladder: true, desc: (L) => `+${num(TL(L, 5))}% Attack for your hero`, mods: (L) => ({ might: TL(L, 0.05) }) },
   { id: 'speed', name: 'Move speed', icon: 'up_speed', max: 15, base: 8, desc: (L) => `+${L * 3}% move speed`, mods: (L) => ({ speed: L * 0.03 }) },
-  { id: 'haste', name: 'Attack speed', icon: 'up_haste', max: 15, base: 10, desc: (L) => `+${Math.round(100 / (1 - L * 0.03) - 100)}% attack speed`, mods: (L) => ({ haste: L * 0.03 }) },
+  { id: 'haste', name: 'Attack speed', icon: 'up_haste', max: 40, base: 10, desc: (L) => `+${L} Attack speed`, mods: (L) => ({ haste: L * 0.01 }) },
+  { id: 'critMult', name: 'Crit damage', icon: 'up_critdmg', max: 40, base: 10, desc: (L) => `+${L * 2}% Crit damage`, mods: (L) => ({ critMult: L * 0.02 }) },
+  { id: 'regen', name: 'Regen', icon: 'up_regen', max: 30, base: 8, ladder: true, desc: (L) => `+${num(TL(L, 3))}% Regen`, mods: (L) => ({ regenPct: TL(L, 0.03) }) },
   { id: 'magnet', name: 'Pickup range', icon: 'up_magnet', max: 15, base: 6, desc: (L) => `+${L * 10}% pickup range`, mods: (L) => ({ magnet: L * 0.1 }) },
-  { id: 'armor', name: 'Armor', icon: 'up_armor', max: 10, base: 12, ladder: true, desc: (L) => `+${num(armorAt(L))} armor: ${armorPct(armorAt(L))}% less damage (half that for survivalmons)`, mods: (L) => ({ armor: armorAt(L) }) },
+  { id: 'armor', name: 'Armor', icon: 'up_armor', max: 30, base: 12, ladder: true, desc: (L) => `+${num(TL(L, 1))}% Armor`, mods: (L) => ({ armorPct: TL(L, 0.01) }) },
   { id: 'coins', name: 'Coin gain', icon: 'up_coins', max: 30, base: 10, desc: (L) => `+${L * 10}% coins per kill` },
   { id: 'wild', name: 'Wild survivalmons', icon: 'up_wild', max: 10, base: 15, desc: (L) => `Wild survivalmons appear ${L * 10}% more often` },
 ];

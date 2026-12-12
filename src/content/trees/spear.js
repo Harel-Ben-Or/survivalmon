@@ -22,7 +22,7 @@ export const SPEAR = {
   },
   r1: {
     sweep: {
-      name: 'Sweep', desc: 'A half-circle swing 60 px around your front instead of a thrust, 110% damage. For crowds around you.',
+      name: 'Sweep', desc: 'A half-circle swing 60 px around your front instead of a thrust, 110% damage, 150% to bosses. For crowds around you.',
       apply: (s) => { s.sweep = true; s.dmg *= 1.1; s.sweepR = 60; s.arc = Math.PI; },
       steps: {
         5: step('+5 damage', (s) => { s.dmg += 5; }),

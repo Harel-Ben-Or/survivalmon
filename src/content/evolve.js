@@ -14,6 +14,7 @@ import { BOOMERANG } from './trees/boomerang.js';
 import { SPEAR } from './trees/spear.js';
 import { WAND } from './trees/wand.js';
 import { SLING } from './trees/sling.js';
+import { treeBowStats, pathOf, evoOf, elOf } from '../systems/treefx.js';
 
 export { ELEMENTS, ELEMENT_IDS };
 export const MAX_WLV = 12;
@@ -39,17 +40,18 @@ export function hasTree(id) { return !!TREES[id]; }
 // The weapon's stats at its level and path (cached on the weapon until it changes)
 export function wStats(w) {
   // (1.32) w.hk: the danger bonus (Game.heroZoneK), kept to 3 figures so the cache holds
-  const hk = w.hk > 1 ? +w.hk.toPrecision(3) : 1, key = `${w.level}|${w.path.join(',')}|${hk}`;
+  const hk = w.hk > 1 ? +w.hk.toPrecision(3) : 1, key = `${w.tree ? 'tree' : w.level}|${w.path.join(',')}|${hk}`;
   if (w.st && w.stKey === key) return w.st;
   const T = TREES[w.id];
   const s = { critAdd: 0, critMultAdd: 0, ...T.base };
-  for (let L = 2; L <= w.level; L++) stepAt(T, w, L)?.apply?.(s);
+  if (w.tree) treeBowStats(w.tree, s, T); // (1.34) a hero with a skill tree: the tree sets the weapon, no run levels
+  else for (let L = 2; L <= w.level; L++) stepAt(T, w, L)?.apply?.(s);
   // balance: past level 4 the weapon's damage is trimmed a little more each level (down to 84% at
   // level 12), so a weapon-heavy run still leaves real work for your survivalmons
-  if (w.level > 4) s.dmg *= 1 - 0.02 * (w.level - 4);
+  if (w.level > 4 && !w.tree) s.dmg *= 1 - 0.02 * (w.level - 4);
   w.gs?.(s); // what the gear sets worn change about the weapon (systems/setfx.js)
   s.dmg *= hk; if (s.trailDps) s.trailDps *= hk; s.hk = hk; // the danger bonus
-  s.r1 = w.path[0]; s.r2 = w.path[1]; s.el = w.level >= 12 ? w.path[2] : null;
+  if (!w.tree) { s.r1 = w.path[0]; s.r2 = w.path[1]; s.el = w.level >= 12 ? w.path[2] : null; } else s.el = s.el || null; // (Dec 12) a tree's element row
   w.st = s; w.stKey = key;
   return s;
 }
@@ -74,6 +76,7 @@ export function evolveChoices(w, tier) {
 export function wName(w) {
   const T = TREES[w.id];
   if (!T) return null;
+  if (w.tree) { const p = pathOf(w.tree), e = evoOf(w.tree), el = elOf(w.tree); return el ? el.n : e ? e.n : p ? p.n : T.name; }
   const R1 = T.r1[w.path[0]], R2 = R1?.r2?.[w.path[1]];
   if (w.level >= 12 && R2?.finals?.[w.path[2]]) return R2.finals[w.path[2]].name;
   return R2?.name || R1?.name || T.name;

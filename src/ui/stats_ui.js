@@ -9,7 +9,7 @@ import { Meta } from '../systems/meta.js';
 import { Box, monName } from '../systems/collection.js';
 import { HEROES } from '../content/heroes.js';
 import { ATK_TYPES } from '../content/species.js';
-import { SOURCES, runSources, evaluate, breakdown, teamMonStats, powers, withGear, evalTown, heroZoneTown } from '../systems/stats.js';
+import { SOURCES, runSources, evaluate, breakdown, teamMonStats, powers, withGear, evalTown } from '../systems/stats.js';
 import { armorPct } from '../systems/armor.js';
 import { Audio } from '../core/audio.js';
 
@@ -26,12 +26,12 @@ export const HERO_ROWS = [
   { k: 'regen', name: 'Regen', get: (s) => s.regen, unit: ' HP/s', dec: 2 },
   { k: 'armor', name: 'Armor', get: (s) => s.armor, unit: '', note: (s) => `${armorPct(s.armor)}% less damage` },
   { k: 'might', name: 'Attack', ...pct((s) => s.might * 100) },
-  { k: 'haste', name: 'Attack speed', ...pct((s) => 100 / s.cooldown) },
+  { k: 'haste', name: 'Attack speed', get: (s) => s.atkSpeed ?? 100 / s.cooldown, unit: '' },
   { k: 'speed', name: 'Move speed', ...pct((s) => (s.speed / 64) * 100) },
   { k: 'area', name: 'Area', ...pct((s) => s.area * 100) },
   { k: 'amount', name: 'Extra projectiles', get: (s) => s.amount, unit: '' },
-  { k: 'crit', name: 'Crit chance', ...pct((s) => s.crit * 100) },
-  { k: 'critMult', name: 'Crit damage', ...pct((s) => s.critMult * 100) },
+  { k: 'crit', name: 'Crit chance', ...pct((s) => s.crit * 100), note: (s) => `counts up to ${Math.round((s.critTop ?? 1) * 100)}%${s.crit > 1 ? `; past 100% it lifts the crit range to ${Math.round(100 * Math.min(0.15, -0.15 + (s.crit - 1) * 0.1))}%…+15%` : ''}` },
+  { k: 'critMult', name: 'Crit damage', ...pct((s) => s.critMult * 100), note: () => 'a crit rolls 15% either way' },
   { k: 'magnet', name: 'Pickup range', ...pct((s) => (s.magnet / 30) * 100) },
   { k: 'growth', name: 'EXP gain', ...pct((s) => s.growth * 100) },
   { k: 'luck', name: 'Luck', opt: true, ...pct((s) => s.luck * 100) },
@@ -47,10 +47,12 @@ export const HERO_ROWS = [
 ];
 export const TEAM_ROWS = [
   { k: 'tdmg', name: 'Team damage', get: (s, T) => ((1 + T.dmg) * s.petPower - 1) * 100, unit: '%', plus: true },
-  { k: 'thaste', name: 'Team attack speed', get: (s, T) => T.haste * 100, unit: '%', plus: true },
+  { k: 'tas', name: 'Team Attack speed', get: (s, T) => (T.as || 0) * 100, unit: '', plus: true },
+  { k: 'thaste', name: 'Team attacks faster', get: (s, T) => T.haste * 100, unit: '%', plus: true },
+  { k: 'tarm', name: 'Team Armor', get: (s, T) => (T.arm || 0) * 100, unit: '%', plus: true },
   { k: 'tdef', name: 'Team defense', get: (s, T) => T.def * 100, unit: '%', plus: true },
   { k: 'thp', name: 'Team max HP', get: (s, T) => T.hp * 100, unit: '%', plus: true },
-  { k: 'tcrit', name: 'Team crit chance', get: (s, T) => (s.crit + T.crit) * 100, unit: '%' },
+  { k: 'tcrit', name: 'Team crit chance', get: (s, T) => T.crit * 100, unit: '%', plus: true },
 ];
 const ALL_ROWS = [...HERO_ROWS, ...TEAM_ROWS];
 const sign = (d) => (d > 0 ? '+' : '−');
@@ -115,9 +117,8 @@ export const StatsUI = {
     const head = `<div class="stx-power"><span class="stx-pw"><small>Power</small><b>${P.total.toLocaleString()}</b>${pDelta}</span>
       <span class="stx-pw sub"><small>Hero</small><b>${P.hero.toLocaleString()}</b></span><span class="stx-pw sub"><small>Team</small><b>${P.team.toLocaleString()}</b></span>
       <span class="stx-pwhy small">${opt.town ? `As your next run starts${since ? '. ▲ ▼ show what changed since you last looked' : ''}.` : 'Right now in this run, with the cards you picked.'}</span></div>`;
-    // (1.32) the danger bonus: what the hero's weapons are multiplied by where the (next) run is
-    const hk = opt.g?.heroZoneK ? opt.g.heroZoneK() : heroZoneTown(), hkTxt = hk >= 10 ? Math.round(hk).toLocaleString() : hk.toFixed(1);
-    const danger = `<p class="small stx-note">Danger bonus: your weapons hit <b>×${hkTxt}</b> ${opt.town ? 'where your next run goes' : 'here'}. The tougher the monsters (the gate's level, or the Depth in Infiniwild), the harder your hero hits. Attack and the rest multiply on top.</p>`;
+    // (1.34) the danger bonus is gone: the Ranger Rank and the skill tree grow the hero now
+    const danger = `<p class="small stx-note">Ranger Rank <b>${ev.stats.rank || 1}</b>: every Rank adds 3% Attack and Max HP and a little Attack speed, Crit chance, Crit damage and Armor. Training Hall, gear and the run's cards each multiply Attack, Max HP, Armor and Regen on top.</p>`;
     const body = tab === 'team' ? this.stxTeamHTML(ev, since, opt) : tab === 'other' ? this.stxOtherHTML(ev, opt) : this.stxRowsHTML(HERO_ROWS, ev, since) + danger;
     return `${head}<div class="rr-tabs stx-tabs">${tabs}</div><div class="stx-body">${body}</div>`;
   },

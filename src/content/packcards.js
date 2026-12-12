@@ -1,4 +1,5 @@
-// The 100 Collection cards (Series 1, "Hearthvale"), from booster packs: no stats, just for the binder.
+// The 100 Collection cards (Series 1, "Hearthvale"), from booster packs. (Dec 12) Each frame gives a tiny bonus
+// (systems/cardpacks.js CARD_BONUS); mostly they are for the binder.
 // Made by mockups/cards/packs/cards.py (python cards.py js); edit there, not here. cat: people, building,
 // family, place, gathering, monster, story. mons: the survivalmons on it (for the binder filter); face: what
 // stands in for the picture until the art is in. Art: assets/cards/packs/s1_<n>.jpg, 10 cards per sheet in id order.

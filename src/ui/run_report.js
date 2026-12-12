@@ -49,7 +49,7 @@ export function walletHTML(g, ended) {
 }
 
 // The run's numbers, two columns of small label: value lines
-export function statsHTML(g, { time, level, kills, zone } = {}) {
+export function statsHTML(g, { time, level, kills, zone, ended } = {}) {
   const P = g.player, R = g.runStats || {}, I = g.infini, C = R.chars || {};
   const dmg = (R.heroDmg || 0) + (R.monDmg || 0), min = Math.max(1 / 60, (time ?? g.time) / 60);
   const list = [
@@ -66,6 +66,9 @@ export function statsHTML(g, { time, level, kills, zone } = {}) {
     I ? null : ['Houses', R.houses || 0],
     ['Caught', P.caught.length],
     ['Team ups', P.teamLevel || 0],
+    // (1.34) the mon weapons' share, and the Ranger Rank EXP the run gave (Game.endRun: g.rankUp)
+    R.mw ? ['Mon weapons', short(Object.values(R.mw).reduce((a, b) => a + b, 0))] : null,
+    ended && g.rankUp ? ['Ranger Rank', g.rankUp.gained ? `<span style="color:var(--gold)">${g.rankUp.from} → ${g.rankUp.from + g.rankUp.gained}</span>` : `${g.rankUp.from} <small>+${g.rankUp.got} EXP (${g.rankUp.xp}/${g.rankUp.need})</small>`] : null,
     zone ? ['Zone', `<span style="color:${zone.color}">${esc(zone.name)}</span>`] : null,
   ].filter(Boolean);
   return `<div class="rr-stats">${list.map(([k, v, full]) => `<span>${k}</span><b${full ? ` title="${full}"` : ''}>${v}</b>`).join('')}</div>`;

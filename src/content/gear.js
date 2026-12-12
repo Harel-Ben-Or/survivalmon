@@ -291,15 +291,15 @@ export const gearIcon = (set, slot) => `gear_${set}_${slot}`;
 // What a gear piece adds at its level L (0 = just owning it), before its tier's bonus
 const pct = (v) => +(v * 100).toFixed(1);
 export const SLOT_STAT = {
-  helmet: { key: 'maxHp', val: (L) => 15 + 5 * L, fmt: (v) => `+${Math.round(v)} max HP`, round: true },
-  armor: { key: 'armor', val: (L) => 1 + 0.25 * L, fmt: (v) => `+${+v.toFixed(2)} armor` },
-  // (1.25) the piece's own share, added to the Training Hall's Attack speed and cards: weapons fire 1 / (1 - all of
-  // it) as often, 2.5x at most. It used to show the piece alone as 1 / (1 - v), which with the Training Hall
-  // read +127% at Lv 50 for a real +37.5%
-  gloves: { key: 'haste', val: (L) => 0.06 + 0.01 * L, fmt: (v) => `+${pct(v)}% attack speed, counted with the Training Hall's (2.5× at most)` },
+  // (1.34) the new stats (systems/power.js): gear is its own part that multiplies the Training Hall's and the run's:
+  // Max HP +10% (+1.5% a level), Armor 2 (+0.3), Attack speed 3 points (+0.4), move speed, Attack +10% (+2%),
+  // Crit chance 2 points (+0.2)
+  helmet: { key: 'hpPct', val: (L) => 0.10 + 0.015 * L, fmt: (v) => `+${pct(v)}% Max HP` },
+  armor: { key: 'armor', val: (L) => 2 + 0.3 * L, fmt: (v) => `+${+v.toFixed(1)} Armor` },
+  gloves: { key: 'haste', val: (L) => 0.03 + 0.004 * L, fmt: (v) => `+${+(v * 100).toFixed(1)} Attack speed` },
   boots: { key: 'speed', val: (L) => 0.05 + 0.005 * L, fmt: (v) => `+${pct(v)}% move speed` },
-  main: { key: 'might', val: (L) => 0.1 + 0.02 * L, fmt: (v) => `+${pct(v)}% attack` },
-  off: { key: 'crit', val: (L) => 0.03 + 0.005 * L, fmt: (v) => `+${pct(v)}% crit chance` },
+  main: { key: 'might', val: (L) => 0.1 + 0.02 * L, fmt: (v) => `+${pct(v)}% Attack` },
+  off: { key: 'crit', val: (L) => 0.02 + 0.002 * L, fmt: (v) => `+${pct(v)}% Crit chance` },
 };
 // Stars, a piece's second way to grow (beside its level): a drop of a piece you already have is a
 // blueprint of that very piece. Enough blueprints add a star: need[stars] of them (5 for the first, one

@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-ult-stampede-burst 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 1.png",
+   "frame": {
+    "x": 260,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 2.png",
+   "frame": {
+    "x": 520,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 3.png",
+   "frame": {
+    "x": 780,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 4.png",
+   "frame": {
+    "x": 0,
+    "y": 236,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 5.png",
+   "frame": {
+    "x": 260,
+    "y": 236,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 6.png",
+   "frame": {
+    "x": 520,
+    "y": 236,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 7.png",
+   "frame": {
+    "x": 780,
+    "y": 236,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 8.png",
+   "frame": {
+    "x": 0,
+    "y": 472,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 9.png",
+   "frame": {
+    "x": 260,
+    "y": 472,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 10.png",
+   "frame": {
+    "x": 520,
+    "y": 472,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 11.png",
+   "frame": {
+    "x": 780,
+    "y": 472,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 12.png",
+   "frame": {
+    "x": 0,
+    "y": 708,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 13.png",
+   "frame": {
+    "x": 260,
+    "y": 708,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-ult-stampede-burst 14.png",
+   "frame": {
+    "x": 520,
+    "y": 708,
+    "w": 260,
+    "h": 236
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 236
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6398305084745762
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-ult-stampede-burst.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1040,
+   "h": 944
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 130,
+   "y": 151
+  },
+  "frameTags": [
+   {
+    "name": "sm-ult-stampede-burst",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -37,11 +37,11 @@ for (const id of LIVE_NEW) TYPES[NEW_BASE[id].type] = NEW_TYPES[NEW_BASE[id].typ
 // Attack types: how a survivalmon's attack skill hits. Skills, survivalmons and upgrade cards say
 // which type they are or work on. `perk` is what a type card adds besides damage.
 export const ATK_TYPES = {
-  shot: { name: 'Projectile', icon: 'atk_shot', color: '#ffb46a', desc: 'Shots that fly at foes', perk: 'attacks 8% faster' },
-  chain: { name: 'Chain', icon: 'atk_chain', color: '#ffe36a', desc: 'Lightning that jumps from foe to foe', perk: '+1 jump' },
-  area: { name: 'Area', icon: 'atk_area', color: '#8fe08a', desc: 'Hits every foe in a circle: slams, auras and pools', perk: '12% bigger' },
-  charge: { name: 'Charge', icon: 'atk_charge', color: '#ff8a7a', desc: 'Rushes through foes', perk: 'charges 10% more often' },
-  support: { name: 'Support', icon: 'team_heal', color: '#9af0c8', desc: 'Heals you and the team and gives everyone a short boost', perk: 'blesses 10% more often' },
+  shot: { name: 'Projectile', icon: 'atk_shot', color: '#ffb46a', desc: 'Shots that fly at foes', perk: '' },
+  chain: { name: 'Chain', icon: 'atk_chain', color: '#ffe36a', desc: 'Lightning that jumps from foe to foe', perk: '' },
+  area: { name: 'Area', icon: 'atk_area', color: '#8fe08a', desc: 'Hits every foe in a circle: slams, auras and pools', perk: '10% bigger' },
+  charge: { name: 'Charge', icon: 'atk_charge', color: '#ff8a7a', desc: 'Rushes through foes; monsters near it go for it instead of you', perk: 'rolls 7% faster' },
+  support: { name: 'Support', icon: 'team_heal', color: '#9af0c8', desc: 'Heals you and the team and gives everyone a short boost', perk: '' },
 };
 export const ATK_TYPE_IDS = Object.keys(ATK_TYPES);
 const ARCH_TYPE = { shooter: 'shot', zapper: 'chain', slam: 'area', aura: 'area', lobber: 'area', roller: 'charge', support: 'support' };
@@ -56,7 +56,9 @@ export const STAT_SHAPE = {
   area: { hp: 1.2, atk: 0.95, spd: 0.95, def: 0.12 },
   support: { hp: 1.05, atk: 0.65, spd: 1, def: 0.08 },
 };
-export const LEVEL_HP = 0.12, LEVEL_ATK = 0.08; // per level
+export const LEVEL_HP = 0.12, LEVEL_ATK = 0.09; // per level ((1.34) Attack +9% a level, was 8%; HP: systems/power.js monHpK)
+// (1.34) each evolution's Attack: level 1 breeds x1.6 of a basic mon, level 2 x2.6, level 3 x4 (was x1.2 each evolution)
+export const EVO_ATK = { 3: 1.625, 4: 1.538 };
 // Every survivalmon's damage, on top of everything else. 1.04 since 1.07 (the hero out-damaged the team;
 // the player asked for a subtle 3 to 4%).
 export const MON_DMG = 1.04;
@@ -387,7 +389,7 @@ for (const [id, m] of Object.entries(MIXED)) {
   const types = [BASE[a].type, BASE[b].type];
   SPECIES[id] = { id, stage: 2, kind: 'mixed', name: m.name, desc: m.desc, arch: m.arch, q: m.q, hp, unique: m.unique,
     types, type: types[0], lines: [a, b], line: a, pair: [a, b], evo: m.evo.id, fly: !!m.q.fly };
-  const q = { ...m.q, dmg: Math.round(m.q.dmg * 1.2) };
+  const q = { ...m.q, dmg: Math.round(m.q.dmg * EVO_ATK[3]) }; // (1.34) x1.625: a level 2 breed has 2.6x a basic mon's Attack (was x1.2)
   if (q.bless) { const b = q.bless; q.bless = { ...b, dur: b.dur + 1, heal: b.heal * 1.3, dmg: (b.dmg || 0) * 1.3, haste: (b.haste || 0) * 1.3, def: (b.def || 0) * 1.3 }; }
   if (q.count) q.count += 1; else if (q.chains) q.chains += 1; else if (q.radius) q.radius += 8;
   SPECIES[m.evo.id] = { id: m.evo.id, stage: 3, kind: 'evolved', name: m.evo.name, desc: m.evo.desc, arch: m.arch, q, hp: Math.round(hp * 1.4),
@@ -462,7 +464,7 @@ const FINAL_EVOS = {
 // size step), with 40% more HP. The skill keeps its first name: Great X at the first evolution, Supreme X at the last.
 function addEvo(fromId, [id, name, desc], stage) {
   const f = SPECIES[fromId], base = f.baseUnique || f.unique;
-  const q = { ...f.q, dmg: Math.round(f.q.dmg * 1.2) };
+  const q = { ...f.q, dmg: Math.round(f.q.dmg * EVO_ATK[stage]) };
   if (q.bless) { const b = q.bless; q.bless = { ...b, dur: b.dur + 1, heal: b.heal * 1.3, dmg: (b.dmg || 0) * 1.3, haste: (b.haste || 0) * 1.3, def: (b.def || 0) * 1.3 }; }
   if (q.count) q.count += 1; else if (q.chains) q.chains += 1; else if (q.radius) q.radius += 8;
   SPECIES[id] = { id, stage, kind: stage === 3 ? 'evolved' : 'final', name, desc, arch: f.arch, q, hp: Math.round(f.hp * 1.4),

@@ -26,8 +26,11 @@ export const ECON_OPTIONS = {
   // same (West Lv 4); the deeper, the bigger the difference.
   K: { name: 'F, a bit tougher Infiniwild', train: { rate: 1.02, K: 100 }, shrine: { rate: 1.02, K: 100 }, late: { hp: 0.15, dmg: 0.075 }, inf: { hp: 1.17, dmg: 1.09 } },
   L: { name: 'F, tougher Infiniwild', train: { rate: 1.02, K: 100 }, shrine: { rate: 1.02, K: 100 }, late: { hp: 0.15, dmg: 0.075 }, inf: { hp: 1.19, dmg: 1.10 } },
+  // (1.34, Dec 11 2026) the new stat system: softer monsters, as the bots tested it (mockups/calculator): the late gates
+  // +10% health and +5% damage a gate, Infiniwild +8% and +5% a Depth. The danger bonus is gone (HERO_ZONE 0).
+  M: { name: 'New stats: softer late gates and Infiniwild', train: { rate: 1.02, K: 100 }, shrine: { rate: 1.02, K: 100 }, late: { hp: 0.10, dmg: 0.05 }, inf: { hp: 1.08, dmg: 1.05 } },
 };
-export const ECON_DEFAULT = 'K'; // (Dec 8 evening: the owner picked F with a bit tougher Infiniwild)
+export const ECON_DEFAULT = 'M'; // (Dec 8 evening: the owner picked F with a bit tougher Infiniwild)
 export const ECON_ID = ECON_OPTIONS[globalThis.SURVIVALMON_ECON] ? globalThis.SURVIVALMON_ECON : ECON_DEFAULT;
 export const ECON = ECON_OPTIONS[ECON_ID];
 // (1.32) The danger bonus (Game.heroZoneK): the hero's weapons hit HERO_ZONE times the monsters' health
@@ -35,7 +38,7 @@ export const ECON = ECON_OPTIONS[ECON_ID];
 // East Gate Lv 2 on. Fitted on Dec 9 bot data (mockups/balance/fit12.mjs) so the hero does about a quarter of
 // the damage from the Lv 2 gates to deep Infiniwild. (A first try followed the team's growth instead: the hero
 // did 85-90% at the Lv 2 gates and still too little deep down.) Test tools may set SURVIVALMON_HERO_ZONE.
-export const HERO_ZONE = +globalThis.SURVIVALMON_HERO_ZONE || 0.03;
+export const HERO_ZONE = +globalThis.SURVIVALMON_HERO_ZONE || 0; // (1.34) gone: Ranger Ranks and the skill tree grow the hero now (was 0.03)
 export const TRAIN_FROM = 20;  // Training Hall: levels up to here work and cost as before
 export const SHRINE_FROM = 15; // Spirit Shrine: the same
 

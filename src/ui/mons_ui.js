@@ -469,6 +469,7 @@ export const MonsUI = {
       outcome = `<div class="h-card h-out"><span class="pw-label">You'll get</span>
         <img class="px h-pic" src="${known ? pic(pv.species) : eggURL(null, 3)}" alt="" ${known ? '' : 'style="filter:brightness(0) opacity(.6)"'}><b>${known ? esc(sp.name) : 'A breed you haven\'t found'}</b>${known ? atkTag(atkType(pv.species)) : ''}
         <span class="small">Its own attack: B or better <b>${Math.round(bPlus)}%</b> · A or better <b>${Math.round(aPlus)}%</b></span>
+        <span class="small">Hatches at <b>Lv ${pv.level}</b>, its parents' average (up to Lv 25)</span>
         <span class="small">Plus one skill from each parent. Both parents are used up.</span></div>`;
     } else outcome = `<div class="h-card h-out empty"><span class="pw-label">You'll get</span><span class="small">${A ? 'Now pick parent B' : 'Pick two parents to see what hatches'}</span></div>`;
     const shown = viewMons('hatchery', ready);
@@ -535,7 +536,7 @@ export const MonsUI = {
         <div class="bp-combos">${combos}</div>
         <div class="team-label">What these skills do</div>
         <div class="bp-whats">${explain.join('')}</div>
-        <p class="sub-note">${esc(monName(a))} and ${esc(monName(b))} are used up. The egg hatches after 3:00 in the wild.</p>
+        <p class="sub-note">${esc(monName(a))} and ${esc(monName(b))} are used up. The egg hatches after 3:00 in the wild, at <b>Lv ${pv.level}</b>: its parents' average level, up to Lv 25.</p>
         <div class="loot-actions">
           <button class="btn" data-mact="breed">Breed</button>
           <button class="btn secondary" data-mact="breed-cancel">Cancel <span class="key">Esc</span></button>

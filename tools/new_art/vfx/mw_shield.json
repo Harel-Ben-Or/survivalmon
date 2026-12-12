@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "sm-mw-shield 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 1.png",
+   "frame": {
+    "x": 88,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 2.png",
+   "frame": {
+    "x": 176,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 3.png",
+   "frame": {
+    "x": 264,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 4.png",
+   "frame": {
+    "x": 0,
+    "y": 80,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 5.png",
+   "frame": {
+    "x": 88,
+    "y": 80,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 6.png",
+   "frame": {
+    "x": 176,
+    "y": 80,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 7.png",
+   "frame": {
+    "x": 264,
+    "y": 80,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 8.png",
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-shield 9.png",
+   "frame": {
+    "x": 88,
+    "y": 160,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5875
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-mw-shield.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 352,
+   "h": 240
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 44,
+   "y": 47
+  },
+  "frameTags": [
+   {
+    "name": "sm-mw-shield",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

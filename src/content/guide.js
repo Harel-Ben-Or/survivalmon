@@ -98,7 +98,7 @@ export const TIPS = {
     'Every run lasts 8:00. Bosses come at 2:00, 4:00 and 6:00, and the Night Lord at 7:30. Beat the Night Lord to win!',
   ],
   b_hatchery: [
-    'Breed two basic mons (Lv 3 or higher) into an egg of a new kind. Both parents are used up, so pick well!',
+    'Breed two basic mons (Lv 3 or higher) into an egg of a new kind. Both parents are used up, so pick well! The breed hatches at its parents\' average level, up to Lv 25.',
     'A bred egg waits in one of these nests. It warms up while you are out in the wild and hatches when you come home. Every other egg hatches the moment you get it.',
     'Upgrade the Hatchery for more nests: 4 at Lv 2, 5 at Lv 4 and 6 at Lv 5.',
   ],
@@ -136,7 +136,9 @@ export const TIPS = {
   // (1.26) a new id, so players who saw the old "every gate has its own levels" tip learn the circle too
   gatecircle: [{ t: "Every gate has levels from Lv 1 to Lv 4, and they open in a circle: North, East, South, West, then North again a level up. Win the newest one to open the next. Tap the map to see them all and pick any gate you've opened.", focus: '.t2-gate' }],
   achv: ['An achievement! They pay Skyfall Shards. See them all in the Survilection.'],
-  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. They give no stats, they're just for your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.', { t: 'Got coins to spare? Open 10, 50 or even 100 packs at once with these buttons.', focus: '.pk-buys' }],
+  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. Each one makes your hero and team a tiny bit stronger, and they look great in your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.', { t: 'Got coins to spare? Open 10, 50 or even 100 packs at once with these buttons.', focus: '.pk-buys' }],
+  // (Dec 12) the cards' small bonus (systems/cardpacks.js CARD_BONUS), for everyone the first time the binder opens after it
+  cardbonus: [{ t: 'Cards make you stronger now! Every Achievement card gives your hero and your whole team +0.15% Attack and Max HP. Every Collection card frame gives +0.03%, so a Rainbow card gives +0.15%. Small, but it all adds up.', focus: '.bk-bonus' }],
   binder: [{ t: 'Your binder has two parts: Achievement cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
   // (1.32) a new id, so players who learned about saved builds hear how starts work now
   infini2: [{ t: "This portal leads straight to the Scar, {name}: Infiniwild. It never ends, and every 2 minutes the monsters grow a Depth stronger.", focus: '.gc-irow' },
@@ -154,6 +156,21 @@ export const TIPS = {
     { t: 'A prize is waiting, {name}! Open 📋 Menu up here and tap 🎁 Rewards. Every day you open the game, you claim the next day of the login calendar. Days 7, 14, 21 and 28 give Legendary and Mythic gear.', focus: '.t-menu' },
     { t: 'There are daily and weekly missions too, and big gifts for big moments, like winning every gate. Missing a day loses nothing: the calendar waits for you.', focus: '.t-menu' },
   ],
+  // (1.34) the Skill tree and Ranger Ranks
+  tree: [
+    { t: "Big news, {name}: you're a Ranger now! Every hero level you reach in a run earns Ranger EXP, and every Ranger Rank gives you a point for your Skill tree. Open 📋 Menu up here and tap 🌳 Skill tree to spend them. Every hero has a tree of their own.", focus: '.t-menu' },
+    { t: "Points in your hero's basics make them stronger at once. At 25 points you pick a path, and the weapon becomes it in every run. No more weapon cards: the tree decides the weapon.", focus: '.t-menu' },
+    { t: "Later come a second evolve at 70 points and an ultimate at 100: a big move you set off with the ★ button when its meter fills. Taking points back is free in town, so try things out!", focus: '.t-menu' },
+  ],
+  // (Dec 12) every hero's tree: the tabs, the rows and the links
+  treetabs: [
+    { t: "Every hero has a tree, {name}: tap a hero up here. Each hero's Ranger Rank and points are their own, earned by playing with that hero.", focus: '.tr-tabs' },
+    { t: 'It grows like a tree: a row opens with the points spent in its part (the 🔒 and number on its left), and a skill joined by a line needs the one above it first. The round skills are the big ones.', focus: '.tr-board' },
+  ],
+  treerows: [{ t: 'It grows like a tree, {name}: a row opens with the points spent in its part (the 🔒 and number on its left), and a skill joined by a line needs the one above it first. The round skills are the big ones.', focus: '.tr-board' }],
+  // (Dec 12) rerolls: free, 3 + 3 a run
+  rerolls: ["Rerolls are free now, {name}, but each run has only 3 for hero cards and 3 for team cards. Then they're gone, so keep them for when the cards really don't fit."],
+  mweapon: [{ t: "A new kind of card, {name}! Your survivalmons teach you their weapons: every basic mon has one (Leafkit's leaves, Voltowl's lightning...). Pick its card to add it, up to 4 a run, up to Lv 10. The more of that mon your team has, and the more evolved and starred, the stronger it hits." }],
   mystats: [{ t: 'Want to know how strong you are, {name}? Open 📋 Menu up here and tap 📊 Stats: every stat of your hero and team, and where each one comes from. ▲ and ▼ show what changed since you last looked, so you can tell if new gear or survivalmons made you stronger.', focus: '.t-menu' }],
   goals: [{ t: 'A goal is done! Open 📋 Menu up here and tap 📜 Goals to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-menu' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)

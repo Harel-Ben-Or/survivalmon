@@ -20,12 +20,24 @@ export const GuideUI = {
     const has = this.guide?.id === id ? this.guide : this.guideQ.find((q) => q.id === id);
     if (has) { if (done) has.dones.push(done); return true; }
     const entry = { id, page: 0, dones: done ? [done] : [] };
-    if (this.guide) { this.guideQ.push(entry); return true; }
+    // (1.34) a story scene on the map: tips wait for it to end (Game.endScene calls nextGuide)
+    if (this.guide || this.g.scene) { this.guideQ.push(entry); return true; }
     this.guide = entry;
     this.prompt(null);
     Audio.play('click');
     this.renderGuide();
     return true;
+  },
+  // After a story scene: the first tip that waited for it (unless another scene or tip came first)
+  nextGuide() {
+    if (this.guide || this.g.scene || !this.guideQ?.length) return;
+    const dones = [];
+    while (!this.guide && this.guideQ.length) {
+      const next = this.guideQ.shift();
+      if (Meta.guideOn && !Meta.tipSeen(next.id)) this.guide = next; else dones.push(...next.dones);
+    }
+    if (this.guide) { this.prompt(null); Audio.play('click'); this.renderGuide(); }
+    for (const f of dones) f();
   },
   // A town page's own tip the first time it opens, then the one about building levels
   pageTip(screen) {

@@ -25,6 +25,8 @@ import { Meta } from './meta.js';
 const RAINBOW = ['#ff5a5a', '#ffb040', '#ffe07a', '#7af08a', '#7ad8ff', '#b070ff'];
 const PULLED = { xp: 1, coin: 1, heart: 1, berry: 1, shard: 1 };
 
+import { treeHooks } from './treefx.js';
+import { mwHooks } from './monweapons.js';
 export function makeFx(g, hero) {
   const H = {}, s = {}, fx = { s, n: {}, dashK: 1, berryK: 1, chestCoinK: 1, sets: {} };
   const tally = (k) => { fx.n[k] = (fx.n[k] || 0) + 1; }; // how often each effect went off (for tools/fxtest.js)
@@ -856,12 +858,15 @@ export function makeFx(g, hero) {
     fx.sets[set] = L; any = true;
     SETS[set](L);
   }
+  // (1.34) the archer's skill tree registers its run effects here too (systems/treefx.js)
+  if (treeHooks(g, on, { say, ring, every, buff, near, around, pets })) any = true;
+  if (mwHooks(g, on)) any = true; // (1.34) the mon weapons' Stone Shield, open foes, spreading poison
   if (!any) return null;
 
   const run = (k) => { const L = H[k]; return L ? (...a) => { for (const f of L) f(...a); } : null; };
   const mul = (k) => { const L = H[k]; return L ? (...a) => { let v = 1; for (const f of L) v *= f(...a); return v; } : null; };
   for (const k of ['wstat', 'fired', 'hitX', 'hit', 'kill', 'dash', 'caught', 'berry', 'chest', 'wild', 'levelUp', 'petFaint', 'tick', 'draw']) fx[k] = run(k);
-  for (const k of ['dmgK', 'cdK', 'hurtK', 'speedK', 'petHurtK']) fx[k] = mul(k);
+  for (const k of ['dmgK', 'cdK', 'hurtK', 'speedK', 'petHurtK', 'petHasteK', 'petSpeedK']) fx[k] = mul(k);
   fx.pre = H.pre ? (w, st) => { let v = st; for (const f of H.pre) v = f(w, v) || v; return v; } : null;
   fx.critAdd = H.critAdd ? (e, o) => { let v = 0; for (const f of H.critAdd) v += f(e, o); return v; } : null;
   fx.block = H.block ? (d) => H.block.some((f) => f(d)) : null;

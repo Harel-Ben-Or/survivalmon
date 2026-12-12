@@ -80,6 +80,7 @@ export const TownUI = {
           <div class="t-list panel" hidden>
             <button class="t-item t-rw" data-act="rewards"><span>🎁</span>Rewards<b></b></button>
             <button class="t-item t-goals" data-act="goals"><span>📜</span>Goals<b></b></button>
+            <button class="t-item t-tree" data-act="tree"><span>🏹</span>Skill tree<b></b></button>
             <button class="t-item t-stx" data-act="mystats"><span>📊</span>Stats<b></b></button>
             <button class="t-item t-guide" data-act="help"><span>📖</span>Guide<b></b></button>
             <button class="t-item t-news" data-act="news"><span>✨</span>What's new<b></b></button>
@@ -88,7 +89,7 @@ export const TownUI = {
       </div>`;
     this.tDropOpen = false;
     this.el.hud.classList.remove('hidden');
-    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
+    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), tree: this.el.hud.querySelector('.t-tree'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
     this.last = {};
     this.touch.setVisible(this.g.touchMode);
     Input.endFrame();
@@ -369,19 +370,28 @@ export const TownUI = {
     // the What's new button shows while there are updates the player hasn't read, or a gift to claim
     const news = unseenUpdates(Meta.data.seenVersion).length > 0 || Meta.giftWaiting();
     if (this.th.news && this.last.tnews !== news) { this.last.tnews = news; this.th.news.classList.toggle('ready', news); this.th.news.querySelector('b').textContent = news ? 'NEW' : ''; }
-    if (news && this.screen === 'town' && !this.g.modal) this.tip('news');
-    else if (Meta.data.evoNudge && this.screen === 'town' && !this.g.modal && !this.g.scene && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
-    else if (this.rwReady > 0 && Meta.data.runs >= 1 && this.screen === 'town' && !this.g.modal && !this.guide) this.tip('rewards'); // (1.30) after the first run, once
-    else if (Meta.data.runs >= 3 && this.screen === 'town' && !this.g.modal && !this.guide && !Meta.tipSeen('handbook')) this.tip('handbook');
-    else if (Meta.data.runs >= 4 && this.screen === 'town' && !this.g.modal && !this.guide) this.tip('mystats'); // (1.30) once the Guide tip has been shown // the Guide, once a player knows the basics
+    // (1.34) never during a story scene: the box covered Granny Wren's welcome on a new player's first visit
+    const free = this.screen === 'town' && !this.g.modal && !this.g.scene;
+    // (1.34) a run home after walking in: the road to Hearthvale (and a road closed half way) doesn't count
+    const realRun = (Meta.data.runs || 0) > (Meta.data.arriveRuns || 0);
+    // (each check skips a tip already seen, so a prize or news still waiting doesn't hold up the tips after it)
+    if (news && free && !Meta.tipSeen('news')) this.tip('news');
+    else if (Meta.data.evoNudge && free && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
+    else if (this.rwReady > 0 && !Meta.tipSeen('rewards') && realRun && free && !this.guide) this.tip('rewards'); // (1.30) after the first run, once (1.34: the first real one, not the road)
+    else if (Meta.data.runs >= 3 && free && !this.guide && !Meta.tipSeen('handbook')) this.tip('handbook');
+    else if (this.treeLeft?.() > 0 && !Meta.tipSeen('tree') && realRun && free && !this.guide) this.tip('tree'); // (1.34) points to spend in the Skill tree
+    else if (Meta.data.runs >= 4 && free && !this.guide) this.tip('mystats'); // (1.30) once the Guide tip has been shown // the Guide, once a player knows the basics
     // (1.30) the Rewards button: how many prizes wait (the login prize, missions, big gifts)
     const now = performance.now();
     if (this.last.trw == null || now - (this.rwAt || 0) > 1000) { this.rwAt = now; this.rwReady = Daily.ready(); } // (counted once a second)
     const rw = this.rwReady;
     if (this.th.rw && this.last.trw !== rw) { this.last.trw = rw; this.th.rw.classList.toggle('ready', rw > 0); this.th.rw.querySelector('b').textContent = rw ? String(rw) : ''; }
     if (this.th.goals && this.last.tgoals !== ready) { this.last.tgoals = ready; this.th.goals.classList.toggle('ready', ready > 0); this.th.goals.querySelector('b').textContent = ready ? String(ready) : ''; }
-    // (1.30) the Menu button at the top: everything inside it that waits for you, added up
-    const waiting = (ready || 0) + (rw || 0), menuKey = `${waiting}|${news}`;
+    // (1.34) the Skill tree: points waiting to be spent
+    const tl = this.treeLeft?.() || 0;
+    if (this.th.tree && this.last.ttree !== tl) { this.last.ttree = tl; this.th.tree.classList.toggle('ready', tl > 0); this.th.tree.querySelector('b').textContent = tl ? String(tl) : ''; }
+    // (1.30) the Menu button at the top: everything inside it that waits for you, added up (the tree counts as one)
+    const waiting = (ready || 0) + (rw || 0) + (tl > 0 ? 1 : 0), menuKey = `${waiting}|${news}`;
     if (this.th.menu && this.last.tmenu !== menuKey) { this.last.tmenu = menuKey; this.th.menu.classList.toggle('ready', waiting > 0 || news); this.th.menu.querySelector('b').textContent = waiting ? String(waiting) : news ? 'NEW' : ''; }
   },
 
@@ -783,6 +793,7 @@ export const TownUI = {
       Meta.data.metWren = true;
       Meta.data.tour = ['hatchery', 'gate']; // the arrow: find Granny Wren, then out through the North Gate
       Meta.data.intro = 1; Meta.data.introAt = Meta.data.runs || 0; // the rest of the town comes over the next runs
+      Meta.data.arriveRuns = Meta.data.runs || 0; // (1.34) the runs counted on walking in (the road, or a road closed half way): later tips wait for one more
       this.g.playScene(gateArrivalScene(this.g)).then(after(() => { if (!this.storyBeats(found)) this.tip('town'); }));
       return true;
     }
@@ -887,6 +898,7 @@ export const TownUI = {
         <div class="tm-main">
           <button class="btn" data-act="leave">Back to town <span class="key">Esc</span></button>
           <button class="btn secondary" data-act="help">📖 Guide</button>
+          <button class="btn secondary" data-act="tree">🌳 Skill tree</button>
           <button class="btn secondary" data-act="mystats">📊 Stats</button>
           <button class="btn secondary" data-act="opening">▶ Watch the opening</button>
           <button class="btn secondary" data-act="news">✨ What's new</button>

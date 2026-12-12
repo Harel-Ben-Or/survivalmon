@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "sm-mw-thunder 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 1.png",
+   "frame": {
+    "x": 110,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 2.png",
+   "frame": {
+    "x": 220,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 3.png",
+   "frame": {
+    "x": 330,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 4.png",
+   "frame": {
+    "x": 0,
+    "y": 190,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 5.png",
+   "frame": {
+    "x": 110,
+    "y": 190,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 6.png",
+   "frame": {
+    "x": 220,
+    "y": 190,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 7.png",
+   "frame": {
+    "x": 330,
+    "y": 190,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 8.png",
+   "frame": {
+    "x": 0,
+    "y": 380,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 9.png",
+   "frame": {
+    "x": 110,
+    "y": 380,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 10.png",
+   "frame": {
+    "x": 220,
+    "y": 380,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-thunder 11.png",
+   "frame": {
+    "x": 330,
+    "y": 380,
+    "w": 110,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 190
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8526315789473684
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-mw-thunder.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 440,
+   "h": 570
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 55,
+   "y": 162
+  },
+  "frameTags": [
+   {
+    "name": "sm-mw-thunder",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

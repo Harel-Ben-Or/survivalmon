@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "sm-mw-breath 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 1.png",
+   "frame": {
+    "x": 170,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 2.png",
+   "frame": {
+    "x": 340,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 3.png",
+   "frame": {
+    "x": 510,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 4.png",
+   "frame": {
+    "x": 0,
+    "y": 140,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 5.png",
+   "frame": {
+    "x": 170,
+    "y": 140,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 6.png",
+   "frame": {
+    "x": 340,
+    "y": 140,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 7.png",
+   "frame": {
+    "x": 510,
+    "y": 140,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 8.png",
+   "frame": {
+    "x": 0,
+    "y": 280,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-breath 9.png",
+   "frame": {
+    "x": 170,
+    "y": 280,
+    "w": 170,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.03529411764705882,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-mw-breath.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 680,
+   "h": 420
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 6,
+   "y": 70
+  },
+  "frameTags": [
+   {
+    "name": "sm-mw-breath",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

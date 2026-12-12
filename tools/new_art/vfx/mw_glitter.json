@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "sm-mw-glitter 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 1.png",
+   "frame": {
+    "x": 172,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 2.png",
+   "frame": {
+    "x": 344,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 3.png",
+   "frame": {
+    "x": 516,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 4.png",
+   "frame": {
+    "x": 0,
+    "y": 132,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 5.png",
+   "frame": {
+    "x": 172,
+    "y": 132,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 6.png",
+   "frame": {
+    "x": 344,
+    "y": 132,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 7.png",
+   "frame": {
+    "x": 516,
+    "y": 132,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 8.png",
+   "frame": {
+    "x": 0,
+    "y": 264,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-glitter 9.png",
+   "frame": {
+    "x": 172,
+    "y": 264,
+    "w": 172,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-mw-glitter.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 688,
+   "h": 396
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 86,
+   "y": 66
+  },
+  "frameTags": [
+   {
+    "name": "sm-mw-glitter",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

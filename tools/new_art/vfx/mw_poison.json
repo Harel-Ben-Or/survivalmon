@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "sm-mw-poison 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 1.png",
+   "frame": {
+    "x": 116,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 2.png",
+   "frame": {
+    "x": 232,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 3.png",
+   "frame": {
+    "x": 348,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 4.png",
+   "frame": {
+    "x": 0,
+    "y": 96,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 5.png",
+   "frame": {
+    "x": 116,
+    "y": 96,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 6.png",
+   "frame": {
+    "x": 232,
+    "y": 96,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 7.png",
+   "frame": {
+    "x": 348,
+    "y": 96,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 8.png",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  },
+  {
+   "filename": "sm-mw-poison 9.png",
+   "frame": {
+    "x": 116,
+    "y": 192,
+    "w": 116,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5833333333333334
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-mw-poison.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 464,
+   "h": 288
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 58,
+   "y": 56
+  },
+  "frameTags": [
+   {
+    "name": "sm-mw-poison",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

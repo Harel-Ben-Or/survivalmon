@@ -8,6 +8,27 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.34', date: '12 Dec 2026',
+    gift: { until: '2026-12-26', shards: 1000 }, // (the player's choice, Dec 12: "this update is big")
+    notes: [
+      { h: '🌳 Ranger Ranks and a Skill tree for every hero', t: "Every hero level you reach in a run now gives that hero Ranger EXP. Each Ranger Rank (up to 100) makes the hero stronger for good and gives a skill point, plus up to 25 bonus points from the rest of the game. Spend them in 📋 Menu → 🌳 Skill tree, a tab for each hero: their own basics, then a path for their weapon at 25 points, a second evolve at 70 with an element row, and an ultimate at 100, set off with the new ★ button. 15 ultimates in all, and every skill has its own picture. Rows open as you spend points in their part, and linked skills need the one above. Taking points back is free." },
+      { h: '🐾 Mon weapons', t: "Your survivalmons teach you their weapons: Leafkit's leaves, Voltowl's lightning, Drakling's breath and 11 more, one for every basic mon. They come on your level-up cards, up to 4 a run, each up to Lv 10. Weapon points from your team (more for evolved and starred mons) decide how hard they hit." },
+      { h: '🫐 New team cards', t: "Attack type cards now make the attacks of that type stronger, up to 10 of each a run: Projectile more damage, Area a little damage and a much bigger area, Charge damage and faster rolls, Chain damage and jumps by turns, Support stronger blessings and slows. A new Passive skills card makes every survivalmon's passive skills stronger." },
+      { h: '📊 New stats for everyone', t: "Heroes and survivalmons now have their own Attack speed, Crit chance with a top, Crit damage and Armor, and monsters have Armor too. The Training Hall, gear and the Spirit Shrine were rebuilt around them, and the Stats screen shows it all." },
+      { h: '🎖️ Played before 1.34?', t: "Your heroes start at the Ranger Rank your progress earned: every gate won and every Infiniwild Depth counts, up to Rank 100. Open 📋 Menu → 🌳 Skill tree and spend your points. A hero you unlock later starts at that Rank too." },
+      { h: '🎲 Rerolls', t: "Rerolls are free now, but each run has 3 for hero cards (level-ups and chests) and 3 for team cards (the berry bar and a boss's skill up). Then no more. Lucky Draw in a skill tree adds hero card rerolls." },
+      { h: '🃏 Cards make you stronger', t: "Every Achievement card now gives your hero and your whole team +0.15% Attack and Max HP, and every Collection card frame +0.03% (a Rainbow card +0.15%). The binder shows what yours give, and the Stats screen lists it as Cards." },
+      'Chain lightning from your survivalmons hits 38% harder, and each jump loses 10% instead of 15%',
+      'Charge survivalmons now protect you: monsters that come close to one go for it instead of you (not bosses)',
+    ],
+  },
+  {
+    v: '1.33', date: '9 Dec 2026',
+    notes: [
+      { h: "🥚 Breeds hatch at their parents' level", t: "A bred egg no longer hatches at Lv 1. It hatches at its parents' average level, up to Lv 25: two Lv 10 parents make a Lv 10 breed, and two Lv 65 parents make a Lv 25 one. The Hatchery shows the level before you breed." },
+    ],
+  },
+  {
     v: '1.32', date: '9 Dec 2026',
     notes: [
       { h: "⚔️ A stronger hero: the danger bonus", t: "Past the first gates your survivalmons used to do almost all the damage. Now your hero's weapons grow with the danger: from the East Gate Lv 2 on, the tougher the monsters, the harder your hero hits (×3 at the West Gate Lv 2, ×56 at Lv 4, and more every Depth in Infiniwild). Attack from the Training Hall, gear levels and Mythic sets multiply on top, so your hero is worth building up all game long. Weapon cards show the real damage, like Damage 1,240 → 1,650, and the Stats screen shows the danger bonus." },

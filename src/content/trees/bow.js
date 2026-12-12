@@ -165,13 +165,17 @@ function arrow(g, st, x, y, a, o = {}) {
   const sp = (o.speed || st.speed) * g.player.stats.projSpeed;
   const p = g.spawnProjectile({
     x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: o.r || st.r, dmg: o.dmg ?? st.dmg, pierce: o.pierce ?? st.pierce,
-    life: o.life || st.life, spr: 'p_arrow', rot: a, src: 'bow', knock: st.knock, scale: o.scale,
+    life: o.life || st.life, spr: 'p_arrow', fx: o.fx, rot: a, src: 'bow', knock: st.knock, scale: o.scale, // (1.34) fx: an ultimate's own arrow picture
     homing: o.homing ?? st.homing, target: o.target, trail: o.trail,
   });
   p.st = st; p.hit = bowHit; p.target0 = o.target; p.shard = o.shard; p.free = o.free; p.gen = o.gen || 0; p.ring = o.ring; p.bounce = 0;
   if (st.r2 === 'rico' && !o.shard && !o.ring) { p.bounces = st.bounces + (st.el === 'glow' ? 1 : 0); p.onHit = bounceOn; }
+  // (1.34) the skill tree: the volley's middle arrow marks (Marking Fan), arrows of one fan (Crowd Control), arrows
+  // that miss fall back as hail (Hail)
+  p.mid = o.mid; p.fan = o.fan; p.pk = o.pk || 1;
+  if (st.hail && !o.shard && !o.free && !o.ring && !o.hail && !p.onExpire) p.onExpire = (g2, q) => { if (!q.hitSet.size) g2.after(1, (g3) => fallArrow(g3, q.st, q.x, q.y, q.st.hail)); };
   if (st.r2 === 'wind' && !o.free) { p.path = [[x, y]]; p.update = windTrail; p.onExpire = windEnd; }
-  if (st.r2 === 'blast' && st.blast2) p.onExpire = (g2, q) => blastAt(g2, q.st, q.x, q.y);
+  if (st.r2 === 'blast' && st.blast2) p.onExpire = (g2, q) => blastAt(g2, q.st, q.x, q.y, 1, true);
   if (o.shard) {
     if (st.el === 'fire') p.onExpire = (g2, q) => fireZone(g2, q.x, q.y, 8, 2, q.st.dmg * 0.25);
     if (st.el === 'bolt') { p.homing = 9; p.target = null; }
@@ -179,19 +183,34 @@ function arrow(g, st, x, y, a, o = {}) {
   }
   return p;
 }
-function bowFire(g, w, st) {
-  const P = g.player, S = P.stats;
-  const t = st.r2 === 'hunt' ? strongest(g, P.x, P.y, 300) : g.nearestEnemy(P.x, P.y, st.range);
+function bowFire(g, w, st, from) {
+  const P = g.player, S = P.stats, ox = from ? from.x : P.x, oy = from ? from.y : P.y;
+  // (1.34) Mark Prey: every 5 s the next arrow goes for the toughest foe in range
+  const prey = !from && w.markNext && st.markPrey ? strongest(g, ox, oy, st.range) : null;
+  const t = prey || (st.r2 === 'hunt' ? strongest(g, ox, oy, 300) : g.nearestEnemy(ox, oy, st.range));
   if (!t) return false;
-  const a = Math.atan2(t.y - P.y, t.x - P.x);
-  w.shots = (w.shots || 0) + 1;
-  if (st.r1 === 'long') arrow(g, st, P.x, P.y, a, { target: t });
+  if (prey) { w.markNext = false; prey.preyNext = true; }
+  if (!from && st.calledShot && st.r2 === 'hunt') { t.calledT = g.time + 3; t.calledK = st.calledShot; g.called = t; }
+  const a = Math.atan2(t.y - oy, t.x - ox), pk = from ? from.k : 1;
+  if (!from) w.shots = (w.shots || 0) + 1;
+  const fan = (g.fanId = (g.fanId || 0) + 1);
+  const fx = from?.fx;
+  if (st.r1 === 'long') arrow(g, st, ox, oy, a, { target: t, fan, pk, fx });
   else if (st.r1 === 'quick') {
     const n = st.n + S.amount;
-    for (let i = 0; i < n; i++) { const off = (i - (n - 1) / 2) * 6; arrow(g, st, P.x - Math.sin(a) * off, P.y + Math.cos(a) * off, a, { target: t }); }
-  } else for (const b of fanAngles(a, st.n + S.amount, st.r1 === 'volley' ? 0.14 : 0.13)) arrow(g, st, P.x, P.y, b, { target: t });
-  if (st.r2 === 'rain' && w.shots % st.rainEvery === 0) arrowRain(g, st);
-  Audio.play('shoot');
+    for (let i = 0; i < n; i++) { const off = (i - (n - 1) / 2) * 6; arrow(g, st, ox - Math.sin(a) * off, oy + Math.cos(a) * off, a, { target: t, fan, pk, fx }); }
+  } else { const A = fanAngles(a, st.n + S.amount, st.r1 === 'volley' ? 0.14 : 0.13); A.forEach((b, i) => arrow(g, st, ox, oy, b, { target: t, fan, pk, fx, mid: i === (A.length - 1) >> 1 })); }
+  if (!from && st.r2 === 'rain' && w.shots % st.rainEvery === 0) arrowRain(g, st);
+  // Split Nock: every Nth volley fires twice
+  if (!from && st.splitN && w.shots % st.splitN === 0) g.after(0.1, (g2) => { if (g2.player.main === w) bowFire(g2, w, st, { x: g2.player.x, y: g2.player.y, k: 1, again: true }); });
+  if (!from || !from.again) Audio.play('shoot');
+}
+// (1.34) the ultimates' shots (systems/treefx.js): Pack Volley's volley from a survivalmon, Trophy Hunt's free Longshot
+export function packShot(g, pet, t, st, k) { bowFire(g, g.player.main, st, { x: pet.x, y: pet.y - 4, k, fx: 'ult_volley_arrow' }); void t; }
+export function trophyShot(g, e) {
+  const P = g.player, st = P.main?.st;
+  if (!st || !e) return;
+  arrow(g, st, P.x, P.y, Math.atan2(e.y - P.y, e.x - P.x), { target: e, pierce: Infinity, trail: '#9ad8ff', fx: 'ult_trophy_arrow' });
 }
 function bowTick(g, w, st, dt) {
   if (st.r2 !== 'ring') return;
@@ -205,8 +224,13 @@ function ringBurst(g, st, bolt) {
   g.ringHeal = { id, n: 0 };
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU + (bolt ? TAU / n / 2 : 0);
-    const p = arrow(g, st, P.x, P.y, a, { ring: id, pierce: st.ringPierce, dmg: bolt ? st.dmg * 0.5 : st.dmg, trail: bolt ? '#fff6c8' : null });
+    const p = arrow(g, st, P.x, P.y, a, { ring: id, pierce: st.ringPierce, dmg: (bolt ? st.dmg * 0.5 : st.dmg) * (st.ringK || 1), trail: bolt ? '#fff6c8' : null });
     if (bolt) p.boltRing = true;
+  }
+  // (1.34) Guard Ring: a half ring also bursts out of some of your survivalmons
+  if (!bolt && st.guardRing && g.treeGuardRing) for (const pet of g.treeGuardRing(st)) {
+    const m = Math.max(4, Math.round(n / 2));
+    for (let i = 0; i < m; i++) arrow(g, st, pet.x, pet.y - 4, (i / m) * TAU, { ring: id, pierce: st.ringPierce, dmg: st.dmg * (st.ringK || 1) });
   }
   if (!bolt) {
     if (st.el === 'fire') fireZone(g, P.x, P.y, 60, 2, st.dmg * 0.25);
@@ -222,19 +246,21 @@ function arrowRain(g, st) {
   const cx = c.x, cy = c.y;
   if (st.el === 'ice') iceZone(g, cx, cy, 34, 3);
   if (st.el === 'poison') poisonZone(g, cx, cy, 34, 4, st.dmg * 0.15);
+  const RR = 30 * (st.rainR || 1);
+  g.rainAt = { x: cx, y: cy, r: RR + 10, t: g.time + 3 }; // (1.34) Rain Dance: your survivalmons in the rain circle
   for (let i = 0; i < st.rainN; i++) {
-    const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 30;
+    const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * RR;
     const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.8;
     g.after(i * 0.04 + rand(0, 0.15), (g2) => fallArrow(g2, st, x, y));
   }
 }
-function fallArrow(g, st, x, y) {
-  const T = 0.3;
+function fallArrow(g, st, x, y, k = 1) {
+  const T = 0.3, hk = k * (k === 1 ? st.rainK || 1 : 1), R = 12 * (k === 1 ? st.rainR || 1 : 1);
   g.spawnProjectile({
     x, y, r: 0, dmg: 0, life: T, noHit: true, spr: st.el === 'ice' ? 'p_bubble' : 'p_arrow', rot: Math.PI / 2, z: 120, src: 'bow',
     update(g2, p) { p.z = 120 * (1 - p.age / T); return true; },
     onExpire(g2, p) {
-      g2.enemiesInRadius(p.x, p.y, 12, (e) => wHit(g2, e, st.dmg, st, { small: true, silent: true, glowT: 6, glowK: 0.4, knock: 20 }));
+      g2.enemiesInRadius(p.x, p.y, R, (e) => { wHit(g2, e, st.dmg * hk, st, { small: true, silent: true, glowT: 6, glowK: 0.4, knock: 20 }); if (st.soak && k === 1) { e.soakT = g2.time + 4; e.soakK = st.soak; } });
       g2.addEffect({ type: 'flashring', x: p.x, y: p.y, R: 10, life: 0.15, color: st.el ? ELEMENTS[st.el].color : '#ffffff' });
       if (st.el === 'fire') fireZone(g2, p.x, p.y, 12, 3, st.dmg * 0.25);
       if (st.el === 'bolt') { g2.strike(p.x, p.y); g2.enemiesInRadius(p.x, p.y, 16, (e) => g2.damageEnemy(e, st.dmg, { element: 'light', small: true, silent: true })); }
@@ -248,11 +274,14 @@ function shardBurst(g, st, e, a, n) {
     p.hitSet.add(e.id);
   }
 }
-function blastAt(g, st, x, y) {
-  const R = st.blastR;
+function blastAt(g, st, x, y, k = 1, second = false) {
+  const R = st.blastR * k * (second ? st.blast2R || 1 : 1);
   g.enemiesInRadius(x, y, R, (e) => {
-    wHit(g, e, st.dmg * 0.8, st, { small: true, silent: true, freeze: st.el === 'ice' ? 1 : 0, stun: st.el === 'glow' ? 1 : 0, glowT: 3, knock: 60 });
+    wHit(g, e, st.dmg * 0.8 * (st.blastK || 1) * (k < 1 ? 0.5 : 1), st, { small: true, silent: true, freeze: st.el === 'ice' ? 1 : 0, stun: st.el === 'glow' ? 1 : st.aftershock || 0, glowT: 3, knock: 60 });
   });
+  // (1.34) the skill tree: Safe Blast heals your survivalmons in the blast; Cluster throws small bombs around it
+  if (st.safeBlast) for (const p of g.player.pets) if (!p.fainted && (p.x - x) ** 2 + (p.y - y) ** 2 < R * R) p.heal(p.maxHp * st.safeBlast);
+  if (st.cluster && k === 1) for (let i = 0; i < st.cluster; i++) { const a = Math.random() * TAU, d = R * rand(0.6, 1.1); g.after(0.15 + i * 0.08, (g2) => blastAt(g2, st, x + Math.cos(a) * d, y + Math.sin(a) * d, 0.45)); }
   g.addEffect({ type: 'explosion', x, y, R, life: 0.3, color: st.el ? ELEMENTS[st.el].color : '#f6a03a', glow: true });
   if (st.el === 'fire') fireZone(g, x, y, R, 3, st.dmg * 0.25);
   if (st.el === 'poison') poisonZone(g, x, y, R, 4, st.dmg * 0.15);
@@ -284,8 +313,9 @@ function bounceOn(g, p, e) {
   if (st.el === 'fire') fireZone(g, e.x, e.y, 8, 2, st.dmg * 0.25);
   if (p.bounces <= 0) return false;
   const pref = st.el === 'poison' ? (o) => !(o.poison?.stacks > 0) : st.el === 'glow' ? (o) => !(o.glow > 0) : null;
-  const ok = (o) => o !== e && !p.hitSet.has(o.id);
-  const next = (pref && g.nearestEnemy(p.x, p.y, 110, (o) => ok(o) && pref(o))) || g.nearestEnemy(p.x, p.y, 110, ok);
+  const ok = (o) => o !== e && !p.hitSet.has(o.id), BR = st.bounceR || 110;
+  const team = st.teamBounce ? (o) => o.petT > g.time - 1.5 : null; // (1.34) Team Bounce: foes your survivalmons fight first
+  const next = (team && g.nearestEnemy(p.x, p.y, BR, (o) => ok(o) && team(o))) || (pref && g.nearestEnemy(p.x, p.y, BR, (o) => ok(o) && pref(o))) || g.nearestEnemy(p.x, p.y, BR, ok);
   if (!next) return false;
   p.bounces--; p.bounce++;
   const a = Math.atan2(next.y - p.y, next.x - p.x), sp = Math.hypot(p.vx, p.vy);
@@ -300,12 +330,30 @@ function bowHit(g, p, e) {
   const x = { kx, ky, knock: p.knock };
   if (p.shard || p.ring || p.free) x.small = true;
   if (p.boltRing) x.element = 'light';
+  // (1.34) the skill tree's bonuses (systems/treefx.js treeBowStats)
+  if (st.tree) {
+    dmg *= p.pk || 1; // Pack Volley's Strong Pack
+    if (st.bounty && (e.boss || e.elite)) dmg *= 1 + st.bounty;
+    if (st.patience && P.stillT >= 1) dmg *= 1 + st.patience;
+    if (st.momentum && P.moveT > 0) dmg *= 1 + Math.min(st.momentum, 0.01 * Math.floor(P.moveT));
+    if (st.herdK && g.treeCrowd && g.treeCrowd(90) >= 10) dmg *= 1 + st.herdK;
+    if (st.skewer && p.skew) dmg *= 1 + st.skewer * p.skew;
+    if (st.execute && e.hp < 0.2 * (e.maxHp || e.hp)) dmg *= 1 + st.execute;
+    if (st.weakSpot && p.target0 === e) x.critAdd = (x.critAdd || 0) + st.weakSpot;
+    if (p.bounce && st.bounceK) dmg *= st.bounceK;
+    if (p.bounce && st.bounceCrit) x.critAdd = (x.critAdd || 0) + st.bounceCrit;
+    if (p.bounce && st.teamBounce && e.petT > g.time - 1.5) dmg *= 1 + st.teamBounce;
+    if (p.free && st.cloverK) dmg *= st.cloverK;
+    if (p.shard && st.sharedPrey && e.petT > g.time - 1.5) dmg *= 1 + st.sharedPrey;
+    if (st.talonCrit && e.hawk?.n > 0) x.critAdd = (x.critAdd || 0) + st.talonCrit;
+    if (st.hawkCall) e.hawkK = st.hawkCall;
+  }
   // route bonuses before the hit
   if (st.r2 === 'hunt' && (e.boss || e.elite)) dmg *= st.huntMult;
   if (st.r2 === 'rico' && p.bounce) { dmg *= (1 + st.bounceUp) ** p.bounce; if (st.el === 'ice' && (e.chill > 0 || e.freeze > 0)) dmg *= 2; }
   let hawk = null;
   if (st.r2 === 'hawk' && !p.shard) {
-    hawk = e.hawk && g.time - e.hawk.t < 2 ? e.hawk : (e.hawk = { n: 0, t: 0 });
+    hawk = e.hawk && g.time - e.hawk.t < 2 + (st.hawkKeep || 0) ? e.hawk : (e.hawk = { n: 0, t: 0 });
     const bonus = Math.min(st.hawkCap, hawk.n * 0.1);
     dmg *= 1 + bonus;
     hawk.n++; hawk.t = g.time; hawk.full = bonus >= st.hawkCap;
@@ -345,6 +393,7 @@ function bowHit(g, p, e) {
     return res;
   }
   const res = wHit(g, e, dmg, st, x);
+  if (st.tree) treeAfterHit(g, p, e, st, res, dmg);
   // after the hit
   if (st.r2 === 'splinter' && !p.shard) shardBurst(g, st, e, Math.atan2(ky, kx), st.shards);
   if (st.r2 === 'splinter' && st.el === 'ice' && wasFrozen && !(e.shatterT > g.time)) { e.shatterT = g.time + 1; shardBurst(g, st, e, Math.random() * TAU, 4); }
@@ -369,3 +418,24 @@ function bowHit(g, p, e) {
   return res;
 }
 
+
+// (1.34) the skill tree, after a bow hit: marks your survivalmons hit harder, slows, stacks
+function treeAfterHit(g, p, e, st, res, dmg) {
+  const T = g.time, P = g.player;
+  p.skew = (p.skew || 0) + 1; // Skewer: the next foe it goes through takes more
+  if (p.mid && st.markFan) { e.markT = T + 3; e.markK = st.markFan; } // Marking Fan
+  if (e.preyNext) { e.preyNext = false; e.preyT = T + 5; e.preyK = st.markPrey; g.addEffect({ type: 'ring', x: e.x, y: e.y - 6, R: 12, life: 0.4, color: '#62b4f2' }); } // Mark Prey
+  if (st.crowdCtl && p.fan) { if (e.fanId === p.fan) slowFoe(e, 0.3, 1); e.fanId = p.fan; } // Crowd Control: 2 arrows of one fan
+  if (st.pinned && res.crit) slowFoe(e, st.pinned, 1);
+  if (p.shard && st.shrapnel) slowFoe(e, st.shrapnel, 1);
+  if (p.shard && st.chainShatter && (e.dead || e.hp <= 0) && Math.random() < st.chainShatter) shardBurst(g, st, e, Math.random() * TAU, st.shards);
+  if (st.rally && p.fan && g.rallyFan !== p.fan) { g.rallyFan = p.fan; g.rallyN = Math.min(Math.round(st.rally * 100), (g.rallyT > T ? g.rallyN || 0 : 0) + 1); g.rallyT = T + 3; } // Rally
+  if (st.luckyPack && res.crit) { const L = P.pets.filter((q) => !q.fainted); if (L.length) { const q = L[(Math.random() * L.length) | 0]; q.luckT = T + 2; q.luckK = st.luckyPack; } }
+  if (st.wallSlam && st.r2 === 'wind' && !p.free) {
+    const o = g.nearestEnemy(e.x, e.y, 14, (f) => f !== e);
+    if (o) { g.damageEnemy(o, dmg * st.wallSlam, { small: true, silent: true }); g.damageEnemy(e, dmg * st.wallSlam, { small: true, silent: true }); }
+  }
+  if (st.tailwind && st.r2 === 'wind') g.tailwindT = T + 3;
+  if (st.ringRest && p.ring && g.ringHeal?.id === p.ring) { g.ringHeal.rest = (g.ringHeal.rest || 0) + 1; if (g.ringHeal.rest % 5 === 0) P.heal(st.ringRest); }
+}
+function slowFoe(e, k, t) { e.slowK = Math.max(e.slowT > 0 ? e.slowK || 0 : 0, Math.min(0.8, k)); e.slowT = Math.max(e.slowT || 0, t); }

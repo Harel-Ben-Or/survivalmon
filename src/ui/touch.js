@@ -1,6 +1,7 @@
 // On-screen controls for phones and tablets: floating joystick + action buttons.
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
+import { fireUlt } from '../systems/treefx.js';
 
 const RADIUS = 46;     // joystick travel in CSS px
 const DEADZONE = 0.14;
@@ -33,6 +34,14 @@ export class TouchControls {
       if (this.g.modal === 'pause') this.g.ui.closePause();
       else if (!this.g.modal) this.g.ui.openPause();
     });
+    // (1.34) the ultimate's ★ button (the skill tree): its meter fills with hits; shown on any screen, touch or not
+    this.ult = document.createElement('button');
+    this.ult.className = 'tbtn ult-btn hidden';
+    this.ult.setAttribute('aria-label', 'Ultimate');
+    this.ult.innerHTML = '<div class="fill"></div><b>★</b><span class="k">Q</span>';
+    root.insertBefore(this.ult, root.querySelector('#prompt'));
+    this.ultFill = this.ult.querySelector('.fill');
+    this.tap(this.ult, () => { if (!this.g.modal) fireUlt(this.g); });
     this.restStick();
     window.addEventListener('resize', () => { if (this.pid === null) this.restStick(); });
   }
@@ -110,6 +119,20 @@ export class TouchControls {
   setAction(label) {
     this.act.classList.toggle('ready', !!label);
     this.actLbl.textContent = label ? label.replace(/^Enter the Wild$/, 'Go!').replace(/^Enter /, '').replace(/ \(searched\)| · opens later$/, '') : '';
+  }
+  // (1.34) the ★ button: hidden without an ultimate; the meter fills it, gold and pulsing when full, its time running out while on
+  updateUlt() {
+    const g = this.g, U = g.ult, show = !!U && (g.mode === 'world') && !g.scene;
+    if (this.ultShown !== show) { this.ultShown = show; this.ult.classList.toggle('hidden', !show); }
+    if (!show) return;
+    const f = U.on ? U.t / U.dur : U.m / U.need, key = `${U.on}|${Math.round(f * 50)}|${U.m >= U.need}|${U.auto}`;
+    if (this.ultKey === key) return;
+    this.ultKey = key;
+    this.ultFill.style.height = `${Math.round(f * 100)}%`;
+    this.ult.classList.toggle('ready', !U.on && U.m >= U.need);
+    this.ult.classList.toggle('on', U.on);
+    this.ult.style.setProperty('--uc', U.color);
+    this.ult.querySelector('.k').textContent = U.auto ? 'AUTO' : this.g.touchMode ? '' : 'Q';
   }
   update() {
     const P = this.g.player;

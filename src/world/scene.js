@@ -150,6 +150,8 @@ export const SceneMode = {
     this.sceneLayer?.remove(); this.sceneLayer = null;
     window.removeEventListener('keydown', this.sceneKey, true);
     S.resolve(skipped);
+    // (1.34) tips that came during the scene, after whatever the scene's ending starts (that runs first)
+    Promise.resolve().then(() => this.ui.nextGuide?.());
   },
 
   // ---------------------------------------------------------------- update (Game.update calls this while a scene plays)
