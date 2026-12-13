@@ -242,7 +242,7 @@ export const Daily = {
     const open = this.infiniOpen();
     if (r.shards) { Meta.data.shards = (Meta.data.shards || 0) + r.shards; got.push({ ic: 'shard', n: r.shards.toLocaleString(), text: 'Skyfall Shards' }); }
     if (r.coins) { Meta.data.coins += r.coins; got.push({ ic: 'coin', n: r.coins.toLocaleString(), text: 'coins' }); }
-    if (r.spirit) { Meta.data.spirit = (Meta.data.spirit || 0) + r.spirit; got.push({ ic: 'spirit', n: r.spirit.toLocaleString(), text: 'Spirit' }); }
+    if (r.spirit) { Meta.data.spirit = (Meta.data.spirit || 0) + r.spirit; got.push({ ic: 'spirit', n: r.spirit.toLocaleString(), text: 'Spirit Drops' }); }
     let eggs = r.egg || 0;
     if (r.seeds) { if (open) { Meta.data.starseeds = (Meta.data.starseeds || 0) + r.seeds; got.push({ ic: 'starseed', n: String(r.seeds), text: 'Starseeds' }); } else eggs += 2; }
     const kinds = Object.keys(STONES);
@@ -275,7 +275,7 @@ export const Daily = {
     const open = this.infiniOpen(), out = [];
     if (r.shards) out.push({ ic: 'shard', n: r.shards.toLocaleString(), name: 'Skyfall Shards' });
     if (r.coins) out.push({ ic: 'coin', n: r.coins.toLocaleString(), name: 'coins' });
-    if (r.spirit) out.push({ ic: 'spirit', n: r.spirit.toLocaleString(), name: 'Spirit' });
+    if (r.spirit) out.push({ ic: 'spirit', n: r.spirit.toLocaleString(), name: 'Spirit Drops' });
     if (r.seeds) out.push(open ? { ic: 'starseed', n: String(r.seeds), name: 'Starseeds' } : { ic: 'egg', n: '2', name: 'eggs' });
     if (r.evo) out.push({ ic: 'stone_fire', n: String(r.evo), name: r.evo > 1 ? 'evolution stones' : 'evolution stone' });
     if (r.egg) out.push({ ic: 'egg', n: String(r.egg), name: r.egg > 1 ? 'eggs' : 'egg' });

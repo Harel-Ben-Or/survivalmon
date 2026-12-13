@@ -305,7 +305,7 @@ export const TDUI = {
     const n = S.cleared, R = TD_REWARD, got = [];
     const coins = R.coinsPerWave * n, spirit = R.spiritPerWave * n;
     Meta.data.coins += coins; Meta.data.spirit = (Meta.data.spirit || 0) + spirit;
-    got.push({ icon: icon('coin'), text: `${coins} coins` }, { icon: icon('spirit'), text: `${spirit} Spirit` });
+    got.push({ icon: icon('coin'), text: `${coins} coins` }, { icon: icon('spirit'), text: `${spirit} Spirit Drops` });
     const mats = {};
     for (const at of [10, 20, 30]) if (n >= at) for (const k of ['wood', 'stone', 'clay']) mats[k] = (mats[k] || 0) + R.chestMats;
     if (Object.keys(mats).length) { for (const [k, v] of Object.entries(mats)) Meta.data.mats[k] = (Meta.data.mats[k] || 0) + v; got.push({ icon: icon('chest'), text: `${Object.values(mats).reduce((a, b) => a + b, 0)} materials` }); }

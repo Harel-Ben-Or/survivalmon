@@ -255,7 +255,7 @@ export const Goals = {
   rewardText(r) {
     const out = [];
     if (r.coins) out.push(`${r.coins.toLocaleString()} coins`);
-    if (r.spirit) out.push(`${r.spirit} Spirit`);
+    if (r.spirit) out.push(`${r.spirit} Spirit Drops`);
     for (const [k, n] of Object.entries(r.mats || {})) out.push(`${n} ${k}`);
     if (r.item) { const it = ITEMS.find((x) => x.id === r.item[0]); if (it) out.push(`${it.name}${r.item[1] > 1 ? ` (grade ${r.item[1]})` : ''}`); }
     if (r.evo) out.push(r.evo > 1 ? `${r.evo} evolution stones` : 'an evolution stone');
@@ -269,7 +269,7 @@ export const Goals = {
     const r = g.rew, got = [];
     let extra = 0; // a reward with no room (a full Hatchery, a full stack in the bag) turns into coins
     if (r.coins) { Meta.data.coins += r.coins; got.push(`${r.coins.toLocaleString()} coins`); }
-    if (r.spirit) { Meta.addSpirit(r.spirit); got.push(`${r.spirit} Spirit`); }
+    if (r.spirit) { Meta.addSpirit(r.spirit); got.push(`${r.spirit} Spirit Drops`); }
     if (r.mats) { Meta.bankMats(r.mats); for (const [k, n] of Object.entries(r.mats)) got.push(`${n} ${k}`); }
     if (r.item) {
       const it = ITEMS.find((x) => x.id === r.item[0]);

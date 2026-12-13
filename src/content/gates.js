@@ -54,5 +54,5 @@ export function gateBlurb(tier) {
   const m = tierMult(tier), x = (v) => `×${v >= 10 ? Math.round(v).toLocaleString() : +v.toFixed(1)}`;
   const ep = Math.round(epicChance(tier) * 100), lg = Math.round(legendChance(tier) * 100);
   const gear = ` Gear: ${ep}% of drops are Epic${lg >= 100 ? `, and the Night Lord always leaves a Legendary piece (the other bosses: ${Math.round(bossLegendChance(tier) * 100)}%)` : lg ? `, and the Night Lord leaves a Legendary piece ${lg}% of the time` : ''}.`;
-  return `The Blight is thicker: monsters have ${x(m.hp)} health and hit ${x(m.dmg)} harder. Rewards: ${x(m.coins)} coins, ${x(m.mats)} materials, ${x(m.spirit)} Spirit, ${x(m.xp)} EXP, ${x(m.petXp)} survivalmon EXP, wild survivalmons ${m.wildLv} levels higher.${gear}`;
+  return `The Blight is thicker: monsters have ${x(m.hp)} health and hit ${x(m.dmg)} harder. Rewards: ${x(m.coins)} coins, ${x(m.mats)} materials, ${x(m.spirit)} Spirit Drops, ${x(m.xp)} EXP, ${x(m.petXp)} survivalmon EXP, wild survivalmons ${m.wildLv} levels higher.${gear}`;
 }

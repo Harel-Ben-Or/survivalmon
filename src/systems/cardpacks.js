@@ -127,6 +127,29 @@ export function upgradeFrames() {
 export const giftPack = (kind, rnd) => openPack(kind, false, rnd, true);
 // The first pack is on the house
 export const freePackReady = () => !Box.data.freePack;
+// (1.42) Packs wait in the bag: bought at the Merchant (the free first one is taken there too) and opened from the Bag,
+// as many at once as you like. Kept in Box.data.packsHeld = { basic: n, premium: n }.
+export const packsHeld = (kind) => Box.data.packsHeld?.[kind] || 0;
+export const packsHeldTotal = () => Object.keys(PACKS).reduce((s, k) => s + packsHeld(k), 0);
+const holdPacks = (kind, n) => { const H = (Box.data.packsHeld ||= {}); H[kind] = (H[kind] || 0) + n; Box.save(); };
+export function buyPacks(kind, n = 1) {
+  const P = PACKS[kind];
+  n = Math.floor(n);
+  if (!P || !(n >= 1) || !Meta.pay(Object.fromEntries(Object.entries(P.cost).map(([k, v]) => [k, v * n])))) return false;
+  holdPacks(kind, n); Meta.save();
+  return true;
+}
+export function takeFreePack() {
+  if (!freePackReady()) return false;
+  Box.data.freePack = Date.now(); holdPacks('basic', 1);
+  return true;
+}
+// opens one pack from the bag (paid for already): its cards, like openPack, or null when there's none
+export function openHeld(kind) {
+  if (packsHeld(kind) < 1) return null;
+  Box.data.packsHeld[kind]--;
+  return openPack(kind, false, Math.random, true);
+}
 
 function rollTier(odds, rnd) {
   let x = rnd() * 100;

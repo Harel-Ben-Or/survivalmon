@@ -47,4 +47,5 @@ export const UNLOCK_TEXT = {
 };
 
 // The Merchant's goods are in content/shop.js.
-export const MATERIALS = { wood: { name: 'Wood', icon: 'mat_wood' }, stone: { name: 'Stone', icon: 'mat_stone' }, clay: { name: 'Clay', icon: 'mat_clay' }, iron: { name: 'Iron', icon: 'mat_iron' } };
+// col: the colour of its mines' glow, badge and map marks in runs (1.42)
+export const MATERIALS = { wood: { name: 'Wood', icon: 'mat_wood', col: '#ffb03a' }, stone: { name: 'Stone', icon: 'mat_stone', col: '#f2f0e6' }, clay: { name: 'Clay', icon: 'mat_clay', col: '#ff6a3d' }, iron: { name: 'Iron', icon: 'mat_iron', col: '#5cb8ff' } };

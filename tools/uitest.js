@@ -39,6 +39,7 @@ export async function uitest(cfg = {}) {
   for (const side of ['north', 'south', 'east', 'west']) starts.push({ name: 'team:' + side, open: () => ui.showTeam(side) });
   starts.push({ name: 'menu', open: () => ui.openTownMenu() });
   starts.push({ name: 'training', open: () => ui.showTraining() });
+  starts.push({ name: 'merchant', open: () => ui.showMerchant() }, { name: 'bag', open: () => ui.showBag() }); // (1.42)
   if (cfg.only) starts.splice(0, starts.length, ...starts.filter((s) => cfg.only.some((o) => s.name.includes(o))));
 
   const queue = starts.map((s) => ({ start: s, path: [] }));

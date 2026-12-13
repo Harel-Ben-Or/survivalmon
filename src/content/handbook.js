@@ -15,7 +15,7 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
       '**Head out:** talk to a gate guard in town, pick your hero and team, and go. See [[runs]].',
       '**Survive:** your weapon fires on its own, so keep moving. Grab the blue gems to level up and pick a card each time. See [[hero|Your hero]].',
       '**Come home:** the run ends when you beat the Night Lord or when you fall. You keep everything you picked up, even if you fell.',
-      '**Grow:** spend coins, Spirit and materials in town. See [[town|Town and buildings]].',
+      '**Grow:** spend coins, Spirit Drops and materials in town. See [[town|Town and buildings]].',
       '**Win:** every run lasts 8:00. Beat the Night Lord at the end to win and open the next gate. See [[gates]].',
     ] },
   ] },
@@ -31,7 +31,7 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
   ] },
   { h: 'The screen in a run', body: [
     { ul: [
-      '**The top strip:** your level on the left, the clock in the middle (the time left), and the coins, Spirit and monsters defeated this run on the right.',
+      '**The top strip:** your level on the left, the clock in the middle (the time left), and the coins, Spirit Drops and monsters defeated this run on the right.',
       '**The thin blue line:** EXP to your next level. **The teal line under it:** your team\'s berry bar (see [[mons|Survivalmons]]).',
       '**The small map:** where you are, and the zone you\'re in. Tap it to make it bigger.',
       '**Health bars** under your hero and under each survivalmon.',
@@ -61,7 +61,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
   ] },
   { h: 'How a run ends, and what you keep', body: [
     'A run ends when you beat the Night Lord, when your health runs out, or when you tap **End run** in the pause menu (tap it twice).',
-    '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you, and treasure chests left on the ground are opened for you.',
+    '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit Drops, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you, and treasure chests left on the ground are opened for you.',
     '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill picks. Only a **won** run opens a new gate level.',
     'At the end your bred eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, it waits for you: continue it or end it the next time you play (see Leaving in the middle of a run).',
     '**The run summary** shows each currency and material as what you have now, with what this run added in green: **1.09M (+1.07M)**. Down the left are the run\'s numbers (bosses, elites, damage, coins a minute, chests...). On the right is every gear piece you got (**New**, a blueprint **BP**, a star **★** or turned into materials), the stones, eggs and survivalmons you found, and what each of your team did: damage with its share, damage taken and healing. The pause menu\'s **This run** tab shows the same while the run goes on.',
@@ -76,7 +76,8 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     ] },
   ] },
   { h: 'Gathering materials', body: [
-    'Walk up to a tree, a rock, a clay patch or an iron spot and stay close for a moment to gather {i:mat_wood} wood, {i:mat_stone} stone, {i:mat_clay} clay or {i:mat_iron} iron. You don\'t have to stand still. Materials upgrade buildings, tools and gear.',
+    'Walk up to a **mine** (a woodpile, a quarry rock, a clay pit or an iron rock) and stay close for a moment to gather {i:mat_wood} wood, {i:mat_stone} stone, {i:mat_clay} clay or {i:mat_iron} iron. You don\'t have to stand still. Materials upgrade buildings, tools and gear.',
+    'Each mine glows on the ground in its material\'s colour and has a badge with its material above it, so you can spot it in a fight and at night. **Tap the small map** to make it bigger: every mine shows there with its material, so you can run to the one you need. Tap it again to make it small.',
     'The Workshop\'s tools make you gather more, and faster (see [[gear]]).',
   ] },
   { h: 'Zones', body: [
@@ -94,7 +95,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     { ul: [
       'Your first one comes 10 seconds into a run. After that, one comes about 75 seconds in, then every 2 to 3 minutes. An arrow at the edge of the screen shows the way.',
       'Most come from the zone you\'re in. Its level is 1, plus 1 for every minute of the run, plus 4 for every gate step.',
-      'Freeing one pays coins and Spirit (10 of each at North Gate Lv 1, more past every gate, and Coin gain adds to the coins) and 5 berries, and sometimes gear or an evolution stone.',
+      'Freeing one pays coins and Spirit Drops (10 of each at North Gate Lv 1, more past every gate, and Coin gain adds to the coins) and 5 berries, and sometimes gear or an evolution stone.',
       'More of them: the Training Hall\'s **Wild survivalmons**, the **Lucky Star** skill, Pip, and the Merchant\'s **Lure Horn**.',
       'Dark creatures never join you. Only survivalmons can be freed.',
     ] },
@@ -316,7 +317,7 @@ const LEVELS = { id: 'levels', name: 'Levels and EXP', icon: 'up_exp', where: 'Y
 
 const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Granny Wren's **Hatchery**. Open from the start.", sections: [
   { h: 'Eggs hatch at once', body: [
-    'Every egg you get **hatches the moment you get it**: from a boss, a chest, an altar, a house, a goal, a mission, a daily gift, Tower Defense or the Skyfall counter. The new survivalmon joins your team if there is room, or waits at the Ranch.',
+    'Every egg you get **hatches the moment you get it**: from a boss, a chest, an altar, a house, a goal, a mission, a daily gift, Tower Defense or the Merchant. The new survivalmon joins your team if there is room, or waits at the Ranch.',
     'In a run it shows up like a catch, and the run summary lists it under **Hatched**.',
   ] },
   { h: 'Nests are for bred eggs', body: [
@@ -328,7 +329,7 @@ const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Grann
     { ul: [
       'Bosses (35%), gold and silver chests, altars, and searching houses.',
       'Goals, Tower Defense, and Moss\'s starter bundle.',
-      'The Skyfall counter at the Merchant (below).',
+      'The Merchant\'s Eggs, for Skyfall Shards (below).',
       'Breeding two basic mons (see [[breeding]]): the only eggs that take a nest.',
     ] },
     'An egg you find holds a random basic mon (Emberpup, Leafkit, Puddlit, Voltowl and Pebblet are twice as likely).',
@@ -381,7 +382,7 @@ const EVOLVING = { id: 'evolving', name: 'Evolving', icon: 'stone_fire', where: 
     'When a run ends, you are asked **once** in town about each survivalmon that can evolve. Tap **Not now** and it stays as it is for good, so you can raise it to Lv 70 in this form. You can evolve it any time later from its page at the Ranch, or from the pause menu in a run.',
   ] },
   { h: 'What evolving does', body: [
-    { ul: ['A new form with **1.4× HP** and an attack that hits **1.2× harder**, with one more shot or jump or a bigger area.', 'Its own attack goes **up a grade**.', 'It keeps its level, stars, size and other skills.', 'You get 25 Spirit.'] },
+    { ul: ['A new form with **1.4× HP** and an attack that hits **1.2× harder**, with one more shot or jump or a bigger area.', 'Its own attack goes **up a grade**.', 'It keeps its level, stars, size and other skills.', 'You get 25 Spirit Drops.'] },
   ] },
 ] };
 
@@ -409,7 +410,7 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
       ['Ranch', 'Dell', 'Your survivalmons, training, stars, Starseeds', 'From the start'],
       ['Hatchery', 'Granny Wren', 'Eggs and breeding ([[eggs]])', 'From the start'],
       ['Clinic', 'Doc Poppy', 'Healing survivalmons', 'When a survivalmon first comes home hurt'],
-      ['Merchant', 'Mags', 'Goods for your bag, card packs, the Skyfall counter ([[bag]])', 'Soon after your second egg hatches'],
+      ['Merchant', 'Mags', 'Card packs, gear, goods, eggs and materials ([[bag]])', 'Soon after your second egg hatches'],
       ['Workshop', 'Tamsin', 'Gear and tools ([[gear]])', 'When you find your first gear'],
       ['Spirit Shrine', 'Keeper Sol', 'Upgrades for every survivalmon ([[shrine]])', 'When you have 3 survivalmons'],
       ['Survilection', 'Quill', 'Every survivalmon and monster, achievements, cards ([[survilection]])', 'After your first wild catch'],
@@ -473,39 +474,39 @@ const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', wh
 
 const SHRINE = { id: 'shrine', name: 'Spirit Shrine', icon: 'team_power', where: "Keeper Sol's **Spirit Shrine**. Opens when you have 3 survivalmons.", sections: [
   { h: 'Upgrades for every survivalmon', body: [
-    'The Shrine spends **Spirit** on upgrades that help all your survivalmons at once. Up to Lv 15 each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25), and at **Shrine Lv 5** Team damage and Team HP have **no top level**: past Lv 15 each of their levels adds a little less and costs only a little more.',
+    'The Shrine spends **Spirit Drops** on upgrades that help all your survivalmons at once. Up to Lv 15 each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25), and at **Shrine Lv 5** Team damage and Team HP have **no top level**: past Lv 15 each of their levels adds a little less and costs only a little more.',
     { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team Attack', '+6% Attack', 'None at Shrine Lv 5'], ['Team Attack speed', '+1 Attack speed', '25'], ['Team crits', '+0.5% Crit chance', '20'], ['Team HP', '+2% Max HP and Regen', 'None at Shrine Lv 5'], ['Team Armor', '+1% Armor', '20']] },
   ] },
   { h: 'Research', body: [
     'Research makes better skill grades more likely for every new survivalmon you free, hatch or breed. It takes real time. The Shrine\'s level sets how far it goes.',
-    { tbl: [['Research', 'Spirit', 'Time', 'D', 'C', 'B', 'A', 'S'], ['None', '', '', '65%', '20%', '10%', '4%', '1%'], ['Lv 1', '50', '10 min', '60%', '22%', '11%', '5%', '2%'], ['Lv 2', '150', '30 min', '55%', '23%', '13%', '6%', '3%'], ['Lv 3', '400', '1 h', '50%', '24%', '15%', '7%', '4%'], ['Lv 4', '1,000', '2 h', '45%', '25%', '17%', '8%', '5%'], ['Lv 5', '2,500', '4 h', '40%', '25%', '19%', '10%', '6%']] },
+    { tbl: [['Research', 'Spirit Drops', 'Time', 'D', 'C', 'B', 'A', 'S'], ['None', '', '', '65%', '20%', '10%', '4%', '1%'], ['Lv 1', '50', '10 min', '60%', '22%', '11%', '5%', '2%'], ['Lv 2', '150', '30 min', '55%', '23%', '13%', '6%', '3%'], ['Lv 3', '400', '1 h', '50%', '24%', '15%', '7%', '4%'], ['Lv 4', '1,000', '2 h', '45%', '25%', '17%', '8%', '5%'], ['Lv 5', '2,500', '4 h', '40%', '25%', '19%', '10%', '6%']] },
   ] },
 ] };
 
-const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 'Your coins, Spirit and Skyfall Shards show at the top left in town.', sections: [
+const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 'Your coins, Spirit Drops and Skyfall Shards show at the top left in town. The **🎒 Bag** in the **📋 Menu** shows everything you have, with where it comes from and what it\'s for.', sections: [
   { h: 'Every currency', body: [
     { tbl: [['', 'Comes from', 'Spent on'],
       ['{i:coin} **Coins**', 'Monsters (more from elites and bosses), chests, coin piles, freeing wild survivalmons, goals, Tower Defense', 'Training Hall, building upgrades, the Merchant, the Clinic, gear levels and tools, Hearthvale card packs'],
-      ['{i:spirit} **Spirit**', 'Monsters your survivalmons defeat (not your hero\'s), freeing (10), hatching (10), evolving (25), each medal (25), goals, Tower Defense', 'Spirit Shrine upgrades and research'],
-      ['{i:shard} **Skyfall Shards**', 'Achievements, bosses at gates Lv 2 and up, your first Tower Defense win, update gifts', 'The Skyfall counter, finishing builds and research, Premium card packs'],
+      ['{i:spirit} **Spirit Drops**', 'Monsters your survivalmons defeat (not your hero\'s), freeing (10), hatching (10), evolving (25), each medal (25), goals, Tower Defense', 'Spirit Shrine upgrades and research'],
+      ['{i:shard} **Skyfall Shards**', 'Achievements, bosses at gates Lv 2 and up, your first Tower Defense win, update gifts', 'The Merchant\'s gear, eggs and materials, finishing builds and research, Premium card packs'],
       ['**Coins of a kind**', 'Freeing spare survivalmons', 'Stars and Basic mon upgrades ([[stars]])'],
       ['{i:starseed} **Starseeds**', 'Bosses in Infiniwild', 'Levels 71 to 100 ([[levels]])'],
-      ['{i:mat_wood} {i:mat_stone} {i:mat_clay} {i:mat_iron} **Materials**', 'Gathering in runs, bosses, elites, chests, goals, Tower Defense, the Skyfall counter', 'Buildings, tools, gear levels, some goods'],
+      ['{i:mat_wood} {i:mat_stone} {i:mat_clay} {i:mat_iron} **Materials**', 'Gathering in runs, bosses, elites, chests, goals, Tower Defense, the Merchant (for shards)', 'Buildings, tools, gear levels, some goods'],
       ['{i:berry} **Berries**', 'Monsters, bushes, chests, bosses (runs only, never kept)', 'The berry bar, healing, survivalmon EXP'],
       ['{i:stone_fire} **Evolution stones**', 'Bosses, chests, altars, elites, freed survivalmons, goals', 'Evolving breeds ([[evolving]])'],
       ['**Blueprints**', 'A gear piece you already have', 'Stars on that piece ([[gear]])'],
       ['**Card stamps**', 'A copy of a Rainbow card', 'Card copies and Mythic gear ([[cards]])']] },
   ] },
   { h: 'Buying many at once', body: [
-    'The Training Hall, the Spirit Shrine, the Workshop and the Merchant\'s goods have **×1 ×5 ×10** at the top. Pick ×5 or ×10 and every buy button there buys that many: as many as you can pay for, up to that many (and up to the top level). The button says how many and what they cost all together.',
-    'Card packs have their own buttons: open **1, 10, 50 or 100** at once (see [[cards]]).',
+    'The Training Hall, the Spirit Shrine and the Workshop have **×1 ×5 ×10** at the top. Pick ×5 or ×10 and every buy button there buys that many: as many as you can pay for, up to that many (and up to the top level). The button says how many and what they cost all together.',
+    'At the **Merchant**, tap an offer and choose how many with **− and +** (hold one to count fast): the Buy button says what they cost all together. Card packs open from your **🎒 Bag**, up to 100 at once (see [[bag]]).',
   ] },
   { h: 'Coins', body: ['Harder gates pay far more: every gate step pays 1.6× the coins of the one before it. Coin gain at the Training Hall adds to coins from monsters you defeat, and Gem Nose adds to coins and materials.'] },
   { h: 'Skyfall Shards', body: [
     'Shards are rare. In runs they come from gates **Lv 2 and up**: every boss drops some (1 at Lv 2, 2 at Lv 3, 3 at Lv 4) and the Night Lord three times as many. Elites and other monsters drop one only now and then.',
-    'Achievements pay the most shards: see [[survilection]]. At the Skyfall counter, 5 shards also swap for 40 wood, 40 stone, 25 clay or 12 iron.',
+    'Achievements pay the most shards: see [[survilection]]. At the Merchant\'s Materials, 5 shards also swap for 40 wood, 40 stone, 25 clay or 12 iron.',
   ] },
-  { h: 'Spirit', body: ['You start with 100 Spirit. Only your survivalmons earn it in a fight, so a strong team brings home more. Harder gates pay 1.5× the Spirit per gate step.'] },
+  { h: 'Spirit Drops', body: ['You start with 100 Spirit Drops. Only your survivalmons earn them in a fight, so a strong team brings home more. Harder gates pay 1.5× the Spirit Drops per gate step.'] },
 ] };
 
 const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', where: 'The four gates out of Hearthvale. Pick one on the team screen, or talk to its guard.', sections: [
@@ -520,7 +521,7 @@ const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', wh
   ] },
   { h: 'Harder and richer', body: [
     'Past each gate step the Blight is thicker: monsters have more health and hit harder, but they pay more. Wild survivalmons are 4 levels higher each step.',
-    { tbl: [['Gate', 'Monster health', 'Monster damage', 'Coins', 'Spirit', 'Materials', 'Mon EXP', 'Epic gear', 'Legendary (Night Lord)'],
+    { tbl: [['Gate', 'Monster health', 'Monster damage', 'Coins', 'Spirit Drops', 'Materials', 'Mon EXP', 'Epic gear', 'Legendary (Night Lord)'],
       ['North Lv 1', '×1', '×1', '×1', '×1', '×1', '×1', '0%', ''],
       ['East Lv 1', '×3.4', '×1.8', '×1.6', '×1.5', '×1.3', '×1.4', '8%', ''],
       ['South Lv 1', '×8', '×2.6', '×2.6', '×2.2', '×1.7', '×2', '11%', '10%'],
@@ -542,8 +543,18 @@ const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', wh
   ] },
 ] };
 
-const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Opens soon after your second egg hatches.", sections: [
-  { h: 'Your bag', body: [
+const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Opens soon after your second egg hatches. The **🎒 Bag** is in the **📋 Menu** at the top right in town.", sections: [
+  { h: 'The Merchant', body: [
+    'Pick **Packs**, **Gear**, **Goods**, **Eggs** or **Materials** at the left. Tap an offer to see it on the right, choose how many with **− and +** (hold one to count fast), then **Buy**.',
+    'The colour says what it costs: a **gold** button costs coins, a **purple** one Skyfall Shards, and a **green** one is free.',
+    '**Stall Lv** at the top shows the Merchant\'s level: tap it to upgrade the stall.',
+  ] },
+  { h: 'The Bag in town', body: [
+    'The **🎒 Bag** in the **📋 Menu** holds everything you own, in three parts:',
+    { ul: ['**Wallet:** coins, Skyfall Shards, Spirit Drops, Starseeds, materials and each basic mon\'s coins. Tap one to see where it comes from and what it\'s for.', '**Packs:** the card packs you bought (and your free one). Choose how many with − and +, then **Open**: one at a time, or up to 100 at once.', '**Goods:** what you take into runs.'] },
+    'The Menu\'s Bag shows how many card packs are waiting in it.',
+  ] },
+  { h: 'Your bag in a run', body: [
     'Goods you buy go in your **bag**. In a run, open it with the bag button under the map (or B) and tap one to use it. **The run waits while the bag is open**, and it works inside buildings too.',
     'Boosts last **1 minute**. Using another of the same kind adds a minute and keeps the stronger one.',
     'You can use up to **3 of each kind in one run**. The bag shows how many are left this run.',
@@ -563,11 +574,11 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
       ['Warm Stone', '90', 'Gives your eggs 30 → 120 seconds of warmth', 'Lv 5']] },
     'You can carry up to 99 of each.',
   ] },
-  { h: 'The Skyfall counter', body: [
-    'Spend {i:shard} Skyfall Shards on rare things. The offers change every day at midnight.',
-    { ul: ['**Eggs** from 20 to 1,000 shards (see [[eggs]]).', '**Gear** for the hero you play: Regular 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
+  { h: 'Gear, eggs and materials', body: [
+    'These cost {i:shard} Skyfall Shards (purple buttons). The day\'s eggs and the day\'s Legendary piece change every day at midnight.',
+    { ul: ['**Gear** for the hero you play: Regular 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Eggs** from 20 to 1,000 shards (see [[eggs]]). They hatch at once.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
   ] },
-  { h: 'Card packs', body: ['The Card packs tab sells the Hearthvale Pack (50,000 coins) and the Premium Pack (100 shards), 1, 10, 50 or 100 at a time. Your first pack is free. See [[cards]].'] },
+  { h: 'Card packs', body: ['The Merchant\'s Packs sell the Hearthvale Pack (50,000 coins) and the Premium Pack (100 shards), as many as you like. They wait in your **🎒 Bag** until you open them there. Your first pack is free: take it at the Merchant. See [[cards]].'] },
 ] };
 
 const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **📜 Goals** is in the **📋 Menu** at the top right in town.", sections: [
@@ -576,13 +587,13 @@ const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon:
     'It also has every **monster**: beat one to learn how to fight it.',
   ] },
   { h: 'Medals', body: [
-    'A survivalmon can win **medals**: Giant, Mini, Heavyweight, Featherweight, Star and Master. Each pays 25 Spirit, and for a basic mon it also wins an achievement card (see [[cards]]).',
+    'A survivalmon can win **medals**: Giant, Mini, Heavyweight, Featherweight, Star and Master. Each pays 25 Spirit Drops, and for a basic mon it also wins an achievement card (see [[cards]]).',
   ] },
   { h: 'Achievements', body: [
     'There are 17 achievements, each with tiers, like freeing survivalmons, breeding, evolving and reaching Depths in the Scar. **They pay Skyfall Shards** by themselves, as soon as you reach a tier: about 8,000 shards in all. See them in the Survilection.',
   ] },
   { h: 'Goals', body: [
-    'There are 155 goals, 3 at a time. When one is done, the **📋 Menu** at the top right in town lights up: open it and tap **📜 Goals** to claim the reward. Goals pay coins, Spirit, materials, goods, and sometimes an evolution stone or an egg. If there is no room for an item, you get coins instead.',
+    'There are 155 goals, 3 at a time. When one is done, the **📋 Menu** at the top right in town lights up: open it and tap **📜 Goals** to claim the reward. Goals pay coins, Spirit Drops, materials, goods, and sometimes an evolution stone or an egg. If there is no room for an item, you get coins instead.',
   ] },
 ] };
 
@@ -593,7 +604,7 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
   { h: 'Leaving in the middle of a run', body: [
     'Need to go? Just close the game. Your run is kept as it is: the map, the clock, your hero\'s level, cards and weapons, your team, the bosses still up and everything you\'ve earned so far.',
     'The next time you open the game, it asks: **▶ Continue the run**, or **Start over**. While a run is waiting, **▶ Continue run** shows in town too. Starting a new run at a gate asks first.',
-    '**Start over** ends the waiting run as **End run** does: everything it earned so far comes home (coins, Spirit, Skyfall Shards, materials, EXP, and the survivalmons, gear, stones and Starseeds you found) and its run summary shows. Nothing from a run is ever lost.',
+    '**Start over** ends the waiting run as **End run** does: everything it earned so far comes home (coins, Spirit Drops, Skyfall Shards, materials, EXP, and the survivalmons, gear, stones and Starseeds you found) and its run summary shows. Nothing from a run is ever lost.',
     'A waiting run stays on this device: the cloud save doesn\'t carry it.',
   ] },
   { h: 'Cloud save', body: [
@@ -636,7 +647,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
       'Elite monsters sometimes do (8%), and so does a wild survivalmon you free (12%).',
       'Chests and altars in the wild: gold chests most often, then silver, then plain ones. Luck helps.',
       '**7 in 10** pieces are for the hero you play, and 3 in 10 for one of your other heroes. Until a friend joins you, every piece is for the hero you play.',
-      'The **Skyfall counter** at the Merchant sells gear for the hero you play: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, and the day\'s Legendary piece for 800.',
+      'The **Merchant\'s Gear** sells gear for the hero you play: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, and the day\'s Legendary piece for 800.',
     ] },
     '**Epic:** none at North Gate Lv 1, 8% of drops at East Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
     '**Legendary:** a Night Lord can leave one from the South Gate Lv 1 (10%), and from the **North Gate Lv 2** on he always does. From North Gate Lv 2 the other bosses have a 3% chance too. It is always a piece for the hero you play.',
@@ -714,13 +725,13 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
   { h: 'Achievement cards', body: [
     'There are **84**: 6 for each of the 14 basic mons. A card is won the first time you have one of that basic mon that is:',
     { tbl: [['Card', 'Won by', 'Rarity'], ['Giant', 'among the tallest 5%', 'Rare'], ['Mini', 'among the shortest 5%', 'Rare'], ['Heavyweight', 'among the heaviest 5%', 'Rare'], ['Featherweight', 'among the lightest 5%', 'Rare'], ['Star', 'an S grade on its own attack', 'Epic'], ['Master', 'Lv 70', 'Legendary']] },
-    'Each one also pays 25 Spirit. A Master card turns gold when that survivalmon reaches Lv 100.',
+    'Each one also pays 25 Spirit Drops. A Master card turns gold when that survivalmon reaches Lv 100.',
   ] },
   { h: 'Collection cards and packs', body: [
     'There are **100** Collection cards: survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story. Each frame gives a tiny bonus (above), and they count in the Hall of Fame.',
     { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], ['Hearthvale Pack', '50,000 {i:coin}', '60%', '25%', '10%', '4%', '1%'], ['Premium Pack', '100 {i:shard}', '25%', '33%', '25%', '13%', '4%']] },
-    'A pack holds 5 cards. A Premium Pack always has at least one Rare or better. Your **first Hearthvale Pack is free**.',
-    'Open **1, 10, 50 or 100** packs at once. One pack deals its 5 cards face down for you to turn. More than one shows everything they held in one grid: each card once, rarest first, with **×** how many copies, **NEW** on new cards and **▲** where a frame went up. Tap a card to see what it is. Under the grid are the stamps the packs made.',
+    'A pack holds 5 cards. A Premium Pack always has at least one Rare or better. Your **first Hearthvale Pack is free**. Packs are bought at the Merchant and wait in your **🎒 Bag** (see [[bag]]).',
+    'Open **one, or up to 100** packs at once from the Bag. One pack deals its 5 cards face down for you to turn. More than one shows everything they held in one grid: each card once, rarest first, with **×** how many copies, **NEW** on new cards and **▲** where a frame went up. Tap a card to see what it is. Under the grid are the stamps the packs made.',
   ] },
   { h: 'Frames', body: [
     'Copies of a card raise its frame:',
@@ -743,7 +754,7 @@ const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', wh
     'Every day you open the game you can claim the next day of a **28-day calendar**. Missing a day loses nothing: the calendar waits for you, and after day 28 it starts again.',
     'Most days give Skyfall Shards, card packs, evolution stones, eggs or Starseeds. The big days give gear for the hero you play:',
     { tbl: [['Day', 'Prize'], ['7', 'A Legendary piece + 300 {i:shard}'], ['14', '2 Legendary pieces + 500 {i:shard}'], ['21', 'A Legendary piece + 800 {i:shard}'], ['28', 'A **Mythic** piece + 1,500 {i:shard} (2 Legendary pieces until Infiniwild opens)']] },
-    'A piece you already have becomes a blueprint of it, like a drop. Card packs open right away, the same as packs you buy.',
+    'A piece you already have becomes a blueprint of it, like a drop. Card packs from Rewards open right away.',
   ] },
   { h: 'Daily and weekly missions', body: [
     { ul: [
@@ -820,7 +831,7 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
     'Your game is saved after every wave, so you can come back to it. Leaving ends it, but you are paid for the waves you cleared.',
   ] },
   { h: 'Rewards', body: [
-    { ul: ['18 {i:coin} coins and 2 Spirit for every wave.', 'Wood, stone and clay at waves 10, 20 and 30.', 'A win: an evolution stone.', 'Your first win: a level 1 breed (it hatches from an egg at once) and 10 {i:shard} Skyfall Shards.'] },
+    { ul: ['18 {i:coin} coins and 2 Spirit Drops for every wave.', 'Wood, stone and clay at waves 10, 20 and 30.', 'A win: an evolution stone.', 'Your first win: a level 1 breed (it hatches from an egg at once) and 10 {i:shard} Skyfall Shards.'] },
   ] },
 ] };
 

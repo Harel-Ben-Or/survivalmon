@@ -6,10 +6,10 @@ import { WEAPONS } from '../content/weapons.js';
 import { wName, wIcon, ELEMENTS, MAX_WLV } from '../content/evolve.js';
 import { SPECIES, STONES, TYPES, petXpFor, MAX_PET_LEVEL, ATK_TYPES, atkType } from '../content/species.js';
 import { MonsUI } from './mons_ui.js';
-import { ShopUI } from './shop_ui.js';
+import { ShopUI, MerchantUI } from './shop_ui.js';
 import { MATERIALS } from '../content/buildings.js';
 import { Box, monName } from '../systems/collection.js';
-import { HERO_ART, artURL } from '../gfx/art.js';
+import { HERO_ART, artURL, ICON_ART } from '../gfx/art.js';
 import { playEvolve as playEvolveScene } from './cutscene.js';
 import { CAT_LABEL, itemDef, nameOf, iconOf } from '../systems/loot.js';
 import { SLOTS, HERO_MAX_LV } from '../entities/player.js';
@@ -318,12 +318,13 @@ export class UI {
     // (level and items left, the clock middle, coins / Spirit / KO right), a small radar with the zone
     // you're in under it, HP under the hero and each survivalmon (drawn in the world), and news in a
     // short feed instead of popups. Materials and the team's details are on the pause screen.
+    document.body.classList.remove('mapbig'); // a new HUD starts with the small map
     this.el.hud.innerHTML = `
       <div class="xpbar"><div class="fill"></div></div><div class="teambar hidden"><div class="fill"></div></div>
       <div class="hud-strip">
         <div class="hs-left"><span class="hs-lv">Lv 1</span><span class="hs-boosts"></span><span class="hs-items"></span></div>
         <div class="hs-mid"><span class="timer"><span class="t">00:00</span><small>left</small></span><span class="phase"></span><span class="paused-chip hidden">⏸ paused</span></div>
-        <div class="hs-right"><span class="cnt"><img class="px" src="${icon('coin', 2)}" alt="Coins"><b class="coins">0</b></span><span class="cnt hs-spirit"><img class="px" src="${icon('spirit', 2)}" alt="Spirit"><b class="spirit">0</b></span><span class="cnt">KO <b class="kills">0</b></span></div>
+        <div class="hs-right"><span class="cnt"><img class="px" src="${icon('coin', 2)}" alt="Coins"><b class="coins">0</b></span><span class="cnt hs-spirit"><img class="px" src="${icon('spirit', 2)}" alt="Spirit Drops"><b class="spirit">0</b></span><span class="cnt">KO <b class="kills">0</b></span></div>
       </div>
       <div class="bossbar hidden"><div class="name"></div><div class="bar"><div></div></div></div>
       <div class="minimap" title="Tap to make the map bigger"><canvas class="px" width="112" height="112"></canvas><div class="zone-chip"></div></div>
@@ -345,7 +346,7 @@ export class UI {
       spells: [...this.el.hud.querySelectorAll('.spell')], dash: q('.dash .pip div'), combos: q('.combos-chip'),
     };
     // tap the radar for a bigger map
-    this.h.minimap.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.h.minimap.classList.toggle('big'); });
+    this.h.minimap.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); document.body.classList.toggle('mapbig', this.h.minimap.classList.toggle('big')); if (this.g.world) this.drawMinimap(); });
     this.h.bag.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (this.g.modal === 'bag') this.closeBag(); else if (!this.g.modal) this.openBag(); });
     this.zoneShown = null;
     this.invSig = '';
@@ -428,8 +429,13 @@ export class UI {
 
   // Radar of the land around you (one pixel per tile): zones, water, houses, gathering spots,
   // chests, bosses and wild survivalmons. The ground is repainted every few tiles you move.
+  // (1.42) Each mine is a dot of its material's colour; on the big map (tap it) the canvas has 3 pixels a
+  // tile and each mine is a little badge with its material's picture, so you can run to the one you need.
   drawMinimap() {
-    const g = this.g, W = g.world, ctx = this.h.mini.getContext('2d');
+    const g = this.g, W = g.world, cv0 = this.h.mini, big = this.h.minimap.classList.contains('big'), S = big ? 3 : 1;
+    if (cv0.width !== 112 * S) cv0.width = cv0.height = 112 * S;
+    const ctx = cv0.getContext('2d');
+    ctx.setTransform(S, 0, 0, S, 0, 0);
     const P = g.mode === 'house' ? { x: g.house.doorX, y: g.house.doorY } : g.player;
     const R = 56, ptx = Math.floor(P.x / 16), pty = Math.floor(P.y / 16);
     if (!this.radar || this.radarWorld !== W || Math.abs(ptx - this.radarX) >= 3 || Math.abs(pty - this.radarY) >= 3) {
@@ -452,7 +458,20 @@ export class UI {
     ctx.fillStyle = '#245f2b'; ctx.fillRect(0, 0, R * 2, R * 2);
     ctx.drawImage(this.radar, this.radarX - ptx, this.radarY - pty);
     const at = (px, py) => [Math.floor(px / 16) - ptx + R, Math.floor(py / 16) - pty + R];
-    for (const o of W.nodes) { const [x, y] = at(o.x, o.y); ctx.fillStyle = '#2b1d24'; ctx.fillRect(x - 1, y - 1, 3, 3); ctx.fillStyle = '#c8a46a'; ctx.fillRect(x, y, 1, 1); }
+    if (!big) for (const o of W.nodes) { const [x, y] = at(o.x, o.y); ctx.fillStyle = '#2b1d24'; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillStyle = MATERIALS[o.node.kind].col; ctx.fillRect(x - 1, y - 1, 3, 3); }
+    if (big) { // the mines' badges, about 12 px across on screen however big the map is drawn
+      const r = Math.max(9, Math.round(6 * cv0.width / (cv0.clientWidth || 200)));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const o of W.nodes) {
+        const [tx, ty] = at(o.x, o.y), x = tx * S + 1, y = ty * S + 1;
+        if (x < -r || y < -r || x > cv0.width + r || y > cv0.height + r) continue;
+        const M = MATERIALS[o.node.kind], art = ICON_ART[M.icon]?.full;
+        ctx.fillStyle = '#2b1d24'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = M.col; ctx.lineWidth = Math.max(1.5, r / 6); ctx.beginPath(); ctx.arc(x, y, r - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
+        if (art) { const n = Math.round(r * 1.5); ctx.drawImage(art, Math.round(x - n / 2), Math.round(y - n / 2), n, n); }
+      }
+      ctx.setTransform(S, 0, 0, S, 0, 0);
+    }
     for (const hs of W.houses) {
       const [x, y] = at(hs.px + hs.B.tw * 8, hs.py + 32);
       ctx.fillStyle = '#2b1d24'; ctx.fillRect(x - 2, y - 2, 5, 5);
@@ -1034,6 +1053,7 @@ export class UI {
       case 'mystats': Audio.play('click'); if (this.modalKind === 'townmenu') this.closeModal(); this.openStats(); break;
       case 'stx-tab': case 'stx-hero': this.stxAct(t.dataset.act, t); break;
       case 'tree': if (this.modalKind === 'townmenu') this.closeModal(); this.openTree(); break;
+      case 'mybag': Audio.play('click'); if (this.modalKind === 'townmenu') this.closeModal(); this.toggleTDrop?.(false); this.showBag(); break; // (1.42) the Bag
       case 'tr-node': case 'tr-plus': case 'tr-minus': case 'tr-reset': case 'tr-hero': this.treeAct(t.dataset.act, t); break;
       case 'rw-tab': case 'rw-login': case 'rw-mission': case 'rw-bonus': case 'rw-gift': case 'rw-ok': case 'rw-packs': this.rwAct(t.dataset.act, t); break;
       case 'rank': Audio.play('click'); this.openRanking(); break;
@@ -1202,6 +1222,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, StatsUI, TreeUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, StatsUI, TreeUI, MerchantUI);
 
 export { iconOf };

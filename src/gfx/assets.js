@@ -118,7 +118,8 @@ export function iconURL(kind, id, scale = 3) {
     // PixelLab icon fitted into the same 16*scale box the code icons used, so layouts keep their sizes
     const src = ICON_ART[id].full, n = 16 * scale, k = n / Math.max(src.width, src.height);
     const c = document.createElement('canvas'); c.width = c.height = n;
-    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    // (1.42) a picture bigger than the usual 32 px (the Spirit Drop is 48) shrinks smoothly instead of dropping pixels
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = k < 1 && Math.max(src.width, src.height) > 32; g.imageSmoothingQuality = 'high';
     g.drawImage(src, Math.round((n - src.width * k) / 2), Math.round((n - src.height * k) / 2), Math.round(src.width * k), Math.round(src.height * k));
     const url = c.toDataURL();
     urlCache.set(key, url);

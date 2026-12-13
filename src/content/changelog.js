@@ -8,6 +8,17 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.42', date: '13 Dec 2026',
+    notes: [
+      { h: '🛒 A new Merchant', t: 'Five sections at the left: Card packs, Gear, Goods, Eggs and Materials (Skyfall Shards for wood, stone, clay and iron). Tap an offer, choose how many with − and + (hold one to count fast), then Buy. The button\'s colour says what it costs: gold for coins, purple for Skyfall Shards, green when it\'s free.' },
+      { h: '🎒 Your Bag', t: 'A new Bag in the 📋 Menu: your wallet (coins, Skyfall Shards, Spirit Drops, Starseeds, materials and every basic mon\'s coins, with where each comes from and what it\'s for), your card packs and your goods. Card packs you buy wait in the Bag: open one at a time or up to 100 at once.' },
+      { h: '⛏️ Mines you can find', t: 'The gathering spots in runs are now mines with their own pictures: a woodpile, a quarry rock, a clay pit and an iron rock. Each glows on the ground in its material\'s colour and has a badge with its material above it, which shows even in a big fight and at night. Tap the small map to make it bigger: every mine shows there with its material, so you can run to the one you need.' },
+      { h: '💧 Spirit Drops', t: 'Spirit is now called Spirit Drops, with a new, sharper picture.' },
+      'Fixed: the Bag and Pause buttons covered part of the big map in runs',
+      'Fixed: the "New look" tips for the team screen and the Ranch also showed to brand-new players',
+    ],
+  },
+  {
     v: '1.41', date: '13 Dec 2026',
     notes: [
       'A survivalmon\'s card always shows all your team slots, with a + on the empty ones',

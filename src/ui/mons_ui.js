@@ -371,13 +371,14 @@ export const MonsUI = {
     const t = fmt5(total);
     return `<div class="u5-gb">
       <span class="u5-gh">${heroPic5(h, 22)}<b>${esc(Meta.heroName(h))}</b><span>Rank ${Ranger.rank(h)}</span></span>
-      <span class="u5-gcs">${cur('coin', Meta.coins, 'Coins')}${cur('shard', Meta.shards, 'Skyfall Shards')}${cur('spirit', Meta.spirit, 'Spirit')}${Infini.open || Meta.starseeds ? cur('starseed', Meta.starseeds, 'Starseeds') : ''}${MAT_KEYS.map((k) => cur(MATERIALS[k].icon, Meta.data.mats[k] || 0, MATERIALS[k].name)).join('')}</span>
+      <span class="u5-gcs">${cur('coin', Meta.coins, 'Coins')}${cur('shard', Meta.shards, 'Skyfall Shards')}${cur('spirit', Meta.spirit, 'Spirit Drops')}${Infini.open || Meta.starseeds ? cur('starseed', Meta.starseeds, 'Starseeds') : ''}${MAT_KEYS.map((k) => cur(MATERIALS[k].icon, Meta.data.mats[k] || 0, MATERIALS[k].name)).join('')}</span>
       <span class="u5-sp"></span>
       <span class="u5-gp" title="Power: your hero and team together">${d ? `<em class="pf ${d > 0 ? 'up' : 'dn'}">(${d > 0 ? '+' : '−'}${fmt5(Math.abs(d))})</em>` : ''}${sv5('bolt')}<b style="min-width:${numBox5(t)}px">${t}</b></span>
       <button class="u5-x" data-act="back" aria-label="Back to town">${sv5('x')}</button></div>`;
   },
-  // A page in the new look: the bar, then the grid on the left (its title row with sort and filter) and a panel on the right
-  page5(screen, { title, mid = '', tools = '', grid, panel, drawer = '' }) {
+  // A page in the new look: the bar, then the grid on the left (its title row with sort and filter) and a panel on the right.
+  // (1.42) rail: a column of section buttons at the left (the Merchant, the Bag)
+  page5(screen, { title, mid = '', tools = '', grid, panel, drawer = '', rail = '' }) {
     this.bindListBars();
     if (screen !== 'ranch') this.freeSel = null; // leaving the Ranch ends Select
     if (this.lvOpen && this.lvOpen !== screen) this.lvOpen = null;
@@ -386,14 +387,14 @@ export const MonsUI = {
     if (this.g.mode === 'town') this.g.modal = 'screen';
     this.screen = screen;
     this.el.select.innerHTML = `<div class="pg u5 pg-${screen}">${this.bar5(screen)}
-      <div class="u5-bd"><div class="u5-lf"><div class="u5-h"><div class="u5-ti">${title}</div>${mid}<span class="u5-sp"></span><div class="u5-tools">${tools}</div></div>${grid}</div>
+      <div class="u5-bd">${rail}<div class="u5-lf"><div class="u5-h"><div class="u5-ti">${title}</div>${mid}<span class="u5-sp"></span><div class="u5-tools">${tools}</div></div>${grid}</div>
       <aside class="u5-pn">${panel}</aside></div>${drawer}</div>`;
     this.el.select.classList.remove('hidden');
     this.el.select.classList.add('as-page');
     const g = this.el.select.querySelector('.u5-g');
     if (g) g.scrollTop = top;
     this.pageTip(screen);
-    if (!sheetReady()) loadSheet().then(() => { if (this.screen === screen) this.relist(screen === 'team' ? 'team' : 'ranch'); }); // the coin and weapon pictures
+    if (!sheetReady()) loadSheet().then(() => { if (this.screen === screen) ({ team: () => this.relist('team'), ranch: () => this.relist('ranch'), bag: () => this.showBag() })[screen]?.(); }); // the coin and weapon pictures
   },
   // each survivalmon's Power (with the hero's bonuses for the team), for sorting and the card
   pw5map() {
@@ -442,8 +443,9 @@ export const MonsUI = {
       <div class="u5-l">Passives</div><div class="u5-ps">${passives5(team)}</div>
       <span class="u5-sp"></span>${inf ? `<div class="u5-dn">${this.depthNote()}</div>` : ''}
       <button class="u5-b y u5-go" data-act="go">${sv5('play')}${inf ? `Depth ${depth}` : 'Go'}</button>`;
+    const knewTeam = Meta.tipSeen('b_team');
     this.page5('team', { title, mid, tools: Box.mons.length ? listTools('team') : '', grid, panel, drawer: lvDrawer('team', this.lvOpen === 'team') });
-    if (Meta.tipSeen('b_team')) this.tip('pick140'); // (1.40) the new look, for players who knew the old one
+    if (knewTeam) this.tip('pick140'); else Meta.markTip('pick140'); // (1.40) the new look, for players who knew the old one (1.42 fix: not for new players)
     this.reopen5();
   },
   // the hero picker: a small window of the heroes (a locked one says how to unlock it)
@@ -501,10 +503,10 @@ export const MonsUI = {
         <div class="u5-cns">${coins}</div>
         <span class="u5-sp"></span>${Box.isEmpty ? '' : '<button class="u5-b u5-go" data-mact="free-mode">Free several</button>'}`;
     }
-    const n = Box.mons.length;
+    const n = Box.mons.length, knewRanch = Meta.tipSeen('b_ranch');
     this.page5('ranch', { title: 'Ranch', mid: `<span class="u5-mu">${list.length === n ? `${n} survivalmon${n === 1 ? '' : 's'}` : `${list.length} of ${n} shown`}</span>`,
       tools: Box.isEmpty ? '' : listTools('ranch'), grid, panel, drawer: lvDrawer('ranch', this.lvOpen === 'ranch') });
-    if (Meta.tipSeen('b_ranch')) this.tip('ranch140');
+    if (knewRanch) this.tip('ranch140'); else Meta.markTip('ranch140'); // (1.42 fix: not for new players)
     if (!selecting) this.reopen5();
   },
   // one basic mon's coins and its upgrade (a coin on the Ranch's panel)
@@ -1021,17 +1023,17 @@ export const MonsUI = {
     const branches = `<div class="panel shrine-branch">${['Attack', 'Guard', 'Wild'].flatMap((b) => SHRINE_NODES.filter((n) => n.branch === b)).map((n) => {
       const L = Shrine.level(n.id), c = Shrine.cost(n.id), p = plan(N, L, (l) => Shrine.cost(n.id, l), affordSpirit);
       return `<div class="train-row"><img class="px" src="${icon(n.icon, 3)}" alt=""><div class="train-info"><span class="sh-br">${n.branch}${n.branch === 'Attack' ? ' · all attacks' : ''}</span><b>${n.name}</b> <span class="lvl">Lv ${L}${Shrine.maxLevel(n) === Infinity ? ' · no top' : ''}</span>${L ? `<div class="now">Now: ${esc(n.desc(Shrine.value(n.id)))}</div>` : ''}<div class="next">Next: ${esc(n.desc(Shrine.value(n.id, L + 1)))}</div></div>
-        ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small buy-btn" data-mact="shrine-buy" data-node="${n.id}" ${p.k ? '' : 'disabled'} title="${p.cost.toLocaleString()} Spirit">${p.k > 1 ? `×${p.k} ` : ''}<img class="px" src="${icon('spirit', 2)}" alt="Spirit">${bigNum(p.cost)}</button>`}</div>`;
+        ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small buy-btn" data-mact="shrine-buy" data-node="${n.id}" ${p.k ? '' : 'disabled'} title="${p.cost.toLocaleString()} Spirit Drops">${p.k > 1 ? `×${p.k} ` : ''}<img class="px" src="${icon('spirit', 2)}" alt="Spirit Drops">${bigNum(p.cost)}</button>`}</div>`;
     }).join('')}</div>`;
     const odds = (o) => o.map((v, i) => `<span><b class="tier t${i}">${TIERS[i]}</b>${v}%</span>`).join('');
     const r = Shrine.data.researching, next = Shrine.nextResearch();
     const rush = Shrine.rushCost();
     const research = r ? `<div class="bld-next building"><span>Researching level ${r.level}… ready in <b data-until="${r.done}">${mmss(Math.max(0, (r.done - Date.now()) / 1000))}</b></span><button class="btn small rush-btn" data-mact="research-rush" ${Meta.shards >= rush ? '' : 'disabled'}>Finish now <img class="px inline-ic" src="${icon('shard', 2)}" alt="Skyfall Shards">${rush}</button></div>`
-      : next ? `<button class="btn small" data-mact="research" ${Meta.spirit >= next.spirit ? '' : 'disabled'}>Research level ${next.level}: ${next.spirit} Spirit, ${next.mins} min</button>`
+      : next ? `<button class="btn small" data-mact="research" ${Meta.spirit >= next.spirit ? '' : 'disabled'}>Research level ${next.level}: ${next.spirit} Spirit Drops, ${next.mins} min</button>`
       : '<div class="small">Upgrade the Shrine to research further.</div>';
     this.page('shrine', `
       <h2>Spirit Shrine</h2>
-      <div class="box-meta panel"><span><img class="px inline-ic" src="${icon('spirit', 2)}" alt=""> ${Meta.spirit} Spirit</span><span>Upgrades here work for every survivalmon. Spirit comes from what your survivalmons do: catches, their kills, hatching, evolving and medals.</span></div>
+      <div class="box-meta panel"><span><img class="px inline-ic" src="${icon('spirit', 2)}" alt=""> ${Meta.spirit} Spirit Drops</span><span>Upgrades here work for every survivalmon. Spirit Drops come from what your survivalmons do: catches, their kills, hatching, evolving and medals.</span></div>
       <div class="shrine-grid">${branches}</div>
       <div class="panel shrine-research"><div class="team-label">Skill tier odds for new catches and eggs</div><div class="odds">${odds(Shrine.odds())}</div>
         ${next || r ? `<div class="odds next">Next: ${odds(RESEARCH_ODDS[(r ? r.level : next.level)])}</div>` : ''}${research}</div>`, { tools: qtyBar(N) });
@@ -1041,6 +1043,7 @@ export const MonsUI = {
   monsAct(act, el) {
     if (act.startsWith('td-') && this.tdAct(act, el)) return; // Tower Defense (td_ui.js)
     if (this.shopAct(act, el)) return;
+    if (act.startsWith('m6-') && this.merchAct(act, el)) return; // (1.42) the Merchant and the Bag (shop_ui.js MerchantUI)
     if (this.packAct(act, el)) return;
     const id = +el.dataset.id;
     switch (act) {

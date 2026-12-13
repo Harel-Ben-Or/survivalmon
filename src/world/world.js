@@ -612,7 +612,7 @@ class Chunk {
 
   // Gathering spots (wood, stone, clay, iron): stand next to one to collect it.
   placeNodes() {
-    const SPRITE = { wood: 'node_wood', stone: 'rock_big', clay: 'node_clay', iron: 'node_iron' };
+    const SPRITE = { wood: 'node_wood', stone: 'node_stone', clay: 'node_clay', iron: 'node_iron' }; // (1.42) stone has its own mine, not the plain rock
     const { tx: vx, ty: vy } = this.world.center;
     for (const [kind, n] of Object.entries(this.look().nodes)) {
       for (let placed = 0, tries = 0; placed < n && tries < 40; tries++) {

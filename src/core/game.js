@@ -492,7 +492,7 @@ export class Game {
     Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, r.time || 0);
     Meta.bank(r.coins || 0);
     Meta.addSpirit(r.spirit || 0);
-    this.unlockNote = `Your last run was closed before it ended. You kept its ${r.coins || 0} coins, ${r.spirit || 0} Spirit${share ? `, ${share} EXP for each survivalmon` : ''} and the materials you gathered.`;
+    this.unlockNote = `Your last run was closed before it ended. You kept its ${r.coins || 0} coins, ${r.spirit || 0} Spirit Drops${share ? `, ${share} EXP for each survivalmon` : ''} and the materials you gathered.`;
   }
 
   // ------------------------------------------------------------ update
@@ -834,7 +834,11 @@ export class Game {
     for (const o of this.world.nodes) {
       const near = dist2(P.x, P.y, o.x, o.y - 2) < 20 * 20;
       o.node.t = near ? o.node.t + dt : Math.max(0, o.node.t - dt * 2);
-      if (near && o.node.t > 0.4) this.ui.tip('gather');
+      if (near && o.node.t > 0.4) { // (1.42) the mines' new look is news only to those who knew the old one
+        const knew = Meta.tipSeen('gather');
+        if (!knew && !Meta.tipSeen('mines142')) Meta.markTip('mines142');
+        this.ui.tip(knew ? 'mines142' : 'gather');
+      }
       if (o.node.t >= GATHER_TIME * this.gatherTime()) this.gather(o);
     }
   }
@@ -1312,6 +1316,7 @@ export class Game {
     if (playing) {
       this.drawZones(ctx, cam);
       this.fx?.draw?.(ctx, cam);
+      this.drawNodeGlows(ctx, cam);
       this.drawPickups(ctx, cam);
       for (const w of this.player.weapons) if (WEAPONS[w.id].draw && w.id === 'thornaura') WEAPONS[w.id].draw(ctx, this, w, cam);
     }
@@ -1346,7 +1351,6 @@ export class Game {
         ctx.drawImage(it.s.frames[0], snap(it.left - cam.x), snap(it.top - cam.y), it.s.w, it.s.h);
         ctx.globalAlpha = 1;
         if (it.o.house && !it.o.house.looted && playing) this.drawHouseMarker(ctx, it.o.house, cam);
-        if (it.o.node && playing) this.drawNode(ctx, it.o, cam);
       } else if (it.e) it.e.draw(ctx, cam, this.time);
       else if (it.pet) it.pet.draw(ctx, cam);
       else if (it.player) it.player.draw(ctx, cam);
@@ -1358,21 +1362,45 @@ export class Game {
       this.particles.draw(ctx, cam);
       P.drawHpBar(ctx, cam);
       this.renderLighting(cam);
+      this.drawNodeBadges(ctx, cam);
       this.particles.drawNumbers(ctx, cam);
       this.drawEdgeArrows(ctx, cam);
     }
   }
 
-  // A gathering spot: a little bobbing icon of what it gives, and a ring that fills while you stand there.
-  drawNode(ctx, o, cam) {
-    const x = snap(o.x - cam.x), y = Math.round(o.y - 30 + Math.sin(this.time * 3 + o.x) * 1.5) - cam.y;
-    const art = ICON_ART[MATERIALS[o.node.kind].icon];
-    if (art) ctx.drawImage(art.img, x - art.w / 4, y - art.h / 2, art.w / 2, art.h / 2);
-    if (o.node.t > 0) {
-      ctx.strokeStyle = '#2b1d24'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y - 1, 7, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(x, y - 1, 7, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, o.node.t / (GATHER_TIME * this.gatherTime()))); ctx.stroke();
+  // (1.42) The mines (gathering spots) stand out in a busy fight. Under each, a soft glow of its material's
+  // colour pulses on the ground (under the monsters, so it hides nothing); above each, a badge with the
+  // material bobs, drawn over the fight and the night, and its rim fills while you stand there.
+  drawNodeGlows(ctx, cam) {
+    const V = this.view;
+    for (const o of this.world.nodes) {
+      const x = o.x - cam.x, y = o.y - 3 - cam.y;
+      if (x < -40 || x > V.w + 40 || y < -20 || y > V.h + 20) continue;
+      const col = MATERIALS[o.node.kind].col, p = 0.5 + 0.5 * Math.sin(this.time * 2.4 + o.x * 0.05);
+      ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.2 + 0.14 * p;
+      ctx.beginPath(); ctx.ellipse(x, y, 19, 8, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.5 + 0.35 * p;
+      ctx.beginPath(); ctx.ellipse(x, y, 19 + p * 2, 8 + p, 0, 0, TAU); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  drawNodeBadges(ctx, cam) {
+    const V = this.view, r = 10;
+    for (const o of this.world.nodes) {
+      const s = SPR[o.spr], x = snap(o.x - cam.x), y = Math.round(o.y - (s ? s.h : 24) - r - 3 + Math.sin(this.time * 3 + o.x) * 1.5) - cam.y;
+      if (x < -r || x > V.w + r || y < -r || y > V.h + r) continue;
+      const M = MATERIALS[o.node.kind], art = ICON_ART[M.icon];
+      ctx.fillStyle = '#2b1d24'; // a little point down to the mine
+      ctx.beginPath(); ctx.moveTo(x - 4, y + r - 1); ctx.lineTo(x + 4, y + r - 1); ctx.lineTo(x, y + r + 4); ctx.fill();
+      ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = M.col; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+      if (art) ctx.drawImage(art.img, Math.round(x - art.w / 2), Math.round(y - art.h / 2), art.w, art.h);
+      if (o.node.t > 0) {
+        ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(x, y, r + 0.5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, o.node.t / (GATHER_TIME * this.gatherTime()))); ctx.stroke();
+      }
     }
   }
   drawHouseMarker(ctx, h, cam) {
@@ -1460,6 +1488,7 @@ export class Game {
     const P = this.player;
     light(P.x, P.y - 8, 90, 0.95);
     for (const l of this.world.lights) light(l.x, l.y, l.r * 1.6, 1, true);
+    for (const o of this.world.nodes) light(o.x, o.y - 10, 44, 0.8); // the mines show in the dark (1.42)
     for (const p of this.projectiles) if (p.glow) light(p.x, p.y - p.z, 26, 0.8, true);
     for (const k of this.pickups) if (k.kind === 'gear') light(k.x, k.y - 12, 36, 0.85, true);
     for (const z of this.zones) if (z.glow) light(z.x, z.y, z.r * 1.8, 0.7, true);

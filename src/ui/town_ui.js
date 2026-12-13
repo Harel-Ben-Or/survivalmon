@@ -12,6 +12,7 @@ import { Box, monName, rollSkills } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { Goals } from '../systems/goals.js';
 import { Daily } from '../systems/daily.js';
+import { packsHeldTotal } from '../systems/cardpacks.js';
 import { CHANGELOG, gameVersion, unseenUpdates, giftOpen, giftText } from '../content/changelog.js';
 import { COMMUNITY_URL, bugInfo } from '../systems/community.js';
 import { MATERIALS } from '../content/buildings.js';
@@ -73,13 +74,14 @@ export const TownUI = {
     const team = Box.team().map((m) => `<span class="t-mon ${m.hp <= 0 ? 'fainted' : ''}" title="${esc(monName(m))}"><img class="px" src="${artURL('creature', m.species) || icon('egg', 2)}" alt=""><b>${m.level}</b></span>`).join('');
     this.el.hud.innerHTML = `
       <div class="town-hud">
-        <div class="town-chip panel"><img class="px" src="${icon('coin', 2)}" alt=""><b class="t-coins">${Meta.coins}</b><img class="px" src="${icon('spirit', 2)}" alt="Spirit"><b class="t-spirit">${Meta.spirit}</b><img class="px" src="${icon('shard', 2)}" alt="Skyfall Shards"><b class="t-shards">${Meta.shards}</b></div>
+        <div class="town-chip panel"><img class="px" src="${icon('coin', 2)}" alt=""><b class="t-coins">${Meta.coins}</b><img class="px" src="${icon('spirit', 2)}" alt="Spirit Drops"><b class="t-spirit">${Meta.spirit}</b><img class="px" src="${icon('shard', 2)}" alt="Skyfall Shards"><b class="t-shards">${Meta.shards}</b></div>
         <div class="town-chip panel t-team">${team || '<em>No team yet</em>'}</div>
       </div>
       <div class="t-chips">
         <div class="t-dd">
           <button class="town-chip panel t-menu" data-act="tdrop" aria-expanded="false" aria-haspopup="true">📋 Menu <b class="t-menu-n"></b><i class="t-caret">▾</i></button>
           <div class="t-list panel" hidden>
+            <button class="t-item t-bag" data-act="mybag"><span>🎒</span>Bag<b></b></button>
             <button class="t-item t-rw" data-act="rewards"><span>🎁</span>Rewards<b></b></button>
             <button class="t-item t-goals" data-act="goals"><span>📜</span>Goals<b></b></button>
             <button class="t-item t-tree" data-act="tree"><span>🏹</span>Skill tree<b></b></button>
@@ -93,7 +95,7 @@ export const TownUI = {
       </div>`;
     this.tDropOpen = false;
     this.el.hud.classList.remove('hidden');
-    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), tree: this.el.hud.querySelector('.t-tree'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
+    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), tree: this.el.hud.querySelector('.t-tree'), bag: this.el.hud.querySelector('.t-bag'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
     this.last = {};
     this.updateCloudItem(); // (1.37) ☁️ Cloud save, once it's there
     this.updateRunChip(); // (1.37) ▶ Continue run, while a run left before its end waits
@@ -401,6 +403,9 @@ export const TownUI = {
     // (1.34) the Skill tree: points waiting to be spent
     const tl = this.treeLeft?.() || 0;
     if (this.th.tree && this.last.ttree !== tl) { this.last.ttree = tl; this.th.tree.classList.toggle('ready', tl > 0); this.th.tree.querySelector('b').textContent = tl ? String(tl) : ''; }
+    // (1.42) the Bag: how many card packs wait in it (just the number, no glow)
+    const pk = packsHeldTotal();
+    if (this.th.bag && this.last.tbag !== pk) { this.last.tbag = pk; this.th.bag.querySelector('b').textContent = pk ? String(pk) : ''; }
     // (1.30) the Menu button at the top: everything inside it that waits for you, added up (the tree counts as one)
     const waiting = (ready || 0) + (rw || 0) + (tl > 0 ? 1 : 0), menuKey = `${waiting}|${news}`;
     if (this.th.menu && this.last.tmenu !== menuKey) { this.last.tmenu = menuKey; this.th.menu.classList.toggle('ready', waiting > 0 || news); this.th.menu.querySelector('b').textContent = waiting ? String(waiting) : news ? 'NEW' : ''; }
@@ -817,6 +822,7 @@ export const TownUI = {
         </div>
         <div class="tm-main">
           <button class="btn" data-act="leave">Back to town <span class="key">Esc</span></button>
+          <button class="btn secondary" data-act="mybag">🎒 Bag</button>
           <button class="btn secondary" data-act="help">📖 Guide</button>
           <button class="btn secondary" data-act="tree">🌳 Skill tree</button>
           <button class="btn secondary" data-act="mystats">📊 Stats</button>

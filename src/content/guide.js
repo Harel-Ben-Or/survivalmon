@@ -45,7 +45,8 @@ export const TIPS = {
   house_card: ['A chest in a building! Move speed, pickup range and EXP gain only come from chests like this one.'],
   house: ["A house! {Act} at the door to step inside. The clock stops in there, so take your time."],
   house_in: ['Walk up to shelves, crates and chests and {act} to search them: coins, berries, materials, eggs and more. Leave through the door.'],
-  gather: ['Stay near trees, rocks, clay and iron for a moment to gather wood, stone, clay and iron. No need to stand still. Buildings in town are upgraded with them.'],
+  gather: ['Stay near a mine for a moment to gather it: the badge above it shows what it gives (wood, stone, clay or iron). No need to stand still. Tap the small map to make it bigger and see where every mine is. Buildings in town are upgraded with materials.'],
+  mines142: ['New look! Mines glow in their material\'s colour and have a badge above them, so you can find them in a fight. Tap the small map to make it bigger: every mine shows there with its material.'],
   egg: ['An egg! It hatched on the spot. The new survivalmon joins your team if there is room, or waits for you at the Ranch.'],
   wild: [
     'A survivalmon, turned strange by the star! Follow the arrow at the edge of the screen.',
@@ -71,9 +72,9 @@ export const TIPS = {
   evonudge: ["Three tries at this gate and no luck, {name}? Nobody on your team has evolved yet. Breeds evolve at Lv 30 and Lv 55 with a stone of their type, and every evolve makes them much stronger. Breed two survivalmons at the Hatchery, raise the breed in your team, and evolve it after a run."],
   stone: ['An evolution stone! Breeds evolve at Lv 30 and Lv 55 with a stone of their type. It waits at your Ranch. When a run ends, you are asked once about each survivalmon that can evolve, or evolve it yourself from its page at the Ranch.'],
   bag: [{ t: 'You have items in your bag! Open it with {bag} and tap one to use it. The run waits while the bag is open.', focus: '.bag-btn' }],
-  shard: ["A Skyfall Shard! They're rare. Spend them at Mags' Skyfall counter, or to finish building upgrades right away."],
+  shard: ["A Skyfall Shard! They're rare. Spend them at Mags' Merchant (on gear, eggs, Premium Packs and materials), or to finish building upgrades right away."],
   end: [
-    { t: 'Back home! Everything you picked up comes with you, even if you fell: coins, Spirit and the materials you gathered. Each shows what you have now, and in green what this run added. Spend them in town and go again.', focus: '.rr-wallet' },
+    { t: 'Back home! Everything you picked up comes with you, even if you fell: coins, Spirit Drops and the materials you gathered. Each shows what you have now, and in green what this run added. Spend them in town and go again.', focus: '.rr-wallet' },
   ],
   news: [{ t: "The game was updated! Open 📋 Menu up here and tap What's new to see what changed.", focus: '.t-menu' }],
   meter: [{ t: 'Here is what everyone did this run: the damage they dealt, the damage they took and the healing they gave. The bar shows who dealt the most damage.', focus: '.rr-team' }],
@@ -83,7 +84,7 @@ export const TIPS = {
   town: [
     "Hearthvale is home now, {name}! Here you grow stronger between runs, and I know where everything is.",
     'Walk up to a door and {act} to go in. Every building has a keeper inside. Talk to them and pick their button to use it.',
-    { t: 'Up here is what you brought home. Coins pay for almost everything. Spirit pays for the Spirit Shrine. Skyfall Shards are rare treasure.', focus: '.town-hud .town-chip:first-child' },
+    { t: 'Up here is what you brought home. Coins pay for almost everything. Spirit Drops pay for the Spirit Shrine. Skyfall Shards are rare treasure.', focus: '.town-hud .town-chip:first-child' },
     "Granny Wren asked to see you. Follow the arrow to her Hatchery, then Ollie at the North Gate will let you out for your first hunt.",
   ],
   bundle: [
@@ -107,7 +108,7 @@ export const TIPS = {
     'Ones you leave home can train at a dummy and gain EXP while you are away. Spare copies can be freed for coins of their kind: they buy stars for a survivalmon of that kind, or Basic mon upgrades.',
   ],
   b_clinic: ['Doc Poppy heals survivalmons that got hurt or fainted. Resting through a run heals them slowly for free; healing here is quick.'],
-  b_shrine: ["Keeper Sol's Spirit Shrine spends Spirit on upgrades for every survivalmon at once. Research takes time and makes better skill grades more likely."],
+  b_shrine: ["Keeper Sol's Spirit Shrine spends Spirit Drops on upgrades for every survivalmon at once. Research takes time and makes better skill grades more likely."],
   b_hall: [
     "Champion Brann's Hall of Fame ranks everyone who plays on five boards: the strongest player (hero and team), the best Depth, the strongest mon, the biggest Survilection and the best cards. The top 3 stand on the podium.",
     "Your game name shows on the board. Tap Hide me if you'd rather stay off it.",
@@ -122,8 +123,15 @@ export const TIPS = {
     'The Tools tab makes you gather more wood, stone, clay and iron in runs.',
   ],
   b_merchant: [
-    'Mags sells goods for your bag: tonics, brews, bells and more. Use them in a run with {bag}. A bigger stall sells stronger goods.',
-    'The Skyfall counter sells rare eggs for Skyfall Shards (they hatch right there), and swaps shards for materials.',
+    { t: 'Mags sells card packs, gear for your hero, goods for your bag in runs, eggs that hatch at once, and materials. Pick one here.', focus: '.u5-rail' },
+    { t: 'Tap an offer, choose how many with − and + (hold to count fast), then Buy. A gold button costs coins, a purple one Skyfall Shards, and a green one is free.', focus: '.u5-mp .u5-step, .u5-mp .u5-go' },
+    'Goods wait in your bag: use them in a run with {bag}. A bigger stall sells stronger goods.',
+  ],
+  // (1.42) for players who knew the old Merchant, and the new Bag
+  shop142: [{ t: 'New look! Pick Packs, Gear, Goods, Eggs or Materials here, tap an offer, choose how many with − and +, then Buy. Card packs you buy wait in your 🎒 Bag (in the 📋 Menu): open them there, as many as you like at once.', focus: '.u5-rail' }],
+  b_bag: [
+    { t: 'Your Bag holds everything you own. Wallet: coins, Skyfall Shards, Spirit Drops, Starseeds, materials and each basic mon\'s coins. Packs: card packs to open. Goods: things for your runs.', focus: '.u5-rail' },
+    'Tap anything to see where it comes from and what it\'s for. To open card packs, pick Packs, choose how many with − and +, then Open.',
   ],
   b_team: [{ t: 'Your team is picked here. Tap a survivalmon for its card, then Add to the team (with a full team, tap the one that leaves). The panel shows what the team brings: its attack types, the mon weapons it teaches your hero and its passives. Tap your hero to change hero. Ready? Go!', focus: '.u5-go' }],
   // (1.40) for players who knew the old team screen and Ranch
@@ -139,7 +147,7 @@ export const TIPS = {
   // (1.26) a new id, so players who saw the old "every gate has its own levels" tip learn the circle too
   gatecircle: [{ t: "Every gate has levels from Lv 1 to Lv 4, and they open in a circle: North, East, South, West, then North again a level up. Win the newest one to open the next. Tap the map to see them all and pick any gate you've opened.", focus: '.t2-gate' }],
   achv: ['An achievement! They pay Skyfall Shards. See them all in the Survilection.'],
-  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. Each one makes your hero and team a tiny bit stronger, and they look great in your binder. Your first pack is free!", 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.', { t: 'Got coins to spare? Open 10, 50 or even 100 packs at once with these buttons.', focus: '.pk-buys' }],
+  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. Each one makes your hero and team a tiny bit stronger, and they look great in your binder. Your first pack is free: take it here!", 'Packs you buy go into your 🎒 Bag (in the 📋 Menu). Open them there, one or up to 100 at once.', 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
   // (Dec 12) the cards' small bonus (systems/cardpacks.js CARD_BONUS), for everyone the first time the binder opens after it
   cardbonus: [{ t: 'Cards make you stronger now! Every Achievement card gives your hero and your whole team +0.15% Attack and Max HP. Every Collection card frame gives +0.03%, so a Rainbow card gives +0.15%. Small, but it all adds up.', focus: '.bk-bonus' }],
   binder: [{ t: 'Your binder has two parts: Achievement cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
@@ -178,7 +186,7 @@ export const TIPS = {
   cloud: [{ t: "Keep your game safe, {name}! Open 📋 Menu up here and tap ☁️ Cloud save. Sign in with Google and your game is saved online by itself, even in the middle of a run, so you can go on playing it on another phone or computer.", focus: '.t-menu' }], // (1.37)
   run_back: [{ t: "Welcome back, {name}! Your run waited for you: same map, same clock, same levels, cards and loot. The monsters around you are new, so get ready. A run you leave in the middle is always kept like this until you continue it or end it, and what it earned is never lost." }], // (1.37)
   mystats: [{ t: 'Want to know how strong you are, {name}? Open 📋 Menu up here and tap 📊 Stats: every stat of your hero and team, and where each one comes from. ▲ and ▼ show what changed since you last looked, so you can tell if new gear or survivalmons made you stronger.', focus: '.t-menu' }],
-  goals: [{ t: 'A goal is done! Open 📋 Menu up here and tap 📜 Goals to claim its reward. Goals pay coins, Spirit and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-menu' }],
+  goals: [{ t: 'A goal is done! Open 📋 Menu up here and tap 📜 Goals to claim its reward. Goals pay coins, Spirit Drops and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-menu' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)
   td_start: [
     "The star's creatures walk this road toward town, {name}. Don't let 20 of them get through!",
@@ -194,4 +202,4 @@ export const TIPS = {
 };
 
 // town pages that have their own tip
-export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', team: 'b_team', watchtower: 'b_watchtower' };
+export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', bag: 'b_bag', team: 'b_team', watchtower: 'b_watchtower' };

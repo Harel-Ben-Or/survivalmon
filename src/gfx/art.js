@@ -620,7 +620,6 @@ const WORLD_ART = {
   fence_h: ['world/fence_h'], fence_v: ['world/fence_v'],
   town_gate: ['town/gate'], town_gate_s: ['town/gate_s'], town_gate_e: ['town/gate_e'], town_gate_w: ['town/gate_w'], town_dummy: ['town/dummy'], town_clinic: ['town/clinic'], town_workshop: ['town/workshop'],
   town_training: ['town/training'], town_hatchery: ['town/nursery'], town_library: ['town/library'], town_merchant: ['town/merchant'], town_ranch: ['town/ranch'], town_hall: ['town/hall'], town_portal: ['town/portal'], town_portal_sealed: ['town/portal_sealed'], town_watchtower: ['town/watchtower'],
-  node_wood: ['world/node_wood'], node_clay: ['world/node_clay'], node_iron: ['world/node_iron'],
   bed_r: ['interior/bed_r'], bed_b: ['interior/bed_b'], bed_g: ['interior/bed_g'], table: ['interior/table'], chair: ['interior/chair'],
   bookshelf: ['interior/bookshelf'], bookshelf2: ['interior/bookshelf', true], fireplace: ['interior/fireplace'], stove: ['interior/stove'],
   cupboard: ['interior/cupboard'], plant: ['interior/plant'], clock: ['interior/clock'], altar: ['interior/altar'], tp_portal: ['interior/portal'],
@@ -631,6 +630,8 @@ const WORLD_ART = {
 // Basement props (interior/cellar.png): trapdoor, ladder, gold of every kind and cellar things
 const CELLAR = ['trapdoor', 'hatch', 'ladder', 'gold_heap', 'gold_gems', 'gold_small', 'gold_sack', 'gold_jar', 'gold_crate',
   'gold_bars', 'gold_goblet', 'barrel_side', 'cobweb', 'candles', 'pillar', 'wine_rack'];
+// (1.42) The mines, the gathering spots in runs (world/mines.png, 64px cells): also the Workshop's woodpile and ore in town
+const MINES = ['node_wood', 'node_stone', 'node_clay', 'node_iron'];
 // Furniture for the rooms of the town's buildings (interior/town_props.png)
 const TOWN_PROPS = ['tp_forge', 'tp_anvil', 'tp_rack', 'tp_workbench', 'tp_bag', 'tp_bench', 'tp_lantern', 'tp_offering',
   'tp_medshelf', 'tp_desk', 'tp_case', 'tp_incubator', 'tp_nest', 'tp_trough', 'tp_saddle', 'tp_herbs'];
@@ -706,6 +707,12 @@ export async function loadWorldArt(SPR, base = 'assets/sprites') {
     const c = cropped(cell);
     SPR[name] = { w: c.width / WS, h: c.height / WS, ax: c.width / WS / 2, ay: c.height / WS, frames: [c], png: true };
   });
+  const mines = await get('world/mines');
+  if (mines) MINES.forEach((name, i) => {
+    const c = cropped(cut(mines, i * 64, 0, 64, 64));
+    SPR[name] = { w: c.width / WS, h: c.height / WS, ax: c.width / WS / 2, ay: c.height / WS, frames: [c], png: true };
+  });
+  else MINES.forEach((name) => { SPR[name] ||= SPR.rock_big; }); // never a mine without a picture
   // the town buildings' furniture (interior/town_props.png): 64px cells in TOWN_PROPS order
   const props = await get('interior/town_props');
   if (props) TOWN_PROPS.forEach((name, i) => {

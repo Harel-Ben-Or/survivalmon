@@ -3131,3 +3131,123 @@ body.in-scene .ult-btn { visibility: hidden !important; }
   .u5-gc img { width: 13px; height: 13px; }
   .u5-gp { margin: 0 6px 0 4px; font-size: 14px; }
 }
+
+/* ================================================================ (1.42) the Merchant and the Bag (shop_ui.js MerchantUI)
+   A rail of sections at the left, a grid of offers, a simple panel at the right (− n + and one button). Colour says what a
+   thing costs: gold for coins, purple for Skyfall Shards, green when it's free or for opening. Every size is fixed so that
+   nothing moves when a number changes or something is picked. */
+.pg-merchant .u5-bd, .pg-bag .u5-bd { padding-left: max(6px, env(safe-area-inset-left)); gap: 8px; }
+.u5-rail { flex: none; width: 58px; display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+.u5-rail > button { position: relative; flex: none; height: 50px; border-radius: 10px; background: var(--p1); color: var(--mu); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 800 9.5px/1 var(--font); }
+.u5-rail > button img { width: 24px; height: 24px; object-fit: contain; }
+.u5-rail > button img.pk { width: auto; height: 26px; }
+.u5-rail > button.on { background: var(--p3); color: #fff; box-shadow: inset 3px 0 0 var(--gold); }
+.u5-rail .u5-rbl { height: 40px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--p2); gap: 2px; font-size: 8.5px; text-align: center; line-height: 1.1; }
+.u5-rail .u5-rbl svg { fill: var(--gold); width: 11px; height: 11px; }
+.u5-dot { position: absolute; top: 3px; right: 3px; min-width: 13px; height: 13px; border-radius: 7px; background: var(--gold); color: var(--ink); font: 900 8.5px/13px var(--font); font-style: normal; text-align: center; padding: 0 2px; box-sizing: border-box; }
+.u5-dot.n { background: var(--p0); color: #fff; }
+.u5-clk { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.u5-clk svg { fill: var(--mu); width: 10px; height: 10px; }
+.u5-cc { font: 600 13px/1 var(--font-title); color: var(--gold); }
+.u5-g.u5-og { grid-template-columns: repeat(auto-fill, 84px); gap: 6px; }
+.u5-g.u5-og.pk { grid-template-columns: repeat(auto-fill, 112px); }
+.u5-sh { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; font: 600 12.5px/1 var(--font-title); color: #e9e4d2; padding: 4px 0 1px; }
+.u5-sh .u5-mu { font-family: var(--font); }
+/* an offer (or a thing in the Bag): picture, name, price pill (or how many) */
+.u5-of { position: relative; height: 92px; border-radius: 10px; background: var(--p1) !important; display: flex !important; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 5px !important; box-sizing: border-box; box-shadow: inset 0 0 0 1px var(--ln); min-width: 0; }
+.u5-of .u5-pl { gap: 2px; padding: 2px 4px; } .u5-of .u5-pl .u5-pc { gap: 1px; } .u5-of .u5-pl .u5-pc img { width: 12px !important; height: 12px !important; }
+.u5-of[style] { box-shadow: inset 0 -2px 0 var(--tc), inset 0 0 0 1px var(--ln); }
+.u5-of.on { box-shadow: inset 0 0 0 2px var(--gold); background: var(--p2) !important; }
+.u5-of .tp { position: relative; width: 38px; height: 38px; display: grid; place-items: center; flex: none; }
+.u5-of .tp > img { width: 38px; height: 38px; object-fit: contain; }
+.u5-of > b { font: 800 10px/1.15 var(--font); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u5-of .tg { position: absolute; right: -3px; bottom: -3px; min-width: 14px; height: 14px; border-radius: 7px; background: var(--p0); color: #fff; font: 900 9px/14px var(--font); font-style: normal; text-align: center; padding: 0 3px; box-sizing: border-box; box-shadow: 0 0 0 1px var(--p3); }
+.u5-of .tp > img.st { position: absolute; right: -6px; top: -4px; width: 16px; height: 16px; filter: drop-shadow(0 0 3px rgba(255,216,74,.8)); }
+.u5-of .q { position: absolute; inset: 0; display: grid; place-items: center; font: 600 20px/1 var(--font-title); font-style: normal; color: #fff; text-shadow: 0 1px 0 #000; }
+.u5-of.mys .tp > img { filter: brightness(.35) saturate(.4); }
+.u5-of.off, .u5-of.none { opacity: .45; }
+.u5-of.off.on, .u5-of.none.on { opacity: .75; }
+.u5-of .cnt { margin-top: auto; font: 600 13px/1 var(--font-title); color: var(--gold); }
+.u5-of.pk { height: 150px; border-radius: 12px; gap: 4px; padding: 8px 6px 7px !important; }
+.u5-of.pk .tp { width: auto; height: 84px; }
+.u5-of.pk .tp > img { width: auto; height: 84px; }
+.u5-of.pk > b { font: 600 11.5px/1 var(--font-title); }
+.u5-of.pk .tg { right: -6px; bottom: -2px; min-width: 18px; height: 18px; font-size: 10px; line-height: 18px; border-radius: 9px; }
+.u5-of.pk .cnt { font-size: 16px; }
+.u5-of .fr { position: absolute; top: -4px; right: -10px; background: #3fbf6a; color: var(--ink); font: 900 9px/1 var(--font); font-style: normal; padding: 3px 5px; border-radius: 6px; transform: rotate(8deg); }
+/* a price: one chip per thing it costs, on a pill in that currency's colour */
+.u5-pc { display: inline-flex; align-items: center; gap: 2px; font: 800 10.5px/1 var(--font); color: inherit; white-space: nowrap; }
+.u5-pc img { width: 13px !important; height: 13px !important; }
+.u5-pl { margin-top: auto; display: inline-flex; gap: 3px; align-items: center; padding: 2px 5px; border-radius: 6px; background: linear-gradient(#ffe57a, #f2bf36); color: var(--ink); white-space: nowrap; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+.u5-pl.sh { background: linear-gradient(#a98cff, #7354d8); color: #fff; }
+.u5-pl.gift { background: linear-gradient(#8ef0a6, #3fbf6a); color: var(--ink); font: 800 10px/1.2 var(--font); }
+.u5-pl .u5-pc.short, .u5-b.y .u5-pc.short { color: #a0180c; }
+.u5-pl.sh .u5-pc.short, .u5-b.sh .u5-pc.short { color: #ffc2ba; }
+/* the panel: picture and name, a few words, how many you have, then − n + and the button */
+.u5-pn.u5-mp { width: 236px; gap: 6px; }
+.u5-mp > * { flex: none; }
+.u5-mp > .u5-sp { flex: 1; }
+.u5-mh { display: flex; gap: 9px; align-items: center; min-width: 0; }
+.u5-mh > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.u5-big { width: 54px; height: 54px; border-radius: 12px; background: var(--p2); display: grid; place-items: center; flex: none; box-shadow: inset 0 -3px 0 var(--tc, transparent); }
+.u5-big img { width: 44px; height: 44px; object-fit: contain; }
+.u5-mpk { height: 64px; flex: none; } .u5-mpk img { height: 64px; width: auto; }
+.u5-mn { font: 600 15px/1.05 var(--font-title); color: #fff; }
+.u5-gr { align-self: flex-start; font: 900 9px/1 var(--font); color: var(--ink); background: var(--gold); border-radius: 4px; padding: 2px 4px; }
+.u5-mt { margin: 0; font: 700 11px/1.35 var(--font); color: #d9e2dc; }
+.u5-kv { display: flex; justify-content: space-between; font: 800 10.5px/1.2 var(--font); color: var(--mu); }
+.u5-kv b { position: relative; color: #f2efe2; }
+.u5-gain { position: absolute; right: 100%; top: 50%; margin-right: 6px; font: 600 12.5px/1 var(--font-title); font-style: normal; color: var(--up); white-space: nowrap; pointer-events: none; animation: u5pf 1.6s ease-out forwards; }
+.u5-od { display: flex; gap: 7px; flex-wrap: wrap; }
+.u5-od span { display: inline-flex; align-items: center; gap: 2px; font: 800 9.5px/1 var(--font); color: #e6e1d0; }
+.u5-od span i { width: 7px; height: 7px; border-radius: 50%; background: var(--t); }
+.u5-step { display: flex; align-items: center; gap: 6px; }
+.u5-step button { width: 40px; height: 32px; border-radius: 9px; background: var(--p3); color: #fff; font: 800 20px/1 var(--font); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.u5-step button:disabled { opacity: .35; cursor: default; }
+.u5-step b { flex: 1; height: 32px; border-radius: 9px; background: var(--p0); display: grid; place-items: center; font: 600 18px/1 var(--font-title); color: #fff; }
+.u5-b.sh { background: linear-gradient(#a98cff, #7354d8) !important; color: #fff !important; box-shadow: inset 0 -2px 0 rgba(0,0,0,.22); }
+.u5-b.open, .u5-b.gift { background: linear-gradient(#8ef0a6, #3fbf6a) !important; color: var(--ink) !important; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+.u5-mp .u5-go { font-size: 13px !important; gap: 6px; }
+.u5-mp .u5-go .u5-pc { font-size: 12px; }
+.u5-mp .u5-go .u5-pc img { width: 15px !important; height: 15px !important; }
+.u5-mp > .u5-go.sm { position: static; height: 26px; font-size: 10px !important; }
+.u5-mp > .u5-go.sm svg { width: 9px; height: 9px; fill: currentColor; }
+.u5-note { text-align: center; }
+.u5-full { font: 600 20px/1 var(--font-title); color: var(--gold); }
+.u5-ff { font: 700 10.5px/1.35 var(--font); color: #d9e2dc; }
+.u5-ff span { display: block; font: 800 9.5px/1.2 var(--font); color: var(--mu); }
+@media (max-width: 720px) {
+  .u5-pn.u5-mp { width: 200px; }
+  .u5-g.u5-og { grid-template-columns: repeat(auto-fill, 74px); }
+  .u5-of { height: 86px; }
+  .u5-g.u5-og.pk { grid-template-columns: repeat(auto-fill, 104px); }
+  .u5-of > b { font-size: 9.5px; }
+  .u5-of .u5-pl { gap: 2px; padding: 2px 3px; } .u5-of .u5-pl .u5-pc { font-size: 9.5px; gap: 1px; } .u5-of .u5-pl .u5-pc img { width: 11px !important; height: 11px !important; }
+  .u5-of.pk { height: 132px; } .u5-of.pk .tp, .u5-of.pk .tp > img { height: 70px; }
+  .u5-rail { width: 50px; }
+}
+@media (max-height: 300px) {
+  .u5-rail > button { height: 38px; } .u5-rail > button img { width: 18px; height: 18px; } .u5-rail > button img.pk { height: 20px; }
+  .u5-rail .u5-rbl { height: 32px; }
+  .u5-mpk, .u5-mpk img { height: 44px; }
+  .u5-big { width: 40px; height: 40px; } .u5-big img { width: 32px; height: 32px; }
+  .u5-of.pk { height: 118px; } .u5-of.pk .tp, .u5-of.pk .tp > img { height: 60px; }
+  .u5-step button, .u5-step b { height: 28px; }
+  .u5-mp .u5-go { height: 30px; }
+  .u5-pn.u5-mp { gap: 4px; }
+  .u5-mt { font-size: 10px; line-height: 1.3; }
+  .u5-mp > .u5-note { display: none; }
+  .u5-ff { font-size: 10px; line-height: 1.3; } .u5-ff span { display: inline; margin-right: 4px; }
+  .u5-full { font-size: 17px; }
+}
+/* (1.42) the stall's level and upgrade, in the Merchant's title row */
+.u5-stall svg { fill: var(--gold); width: 10px; height: 10px; }
+@media (max-height: 300px) { .u5-rail { gap: 4px; } .u5-rail > button { height: 32px; gap: 1px; font-size: 8.5px; } .u5-rail > button img { width: 16px; height: 16px; } .u5-rail > button img.pk { height: 17px; } }
+
+/* (1.42) the big map in runs (tap the small one): the Bag and Pause buttons and the "Freed" card step to its left so they hide none of it */
+:root { --bigmap: min(200px, 55vh); }
+#hud .minimap.big canvas { width: var(--bigmap); height: var(--bigmap); }
+body.mapbig:not(.in-town) .tbtn.pause-btn { top: calc(var(--strip) + 8px + env(safe-area-inset-top)); right: calc(var(--bigmap) + 18px + env(safe-area-inset-right)); }
+body.mapbig:not(.in-town) #hud .bag-btn { top: calc(var(--strip) + 8px + env(safe-area-inset-top)); right: calc(var(--bigmap) + 18px + env(safe-area-inset-right)); }
+body.mapbig.touch:not(.in-town) #hud .bag-btn { right: calc(var(--bigmap) + 64px + env(safe-area-inset-right)); }
+body.mapbig:not(.in-town) #hud .catch-card { top: calc(var(--strip) + 56px + env(safe-area-inset-top)); right: calc(var(--bigmap) + 18px + env(safe-area-inset-right)); }

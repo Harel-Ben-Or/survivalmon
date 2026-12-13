@@ -36,7 +36,7 @@ export function walletHTML(g, ended) {
   const P = g.player, I = g.infini, mats = Meta.data.mats || {};
   const rows = [
     ['coin', 'Coins', Meta.coins, P.coins],
-    ['spirit', 'Spirit', Meta.spirit, ended ? g.spiritEarned || 0 : P.spirit],
+    ['spirit', 'Spirit Drops', Meta.spirit, ended ? g.spiritEarned || 0 : P.spirit],
     ['shard', 'Skyfall Shards', Meta.shards, P.shards || 0],
     ...Object.keys(MATERIALS).map((k) => [MATERIALS[k].icon, MATERIALS[k].name, mats[k] || 0, P.mats?.[k] || 0]),
     ['starseed', 'Starseeds', Meta.starseeds, I?.seeds || 0, true],

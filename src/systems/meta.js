@@ -381,7 +381,7 @@ export const Meta = {
     const got = [];
     if (G.coins) { this.data.coins = (this.data.coins || 0) + G.coins; got.push(`${G.coins} coins`); }
     if (G.shards) { this.data.shards = (this.data.shards || 0) + G.shards; got.push(`${G.shards} Skyfall Shards`); }
-    if (G.spirit) { this.data.spirit = (this.data.spirit || 0) + G.spirit; got.push(`${G.spirit} Spirit`); }
+    if (G.spirit) { this.data.spirit = (this.data.spirit || 0) + G.spirit; got.push(`${G.spirit} Spirit Drops`); }
     for (const [k, n] of Object.entries(G.mats || {})) { this.data.mats[k] = (this.data.mats[k] || 0) + n; got.push(`${n} ${k}`); }
     if (G.gear) got.push(this.giftGear(this.hero, G.gear));
     (this.data.gifts ||= {})[v] = got;
