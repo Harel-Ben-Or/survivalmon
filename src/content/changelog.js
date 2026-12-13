@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.41', date: '13 Dec 2026',
+    notes: [
+      'A survivalmon\'s card always shows all your team slots, with a + on the empty ones',
+      'No Heal button on cards any more: healing is the Clinic\'s job',
+    ],
+  },
+  {
     v: '1.40', date: '13 Dec 2026',
     notes: [
       { h: '🧭 A new team screen', t: 'Your team is picked when you head out of a gate or into Infiniwild. Tap a survivalmon for its card, then Add to the team; with a full team your team glows and you tap the one that leaves. The card stays open. Your team stays where it is in the list with a gold ring and its number, so nothing jumps. The panel shows what the team brings: its attack types, the mon weapons it teaches your hero (with their points) and its passives.' },

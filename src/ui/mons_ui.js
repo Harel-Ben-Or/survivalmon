@@ -184,6 +184,11 @@ const pct5 = (v) => `${Math.round(v * 100)}%`;
 const pts5 = (p) => `${+p.toFixed(1)} ${p === 1 ? 'pt' : 'pts'}`;
 // One survivalmon in a grid or a strip: its picture, level and a dot per skill grade. ring: in the team (it stays where it is
 // in the grid); badge: [kind, text] at the corner (tm the team slot, tr T training, ev ! ready to evolve); a lock; HP if hurt.
+// (1.41) the card's team row: an empty box with + for each free slot the player has (it is where a new one joins: the
+// first is gold when it would join there; on a team member's card a tap moves it to the end)
+const empties5 = (n, size, joining, movable = false) => Array.from({ length: Math.max(0, size - n) }, (_, i) => (movable
+  ? `<button class="u5-es s32" data-mact="c5-end" aria-label="Move it to the last slot">${sv5('plus', '#5b7c82')}</button>`
+  : `<div class="u5-es s32 ${joining && i === 0 ? 'in' : ''}">${sv5('plus', joining && i === 0 ? '#ffd84a' : '#5b7c82')}</div>`)).join('');
 export const tile5 = (m, o = {}) => `<div class="u5-t ${o.ring ? 'ring' : ''} ${m.hp <= 0 ? 'out' : ''} ${o.cls || ''}" ${o.act ? `data-mact="${o.act}" data-id="${m.id}"` : ''} ${o.attrs || ''} title="${esc(monName(m))} · Lv ${m.level}">`
   + `<img class="px" src="${pic(m.species)}" alt="" draggable="false">${o.nolv ? '' : `<b class="lv">${m.level}</b>`}${o.nodots ? '' : dots5(m)}`
   + `${m.locked && !o.nolock ? `<i class="lk" title="Locked">${sv5('lock')}</i>` : ''}${o.badge ? `<i class="u5-cb ${o.badge[0]}">${o.badge[1]}</i>` : ''}`
@@ -536,8 +541,7 @@ export const MonsUI = {
       : m.level >= LIMIT_LEVEL ? '<span class="u5-lim">The limit is broken</span>'
         : m.level >= MAX_PET_LEVEL ? `<button class="u5-b sm" data-mact="lim-open" data-id="${m.id}">Break the limit</button>`
           : `<span class="u5-xp" title="EXP ${Math.floor(m.xp)} of ${need}"><i style="width:${Math.min(100, (m.xp / need) * 100).toFixed(0)}%"></i></span>`;
-    const hurt = m.hp < 1 ? `<span class="u5-hpl ${m.hp <= 0 ? 'z' : ''}" title="HP ${Math.round(m.hp * 100)}%"><i style="width:${Math.round(m.hp * 100)}%"></i></span>${m.hp <= 0 ? '<span class="u5-mu">Fainted</span>' : ''}`
-      + (Meta.isUnlocked('clinic') ? `<button class="u5-b sm" data-mact="heal" data-id="${m.id}" ${Meta.coins >= healCost(m) ? '' : 'disabled'}>Heal <img class="px" src="${icon('coin', 2)}" alt="coins">${healCost(m)}</button>` : '') : '';
+    const hurt = m.hp < 1 ? `<span class="u5-hpl ${m.hp <= 0 ? 'z' : ''}" title="HP ${Math.round(m.hp * 100)}%"><i style="width:${Math.round(m.hp * 100)}%"></i></span>${m.hp <= 0 ? '<span class="u5-mu">Fainted</span>' : ''}` : ''; // (1.41) no Heal here: healing is the Clinic's
     const AT = ATK_TYPES[atkType(m.species)];
     const cell = ([key, label, col]) => `<div>${sv5(key, col)}<b>${key === 'def' || key === 'crit' ? `${s[key]}%` : fmt5(s[key])}</b><span>${label}</span></div>`;
     const skills = m.skills.map((x) => `<div class="u5-sf"><i class="dot ${x.t === 4 ? 's' : ''}" style="background:${G5[x.t]}" title="Grade ${TIERS[x.t]}"></i><div><div class="n">${esc(skillName(x))}${x.k === 'u' ? atkTag(atkType(x.sp)) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(x))}</div></div></div>`).join('');
@@ -548,12 +552,12 @@ export const MonsUI = {
       // glows; tap one to switch). The card stays open and the rows keep their size, so nothing moves.
       const room = team.length < size, pick = !room && this.pick5 && m.hp > 0;
       const strip = team.map((x) => tile5(x, { act: pick ? 'c5-switch' : null, nolv: true, nodots: true, nolock: true, nohp: true, cls: `s32 ${pick ? 'glow' : ''}` })).join('')
-        + (room ? `<div class="u5-es s32 in">${sv5('plus', '#ffd84a')}</div>` : '');
+        + empties5(team.length, size, true);
       tail = `<div class="u5-sw"><span class="u5-mu lb">${room ? 'Joins' : 'Team'}</span>${strip}<span class="u5-sp"></span><span class="u5-mu hint ${pick ? 'on' : ''}">${room ? 'an empty slot' : pick ? 'tap one' : 'the team is full'}</span></div>
         <div class="u5-bt">${pick ? `<button class="u5-b gh" data-mact="c5-cancel" style="flex:1">Cancel</button><div class="u5-msg" style="flex:2">Choose one to switch out</div>`
           : `<button class="u5-b gh" data-mact="mon-close" style="flex:1">Not now</button><button class="u5-b y" data-mact="${room ? 'c5-add' : 'c5-pick'}" data-id="${m.id}" style="flex:2" ${m.hp <= 0 ? 'disabled title="Fainted: heal it first"' : ''}>${m.hp <= 0 ? 'Fainted: heal it first' : 'Add to the team'}</button>`}</div>`;
     } else if (wild) {
-      tail = `<div class="u5-sw"><span class="u5-mu lb">Slot</span>${team.map((x, i) => tile5(x, { act: x === m ? null : 'c5-move', attrs: `data-slot="${i}"`, nolv: true, nodots: true, nolock: true, nohp: true, ring: x === m, badge: x === m ? ['tm', i + 1] : null, cls: 's32' })).join('')}<span class="u5-sp"></span><span class="u5-mu hint">tap another slot to move it</span></div>
+      tail = `<div class="u5-sw"><span class="u5-mu lb">Slot</span>${team.map((x, i) => tile5(x, { act: x === m ? null : 'c5-move', attrs: `data-slot="${i}"`, nolv: true, nodots: true, nolock: true, nohp: true, ring: x === m, badge: x === m ? ['tm', i + 1] : null, cls: 's32' })).join('')}${empties5(team.length, size, false, true)}<span class="u5-sp"></span><span class="u5-mu hint">tap another slot to move it</span></div>
         <div class="u5-bt"><button class="u5-b gh" data-mact="c5-takeout" data-id="${m.id}" style="flex:1">Take out</button><button class="u5-b y" data-mact="mon-close" style="flex:2">Done</button></div>`;
     } else {
       const evo = Box.evoInfo(m), can = Box.canEvolve(m), st = Box.stars(m), cost = Box.starCost(m), line = sp.lines.reduce((a, b) => (Box.speciesCoins(b) > Box.speciesCoins(a) ? b : a));
@@ -1080,6 +1084,12 @@ export const MonsUI = {
         if (a < 0 || !(b >= 0 && b < team.length)) break;
         [team[a], team[b]] = [team[b], team[a]];
         Box.save();
+        this.renderTeam(); break;
+      }
+      case 'c5-end': { // a team member's card: an empty slot moves it to the end of the team
+        const team = Box.data.team, a = team.indexOf(this.sheetId);
+        if (a < 0) break;
+        team.splice(a, 1); team.push(this.sheetId); Box.save();
         this.renderTeam(); break;
       }
       case 'c5-takeout': if (Box.inTeam(id)) Box.toggleTeam(id); this.swapOut5 = null; this.renderTeam(); break;
