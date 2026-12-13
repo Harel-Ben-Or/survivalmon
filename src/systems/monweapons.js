@@ -96,17 +96,29 @@ export const MW_IDS = Object.keys(MW);
 // into a picture URL for <img>; until the sheet has loaded (or with no icon) the mon's own picture.
 let mwSheet = null;
 const mwUrls = {};
-export function mwIconURL(id) {
-  if (mwUrls[id]) return mwUrls[id];
-  const cell = SKILL_ART['mw_' + id];
-  if (cell == null || typeof document === 'undefined') return artURL('creature', id);
+// (1.40) a 64x64 picture cut from the skill tree's sheet (mon weapon icons, the coins of each basic mon); until the sheet
+// has loaded, the fallback (the mon's own picture). loadSheet() starts it and resolves when it's ready.
+let sheetP = null;
+export function loadSheet() {
+  if (typeof document === 'undefined') return Promise.resolve();
   if (!mwSheet) { mwSheet = new Image(); mwSheet.src = 'assets/sprites/skills/skills.png'; }
-  if (!mwSheet.complete || !mwSheet.naturalWidth) return artURL('creature', id);
+  return (sheetP ||= mwSheet.decode().catch(() => new Promise((ok) => { mwSheet.onload = ok; mwSheet.onerror = ok; })));
+}
+export const sheetReady = () => !!(mwSheet && mwSheet.complete && mwSheet.naturalWidth);
+function sheetIcon(key, fallback) {
+  if (mwUrls[key]) return mwUrls[key];
+  const cell = SKILL_ART[key];
+  if (cell == null || typeof document === 'undefined') return fallback;
+  loadSheet();
+  if (!sheetReady()) return fallback;
   const c = document.createElement('canvas');
   c.width = c.height = SKILL_CELL;
   c.getContext('2d').drawImage(mwSheet, (cell % SKILL_COLS) * SKILL_CELL, Math.floor(cell / SKILL_COLS) * SKILL_CELL, SKILL_CELL, SKILL_CELL, 0, 0, SKILL_CELL, SKILL_CELL);
-  return (mwUrls[id] = c.toDataURL());
+  return (mwUrls[key] = c.toDataURL());
 }
+export const mwIconURL = (id) => sheetIcon('mw_' + id, artURL('creature', id));
+// (1.40) the coin of a basic mon (what freeing gives; upgrades and stars are paid with it): its face on a gold coin
+export const coinURL = (line) => sheetIcon('zcoin_' + line, artURL('creature', line));
 export const mwText = (id, L) => (L <= 1 ? MW[id].d : MW[id].up[L - 2]);
 
 // ------------------------------------------------------------ weapon points

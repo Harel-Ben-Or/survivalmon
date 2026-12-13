@@ -8,6 +8,22 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.40', date: '13 Dec 2026',
+    notes: [
+      { h: '🧭 A new team screen', t: 'Your team is picked when you head out of a gate or into Infiniwild. Tap a survivalmon for its card, then Add to the team; with a full team your team glows and you tap the one that leaves. The card stays open. Your team stays where it is in the list with a gold ring and its number, so nothing jumps. The panel shows what the team brings: its attack types, the mon weapons it teaches your hero (with their points) and its passives.' },
+      { h: '🏡 The Ranch, in the same look', t: 'The same list and the same card, with the Ranch\'s own buttons: evolve (straight to the evolving scene), stars, train, lock, free and rename. Training spots, who is ready to evolve and Free several are on the right.' },
+      { h: '🪙 Coins with their own pictures', t: 'Each basic mon\'s coins (from freeing survivalmons) now have their own coin, with the mon\'s face on it. Tap a coin at the Ranch to upgrade that basic mon.' },
+      'Cards step through the list in the order you sorted and filtered it: ‹ ›, a swipe or the arrow keys. A new filter: Basic mon (only the ones that come from Emberpup, say). Sort by Power too',
+      'The top bar shows all your coins, Skyfall Shards, Spirit, Starseeds and materials, and your Power, with a short (+N) when it changes',
+    ],
+  },
+  {
+    v: '1.39', date: '13 Dec 2026',
+    notes: [
+      'Fixed: ▶ Continue run showed in town even when no run was waiting',
+    ],
+  },
+  {
     v: '1.38', date: '12 Dec 2026',
     notes: [
       { h: '☁️ Cloud save in the middle of a run', t: "When you're signed in, a run is saved online every 30 seconds and the moment you leave the game, not only at the end. Leave a run on your phone, open the game on another phone or computer, sign in, and continue the same run there." },

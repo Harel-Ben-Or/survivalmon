@@ -103,7 +103,7 @@ export const TIPS = {
     'Upgrade the Hatchery for more nests: 4 at Lv 2, 5 at Lv 4 and 6 at Lv 5.',
   ],
   b_ranch: [
-    "Dell's Ranch keeps every survivalmon you own. Tap one to see its skills, rename it or put it in your team.",
+    "Dell's Ranch keeps every survivalmon you own. Tap one for its card: evolve it, star it up, train, lock, free or rename it. ‹ › on the card steps through the Ranch in the order you sorted and filtered it.",
     'Ones you leave home can train at a dummy and gain EXP while you are away. Spare copies can be freed for coins of their kind: they buy stars for a survivalmon of that kind, or Basic mon upgrades.',
   ],
   b_clinic: ['Doc Poppy heals survivalmons that got hurt or fainted. Resting through a run heals them slowly for free; healing here is quick.'],
@@ -125,7 +125,10 @@ export const TIPS = {
     'Mags sells goods for your bag: tonics, brews, bells and more. Use them in a run with {bag}. A bigger stall sells stronger goods.',
     'The Skyfall counter sells rare eggs for Skyfall Shards (they hatch right there), and swaps shards for materials.',
   ],
-  b_team: [{ t: 'Pick your hero, then tap survivalmons to put them in your team; tap a slot to take one out. Ready? Hit the button at the bottom right!', focus: '.go-btn' }],
+  b_team: [{ t: 'Your team is picked here. Tap a survivalmon for its card, then Add to the team (with a full team, tap the one that leaves). The panel shows what the team brings: its attack types, the mon weapons it teaches your hero and its passives. Tap your hero to change hero. Ready? Go!', focus: '.u5-go' }],
+  // (1.40) for players who knew the old team screen and Ranch
+  pick140: [{ t: 'New look! The team is picked only here now: tap a survivalmon for its card, then Add to the team. With a full team your team glows: tap the one that leaves. The gold ring and number show your team, and nothing moves around.', focus: '.u5-pn' }],
+  ranch140: ['The Ranch has the same look now. Tap one for its card to evolve, star up, train or free it. The coins at the right are each basic mon\'s coins, with their new pictures: tap one to upgrade that basic mon. Your team is picked at the gates.'],
   bulkbuy: [{ t: 'Buying a lot, {name}? Tap ×5 or ×10 up here and every buy button on this page buys that many at once, as many as you can pay for.', focus: '.qty-bar' }],
   upgrade: [{ t: 'Every building has levels. Upgrades cost coins plus wood, stone, clay and iron from runs, and take a while to build. Skyfall Shards finish them at once.', focus: '.panel.bld' }],
   hatched: [

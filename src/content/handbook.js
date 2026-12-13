@@ -226,7 +226,9 @@ const TREE = { id: 'tree', name: 'Skill tree and mon weapons', icon: 'bow', wher
 const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's **Ranch** keeps every survivalmon you own. Tap one there to see its page.", sections: [
   { h: 'Your team', body: [
     'Survivalmons fight beside you on runs. Your team holds **3** at first, and up to **5** as the **Enter the Wild** building levels up (3, 4, 4, 5, 5).',
-    'Pick your team on the team screen before a run (tap a survivalmon, or drag it onto a slot), or tap **Join the team** on its page at the Ranch. A new survivalmon joins the team by itself if there is room. A fainted one can\'t go until it is healed.',
+    'Pick your team on the screen that opens when you head out of a gate or into Infiniwild. Tap a survivalmon for its card and tap **Add to the team**. If the team is full, your team glows on the card: tap the one that leaves and the new one takes its slot. The card stays open, so you see it join. In the team, its card can move it to another slot or **Take out**. A new survivalmon joins the team by itself if there is room. A fainted one can\'t go until it is healed.',
+    'Your team stays where it is in the list, with a **gold ring** and its slot number, so nothing jumps when you change it. The panel on the right shows what the team brings: how many of each attack type, the **mon weapons** it teaches your hero (with their points) and every passive. The ⚡ number at the top is your Power (hero and team): when it changes, the change shows beside it for a moment.',
+    'Sort and filter the list with the buttons above it (by Power, level, stars, type, attack type or **Basic mon**). A survivalmon\'s card shows the ones before and after it: ‹ › or a swipe steps through the list in that same order, so with a filter on you only see those.',
   ] },
   { h: 'The berry bar', body: [
     'Berries drop from monsters, bushes, chests and bosses. Each berry fills the **teal line** under your EXP bar, heals you and your team a little, and gives your survivalmons EXP.',
@@ -394,7 +396,7 @@ const STARS = { id: 'stars', name: 'Stars and upgrades', icon: 'up_luck', where:
     { ul: ['Every star: **+10% damage and HP**.', 'At **3 stars** its own attack goes up a grade.', 'At **5 stars** it shines gold.'] },
   ] },
   { h: 'Upgrades for a whole kind', body: [
-    '**Basic mon upgrades** at the bottom of the Ranch make every survivalmon of that kind stronger, now and later. They go up to Lv 100 and are paid with coins of that kind (each level costs a little more).',
+    '**Basic mon upgrades** on the Ranch\'s panel (tap a coin: each basic mon has its own coin, with its face on it) make every survivalmon of that kind stronger, now and later. They go up to Lv 100 and are paid with coins of that kind (each level costs a little more).',
     'Each level gives +8% damage and HP up to Lv 20, then +3% a level: +400% at Lv 100. A mixed breed gets the average of its two basic mons\' upgrades.',
   ] },
 ] };

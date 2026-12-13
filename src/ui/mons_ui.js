@@ -1,18 +1,23 @@
 // Survivalmon screens, mixed into UI: starter eggs, hatching, the Ranch, the Hatchery (eggs and
 // breeding), the Clinic, the Survilection and the Spirit Shrine.
 import { iconURL } from '../gfx/assets.js';
-import { artURL } from '../gfx/art.js';
-import { SPECIES, TYPES, STONES, STONE_OF, STARTERS, DEX_IDS, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, evoLevel, BREED_LEVEL, MAX_PET_LEVEL, LIMIT_LEVEL, seedCost, seedsFor, petXpFor, breedResult, ATK_TYPES, atkType,
+import { artURL, artCanvas } from '../gfx/art.js';
+import { SPECIES, TYPES, STONES, ATK_TYPE_IDS, STONE_OF, STARTERS, DEX_IDS, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, evoLevel, BREED_LEVEL, MAX_PET_LEVEL, LIMIT_LEVEL, seedCost, seedsFor, petXpFor, breedResult, ATK_TYPES, atkType,
   SIZE, sizeLabel, weightLabel, weightOf, monSize, fmtH, fmtW, H5, H95, W5, W95 } from '../content/species.js';
 import { MEDALS, MEDAL_IDS, ACHIEVEMENTS, tierName, tiersReached } from '../systems/achievements.js';
 import { ZONES } from '../world/world.js';
 import { ENEMIES } from '../content/creatures.js';
 import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES } from '../content/bestiary.js';
-import { gateName } from '../content/gates.js';
+import { gateName, gateColor } from '../content/gates.js';
 import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
-import { BUILDINGS } from '../content/buildings.js';
+import { BUILDINGS, MATERIALS } from '../content/buildings.js';
 import { Box, STARTER_HATCH, NEST_MAX, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT } from '../systems/collection.js';
-import { Meta } from '../systems/meta.js';
+import { Meta, MAT_KEYS } from '../systems/meta.js';
+import { powers, evalTown, teamMonStats } from '../systems/stats.js';
+import { Ranger } from '../systems/ranger.js';
+import { MW, MW_IDS, MW_SLOTS, monPoints, teamPoints, mwIconURL, coinURL, sheetReady, loadSheet } from '../systems/monweapons.js';
+import { HEROES } from '../content/heroes.js';
+import { HERO_BOOST } from '../content/gear.js';
 import { Shrine, SHRINE_NODES, RESEARCH_ODDS } from '../systems/shrine.js';
 import { qtyBar, plan, affordSpirit } from './bulk.js';
 import { bigNum } from './shop_ui.js';
@@ -67,13 +72,16 @@ export const statBars = (s) => {
 // ---------------------------------------------------------------- sorting and filtering
 // Every list of survivalmons (Ranch, team picker, Hatchery, Clinic) has the same bar: how to sort it,
 // and filters by type, group and attack type. Each list remembers its own choice on this device.
-const SORTS = { name: 'Name A to Z', grade: 'Best skills first', level: 'Highest level first', stars: 'Most stars first', new: 'Newest first', old: 'Oldest first', stage: 'Most evolved first' };
+const SORTS = { power: 'Strongest first', name: 'Name A to Z', grade: 'Best skills first', level: 'Highest level first', stars: 'Most stars first', new: 'Newest first', old: 'Oldest first', stage: 'Most evolved first' };
 const GROUPS = { all: 'All groups', species: 'Basic mons', breed: 'Breeds', evo1: 'First evolutions', evo2: 'Final evolutions' };
-const LIST_SORT = { ranch: 'level', team: 'name', hatchery: 'name', clinic: 'level' };
+const LIST_SORT = { ranch: 'level', team: 'power', hatchery: 'name', clinic: 'level' };
 const groupOf = (m) => ['', 'species', 'breed', 'evo1', 'evo2'][SPECIES[m.species].stage];
 const bestTier = (m) => Math.max(...m.skills.map((k) => k.t));
 const tierSum = (m) => m.skills.reduce((s, k) => s + k.t, 0);
+// (1.40) Power sorts need each one's Power, worked out once per drawing (viewMons' third argument)
+let byPw = null;
 const BY = {
+  power: (a, b) => (byPw?.get(b.id) || 0) - (byPw?.get(a.id) || 0) || b.level - a.level || a.id - b.id,
   name: (a, b) => monName(a).localeCompare(monName(b)) || bestTier(b) - bestTier(a) || b.level - a.level,
   grade: (a, b) => bestTier(b) - bestTier(a) || tierSum(b) - tierSum(a) || b.level - a.level,
   level: (a, b) => b.level - a.level || bestTier(b) - bestTier(a) || a.id - b.id,
@@ -85,16 +93,21 @@ const BY = {
 const VIEWS_KEY = 'survivelmon.listViews';
 let views = null;
 const allViews = () => { if (!views) { try { views = JSON.parse(localStorage.getItem(VIEWS_KEY)) || {}; } catch { views = {}; } } return views; };
-export const listView = (key) => ({ sort: LIST_SORT[key] || 'level', type: '', group: 'all', atk: '', ...allViews()[key] });
+export const listView = (key) => ({ sort: LIST_SORT[key] || 'level', type: '', group: 'all', atk: '', line: '', ...allViews()[key] });
 export function setListView(key, field, value) {
   allViews()[key] = { ...listView(key), [field]: value };
   try { localStorage.setItem(VIEWS_KEY, JSON.stringify(views)); } catch { /* storage unavailable */ }
 }
 // A list, filtered and sorted as its bar says
-export function viewMons(key, mons) {
+// (1.40) line: only the ones that come from one basic mon (a breed of two counts for both)
+export function viewMons(key, mons, pw = null) {
   const v = listView(key);
-  return mons.filter((m) => (!v.type || SPECIES[m.species].types.includes(v.type)) && (v.group === 'all' || groupOf(m) === v.group) && (!v.atk || atkType(m.species) === v.atk))
-    .sort(BY[v.sort] || BY.level);
+  byPw = pw;
+  const sort = v.sort === 'power' && !pw ? 'level' : v.sort;
+  const out = mons.filter((m) => (!v.type || SPECIES[m.species].types.includes(v.type)) && (v.group === 'all' || groupOf(m) === v.group) && (!v.atk || atkType(m.species) === v.atk)
+    && (!v.line || SPECIES[m.species].lines.includes(v.line))).sort(BY[sort] || BY.level);
+  byPw = null;
+  return out;
 }
 // The bar: sort, type, group (left out where only species show) and attack type, and how many are shown
 export function listBar(key, shown, all, { groups = true } = {}) {
@@ -118,8 +131,8 @@ export const gridTile = (m, { act = 'mon-open', cls = '', check = null, attrs = 
 // The header's list tools: a Sort button showing the current order and a Filter button with the number
 // of filters on. Both open the same drawer of chips (lvDrawer).
 export function listTools(key, { groups = true } = {}) {
-  const v = listView(key), n = (v.type ? 1 : 0) + (groups && v.group !== 'all' ? 1 : 0) + (v.atk ? 1 : 0);
-  const short = { name: 'A–Z', grade: 'Best', level: 'Level', new: 'Newest', old: 'Oldest', stage: 'Evolved' };
+  const v = listView(key), n = (v.type ? 1 : 0) + (groups && v.group !== 'all' ? 1 : 0) + (v.atk ? 1 : 0) + (v.line ? 1 : 0);
+  const short = { power: 'Power', stars: 'Stars', name: 'A–Z', grade: 'Best', level: 'Level', new: 'Newest', old: 'Oldest', stage: 'Evolved' };
   return `<button class="pg-tool" data-mact="lv-open" data-list="${key}" aria-label="Sort">⇅ ${short[v.sort] || 'Sort'}</button><button class="pg-tool ${n ? 'on' : ''}" data-mact="lv-open" data-list="${key}" aria-label="Filter">Filter${n ? ` <b>${n}</b>` : ''}</button>`;
 }
 // The drawer: sort and filters as chips; a tap applies at once; Reset clears the filters
@@ -133,11 +146,100 @@ export function lvDrawer(key, open, { groups = true } = {}) {
     ${row('Type', 'type', [['', 'All'], ...Object.entries(TYPES).map(([k, t]) => [k, t.name, `style="--c:${t.color}"`])])}
     ${groups ? row('Group', 'group', Object.entries(GROUPS).map(([k, t]) => [k, k === 'all' ? 'All' : t])) : ''}
     ${row('Attack', 'atk', [['', 'All'], ...Object.entries(ATK_TYPES).map(([k, t]) => [k, t.name])])}
+    ${row('Basic mon', 'line', [['', 'All'], ...BASE_IDS.map((l) => [l, SPECIES[l].name])])}
     <div class="lv-foot"><button class="btn small secondary" data-mact="lv-reset" data-list="${key}">Reset filters</button><button class="btn small" data-mact="lv-close">Done</button></div>
   </aside>`;
 }
 const hpBar = (mon) => `<div class="hp-bar ${mon.hp <= 0 ? 'out' : mon.hp < 0.3 ? 'low' : ''}"><div style="width:${Math.round(mon.hp * 100)}%"></div></div>`;
 const healCost = (mon) => Math.ceil((1 - mon.hp) * (6 + mon.level * 2) * (1 - Meta.buildingBonus('clinic', 'discount')));
+
+// ================================================================ (1.40) the Wild and Ranch screens, the card and the top bar
+// The team is picked in one place: the Wild screen (a gate guard's "Head out", or the Starfall Tower's keeper). The Ranch
+// looks the same, with the Ranch's own things. Tap a survivalmon on either for its card; ‹ › or a swipe on the card steps
+// through the grid in its order right now, sort and filters included. Nothing moves on a tap: every row of a panel or a
+// card is a fixed slot, and the top bar's Power change floats over empty space.
+const G5 = ['#c4bcb2', '#7ad27a', '#6aaaf0', '#c58af0', '#ffd84a']; // a skill's grade D C B A S, as a dot
+const fmt5 = (n) => Math.round(n).toLocaleString('en-US');
+const short5 = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : fmt5(n));
+const SV5 = {
+  bolt: 'M9.5 1 3 9h4.2L6 15l7-8.4H8.8z',
+  hp: 'M8 14.2S1.6 10.4 1.6 5.6a3.3 3.3 0 0 1 6.4-1.3 3.3 3.3 0 0 1 6.4 1.3C14.4 10.4 8 14.2 8 14.2z',
+  atk: 'M14.6 1.4 7.2 8.8l1.4 1.4 7-7.4zM6.1 8.2l-1.8 1.8 1.7 1.7-3.4 3.4 1.1 1.1 3.4-3.4 1.7 1.7 1.8-1.8z',
+  spd: 'M1.5 3.2 7 8l-5.5 4.8zM8 3.2 13.5 8 8 12.8z',
+  def: 'M8 1 14 3.4v4.1c0 3.6-2.5 6.3-6 7.5-3.5-1.2-6-3.9-6-7.5V3.4z',
+  crit: 'M8 .8l1.9 5.3L15.2 8l-5.3 1.9L8 15.2l-1.9-5.3L.8 8l5.3-1.9z',
+  x: 'M3.4 2 8 6.6 12.6 2 14 3.4 9.4 8l4.6 4.6-1.4 1.4L8 9.4 3.4 14 2 12.6 6.6 8 2 3.4z',
+  gate: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 2.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  play: 'M4 2.5 13.5 8 4 13.5z',
+  plus: 'M7 2h2v5h5v2H9v5H7V9H2V7h5z',
+  chev: 'M5.5 2.5 11 8l-5.5 5.5L4 12l4-4-4-4z',
+  lock: 'M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z',
+  pen: 'M11.3 1.3l3.4 3.4-8.8 8.8L1.5 14.5l1-4.4z',
+  up: 'M8 2 14 9H10v5H6V9H2z',
+};
+const sv5 = (k, c = 'currentColor') => `<svg viewBox="0 0 16 16" width="12" height="12" fill="${c}" aria-hidden="true"><path d="${SV5[k]}"/></svg>`;
+const STAT5 = [['hp', 'HP', '#ff6b7f'], ['atk', 'Attack', '#ff9a52'], ['spd', 'Attack speed', '#7ad8ff'], ['def', 'Defense', '#c9d6d2'], ['crit', 'Crit', '#ffd84a']];
+const dots5 = (m) => `<span class="u5-gd">${m.skills.map((k) => `<i class="${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i>`).join('')}</span>`;
+const pct5 = (v) => `${Math.round(v * 100)}%`;
+const pts5 = (p) => `${+p.toFixed(1)} ${p === 1 ? 'pt' : 'pts'}`;
+// One survivalmon in a grid or a strip: its picture, level and a dot per skill grade. ring: in the team (it stays where it is
+// in the grid); badge: [kind, text] at the corner (tm the team slot, tr T training, ev ! ready to evolve); a lock; HP if hurt.
+export const tile5 = (m, o = {}) => `<div class="u5-t ${o.ring ? 'ring' : ''} ${m.hp <= 0 ? 'out' : ''} ${o.cls || ''}" ${o.act ? `data-mact="${o.act}" data-id="${m.id}"` : ''} ${o.attrs || ''} title="${esc(monName(m))} · Lv ${m.level}">`
+  + `<img class="px" src="${pic(m.species)}" alt="" draggable="false">${o.nolv ? '' : `<b class="lv">${m.level}</b>`}${o.nodots ? '' : dots5(m)}`
+  + `${m.locked && !o.nolock ? `<i class="lk" title="Locked">${sv5('lock')}</i>` : ''}${o.badge ? `<i class="u5-cb ${o.badge[0]}">${o.badge[1]}</i>` : ''}`
+  + `${!o.nohp && m.hp < 1 ? `<span class="hp ${m.hp <= 0 ? 'z' : m.hp < 0.3 ? 'low' : ''}"><i style="width:${Math.round(m.hp * 100)}%"></i></span>` : ''}`
+  + `${o.check != null ? `<i class="ck">${o.check ? '✓' : ''}</i>` : ''}</div>`;
+// the hero's picture cut to its pixels (the sprite has room around it), at a height
+const heroCut5 = {};
+function heroPic5(id, h) {
+  let a = heroCut5[id];
+  if (!a) {
+    const c = artCanvas('hero', id);
+    if (!c) return `<img class="px" src="${iconURL('hero', id, 2)}" alt="" style="height:${h}px">`;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    if (x1 < 0) return `<img class="px" src="${iconURL('hero', id, 2)}" alt="" style="height:${h}px">`;
+    const w = x1 - x0 + 1, hh = y1 - y0 + 1, o = document.createElement('canvas');
+    o.width = w; o.height = hh;
+    o.getContext('2d').drawImage(c, x0, y0, w, hh, 0, 0, w, hh);
+    a = heroCut5[id] = { url: o.toDataURL(), w, h: hh };
+  }
+  return `<img class="px" src="${a.url}" alt="" style="height:${h}px;width:${Math.round((a.w * h) / a.h)}px">`;
+}
+// Power's box is sized by its digits (the font's digits aren't all as wide), so it only grows when Power gains a digit
+const numBox5 = (t) => Math.ceil([...t].reduce((w, c) => w + (c === ',' ? 3.6 : 8.6), 0));
+// The mon weapons the team teaches: all 14 in fixed cells, lit with their points (a swap only lights, dims or changes a number)
+function weapons5(team) {
+  const pts = teamPoints(team);
+  return { n: Object.keys(pts).length, html: MW_IDS.map((l) => `<div class="${pts[l] ? '' : 'z'}" title="${esc(MW[l].n)}${pts[l] ? `: ${pts5(pts[l])}` : ''}"><img class="px" src="${mwIconURL(l)}" alt=""><b>${pts[l] ? +pts[l].toFixed(1) : ''}</b></div>`).join('') };
+}
+// how many of the team are each attack type: 5 fixed cells, a type the team doesn't have is faded
+const types5 = (team) => ATK_TYPE_IDS.map((id) => {
+  const n = team.filter((m) => atkType(m.species) === id).length, T = ATK_TYPES[id];
+  return `<div class="${n ? '' : 'z'}" title="${esc(`${T.name}: ${T.desc}`)}"><div class="t"><img class="px" src="${icon(T.icon, 1)}" alt="">${n}</div><span>${esc(T.name)}</span></div>`;
+}).join('');
+// The team's passives, one row per slot in slot order. The ones that work for the whole team add up in a run (game.js
+// applyTeamPassives), so a second one says the total; the others are the survivalmon's own.
+const TEAMWIDE5 = { cry: (v) => `+${v} team damage`, star: (v) => `+${v} wild survivalmons`, nose: (v) => `+${v} coins, materials` };
+const OWN5 = { swift: (v) => `attacks ${v} faster`, hide: (v) => `takes ${v} less damage`, vamp: (v) => `heals ${v} of its damage`, wind: (v) => `back up once a run, ${v} HP`, heart: (v) => `${v} more max HP`, claw: (v) => `${v} chance of double damage` };
+function passives5(team) {
+  const tot = {}, cnt = {};
+  for (const m of team) for (const k of m.skills) if (k.k === 'p' && TEAMWIDE5[k.id]) { tot[k.id] = (tot[k.id] || 0) + PASSIVES[k.id].vals[k.t]; cnt[k.id] = (cnt[k.id] || 0) + 1; }
+  return Array.from({ length: 5 }, (_, i) => {
+    const m = team[i], k = m?.skills.find((x) => x.k === 'p');
+    if (!k) return '<div></div>';
+    const P = PASSIVES[k.id], v = pct5(P.vals[k.t]);
+    const eff = TEAMWIDE5[k.id] ? `${TEAMWIDE5[k.id](v)}${cnt[k.id] > 1 ? ` (+${pct5(tot[k.id])} in all)` : ''}` : (OWN5[k.id] ? OWN5[k.id](v) : skillDesc(k));
+    return `<div title="${esc(skillDesc(k))}"><img class="px" src="${pic(m.species)}" alt=""><span class="n">${esc(P.name)}</span><span class="e">${esc(eff)}</span></div>`;
+  }).join('');
+}
+// short answers for the panels' i buttons (a toast, near where you tapped)
+const INFO5 = {
+  mw: 'Each basic mon in your team teaches your hero its own weapon for the run (a breed teaches both of its basic mons\'). Points from level 2 and 3 breeds and stars make them stronger. They come on level-up cards, up to 4 a run.',
+  train: 'Survivalmons in training get EXP while you play, and every 2 hours one of their skills (not S yet) may go up a grade.',
+  coins: 'Freeing a survivalmon gives coins of its basic mon. Spend them here to make that basic mon and all its breeds stronger, or on stars in a survivalmon\'s card.',
+};
 
 export const MonsUI = {
   // A full-screen page over the town (the town stops while it's open).
@@ -252,48 +354,252 @@ export const MonsUI = {
     this.showHatched(this.hatchQueue || [], this.hatchDone);
   },
 
-  // ------------------------------------------------------------ Ranch
-  // Every survivalmon as a small tile (picture, name, level and a tier badge per skill); tap one
-  // for its sheet: a big picture, its skills in depth and what to do with it.
+  // ------------------------------------------------------------ (1.40) the top bar and a page in the new look
+  // The bar: the hero and their Rank, then what you have (coins, Skyfall Shards, Spirit, Starseeds once the tower is open,
+  // and the four materials), Power at the right end and ✕. When Power changes on the same page, the change floats to its
+  // left for a moment, over empty space, so nothing else moves.
+  bar5(screen) {
+    const h = Meta.hero, total = powers(evalTown(h)).total, last = this.pw5;
+    const d = last && last.screen === screen ? total - last.total : 0;
+    this.pw5 = { screen, total };
+    const cur = (ic, n, name) => `<span class="u5-gc" title="${esc(name)}: ${fmt5(n)}"><img class="px" src="${icon(ic, 2)}" alt="${esc(name)}">${short5(n)}</span>`;
+    const t = fmt5(total);
+    return `<div class="u5-gb">
+      <span class="u5-gh">${heroPic5(h, 22)}<b>${esc(Meta.heroName(h))}</b><span>Rank ${Ranger.rank(h)}</span></span>
+      <span class="u5-gcs">${cur('coin', Meta.coins, 'Coins')}${cur('shard', Meta.shards, 'Skyfall Shards')}${cur('spirit', Meta.spirit, 'Spirit')}${Infini.open || Meta.starseeds ? cur('starseed', Meta.starseeds, 'Starseeds') : ''}${MAT_KEYS.map((k) => cur(MATERIALS[k].icon, Meta.data.mats[k] || 0, MATERIALS[k].name)).join('')}</span>
+      <span class="u5-sp"></span>
+      <span class="u5-gp" title="Power: your hero and team together">${d ? `<em class="pf ${d > 0 ? 'up' : 'dn'}">(${d > 0 ? '+' : '−'}${fmt5(Math.abs(d))})</em>` : ''}${sv5('bolt')}<b style="min-width:${numBox5(t)}px">${t}</b></span>
+      <button class="u5-x" data-act="back" aria-label="Back to town">${sv5('x')}</button></div>`;
+  },
+  // A page in the new look: the bar, then the grid on the left (its title row with sort and filter) and a panel on the right
+  page5(screen, { title, mid = '', tools = '', grid, panel, drawer = '' }) {
+    this.bindListBars();
+    if (screen !== 'ranch') this.freeSel = null; // leaving the Ranch ends Select
+    if (this.lvOpen && this.lvOpen !== screen) this.lvOpen = null;
+    const same = this.screen === screen, top = same ? this.el.select.querySelector('.u5-g')?.scrollTop || 0 : 0;
+    this.hideScreens();
+    if (this.g.mode === 'town') this.g.modal = 'screen';
+    this.screen = screen;
+    this.el.select.innerHTML = `<div class="pg u5 pg-${screen}">${this.bar5(screen)}
+      <div class="u5-bd"><div class="u5-lf"><div class="u5-h"><div class="u5-ti">${title}</div>${mid}<span class="u5-sp"></span><div class="u5-tools">${tools}</div></div>${grid}</div>
+      <aside class="u5-pn">${panel}</aside></div>${drawer}</div>`;
+    this.el.select.classList.remove('hidden');
+    this.el.select.classList.add('as-page');
+    const g = this.el.select.querySelector('.u5-g');
+    if (g) g.scrollTop = top;
+    this.pageTip(screen);
+    if (!sheetReady()) loadSheet().then(() => { if (this.screen === screen) this.relist(screen === 'team' ? 'team' : 'ranch'); }); // the coin and weapon pictures
+  },
+  // each survivalmon's Power (with the hero's bonuses for the team), for sorting and the card
+  pw5map() {
+    const ev = evalTown(Meta.hero);
+    return new Map(Box.mons.map((m) => [m.id, teamMonStats(m, ev.stats, ev.team).power]));
+  },
+  // a building's panel over the page (from a locked slot); it stays open while you build
+  showBld5(id) {
+    this.bld5 = id;
+    this.openModal(`<div class="modal-box panel u5-bldbox">${xBtn('data-mact="bld5-close"')}<div class="u5-bldt">${esc(BUILDINGS[id].name)}</div>${this.buildingPanel(id)}</div>`);
+    this.modalKind = 'bld5';
+  },
+  // after a page is drawn again: the card or the building panel that was open opens again
+  reopen5() {
+    if (this.bld5) { this.showBld5(this.bld5); return; }
+    if (this.up5) { this.showUp5(this.up5); return; }
+    if (this.sheetId != null) { if (Box.get(this.sheetId)) this.showMonSheet(this.sheetId); else this.closeMonSheet(); }
+  },
+
+  // ------------------------------------------------------------ (1.40) the Wild screen: choose your team
+  // Left: every survivalmon (the team marked where they are). Right: the hero (tap to change), the team's slots, its attack
+  // types, the mon weapons it teaches with their points, its passives, and Go. The gate (or Infiniwild's Depth) is the title.
+  renderWild5() {
+    const team = Box.team(), hero = Meta.hero, size = Box.teamSize(), inf = Infini.on, depth = inf ? Infini.start(hero) : 0;
+    const pw = this.pw5map(), pool = viewMons('team', Box.mons, pw);
+    this.sheetList = pool.map((m) => m.id);
+    const slot = new Map(team.map((m, i) => [m.id, i + 1]));
+    const grid = !Box.mons.length ? `<p class="u5-none">${Box.eggs.length ? 'Your first egg is still warming in the Hatchery. Run alone for now!' : 'No survivalmons yet.'}</p>`
+      : pool.length ? `<div class="u5-g">${pool.map((m) => tile5(m, { act: 'mon-open', ring: slot.has(m.id), badge: slot.has(m.id) ? ['tm', slot.get(m.id)] : null })).join('')}</div>`
+        : '<p class="u5-none">None match these filters.</p>';
+    const tier = Meta.pickedTier();
+    const title = inf ? `<span style="color:#ff4f6d">Infiniwild</span>`
+      : Meta.gates ? `<button class="u5-gate" data-mact="gate-map" style="--gc:${gateColor(tier)}" aria-label="Gate map: pick a gate">${sv5('gate', gateColor(tier))}${esc(gateName(tier))}${sv5('chev', '#93ada9')}</button>`
+        : 'Into the wild';
+    const mid = (inf ? `<span class="u5-depth">${this.depthPicker()}</span>` : '')
+      + (Meta.bagSize() ? `<span class="u5-ch" title="Items in your bag: B in a run"><img class="px" src="${icon('bag', 2)}" alt="Bag">${Meta.bagSize()}</span>` : '')
+      + (Box.mons.length && !inf ? '<span class="u5-mu hint5">tap one to see it</span>' : '');
+    const W = weapons5(team);
+    const slots = Array.from({ length: 5 }, (_, i) => (team[i] ? tile5(team[i], { act: 'mon-open', cls: 's36', badge: ['tm', i + 1] })
+      : i < size ? '<div class="u5-es" title="An empty slot: tap a survivalmon"></div>'
+        : `<button class="u5-es lock" data-mact="bld5" data-b="gate" aria-label="More slots: upgrade the gate building">${sv5('lock')}</button>`)).join('');
+    const panel = `<div class="u5-tm"><button class="u5-hro" data-mact="hero5" aria-label="Change hero: ${esc(Meta.heroName(hero))}">${heroPic5(hero, 40)}</button>${slots}</div>
+      <div class="u5-at">${types5(team)}</div>
+      <div class="u5-l">Mon weapons <b>${W.n}</b><span class="u5-sp"></span>weapon points · up to ${MW_SLOTS} a run <button class="u5-ii" data-mact="info5" data-k="mw" aria-label="About mon weapons">i</button></div>
+      <div class="u5-wp">${W.html}</div>
+      <div class="u5-l">Passives</div><div class="u5-ps">${passives5(team)}</div>
+      <span class="u5-sp"></span>${inf ? `<div class="u5-dn">${this.depthNote()}</div>` : ''}
+      <button class="u5-b y u5-go" data-act="go">${sv5('play')}${inf ? `Depth ${depth}` : 'Go'}</button>`;
+    this.page5('team', { title, mid, tools: Box.mons.length ? listTools('team') : '', grid, panel, drawer: lvDrawer('team', this.lvOpen === 'team') });
+    if (Meta.tipSeen('b_team')) this.tip('pick140'); // (1.40) the new look, for players who knew the old one
+    this.reopen5();
+  },
+  // the hero picker: a small window of the heroes (a locked one says how to unlock it)
+  showHero5() {
+    const hero = Meta.hero;
+    this.openModal(`<div class="modal-box panel u5-heroes">${xBtn('data-mact="mon-close"')}<div class="u5-bldt">Your hero</div>
+      <div class="hero-pick">${HEROES.map((h) => `<button class="hero-chip ${h.id === hero ? 'sel' : ''} ${Meta.isHeroUnlocked(h.id) ? '' : 'locked'}" data-pickhero="${h.id}">
+        ${heroPic5(h.id, 44)}<span>${Meta.isHeroUnlocked(h.id) ? esc(Meta.heroName(h.id)) : '🔒'}</span><small>${esc(HERO_BOOST[h.id]?.text || '')}</small></button>`).join('')}</div></div>`);
+    this.modalKind = 'hero5';
+  },
+
+  // ------------------------------------------------------------ (1.40) the Ranch
+  // The same grid and tiles as the Wild screen (plus T training and ! ready to evolve); the panel has the Ranch's things:
+  // training spots, who is ready to evolve, the coins of each basic mon and their upgrades, and Free several (Select).
   showRanch() {
     const trained = Box.settleTraining();
     for (const t of trained) if (t.levels.length) this.toast(`${monName(t.mon)} trained up to Lv ${t.mon.level}!`);
-    const list = viewMons('ranch', Box.mons);
-    this.sheetList = list.map((m) => m.id); // ‹ › on a sheet step through this order
-    // Select: tap survivalmons to choose them, then free or lock them all at once (not the team's;
-    // locked ones are never freed)
+    const list = viewMons('ranch', Box.mons, listView('ranch').sort === 'power' ? this.pw5map() : null);
+    this.sheetList = list.map((m) => m.id); // ‹ › on a card step through this order
     const selecting = !!this.freeSel, sel = this.freeSel || new Set();
+    const team = Box.team(), slot = new Map(team.map((m, i) => [m.id, i + 1]));
+    const flag = (m) => (Box.isTraining(m.id) ? ['tr', 'T'] : Box.canEvolve(m) ? ['ev', '!'] : slot.has(m.id) ? ['tm', slot.get(m.id)] : null);
     const tile = (m) => {
-      const inTeam = Box.inTeam(m.id), act = !selecting ? 'mon-open' : inTeam ? 'free-locked' : 'free-pick';
-      return gridTile(m, { act, cls: `${selecting && inTeam ? 'dim' : ''} ${sel.has(m.id) ? 'picked' : ''}`, check: selecting && !inTeam ? sel.has(m.id) : null });
+      const inTeam = slot.has(m.id), act = !selecting ? 'mon-open' : inTeam ? 'free-locked' : 'free-pick';
+      return tile5(m, { act, ring: inTeam, badge: flag(m), cls: `${selecting && inTeam ? 'dim' : ''} ${sel.has(m.id) ? 'picked' : ''}`, check: selecting && !inTeam ? sel.has(m.id) : null });
     };
-    const chosen = [...sel].map((id) => Box.get(id)).filter(Boolean), freeable = chosen.filter((m) => !m.locked);
-    const pay = {};
-    for (const m of freeable) for (const [l, n] of Object.entries(Box.freeValue(m))) pay[l] = (pay[l] || 0) + n;
-    const payTxt = Object.entries(pay).map(([l, n]) => `${n} ${SPECIES[l].name}`).join(', ');
-    const allLocked = chosen.length && chosen.every((m) => m.locked);
-    const tools = selecting
-      ? `<span class="pg-chip sel-n">${sel.size} chosen</span><button class="pg-tool" data-mact="free-all">All shown</button><button class="pg-tool" data-mact="free-none">Clear</button>
-        <button class="pg-tool" data-mact="sel-lock" ${chosen.length ? '' : 'disabled'}>${allLocked ? 'Unlock' : 'Lock'}</button>
-        <button class="pg-tool danger" data-mact="free-go" ${freeable.length ? '' : 'disabled'} title="${esc(payTxt ? `You get ${payTxt} coins` : '')}">${this.freeSure ? `Tap again: free ${freeable.length}` : `Free ${freeable.length}`}</button><button class="pg-tool" data-mact="free-cancel">Cancel</button>`
-      : `${Box.isEmpty ? '' : listTools('ranch')}${Box.isEmpty ? '' : '<button class="pg-tool" data-mact="free-mode">Select</button>'}`;
-    const ups = BASE_IDS.map((l) => {
-      const c = Box.upCost(l), have = Box.speciesCoins(l);
-      return `<div class="sp-up"><img class="px" src="${pic(l)}" alt=""><div><b>${SPECIES[l].name}</b> <span class="lvl">Lv ${Box.upLevel(l)}</span><div class="small">${have} coins · +${Math.round(Box.upBonus(l) * 100)}% damage and HP</div></div>
-        ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small" data-mact="sp-up" data-line="${l}" ${have >= c ? '' : 'disabled'}>${c}</button>`}</div>`;
-    }).join('');
-    const body = Box.isEmpty ? '<p class="sub-note">No survivalmons yet. Your first egg is warming in the Hatchery.</p>'
-      : `${selecting && payTxt ? `<p class="pg-note">Freeing the chosen ones gives ${esc(payTxt)} coins.${chosen.length > freeable.length ? ` ${chosen.length - freeable.length} locked ${chosen.length - freeable.length === 1 ? 'one stays' : 'ones stay'}.` : ''}</p>` : ''}
-        ${list.length ? `<div class="g-grid">${list.map(tile).join('')}</div>` : '<p class="sub-note">None match these filters.</p>'}
-        <details class="panel sp-ups" ${this.upsOpen ? 'open' : ''}><summary class="team-label">Basic mon upgrades · free a survivalmon for coins of its kind, then make that basic mon and all its breeds stronger</summary><div class="sp-grid">${ups}</div></details>`;
-    this.page('ranch', body, {
-      title: 'Ranch', tools,
-      chips: `<span class="pg-chip">${list.length === Box.mons.length ? Box.mons.length : `${list.length}/${Box.mons.length}`}</span><span class="pg-chip">Training ${Box.data.training.length}/${Box.trainSpots()}</span>`,
-      drawer: lvDrawer('ranch', this.lvOpen === 'ranch'),
-    });
-    this.el.select.querySelector('details.sp-ups')?.addEventListener('toggle', (e) => { this.upsOpen = e.target.open; });
-    if (this.sheetId != null && !selecting) { if (Box.get(this.sheetId)) this.showMonSheet(this.sheetId); else this.closeMonSheet(); }
+    const grid = Box.isEmpty ? '<p class="u5-none">No survivalmons yet. Your first egg is warming in the Hatchery.</p>'
+      : list.length ? `<div class="u5-g">${list.map(tile).join('')}</div>` : '<p class="u5-none">None match these filters.</p>';
+    let panel;
+    if (selecting) {
+      const chosen = [...sel].map((id) => Box.get(id)).filter(Boolean), freeable = chosen.filter((m) => !m.locked);
+      const pay = {};
+      for (const m of freeable) for (const [l, n] of Object.entries(Box.freeValue(m))) pay[l] = (pay[l] || 0) + n;
+      const allLocked = chosen.length && chosen.every((m) => m.locked);
+      panel = `<div class="u5-l">Free several <b>${sel.size} chosen</b><span class="u5-sp"></span>tap survivalmons to choose them</div>
+        <div class="u5-pay">${Object.keys(pay).length ? Object.entries(pay).map(([l, n]) => `<span><img class="px" src="${coinURL(l)}" alt="">+${n}</span>`).join('') : '<span class="u5-mu">Freeing gives coins of each one\'s basic mon. Your team and locked ones stay.</span>'}</div>
+        ${chosen.length > freeable.length ? `<div class="u5-mu">${chosen.length - freeable.length} locked: ${chosen.length - freeable.length === 1 ? 'it stays' : 'they stay'}</div>` : ''}
+        <div class="u5-row"><button class="u5-b" data-mact="free-all">All shown</button><button class="u5-b" data-mact="free-none">Clear</button><button class="u5-b" data-mact="sel-lock" ${chosen.length ? '' : 'disabled'}>${sv5('lock')}${allLocked ? 'Unlock' : 'Lock'}</button></div>
+        <span class="u5-sp"></span>
+        <div class="u5-row"><button class="u5-b gh" data-mact="free-cancel" style="flex:1">Cancel</button><button class="u5-b red" data-mact="free-go" style="flex:2" ${freeable.length ? '' : 'disabled'}>${this.freeSure ? `Tap again: free ${freeable.length}` : `Free ${freeable.length}`}</button></div>`;
+    } else {
+      const spots = Box.trainSpots(), most = 2 + BUILDINGS.ranch.bonus.spots[BUILDINGS.ranch.bonus.spots.length - 1];
+      const inTr = Box.data.training.map((id) => Box.get(id)).filter(Boolean), evo = list.filter((m) => Box.canEvolve(m));
+      const allEvo = Box.mons.filter((m) => Box.canEvolve(m)).length;
+      const trCells = Array.from({ length: most }, (_, i) => (inTr[i] ? tile5(inTr[i], { act: 'mon-open', cls: 's36', badge: ['tr', 'T'] })
+        : i < spots ? `<button class="u5-es" data-mact="info5" data-k="trspot" aria-label="An empty training spot">${sv5('plus', '#5b7c82')}</button>`
+          : `<button class="u5-es lock" data-mact="bld5" data-b="ranch" aria-label="More spots: upgrade the Ranch">${sv5('lock')}</button>`)).join('');
+      const coins = BASE_IDS.map((l) => { const L = Box.upLevel(l);
+        return `<button class="u5-cn" data-mact="up5" data-line="${l}" aria-label="${esc(SPECIES[l].name)} coins and upgrade"><span class="cp"><img class="px" src="${coinURL(l)}" alt="">${L ? `<i>${L}</i>` : ''}</span><b>${short5(Box.speciesCoins(l))}</b></button>`; }).join('');
+      panel = `<div class="u5-l">Training <b>${inTr.length} of ${spots}</b><span class="u5-sp"></span>tap one, then Train on its card <button class="u5-ii" data-mact="info5" data-k="train" aria-label="About training">i</button></div>
+        <div class="u5-row u5-tr">${trCells}</div>
+        <div class="u5-l">Ready to evolve <b>${allEvo}</b></div>
+        <div class="u5-row u5-ev">${evo.slice(0, 6).map((m) => tile5(m, { act: 'mon-open', cls: 's36', badge: ['ev', '!'] })).join('')}${evo.length > 6 ? `<span class="u5-mu">+${evo.length - 6}</span>` : ''}${allEvo ? '' : '<span class="u5-mu">none yet: they evolve at a level with the right stone</span>'}</div>
+        <div class="u5-l">Basic mon upgrades<span class="u5-sp"></span>coins of each kind, for stars too <button class="u5-ii" data-mact="info5" data-k="coins" aria-label="About coins">i</button></div>
+        <div class="u5-cns">${coins}</div>
+        <span class="u5-sp"></span>${Box.isEmpty ? '' : '<button class="u5-b u5-go" data-mact="free-mode">Free several</button>'}`;
+    }
+    const n = Box.mons.length;
+    this.page5('ranch', { title: 'Ranch', mid: `<span class="u5-mu">${list.length === n ? `${n} survivalmon${n === 1 ? '' : 's'}` : `${list.length} of ${n} shown`}</span>`,
+      tools: Box.isEmpty ? '' : listTools('ranch'), grid, panel, drawer: lvDrawer('ranch', this.lvOpen === 'ranch') });
+    if (Meta.tipSeen('b_ranch')) this.tip('ranch140');
+    if (!selecting) this.reopen5();
   },
+  // one basic mon's coins and its upgrade (a coin on the Ranch's panel)
+  showUp5(l) {
+    this.up5 = l;
+    const c = Box.upCost(l), have = Box.speciesCoins(l), L = Box.upLevel(l);
+    this.openModal(`<div class="modal-box panel u5-upbox">${xBtn('data-mact="up5-close"')}
+      <div class="u5-uph"><img class="px" src="${coinURL(l)}" alt=""><div><div class="u5-bldt">${esc(SPECIES[l].name)} coins</div><div class="u5-mu">You have <b>${fmt5(have)}</b>. Free ${esc(SPECIES[l].name)}s and their breeds for more.</div></div></div>
+      <div class="u5-upr"><b>Upgrade Lv ${L}</b><span>${L ? `+${Math.round(Box.upBonus(l) * 100)}% damage and HP` : 'no upgrades yet'} for ${esc(SPECIES[l].name)} and all its breeds</span></div>
+      ${c === null ? '<div class="u5-upr"><b>Max level</b></div>' : `<button class="u5-b y" data-mact="sp-up" data-line="${l}" ${have >= c ? '' : 'disabled'}>${sv5('up')}Lv ${L + 1}: +${Math.round((Box.upBonus(l) + (L < 20 ? 0.08 : 0.03)) * 100)}% · <img class="px" src="${coinURL(l)}" alt="">${c}</button>`}</div>`);
+    this.modalKind = 'up5';
+  },
+
+  // ------------------------------------------------------------ (1.40) the card: one survivalmon up close
+  // The same card on both screens; only its last rows differ. On the Wild screen: Add to the team (with a full team it asks
+  // which one leaves: the team glows, tap one) or Take out, and the card stays open. On the Ranch: evolve, stars, train, lock, free and rename. ‹ › and a swipe step
+  // through the grid as it's sorted and filtered right now (this.sheetList), and the ones before and after peek in.
+  showMonSheet(id, renaming = false) {
+    const m = Box.get(id);
+    if (!m) return;
+    if (this.sheetId !== id) { this.swapOut5 = null; this.pick5 = false; }
+    this.sheetId = id;
+    const wild = this.screen === 'team', sp = SPECIES[m.species], s = monStats(m), t = sp.types[0];
+    const ev = evalTown(Meta.hero), pwOf = (x) => teamMonStats(x, ev.stats, ev.team).power;
+    const order = (this.sheetList || []).filter((i) => Box.get(i)), at = order.indexOf(id), n = order.length;
+    const prev = at >= 0 && n > 1 ? Box.get(order[(at - 1 + n) % n]) : null, next = at >= 0 && n > 2 ? Box.get(order[(at + 1) % n]) : at >= 0 && n === 2 ? prev : null;
+    const team = Box.team(), k = team.indexOf(m) + 1, size = Box.teamSize();
+    const stage = (x, px) => `<div class="u5-stg" style="--g:${TYPES[SPECIES[x.species].types[0]].color};width:${px}px;height:${px}px"><div class="gl"></div><div class="sh" style="width:${Math.round(px * 0.55)}px"></div><img class="px" src="${pic(x.species)}" alt="" style="width:${Math.round(px * 0.92)}px;height:${Math.round(px * 0.92)}px"></div>`;
+    const nameRow = renaming
+      ? `<input class="name-input mon-name-input u5-nin" maxlength="14" value="${esc(monName(m))}" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="u5-b sm y" data-mact="mon-rename-save" data-id="${m.id}">Save</button>`
+      : `<span class="u5-nm">${esc(monName(m))}</span>${k ? `<i class="u5-cb tm in">${k}</i>` : ''}${wild ? '' : `<button class="u5-ed" data-mact="mon-rename" data-id="${m.id}" aria-label="Rename">${sv5('pen')}</button>`}`;
+    const need = petXpFor(m.level);
+    const lvBits = wild ? (m.stars ? `<span class="u5-st">${'★'.repeat(m.stars)}</span>` : '')
+      : m.level >= LIMIT_LEVEL ? '<span class="u5-lim">The limit is broken</span>'
+        : m.level >= MAX_PET_LEVEL ? `<button class="u5-b sm" data-mact="lim-open" data-id="${m.id}">Break the limit</button>`
+          : `<span class="u5-xp" title="EXP ${Math.floor(m.xp)} of ${need}"><i style="width:${Math.min(100, (m.xp / need) * 100).toFixed(0)}%"></i></span>`;
+    const hurt = m.hp < 1 ? `<span class="u5-hpl ${m.hp <= 0 ? 'z' : ''}" title="HP ${Math.round(m.hp * 100)}%"><i style="width:${Math.round(m.hp * 100)}%"></i></span>${m.hp <= 0 ? '<span class="u5-mu">Fainted</span>' : ''}`
+      + (Meta.isUnlocked('clinic') ? `<button class="u5-b sm" data-mact="heal" data-id="${m.id}" ${Meta.coins >= healCost(m) ? '' : 'disabled'}>Heal <img class="px" src="${icon('coin', 2)}" alt="coins">${healCost(m)}</button>` : '') : '';
+    const AT = ATK_TYPES[atkType(m.species)];
+    const cell = ([key, label, col]) => `<div>${sv5(key, col)}<b>${key === 'def' || key === 'crit' ? `${s[key]}%` : fmt5(s[key])}</b><span>${label}</span></div>`;
+    const skills = m.skills.map((x) => `<div class="u5-sf"><i class="dot ${x.t === 4 ? 's' : ''}" style="background:${G5[x.t]}" title="Grade ${TIERS[x.t]}"></i><div><div class="n">${esc(skillName(x))}${x.k === 'u' ? atkTag(atkType(x.sp)) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(x))}</div></div></div>`).join('');
+    const teach = Object.entries(monPoints(m)).map(([l, p]) => `<span class="w"><img class="px" src="${mwIconURL(l)}" alt="">${esc(MW[l].n)} <b>+${pts5(p)}</b></span>`).join('');
+    let tail;
+    if (wild && !k) {
+      // not in the team: Add to the team. With room it joins at once; with a full team Add asks which one leaves (the team
+      // glows; tap one to switch). The card stays open and the rows keep their size, so nothing moves.
+      const room = team.length < size, pick = !room && this.pick5 && m.hp > 0;
+      const strip = team.map((x) => tile5(x, { act: pick ? 'c5-switch' : null, nolv: true, nodots: true, nolock: true, nohp: true, cls: `s32 ${pick ? 'glow' : ''}` })).join('')
+        + (room ? `<div class="u5-es s32 in">${sv5('plus', '#ffd84a')}</div>` : '');
+      tail = `<div class="u5-sw"><span class="u5-mu lb">${room ? 'Joins' : 'Team'}</span>${strip}<span class="u5-sp"></span><span class="u5-mu hint ${pick ? 'on' : ''}">${room ? 'an empty slot' : pick ? 'tap one' : 'the team is full'}</span></div>
+        <div class="u5-bt">${pick ? `<button class="u5-b gh" data-mact="c5-cancel" style="flex:1">Cancel</button><div class="u5-msg" style="flex:2">Choose one to switch out</div>`
+          : `<button class="u5-b gh" data-mact="mon-close" style="flex:1">Not now</button><button class="u5-b y" data-mact="${room ? 'c5-add' : 'c5-pick'}" data-id="${m.id}" style="flex:2" ${m.hp <= 0 ? 'disabled title="Fainted: heal it first"' : ''}>${m.hp <= 0 ? 'Fainted: heal it first' : 'Add to the team'}</button>`}</div>`;
+    } else if (wild) {
+      tail = `<div class="u5-sw"><span class="u5-mu lb">Slot</span>${team.map((x, i) => tile5(x, { act: x === m ? null : 'c5-move', attrs: `data-slot="${i}"`, nolv: true, nodots: true, nolock: true, nohp: true, ring: x === m, badge: x === m ? ['tm', i + 1] : null, cls: 's32' })).join('')}<span class="u5-sp"></span><span class="u5-mu hint">tap another slot to move it</span></div>
+        <div class="u5-bt"><button class="u5-b gh" data-mact="c5-takeout" data-id="${m.id}" style="flex:1">Take out</button><button class="u5-b y" data-mact="mon-close" style="flex:2">Done</button></div>`;
+    } else {
+      const evo = Box.evoInfo(m), can = Box.canEvolve(m), st = Box.stars(m), cost = Box.starCost(m), line = sp.lines.reduce((a, b) => (Box.speciesCoins(b) > Box.speciesCoins(a) ? b : a));
+      const evoBox = !evo ? '<div class="u5-bx"><div class="tx"><b>Final form</b><span>it has no more evolutions</span></div></div>'
+        : `<div class="u5-bx"><img class="px ei" src="${pic(evo.into)}" alt="" ${Box.known(evo.into) ? '' : 'style="filter:brightness(0) opacity(.5)"'}><div class="tx"><b>${Box.known(evo.into) ? esc(SPECIES[evo.into].name) : 'A new evolution'}</b><span>${can ? `${esc(STONES[evo.item].name)} ✓` : `Lv ${evo.level} · ${evo.items.map((i) => esc(STONES[i].name)).join(' or ')}`}</span></div><button class="u5-b sm ${can ? 'y' : ''}" ${can ? `data-mact="c5-evolve" data-id="${m.id}"` : 'disabled'}>Evolve</button></div>`;
+      const starBox = `<div class="u5-bx"><div class="tx"><span class="u5-st">${'★'.repeat(st)}<i>${'★'.repeat(STAR_MAX - st)}</i></span><span>${st ? `+${Math.round(st * STAR_BONUS * 100)}% damage and HP` : 'no stars yet'}</span></div>${cost === null ? '<span class="u5-mu" style="width:66px;text-align:center">all 5</span>' : `<button class="u5-b sm" data-mact="star" data-id="${m.id}" ${Box.coinsFor(m) >= cost ? '' : 'disabled'} title="Star up: ${cost} coins (you have ${Box.coinsFor(m)})">${sv5('up', '#ffd84a')}<img class="px" src="${coinURL(line)}" alt="coins">${cost}</button>`}</div>`;
+      const fv = Object.entries(Box.freeValue(m));
+      tail = `<div class="u5-up">${evoBox}${starBox}</div>
+        <div class="u5-ac"><button class="u5-b gh" data-mact="train" data-id="${m.id}" style="width:112px">${Box.isTraining(m.id) ? 'Stop training' : 'Train'}</button><button class="u5-b gh" data-mact="mon-lock" data-id="${m.id}" style="width:84px">${sv5('lock')}${m.locked ? 'Unlock' : 'Lock'}</button><span class="u5-sp"></span>
+          <button class="u5-b gh fr" data-mact="${k ? 'free-locked' : 'free'}" data-id="${m.id}" ${m.locked ? 'disabled title="Locked: unlock it first"' : ''}>Free · ${fv.map(([l, v]) => `<img class="px" src="${coinURL(l)}" alt="">+${v}`).join(' ')}</button></div>`;
+    }
+    const lim = !wild && this.limPick?.id === m.id;
+    this.openModal(`<div class="u5-fo"><div class="u5-bgx" data-mact="mon-close-bg"></div>
+      ${prev ? `<div class="u5-pk l" data-mact="sheet-step" data-d="-1">${stage(prev, 100)}</div>` : ''}${next ? `<div class="u5-pk r" data-mact="sheet-step" data-d="1">${stage(next, 100)}</div>` : ''}
+      ${n > 1 && at >= 0 ? `<button class="u5-ar l" data-mact="sheet-step" data-d="-1" aria-label="Previous">${sv5('chev')}</button><button class="u5-ar r" data-mact="sheet-step" data-d="1" aria-label="Next">${sv5('chev')}</button><span class="u5-cnt">${at + 1} of ${n}</span>` : ''}
+      <div class="u5-cd mon-sheet" style="--g:${TYPES[t].color}">
+        <button class="u5-cx" data-mact="mon-close" aria-label="Close">${sv5('x')}</button>
+        <div class="u5-ca"><div class="u5-ct"><div class="u5-cl"><div class="u5-nr">${nameRow}</div>
+          <div class="u5-sub"><span class="u5-lv">Lv ${m.level}</span>${lvBits}${hurt}</div>
+          <div class="u5-sub">${sp.types.map((x) => `<span class="u5-tp" style="background:${TYPES[x].color}">${TYPES[x].name}</span>`).join('')}${AT ? atkTag(atkType(m.species)) : ''}</div></div>
+          <div class="u5-cpw" title="Power">${sv5('bolt')}<b>${fmt5(pwOf(m))}</b></div></div>
+        <div class="u5-art">${stage(m, 80)}</div>
+        <div class="u5-gap"></div>
+        <div class="u5-c5">${STAT5.map(cell).join('')}</div></div>
+        <div class="u5-cz"><div class="u5-mid">${lim ? this.limitHTML(m) : `<div class="u5-sks">${skills}</div><div class="u5-tc"><span class="u5-mu">Teaches the hero</span>${teach}</div>`}</div>
+        <div class="u5-tl">${tail}</div></div></div></div>`);
+    this.modalKind = 'monsheet';
+    this.el.modal.classList.add('u5m');
+    this.bindSwipe5();
+    if (renaming) { const inp = this.el.modal.querySelector('.mon-name-input'); setTimeout(() => { inp?.focus(); inp?.select(); }, 60); }
+    if (!wild && m.level >= MAX_PET_LEVEL && m.level < LIMIT_LEVEL && Meta.starseeds) this.tip('limit');
+  },
+  // a sideways swipe on the card steps like ‹ ›
+  bindSwipe5() {
+    const cd = this.el.modal.querySelector('.u5-cd');
+    if (!cd) return;
+    let x0 = null, y0 = 0;
+    cd.addEventListener('pointerdown', (e) => { if (e.target.closest('input,button')) return; x0 = e.clientX; y0 = e.clientY; });
+    cd.addEventListener('pointerup', (e) => {
+      if (x0 == null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { this.swiped5 = performance.now(); this.monsAct('sheet-step', { dataset: { d: dx < 0 ? '1' : '-1' } }); }
+    });
+  },
+
   relist(key) { ({ ranch: () => this.showRanch(), team: () => this.renderTeam(), hatchery: () => this.showHatchery(), clinic: () => this.showClinic() })[key]?.(); },
   // A change in any list's sort or filter bar redraws that list
   bindListBars() {
@@ -307,73 +613,6 @@ export const MonsUI = {
       Audio.play('click');
       ({ ranch: () => this.showRanch(), team: () => this.renderTeam(), hatchery: () => this.showHatchery(), clinic: () => this.showClinic() })[key]?.();
     });
-  },
-  // One survivalmon up close
-  showMonSheet(id, renaming = false) {
-    const m = Box.get(id);
-    if (!m) return;
-    this.sheetId = id;
-    const sp = SPECIES[m.species], need = petXpFor(m.level), evo = Box.evoInfo(m);
-    const maxHp = monStats(m).hp;
-    const value = Object.entries(Box.freeValue(m)).map(([l, n]) => `${n} ${SPECIES[l].name}`).join(' + ');
-    const evoLine = !evo ? '' : Box.canEvolve(m) ? `<button class="btn small" data-evolve="${m.id}">Evolve into ${esc(SPECIES[evo.into].name)}</button>`
-      : `<div class="evo-need">Evolves at Lv ${evo.level} with ${evo.items.map((st) => STONES[st].name).join(' or ')}</div>`;
-    // what each tier gives: the attack's power, or the passive's value
-    const ladder = (k) => TIERS.map((T, i) => `<span class="tl ${i === k.t ? 'on' : ''}"><b class="tier t${i}">${T}</b>${k.k === 'u' ? Math.round(TIER_POWER[i] * 100) : Math.round(PASSIVES[k.id].vals[i] * 100)}%</span>`).join('');
-    const skills = m.skills.map((k) => `<div class="ms-skill">
-        <b class="tier big t${k.t}">${TIERS[k.t]}</b>
-        <div><div class="ms-sk-name"><b>${esc(skillName(k))}</b> ${k.k === 'u' ? `${atkTag(atkType(k.sp))} <span class="small">attack</span>` : '<span class="small">passive</span>'}</div>
-          <div class="small">${esc(skillDesc(k))}</div>
-          <div class="tier-ladder">${k.k === 'u' ? 'Power' : 'Value'} by tier: ${ladder(k)}</div></div>
-      </div>`).join('');
-    const order = this.sheetList || [], at = order.indexOf(m.id);
-    const step = at >= 0 && order.length > 1 ? `<div class="ms-step"><button class="btn small secondary" data-mact="sheet-step" data-d="-1" aria-label="Previous">‹</button><span class="small">${at + 1} of ${order.length}</span><button class="btn small secondary" data-mact="sheet-step" data-d="1" aria-label="Next">›</button></div>` : '';
-    const heal = m.hp < 1 && Meta.isUnlocked('clinic') ? `<button class="btn small" data-mact="heal" data-id="${m.id}" ${Meta.coins >= healCost(m) ? '' : 'disabled'}>Heal · ${healCost(m)} coins</button>` : '';
-    const nameRow = renaming
-      ? `<div class="ms-name name-row"><input class="name-input mon-name-input" maxlength="14" value="${esc(monName(m))}" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-mact="mon-rename-save" data-id="${m.id}">Save</button></div>`
-      : `<div class="ms-name"><b>${esc(monName(m))}</b><button class="btn small secondary" data-mact="mon-rename" data-id="${m.id}">✎ Rename</button></div>`;
-    this.openModal(`
-      <div class="modal-box panel mon-sheet">
-        <div class="ms-bar">${step}<button class="btn small secondary ms-x" data-mact="mon-close" aria-label="Close">✕</button></div>
-        <div class="ms-top">
-          <div class="ms-pic ${m.hp <= 0 ? 'out' : ''}"><img class="px" src="${pic(m.species)}" alt=""></div>
-          <div class="ms-info">
-            ${nameRow}
-            <div class="ms-sub">${m.nick ? `${esc(sp.name)} · ` : ''}<b class="lv">Lv ${m.level}</b> ${stars(m)} ${types(sp)} ${atkTag(atkType(m.species))}${Box.inTeam(m.id) ? ' <span class="badge">Team</span>' : ''}${Box.isTraining(m.id) ? ' <span class="badge">Training</span>' : ''}</div>
-            <div class="bar-row"><span>HP</span>${hpBar(m)}<span class="num">${Math.round(m.hp * maxHp)}/${maxHp}</span></div>
-            ${m.level >= MAX_PET_LEVEL ? `<div class="bar-row"><span>EXP</span><div class="xp"><div style="width:100%"></div></div><span class="num">MAX</span></div>`
-              : `<div class="bar-row"><span>EXP</span><div class="xp"><div style="width:${Math.min(100, (m.xp / need) * 100).toFixed(0)}%"></div></div><span class="num">${Math.floor(m.xp)}/${need}</span></div>`}
-            <div class="small ms-size">${(() => { const z = monSize(m.species, m.sz || 1, m.wz || 1); return `<b>${sizeLabel(m.sz || 1)}</b> ${fmtH(z.h)} · <b>${weightLabel(weightOf(m))}</b> ${fmtW(z.w)}`; })()}</div>
-            <div class="small">${esc(sp.desc)}</div>
-          </div>
-        </div>
-        <div class="team-label">Stats · ${esc(ATK_TYPES[atkType(m.species)]?.name || '')} survivalmons ${STAT_BLURB[atkType(m.species)] || ''}</div>
-        ${statBlock(m)}
-        <div class="ms-skills">${skills}</div>
-        ${evoLine}
-        ${m.level >= MAX_PET_LEVEL ? this.limitHTML(m) : ''}
-        ${(() => {
-          // star levels, paid with the coins of its kind (from freeing survivalmons)
-          const s = Box.stars(m), cost = Box.starCost(m), have = Box.coinsFor(m);
-          const kinds = [...new Set(sp.lines)].map((l) => `${Box.speciesCoins(l)} ${SPECIES[l].name}`).join(' + ');
-          const now = s ? `+${Math.round(s * STAR_BONUS * 100)}% damage and HP${s >= STAR_GRADE_AT ? ', its attack a grade higher' : ''}` : 'No stars yet';
-          const next = s + 1 === STAR_GRADE_AT ? 'next star: its attack goes up a grade too' : s + 1 === STAR_MAX ? 'the last star: it shines gold' : `next star: +${Math.round(STAR_BONUS * 100)}% more`;
-          return `<div class="star-row">${stars(m)}<span class="small"><b>${now}</b>${cost === null ? ' · all five stars!' : ` · ${next}`}</span>
-            ${cost === null ? '' : `<button class="btn small" data-mact="star" data-id="${m.id}" ${have >= cost ? '' : 'disabled'}>Star up · ${cost} coins</button><span class="small star-have">You have ${kinds} coins. Free survivalmons of its kind for more.</span>`}</div>`;
-        })()}
-        ${m.skills.some((k) => k.t < 4) ? `<p class="small ms-train">Training at the Ranch: every 2 hours there's a ${(Box.trainSkillChance(m) * 100).toFixed(1).replace('.0', '')}% chance one of its skills (not S yet) goes up a grade.${Box.isTraining(m.id) ? ' It is training now.' : ''}</p>` : ''}
-        <div class="loot-actions ms-actions">
-          <button class="btn small" data-mact="mon-team" data-id="${m.id}" ${m.hp <= 0 && !Box.inTeam(m.id) ? 'disabled' : ''}>${Box.inTeam(m.id) ? 'Leave the team' : 'Join the team'}</button>
-          ${heal}
-          <button class="btn small secondary" data-mact="train" data-id="${m.id}">${Box.isTraining(m.id) ? 'Stop training' : 'Train'}</button>
-          <button class="btn small secondary" data-mact="mon-lock" data-id="${m.id}" title="A locked survivalmon can't be freed or used for breeding">${m.locked ? '🔓 Unlock' : '🔒 Lock'}</button>
-          <button class="btn small secondary free-btn" data-mact="free" data-id="${m.id}" ${m.locked ? 'disabled title="Locked: unlock it first"' : `title="Free it for ${esc(value)} coins"`}>Free</button>
-        </div>
-      </div>`);
-    this.modalKind = 'monsheet';
-    this.el.modal.classList.add('sheet-modal', 'drawer');
-    if (renaming) { const inp = this.el.modal.querySelector('.mon-name-input'); setTimeout(() => { inp?.focus(); inp?.select(); }, 60); }
-    if (m.level >= MAX_PET_LEVEL && m.level < LIMIT_LEVEL && Meta.starseeds) this.tip('limit');
   },
   // Break the limit (1.23): Lv 70 is as far as EXP goes; Starseeds buy each level after it, up to Lv 100.
   // A button first, then (limPick) how many levels, what they cost and what the survivalmon gains.
@@ -427,9 +666,9 @@ export const MonsUI = {
     this.limitRedraw(id);
   },
   closeMonSheet() {
-    this.sheetId = null;
+    this.sheetId = null; this.swapOut5 = null; this.pick5 = false; this.limPick = null;
     if (this.modalKind === 'monsheet') { this.closeModal(); this.modalKind = null; }
-    this.el.modal.classList.remove('sheet-modal', 'drawer');
+    this.el.modal.classList.remove('sheet-modal', 'drawer', 'u5m');
   },
 
   // ------------------------------------------------------------ Hatchery
@@ -547,9 +786,9 @@ export const MonsUI = {
   },
   // Redraw whichever page a survivalmon sheet was opened from, and the sheet on top of it
   monsRefresh() {
-    if (this.screen === 'team') this.renderTeam();
-    else if (this.screen === 'hatchery') this.showHatchery();
-    else { this.showRanch(); return; } // the Ranch reopens the sheet itself
+    if (this.screen === 'team') { this.renderTeam(); return; } // (1.40) the Wild screen and the Ranch open the card again themselves
+    if (this.screen === 'hatchery') this.showHatchery();
+    else { this.showRanch(); return; }
     if (this.sheetId != null) { if (Box.get(this.sheetId)) this.showMonSheet(this.sheetId); else this.closeMonSheet(); }
   },
 
@@ -804,12 +1043,51 @@ export const MonsUI = {
       case 'lv-open': this.lvOpen = el.dataset.list; this.relist(el.dataset.list); break;
       case 'lv-close': { const k = this.lvOpen; this.lvOpen = null; if (k) this.relist(k); break; }
       case 'lv-set': setListView(el.dataset.list, el.dataset.f, el.dataset.v); this.relist(el.dataset.list); break;
-      case 'lv-reset': { const k = el.dataset.list; setListView(k, 'type', ''); setListView(k, 'group', 'all'); setListView(k, 'atk', ''); this.relist(k); break; }
+      case 'lv-reset': { const k = el.dataset.list; setListView(k, 'type', ''); setListView(k, 'group', 'all'); setListView(k, 'atk', ''); setListView(k, 'line', ''); this.relist(k); break; }
       case 'sheet-step': {
-        const order = this.sheetList || [], i = order.indexOf(this.sheetId);
-        if (i >= 0 && order.length) this.showMonSheet(order[(i + +el.dataset.d + order.length) % order.length]);
+        const order = (this.sheetList || []).filter((x) => Box.get(x)), i = order.indexOf(this.sheetId);
+        if (i >= 0 && order.length) { this.limPick = null; this.showMonSheet(order[(i + +el.dataset.d + order.length) % order.length]); }
         break;
       }
+      // (1.40) the card and the new screens
+      case 'noop': break;
+      case 'mon-close-bg': if (performance.now() - (this.swiped5 || 0) > 400) this.closeMonSheet(); break; // a tap beside the card
+      case 'c5-add': { // a free slot: it joins now and the card stays open, showing it in the team
+        const m = Box.get(id);
+        if (!m || Box.inTeam(id)) break;
+        if (m.hp <= 0) { this.toast('Fainted: heal it at the Clinic first.'); break; }
+        if (Box.data.team.length >= Box.teamSize()) { this.pick5 = true; this.showMonSheet(id); break; }
+        Box.toggleTeam(id); Audio.play('levelup');
+        this.renderTeam(); break;
+      }
+      case 'c5-pick': this.pick5 = true; this.showMonSheet(this.sheetId); break; // a full team: which one leaves?
+      case 'c5-cancel': this.pick5 = false; this.showMonSheet(this.sheetId); break;
+      case 'c5-switch': { // the tapped team member leaves and the card's survivalmon takes its slot
+        const inc = this.sheetId, at = Box.data.team.indexOf(id), m = Box.get(inc);
+        if (!m || at < 0 || Box.inTeam(inc) || m.hp <= 0) break;
+        Box.setTeamSlot(at, inc); this.pick5 = false; Audio.play('levelup');
+        this.renderTeam(); break;
+      }
+      case 'c5-evolve': { // straight to the evolving scene: the card already showed the stone; back to the card after
+        const m = Box.get(id);
+        if (!m || !Box.canEvolve(m)) break;
+        this.evoMon = m; this.evoDone = null;
+        this.openModal('<div class="modal-box panel evo-box"></div>');
+        this.playEvolve(); break;
+      }
+      case 'c5-move': { // swap two slots of the team
+        const team = Box.data.team, a = team.indexOf(this.sheetId), b = +el.dataset.slot;
+        if (a < 0 || !(b >= 0 && b < team.length)) break;
+        [team[a], team[b]] = [team[b], team[a]];
+        Box.save();
+        this.renderTeam(); break;
+      }
+      case 'c5-takeout': if (Box.inTeam(id)) Box.toggleTeam(id); this.swapOut5 = null; this.renderTeam(); break;
+      case 'hero5': this.showHero5(); break;
+      case 'bld5': this.showBld5(el.dataset.b); break;
+      case 'up5': this.showUp5(el.dataset.line); break;
+      case 'm5-close': case 'bld5-close': case 'up5-close': this.bld5 = null; this.up5 = null; this.closeModal(); break;
+      case 'info5': this.toast(el.dataset.k === 'trspot' ? 'An empty training spot: tap a survivalmon, then Train on its card.' : INFO5[el.dataset.k] || ''); break;
       case 'mon-lock': { const m = Box.get(id); if (m) { m.locked = !m.locked; Box.save(); } this.monsRefresh(); break; }
       case 'sel-lock': {
         const chosen = [...(this.freeSel || [])].map((i) => Box.get(i)).filter(Boolean), lock = !chosen.every((m) => m.locked);

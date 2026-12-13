@@ -424,102 +424,8 @@ export const TownUI = {
     this.renderTeam();
     this.tip('infini3');
   },
-  // Left: the hero (tap to change), the gate, and the team's slots as rows. Right: every survivalmon as
-  // a tile (tap one to put it in the first empty slot or take it out; drag onto a slot to place it).
-  // The run button sits at the bottom-right, clear of both lists.
-  renderTeam() {
-    const team = Box.team(), hero = Meta.hero, size = Box.teamSize();
-    const row = (i) => {
-      const m = team[i];
-      if (!m) return `<div class="team-slot t2-slot empty" data-slot="${i}"><span>+ empty slot</span></div>`;
-      return `<div class="team-slot t2-slot filled ${m.hp <= 0 ? 'fainted' : ''}" data-slot="${i}">
-        <img class="px" src="${artURL('creature', m.species)}" alt="">
-        <div class="t2-main"><b>${esc(monName(m))}</b><span class="small">${m.hp <= 0 ? 'Fainted' : `Lv ${m.level}`} ${starBadge(m)}</span>
-          <span class="g-grades">${m.skills.map((k) => `<b class="tier t${k.t} ${k.k === 'u' ? 'u' : ''}" title="${esc(skillName(k))}">${TIERS[k.t]}</b>`).join('')}</span>
-          <div class="hp-bar ${m.hp <= 0 ? 'out' : m.hp < 0.3 ? 'low' : ''}"><div style="width:${Math.round(m.hp * 100)}%"></div></div></div>
-        <button class="pt-info" data-mact="mon-open" data-id="${m.id}" aria-label="Stats and skills">i</button><i class="t2-x" aria-hidden="true">✕</i></div>`;
-    };
-    const pool = viewMons('team', Box.mons);
-    this.sheetList = pool.map((m) => m.id);
-    const heroes = this.heroOpen ? `<div class="hero-pick t2-heroes">${HEROES.map((h) => `<button class="hero-chip ${h.id === hero ? 'sel' : ''} ${Meta.isHeroUnlocked(h.id) ? '' : 'locked'}" data-pickhero="${h.id}">
-        <img class="px" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""><span>${Meta.isHeroUnlocked(h.id) ? esc(Meta.heroName(h.id)) : '🔒'}</span></button>`).join('')}</div>` : '';
-    const gate = Meta.gates ? this.gateChooser() : '';
-    const col = `<aside class="t2-col">
-        <button class="t2-hero" data-mact="hero-toggle"><img class="px" src="${artURL('hero', hero) || iconURL('hero', hero, 2)}" alt=""><span><b>${esc(Meta.heroName(hero))} ›</b><span class="small">${esc(HERO_BOOST[hero].text)}</span></span></button>
-        ${heroes}${gate}
-        ${Meta.bagSize() ? `<div class="small buffs"><img class="px inline-ic" src="${icon('bag', 2)}" alt=""> ${Meta.bagSize()} item${Meta.bagSize() === 1 ? '' : 's'} in your bag (B in a run)</div>` : ''}
-        <div class="t2-slots">${Array.from({ length: size }, (_, i) => row(i)).join('')}</div>
-        ${this.buildingPanel('gate')}
-      </aside>`;
-    const tiles = pool.map((m) => gridTile(m, { act: 'team-tap', cls: `team-pick ${Box.inTeam(m.id) ? 'picked' : ''}`, attrs: `data-mon="${m.id}"` })).join('');
-    const right = `<section class="t2-pool">${Box.mons.length ? `${tiles ? `<div class="g-grid team-pool">${tiles}</div>` : '<p class="sub-note">None match these filters.</p>'}`
-      : `<p class="sub-note">${Box.eggs.length ? 'Your first egg is still warming in the Hatchery. Run alone for now!' : 'No survivalmons yet'}</p>`}</section>`;
-    const tier = Meta.pickedTier(), inf = Infini.on, depth = inf ? Infini.start(hero) : 0;
-    this.page('team', `<div class="team-screen team2">${col}${right}</div>`, {
-      title: `Team ${team.length}/${size}`, noBuilding: true,
-      tools: Box.mons.length ? listTools('team') : '',
-      chips: inf ? `<span class="pg-chip" style="color:#ff4f6d">Infiniwild · Depth ${depth}</span>` : Meta.gates && tier ? `<span class="pg-chip" style="color:${gateColor(tier)}">${esc(gateName(tier))}</span>` : '',
-      foot: inf ? `<button class="btn go-btn" data-act="go">Into Infiniwild: Depth ${depth}!</button>`
-        : `<button class="btn go-btn" data-act="go">${Meta.gates ? `Through the ${esc(gateName(tier))}!` : "Let's run!"}</button>`,
-      drawer: lvDrawer('team', this.lvOpen === 'team'),
-    });
-    this.bindTeamDrag();
-  },
-  // A short drag lifts a survivalmon onto the slot under your finger; a tap adds or removes it.
-  bindTeamDrag() {
-    const root = this.el.select.querySelector('.team-screen');
-    let drag = null;
-    const slotAt = (x, y) => document.elementFromPoint(x, y)?.closest('.team-slot');
-    const mark = (s) => root.querySelectorAll('.team-slot').forEach((el) => el.classList.toggle('over', el === s));
-    const move = (e) => {
-      if (!drag || e.pointerId !== drag.pid) return;
-      if (!drag.ghost) {
-        if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
-        drag.ghost = drag.el.querySelector('img').cloneNode();
-        drag.ghost.className = 'px drag-ghost';
-        document.body.appendChild(drag.ghost);
-        drag.el.classList.add('dragging');
-      }
-      drag.ghost.style.left = `${e.clientX}px`; drag.ghost.style.top = `${e.clientY}px`;
-      mark(slotAt(e.clientX, e.clientY));
-    };
-    const end = (e) => {
-      if (!drag || e.pointerId !== drag.pid) return;
-      const d = drag;
-      drag = null;
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', end);
-      document.removeEventListener('pointercancel', end);
-      d.ghost?.remove();
-      d.el.classList.remove('dragging');
-      mark(null);
-      if (e.type === 'pointercancel') return; // the list scrolled instead
-      if (d.ghost) {
-        const s = slotAt(e.clientX, e.clientY);
-        if (!s) return;
-        Box.setTeamSlot(+s.dataset.slot, d.id);
-      } else if (!Box.toggleTeam(d.id)) { this.toast(`Your team is full (${Box.teamSize()}). Tap a slot to make room.`); return; }
-      Audio.play('click');
-      this.renderTeam();
-    };
-    root.querySelectorAll('.team-pick').forEach((el) => el.addEventListener('pointerdown', (e) => {
-      if (drag || e.target.closest('.pt-info')) return; // the i button opens the sheet instead
-      if (e.button === 2) return;
-      drag = { pid: e.pointerId, id: +el.dataset.mon, el, x0: e.clientX, y0: e.clientY, ghost: null };
-      document.addEventListener('pointermove', move);
-      document.addEventListener('pointerup', end);
-      document.addEventListener('pointercancel', end);
-    }));
-    root.querySelectorAll('.team-slot.filled').forEach((el) => el.addEventListener('click', (e) => {
-      if (e.target.closest('.pt-info')) return;
-      e.stopPropagation();
-      const m = Box.team()[+el.dataset.slot];
-      if (!m) return;
-      Box.toggleTeam(m.id);
-      Audio.play('click');
-      this.renderTeam();
-    }));
-  },
+  // (1.40) the Wild screen (mons_ui.js renderWild5): every survivalmon on the left, the team and what it brings on the right
+  renderTeam() { this.renderWild5(); },
   // The gate for the next run (1.26): a small copy of the gate map with the picked gate's name and what it's
   // like; tap it for the big map (showGateMap). Infiniwild shows its Depth instead.
   gateChooser() {
@@ -570,6 +476,7 @@ export const TownUI = {
     Meta.setHero(id);
     Audio.play('click');
     this.heroOpen = false;
+    if (this.modalKind === 'hero5') this.closeModal(); // (1.40) the hero picker over the Wild screen
     this.renderTeam();
   },
 

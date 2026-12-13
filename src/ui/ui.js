@@ -559,11 +559,11 @@ export class UI {
   // ------------------------------------------------------------ modals
   openModal(html) {
     this.el.modal.innerHTML = html;
-    this.el.modal.classList.remove('hidden', 'talk-modal', 'sheet-modal', 'drawer', 'card-modal'); // (a sheet adds its drawer look after this)
+    this.el.modal.classList.remove('hidden', 'talk-modal', 'sheet-modal', 'drawer', 'card-modal', 'u5m'); // (a sheet adds its drawer look after this)
   }
   closeModal() {
     this.el.modal.classList.add('hidden');
-    this.el.modal.classList.remove('talk-modal', 'sheet-modal', 'drawer', 'card-modal');
+    this.el.modal.classList.remove('talk-modal', 'sheet-modal', 'drawer', 'card-modal', 'u5m');
     this.el.modal.innerHTML = '';
     this.modalKind = null;
     Input.endFrame();
@@ -1121,8 +1121,10 @@ export class UI {
     if (this.modalKind === 'monsheet') {
       if (e.target.classList?.contains('mon-name-input')) { if (k === 'Enter' || k === 'NumpadEnter') { e.preventDefault(); this.monsAct('mon-rename-save', { dataset: { id: String(this.sheetId) } }); } else if (k === 'Escape') this.showMonSheet(this.sheetId); return; }
       if (k === 'Escape') this.closeMonSheet();
+      else if (k === 'ArrowLeft' || k === 'ArrowRight') this.monsAct('sheet-step', { dataset: { d: k === 'ArrowLeft' ? '-1' : '1' } }); // (1.40) like ‹ ›
       return;
     }
+    if (['bld5', 'up5', 'hero5'].includes(this.modalKind)) { if (k === 'Escape') this.monsAct('m5-close', { dataset: {} }); return; } // (1.40)
     if (this.modalKind === 'bag') return; // Esc and B close it (Game.update)
     if (this.modalKind === 'help') { if (k === 'Escape' || k === 'Enter') { this.closeModal(); if (this.g.mode === 'town') this.g.modal = null; } return; }
     if (this.modalKind === 'handbook') { this.handbookKey(e); return; }
