@@ -814,7 +814,7 @@ export const TownUI = {
         <h2>Survivalmon</h2>
         <div class="loot-actions tm-set">
           <button class="btn small secondary" data-act="controls">📱 ${this.controlsLabel()}</button>
-          ${document.fullscreenEnabled ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
+          ${this.fsAllowed() ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
           ${this.iosCanAdd() ? '<button class="btn small secondary" data-act="iosfs">📲 Full screen</button>' : ''}
           <button class="btn small secondary" data-act="music">${this.musicLabel()}</button>
           <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>

@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.43', date: '13 Dec 2026',
+    notes: [
+      'Fixed: on Android, the back and home buttons vanished right after a swipe brought them up, so they couldn\'t be pressed',
+    ],
+  },
+  {
     v: '1.42', date: '13 Dec 2026',
     notes: [
       { h: '🛒 A new Merchant', t: 'Five sections at the left: Card packs, Gear, Goods, Eggs and Materials (Skyfall Shards for wood, stone, clay and iron). Tap an offer, choose how many with − and + (hold one to count fast), then Buy. The button\'s colour says what it costs: gold for coins, purple for Skyfall Shards, green when it\'s free.' },

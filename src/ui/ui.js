@@ -123,11 +123,17 @@ export class UI {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else this.enterFullscreen(true);
   }
-  // Fullscreen + landscape lock (works on Android; iPhone shows the rotate screen instead)
+  // The page's own Fullscreen button only in a browser tab (1.43): the installed app (home-screen or
+  // Google Play) is already full screen, and asking again put Chrome's page fullscreen on top of it,
+  // which hides the Android back/home buttons 0.2 s after a swipe shows them, too fast to press
+  fsAllowed() { return !!document.fullscreenEnabled && !App.installed; }
+  // Fullscreen + landscape lock in a browser tab (works on Android; iPhone shows the rotate screen instead).
+  // navigationUI 'show' keeps the Android back/home buttons on screen: with 'hide', Chrome hides them
+  // again 0.2 s after a swipe brings them up, so they could never be pressed.
   enterFullscreen(loud = false) {
     const el = document.documentElement;
-    if (!document.fullscreenEnabled || document.fullscreenElement || !el.requestFullscreen) return;
-    el.requestFullscreen({ navigationUI: 'hide' })
+    if (!this.fsAllowed() || document.fullscreenElement || !el.requestFullscreen) return;
+    el.requestFullscreen({ navigationUI: 'show' })
       .then(() => screen.orientation?.lock?.('landscape').catch(() => {}))
       .catch(() => { if (loud) this.toast('Fullscreen is not available here'); });
   }
@@ -163,7 +169,7 @@ export class UI {
         <button class="t-pill" data-act="profiles">👤 ${esc(Profiles.active.name)}</button>
         ${Cloud.visible ? `<button class="t-pill ${Cloud.conflict ? 'glow' : ''}" data-act="cloud">${this.cloudLabel()}</button>` : ''}
         <button class="t-pill" data-act="controls">📱 ${this.controlsLabel()}</button>
-        ${document.fullscreenEnabled && !standalone() ? '<button class="t-pill" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
+        ${this.fsAllowed() && !standalone() ? '<button class="t-pill" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
         ${window.__install && !standalone() ? '<button class="t-pill go" data-act="install">📲 Install app</button>' : ''}
         ${this.iosCanAdd() ? '<button class="t-pill go" data-act="iosfs">📲 Full screen</button>' : ''}
       </div>`;
@@ -885,7 +891,7 @@ export class UI {
             <label><input type="checkbox" data-set="shake" ${st.shake ? 'checked' : ''}> Shake</label>
             <label><input type="checkbox" data-set="music" ${st.music ? 'checked' : ''}> Music</label>
             <button class="btn small secondary" data-act="controls">📱 ${this.controlsLabel()}</button>
-            ${document.fullscreenEnabled ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
+            ${this.fsAllowed() ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
             <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>
             <button class="btn small secondary" data-act="hb-pause">📖 Guide</button>
             ${g.ult ? `<label><input type="checkbox" data-set="ultAuto" ${st.ultAuto ? 'checked' : ''}> ★ ${esc(g.ult.name)} on its own</label>` : ''}
