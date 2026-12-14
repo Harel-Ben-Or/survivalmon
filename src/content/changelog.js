@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.47', date: '14 Dec 2026',
+    notes: [
+      { h: '🔘 One button shape', t: 'Every button with words is now round at the ends, and every ✕ is a circle, in every menu. The pause and bag buttons in a run are round too, like Action and Dash. Before, some menus had square buttons and square ✕s and others round ones.' },
+    ],
+  },
+  {
     v: '1.46', date: '14 Dec 2026',
     notes: [
       { h: '🎁 Offline reward', t: 'Time away now pays. Come back after 5 minutes or more and an Offline reward window opens in town, with coins, Spirit Drops and materials. Each hour away gives an eighth of a full run at your furthest gate (or your best Infiniwild Depth), for up to 12 hours. Close the window to keep it for later: it waits in 📋 Menu under 🎁 Offline reward.' },

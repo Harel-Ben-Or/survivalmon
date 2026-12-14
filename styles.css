@@ -3304,3 +3304,21 @@ button.hb-ns { font: inherit; color: inherit; border: 0; cursor: pointer; }
 /* (1.46) keep the first line clear of the pinned ✕, and the Menu's longest item on one line */
 .off-box .u5-bldt + * { padding-right: 34px; }
 .t-chips .t-list .t-item { white-space: nowrap; }
+
+/* (1.47) One button shape everywhere (the user, Dec 14: some buttons were rectangles and some round, and the ✕
+   sat on a square in some menus and a circle in others; "I like the more circular style"). Every button with words
+   is a pill, every ✕ (close or back to town) is a circle, and the round buttons in a run are all circles. Tiles
+   (survivalmons, gear, packs, cards, skill nodes) keep their rounded corners: they are pictures you tap. */
+.btn, a.btn, .u5-b, .pg-tool, .hb-ch, .tr-tab, .hero-chip, .town-chip.t-menu, .rr-tabs button,
+.t-chips .t-list .t-item { border-radius: 999px; }
+.hero-chip { padding-inline: 8px; }
+/* the ✕ buttons: circles */
+.m-x { width: 36px; height: 36px; margin-bottom: -36px; border-radius: 50%; display: grid; place-items: center; }
+.m-x.scr-x { margin: 0; }
+.modal-box > .m-x + h2 { min-height: 28px; }
+.ms-bar .ms-x { min-width: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.u5-x { border-radius: 50%; }
+.pg-x { width: calc(var(--pg-head) - 4px); height: calc(var(--pg-head) - 4px); border-radius: 50%; display: grid; place-items: center; }
+/* the run's round buttons: pause and the bag join Action and Dash */
+.pause-btn, body .tbtn.pause-btn, #hud .bag-btn { border-radius: 50%; }
+@media (max-height: 300px) { .m-x:not(.scr-x) { width: 30px; height: 30px; margin-bottom: -30px; } }
