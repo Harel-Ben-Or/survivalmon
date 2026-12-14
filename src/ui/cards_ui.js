@@ -1,8 +1,8 @@
 // The Card Binder (mixed into UI). Two kinds of cards live in it:
 // - Achievement cards (content/cards.js; the code calls them medal cards): a basic mon's 6 medals, won in the game.
-// - Collection cards (content/packcards.js, systems/cardpacks.js): 100 cards from booster packs, no
-//   stats, levelled up by copies (Bronze -> Rainbow frame).
-// The binder is a book in two sections (Medal cards, Collection cards), each with pages of 5 x 5 pockets,
+// - Collection cards (content/packcards.js, systems/cardpacks.js): from booster packs, no stats, levelled up by
+//   copies (Bronze -> Rainbow frame). (1.44) Two series of 100: Hearthvale (Series 1) and Wild (Series 2).
+// The binder is a book in sections (Achievement cards, and a tab for each Collection series), each with pages of 5 x 5 pockets,
 // two pages side by side when they fit. Every pocket holds the real card, shrunk; tap one and it grows into
 // the big card. Pages turn with ‹ › or a swipe. Chips filter it (owned, missing, new, kind, tier, mon) and
 // sort it. A card you haven't opened yet has a NEW mark and flips in the first time you open it big.
@@ -10,14 +10,11 @@
 import { SPECIES, SIZE, fmtH, fmtW, sizeLabel, weightLabel } from '../content/species.js';
 import { MEDALS, MEDAL_IDS } from '../systems/achievements.js';
 import { CARD_MONS, CARD_LOOK, CARD_STYLE, cardSheet, cardIndex, cardFlavour, hasCards } from '../content/cards.js';
-import { PACK_CARDS } from '../content/packcards.js';
-import { PACK_ART_READY } from '../content/packart.js'; // cards whose art is in (s1_0.jpg = cards 1-10, ...); the rest show a stand-in
 import { NPCS } from '../content/npcs.js';
-import { TIERS, TIER_IDS, PACKS, LEVEL_NAMES, LEVEL_AT, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, packsHeld, openHeld,
-  STAMP_COPY, STAMP_TRADE, stamps, stampTotal, nextTier, stampCopiesMax, useStamps, tradeStamps, allLegendRainbow, mythicTradeReady, tradeForMythic, CARD_BONUS, cardBonus, pctText } from '../systems/cardpacks.js';
+import { SERIES, SERIES_IDS, ALL_CARDS, wildOpen, TIERS, TIER_IDS, PACKS, LEVEL_NAMES, LEVEL_AT, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, packsHeld, openHeld,
+  STAMP_COPY, STAMP_TRADE, stamps, stampTotal, nextTier, stampCopiesMax, useStamps, tradeStamps, allLegendRainbow, mythicTradeReady, tradeForMythic, CARD_BONUS, cardBonus, pctText, packPicHTML } from '../systems/cardpacks.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
-import { artURL, npcFaceURL } from '../gfx/art.js';
 import { Audio } from '../core/audio.js';
 import { xBtn } from './xbtn.js';
 
@@ -32,13 +29,19 @@ const COLS = 5, PER_PAGE = COLS * COLS; // a page is 5 x 5 pockets
 // the book's measures in px, for fitting the pockets to the screen (keep in step with .bk-book, .bk-page and .bk-grid)
 const BK = { pad: 7, padX: 6, padT: 6, padB: 14, gap: 4, spine: 8 };
 const SECS = { medal: 'Achievement cards', pack: 'Collection cards' };
+// (1.44) a Collection series' tab, and the key its page is kept under
+const SER_TAB = { 1: 'Hearthvale cards', 2: 'Wild cards' };
+const pgKey = (v) => (v.sec === 'pack' ? `pack${v.ser}` : v.sec);
 const MEDAL_TIERS = ['R', 'E', 'L'];
 // the kinds of Collection cards (the binder's Kind filter), and one of each as the line on top of a card
-const CATS = { people: 'People', building: 'Buildings', family: 'Families', place: 'Places', gathering: 'Gatherings', monster: 'Monsters', story: 'Story' };
+const CATS = {
+  1: { people: 'People', building: 'Buildings', family: 'Families', place: 'Places', gathering: 'Gatherings', monster: 'Monsters', story: 'Story' },
+  2: { breed: 'Breed lines', young: 'Level 1 breeds', unleashed: 'Level 2 breeds', supreme: 'Final forms', showdown: 'Showdowns', legend: 'Legends' }, // (1.44)
+};
 const CAT_ONE = { people: 'Hearthvale', building: 'A Hearthvale building', family: 'A type family', place: 'A place', gathering: 'Survivalmons together', monster: 'Out in the wild', story: 'The story' };
 
 export const cardsWon = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => won(sp, k)).length, 0);
-export const cardsNew = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => medalNew(sp, k)).length, 0) + PACK_CARDS.filter((c) => isNewCard(c.id)).length;
+export const cardsNew = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => medalNew(sp, k)).length, 0) + ALL_CARDS.filter((c) => isNewCard(c.id)).length;
 
 // (Dec 12) the cards' bonus for the section shown: what each gives and what yours give now (systems/cardpacks.js)
 function bonusLine(pack) {
@@ -52,29 +55,29 @@ function entries() {
     const t = won(sp, k);
     out.push({ key: `m:${sp}:${k}`, set: 'medal', sec: 'medal', num: i * 6 + j + 1, sp, k, cat: 'medal', mons: [sp], tier: MEDAL_TIER[k], owned: !!t, isNew: !!medalNew(sp, k), at: t || 0, level: t ? 1 : 0 });
   }));
-  for (const c of PACK_CARDS) {
-    const n = copies(c.id);
-    out.push({ key: `p:${c.id}`, set: 's1', sec: 'pack', num: CARD_BY_ID[c.id].num, id: c.id, cat: c.cat, mons: c.mons || [], tier: c.tier, owned: n > 0, isNew: isNewCard(c.id), at: Box.data.packCards?.[c.id]?.at || 0, level: cardLevel(c.id) });
+  for (const c of ALL_CARDS) {
+    const n = copies(c.id), C = CARD_BY_ID[c.id];
+    out.push({ key: `p:${c.id}`, set: `s${C.ser}`, sec: 'pack', ser: C.ser, num: C.num, id: c.id, cat: c.cat, mons: basicMons(c), tier: c.tier, owned: n > 0, isNew: isNewCard(c.id), at: Box.data.packCards?.[c.id]?.at || 0, level: cardLevel(c.id) });
   }
   return out;
 }
+// (1.44) the basic mons a card's mons come from (the binder's Basic mon filter): a breed counts for both its lines
+const LINES = {};
+const basicMons = (c) => (LINES[c.id] ||= [...new Set((c.mons || []).flatMap((m) => SPECIES[m]?.lines || [m]))]);
 const entryName = (e) => (e.set === 'medal' ? `${MEDALS[e.k].name} ${SPECIES[e.sp].name}` : CARD_BY_ID[e.id].name);
 const numTag = (e) => (e.set === 'medal' ? `M${String(e.num).padStart(2, '0')}` : `#${String(e.num).padStart(3, '0')}`);
 
 // a card's picture (an <i class="mc-pic">, or a stand-in)
 function medalArt(sp, k) { return `<i class="mc-pic" style="background-image:url(${cardSheet(sp)});background-position:${cardIndex(k) * 20}% 0"></i>`; }
+// (1.44) 25 pictures a sheet, 5 x 5 (assets/cards/packs/c<series>_<n>.jpg, mockups/cards/series2/sheets.py)
 function packArt(id) {
-  const c = CARD_BY_ID[id], sheet = Math.floor((c.num - 1) / 10);
-  if (PACK_ART_READY.has(c.num)) return `<i class="mc-pic" style="background-image:url(assets/cards/packs/s1_${sheet}.jpg);background-size:1000% 100%;background-position:${((c.num - 1) % 10) * (100 / 9)}% 0"></i>`;
-  const T = TIERS[c.tier];
-  const [kind, fid] = (c.face || ':').split(':');
-  const pic = kind === 'npc' ? npcFaceURL(fid) : kind === 'mon' || kind === 'foe' ? artURL('creature', fid) : kind === 'hero' ? `assets/sprites/heroes/${fid}/south.png` : kind === 'bld' ? `assets/sprites/town/${fid}.png` : '';
-  return `<i class="mc-pic mc-stand" style="--t1:${T.color};--t2:${T.dark}">${pic ? `<img class="px" src="${pic}" alt="">` : '<b>✦</b>'}</i>`;
+  const c = CARD_BY_ID[id], i = c.k % 25;
+  return `<i class="mc-pic" style="background-image:url(assets/cards/packs/c${c.ser}_${Math.floor(c.k / 25)}.jpg);background-size:500% 500%;background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 25}%"></i>`;
 }
 const art = (e) => (e.set === 'medal' ? medalArt(e.sp, e.k) : packArt(e.id));
-// a booster pack (pixel art made with PixelLab: assets/cards/pack_basic.png, pack_premium.png)
-const PACK_TITLE = { basic: 'Hearthvale', premium: 'Premium' };
-const packPic = (kind) => `<img class="px" src="assets/cards/pack_${kind}.png" alt="" draggable="false"><b class="pk-title">${PACK_TITLE[kind]}</b>`;
+// a booster pack (pixel art made with PixelLab; 1.44: all 8 on one sheet, assets/cards/packs.png, mockups/cards/tiers_art)
+const PACK_TITLE = { basic: 'Hearthvale', great: 'Great', royal: 'Royal', premium: 'Premium', wild: 'Wild', wildg: 'Great Wild', wildr: 'Royal Wild', wildp: 'Premium Wild' };
+const packPic = (kind) => `${packPicHTML(kind)}<b class="pk-title">${PACK_TITLE[kind]}</b>`;
 
 // (1.28) Many packs at once: each card once, with how many copies came, new if the first was new, its frame from
 // before the first copy to after the last, and the stamps its copies past Rainbow made
@@ -126,10 +129,10 @@ export const CardsUI = {
   },
 
   // ------------------------------------------------------------ the binder
-  bndView() { return (this.bnd ||= { sec: 'medal', show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num', pg: { medal: 0, pack: 0 }, open: false }); },
+  bndView() { return (this.bnd ||= { sec: 'medal', ser: 1, show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num', pg: { medal: 0, pack1: 0, pack2: 0 }, open: false }); },
   bndList() {
     const v = this.bndView(), tierRank = (t) => TIER_IDS.indexOf(t);
-    const list = entries().filter((e) => e.sec === v.sec && (v.show === 'all' || (v.show === 'owned' && e.owned) || (v.show === 'missing' && !e.owned) || (v.show === 'new' && e.isNew))
+    const list = entries().filter((e) => e.sec === v.sec && (v.sec !== 'pack' || e.ser === v.ser) && (v.show === 'all' || (v.show === 'owned' && e.owned) || (v.show === 'missing' && !e.owned) || (v.show === 'new' && e.isNew))
       && (v.sec !== 'pack' || v.cat === 'all' || e.cat === v.cat) && (v.mon === 'all' || e.mons.includes(v.mon)) && (v.tier === 'all' || e.tier === v.tier));
     const by = { num: (a, b) => a.num - b.num,
       tier: (a, b) => tierRank(b.tier) - tierRank(a.tier) || by.num(a, b),
@@ -142,26 +145,26 @@ export const CardsUI = {
   cardsTab() {
     const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), per = two ? PER_PAGE * 2 : PER_PAGE;
     const spreads = Math.max(1, Math.ceil(list.length / per)), pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
-    const page = (v.pg[v.sec] = Math.min(v.pg[v.sec], spreads - 1));
+    const page = (v.pg[pgKey(v)] = Math.min(v.pg[pgKey(v)] || 0, spreads - 1));
     const chip = (f, val, label) => `<button class="lv-chip ${v[f] === val ? 'on' : ''}" data-mact="bnd-set" data-f="${f}" data-v="${val}">${esc(label)}</button>`;
-    const all = entries(), mine = all.filter((e) => e.sec === v.sec), fresh = mine.filter((e) => e.isNew).length;
-    // the two sections, as tabs: how many you have of each, and a red dot for new ones
-    const tab = (s) => {
-      const of = all.filter((e) => e.sec === s), nw = of.filter((e) => e.isNew).length;
-      return `<button class="bk-tab ${v.sec === s ? 'on' : ''}" data-mact="bnd-sec" data-s="${s}" aria-pressed="${v.sec === s}"><b>${SECS[s]}${nw ? ` <i class="mc-dot">${nw}</i>` : ''}</b><small>${of.filter((e) => e.owned).length} / ${of.length}</small></button>`;
+    const all = entries(), mine = all.filter((e) => e.sec === v.sec && (v.sec !== 'pack' || e.ser === v.ser)), fresh = mine.filter((e) => e.isNew).length;
+    // the sections, as tabs: Achievement cards and (1.44) one per Collection series, how many you have of each, a red dot for new ones
+    const tab = (s, ser) => {
+      const of = all.filter((e) => e.sec === s && (!ser || e.ser === ser)), nw = of.filter((e) => e.isNew).length, on = v.sec === s && (!ser || v.ser === ser);
+      return `<button class="bk-tab ${on ? 'on' : ''}" data-mact="bnd-sec" data-s="${s}" ${ser ? `data-ser="${ser}"` : ''} aria-pressed="${on}"><b>${ser ? SER_TAB[ser] : SECS[s]}${nw ? ` <i class="mc-dot">${nw}</i>` : ''}</b><small>${ser ? `Series ${ser} · ` : ''}${of.filter((e) => e.owned).length} / ${of.length}</small></button>`;
     };
     const pack = v.sec === 'pack', tiers = pack ? TIER_IDS : MEDAL_TIERS;
     const nFilters = (pack && v.cat !== 'all') + (v.mon !== 'all') + (v.tier !== 'all') + (v.sort !== 'num');
     const more = v.open ? `<div class="bk-more panel">${xBtn('data-mact="bnd-more"')}
         <div class="lv-grp"><div class="lv-h">Sort</div><div class="lv-chips">${chip('sort', 'num', 'Number')}${chip('sort', 'tier', 'Rarest first')}${chip('sort', 'newest', 'Newest')}${pack ? chip('sort', 'level', 'Highest level') : ''}</div></div>
         <div class="lv-grp"><div class="lv-h">Tier</div><div class="lv-chips">${chip('tier', 'all', 'Every tier')}${tiers.map((t) => chip('tier', t, TIERS[t].name)).join('')}</div></div>
-        ${pack ? `<div class="lv-grp"><div class="lv-h">Kind</div><div class="lv-chips">${chip('cat', 'all', 'Every kind')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div></div>` : ''}
-        <div class="lv-grp"><div class="lv-h">With this mon</div><div class="lv-chips">${chip('mon', 'all', 'Any')}${CARD_MONS.map((sp) => chip('mon', sp, Box.known(sp) ? SPECIES[sp].name : '???')).join('')}</div></div>
+        ${pack ? `<div class="lv-grp"><div class="lv-h">Kind</div><div class="lv-chips">${chip('cat', 'all', 'Every kind')}${Object.entries(CATS[v.ser]).map(([k, n]) => chip('cat', k, n)).join('')}</div></div>` : ''}
+        <div class="lv-grp"><div class="lv-h">Basic mon or its breeds</div><div class="lv-chips">${chip('mon', 'all', 'Any')}${CARD_MONS.map((sp) => chip('mon', sp, Box.known(sp) ? SPECIES[sp].name : '???')).join('')}</div></div>
         <div class="bk-more-foot"><button class="btn small secondary" data-mact="bnd-reset">Reset</button><button class="btn small" data-mact="bnd-more">Done</button></div></div>` : '';
-    const empty = !list.length ? `<div class="bk-none small">No ${SECS[v.sec].toLowerCase()} match.${nFilters || v.show !== 'all' ? ' Try fewer filters.' : ''}</div>` : '';
+    const empty = !list.length ? `<div class="bk-none small">No ${(pack ? SER_TAB[v.ser] : SECS[v.sec]).toLowerCase()} match.${nFilters || v.show !== 'all' ? ' Try fewer filters.' : ''}</div>` : '';
     return `<div class="bk-wrap">
       <div class="bk-side">
-        <div class="bk-tabs">${tab('medal')}${tab('pack')}</div>
+        <div class="bk-tabs">${tab('medal')}${SERIES_IDS.map((n) => tab('pack', n)).join('')}</div>
         <div class="bk-tools"><div class="bk-show">${chip('show', 'all', 'All')}${chip('show', 'owned', 'Owned')}${chip('show', 'missing', 'Missing')}${chip('show', 'new', `New${fresh ? ` ${fresh}` : ''}`)}</div>
           <button class="pg-tool ${nFilters ? 'on' : ''}" data-mact="bnd-more">⇅ Sort &amp; filter${nFilters ? ` <b>${nFilters}</b>` : ''}</button>
           <button class="btn small bk-shop" data-mact="bnd-shop">Card packs</button>
@@ -197,7 +200,8 @@ export const CardsUI = {
     const two = twoW >= one * 0.8;
     if (two !== this.bndTwoPages() && !this.bndRefit) {
       const v = this.bndView();
-      v.pg[v.sec] = two ? Math.floor(v.pg[v.sec] / 2) : v.pg[v.sec] * 2; // keep the same cards in view
+      const pk = pgKey(v);
+      v.pg[pk] = two ? Math.floor((v.pg[pk] || 0) / 2) : (v.pg[pk] || 0) * 2; // keep the same cards in view
       this.bndTwo = two;
       this.bndRefit = true;
       try { this.showSurvilection(); } finally { this.bndRefit = false; }
@@ -212,11 +216,11 @@ export const CardsUI = {
   // turns a page: a leaf swings over the spine, its front the old page and its back the new one
   bndTurn(d) {
     const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), per = two ? PER_PAGE * 2 : PER_PAGE;
-    const next = v.pg[v.sec] + d;
+    const next = (v.pg[pgKey(v)] || 0) + d;
     if (next < 0 || next >= Math.ceil(list.length / per)) return;
     const book = this.el.select.querySelector('[data-bk]');
     const oldL = book?.querySelector('.bk-page.l')?.innerHTML, oldR = book?.querySelector('.bk-page.r')?.innerHTML;
-    v.pg[v.sec] = next;
+    v.pg[pgKey(v)] = next;
     Audio.play('click');
     this.showSurvilection();
     const nb = this.el.select.querySelector('[data-bk]');
@@ -259,8 +263,10 @@ export const CardsUI = {
       x0 = null;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { this.bndSwiped = Date.now(); this.bndTurn(dx < 0 ? 1 : -1); }
     });
+    const knew = Meta.tipSeen('binder'); // (before this visit's first tip)
     this.tip('binder');
     this.tip('cardbonus'); // (Dec 12)
+    if (knew) this.tip('wildbinder'); else Meta.markTip('wildbinder'); // (1.44) only for those who knew the binder before
     if (this.bndView().sec === 'pack' && stampTotal()) this.tip('stamps');
   },
 
@@ -273,7 +279,7 @@ export const CardsUI = {
         <span class="stp-nm"><b>${n} ${T.name}</b><small>${cp ? `${cp} ${cp === 1 ? 'copy' : 'copies'} for your ${T.name} cards` : `${STAMP_COPY} make a copy`}</small></span>
         ${up ? `<button class="btn small secondary" data-mact="stamp-trade" data-t="${t}" ${n >= STAMP_TRADE ? '' : 'disabled'}>Trade ${STAMP_TRADE} for 1 ${TIERS[up].name}</button>`
     // (1.23) Legendary stamps: a Mythic gear piece, once every Legendary card is Rainbow
-    : `<button class="btn small secondary stp-myth" data-mact="stamp-mythic" ${mythicTradeReady() ? '' : 'disabled'} title="${allLegendRainbow() ? '' : 'Every Legendary card must be Rainbow first'}">Trade ${STAMP_TRADE} for Mythic gear${allLegendRainbow() ? '' : '<small>when every Legendary card is Rainbow</small>'}</button>`}</div>`;
+    : `<button class="btn small secondary stp-myth" data-mact="stamp-mythic" ${mythicTradeReady() ? '' : 'disabled'} title="${allLegendRainbow() ? '' : 'Every Legendary card of a series must be Rainbow first'}">Trade ${STAMP_TRADE} for Mythic gear${allLegendRainbow() ? '' : '<small>when every Legendary card of a series is Rainbow</small>'}</button>`}</div>`;
     };
     this.openModal(`<div class="modal-box panel stp-box">
       <div class="ms-bar"><h2>Stamps</h2><button class="btn small secondary ms-x" data-mact="stamps-close" aria-label="Close">✕</button></div>
@@ -340,7 +346,8 @@ export const CardsUI = {
     if (!e) return;
     if (!e.owned) {
       if (e.set === 'medal') this.toast(`${MEDALS[e.k].name} card: you get it when you ${MEDALS[e.k].desc.replace(/^had/, 'have')}.`);
-      else this.toast(`${numTag(e)}: a ${TIERS[e.tier].name} card. Find it in card packs at the Merchant.`);
+      else if (e.ser === 2) this.toast(`${numTag(e)}: a ${TIERS[e.tier].name} Wild card. Find it in Wild Packs at the Merchant${wildOpen() ? '' : ', once you win North Gate Lv 1'}.`);
+      else this.toast(`${numTag(e)}: a ${TIERS[e.tier].name} card. Find it in Hearthvale Packs at the Merchant.`);
       return;
     }
     this.cardFrom = from || null;
@@ -403,7 +410,7 @@ export const CardsUI = {
   },
   packCardHTML(id) {
     const c = CARD_BY_ID[id], T = TIERS[c.tier], n = copies(id), L = cardLevel(id), need = toNext(id);
-    const who = c.face?.startsWith('npc:') && c.cat === 'people' ? NPCS[c.face.slice(4)]?.role || 'Hearthvale' : c.face?.startsWith('hero:') && c.cat === 'people' ? 'Ranger trainee' : CAT_ONE[c.cat];
+    const who = c.sub || (c.face?.startsWith('npc:') && c.cat === 'people' ? NPCS[c.face.slice(4)]?.role || 'Hearthvale' : c.face?.startsWith('hero:') && c.cat === 'people' ? 'Ranger trainee' : CAT_ONE[c.cat]);
     const pips = LEVEL_NAMES.map((nm, i) => `<i class="${i < L ? 'on' : ''}" title="${nm}"></i>`).join('');
     return `<article class="mc-card pk-card lv${L} ${c.tier === 'L' ? 'mc-star' : ''}" style="--c1:${T.color};--c2:${T.dark}">
       <div class="mc-top"><div class="mc-nm"><small>${esc(who)}</small>${esc(c.name)}</div><div class="mc-badge pk-gem" style="--t1:${T.color}">${c.tier}</div></div>
@@ -411,7 +418,7 @@ export const CardsUI = {
       <div class="mc-stats"><div class="mc-r"><span>${LEVEL_NAMES[L - 1]} frame</span><b class="pk-pips">${pips}</b></div>
         <div class="mc-r"><span>Copies</span><b>${n}${need != null ? ` · ${need} more for ${LEVEL_NAMES[L]}` : ' · top level'}</b></div>
         <div class="mc-flav">${esc(c.flav)}</div></div>
-      <div class="mc-foot"><span>#${String(c.num).padStart(3, '0')}/${PACK_CARDS.length} · Hearthvale</span><span>${T.name}</span></div></article>`;
+      <div class="mc-foot"><span>#${String(c.num).padStart(3, '0')}/${SERIES[c.ser].first + 99} · ${SERIES[c.ser].name}</span><span>${T.name}</span></div></article>`;
   },
   closeCard() {
     this.el.modal.classList.remove('card-modal');
@@ -539,20 +546,25 @@ export const CardsUI = {
       case 'bnd-card': this.showCardKey(el.dataset.key, this.modalKind === 'dexsheet' ? this.dexSel : null, el); return true;
       case 'card-step': this.cardStep(+el.dataset.d); return true;
       case 'card-close': this.closeCard(); return true;
-      case 'bnd-set': { const v = this.bndView(); v[el.dataset.f] = el.dataset.v; v.pg[v.sec] = 0; this.showSurvilection(); return true; }
+      case 'bnd-set': { const v = this.bndView(); v[el.dataset.f] = el.dataset.v; v.pg[pgKey(v)] = 0; this.showSurvilection(); return true; }
       case 'bnd-sec': { // a section of the binder: its own page stays where you left it; filters it can't use go
-        const v = this.bndView(), s = el.dataset.s;
-        if (v.sec === s || !SECS[s]) return true;
-        v.sec = s;
+        const v = this.bndView(), s = el.dataset.s, ser = +el.dataset.ser || v.ser;
+        if ((v.sec === s && v.ser === ser) || !SECS[s]) return true;
+        if (s === 'pack' && ser !== v.ser) v.cat = 'all'; // (1.44) each series has its own kinds
+        v.sec = s; v.ser = ser;
         if (s === 'medal' && !MEDAL_TIERS.includes(v.tier)) v.tier = 'all';
         if (s === 'medal' && v.sort === 'level') v.sort = 'num';
         Audio.play('click');
         this.showSurvilection(); return true;
       }
       case 'bnd-more': { const v = this.bndView(); v.open = !v.open; this.showSurvilection(); return true; }
-      case 'bnd-reset': { const v = this.bndView(); Object.assign(v, { show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num' }); v.pg[v.sec] = 0; this.showSurvilection(); return true; }
+      case 'bnd-reset': { const v = this.bndView(); Object.assign(v, { show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num' }); v.pg[pgKey(v)] = 0; this.showSurvilection(); return true; }
       case 'bnd-page': this.bndTurn(+el.dataset.d); return true;
-      case 'bnd-shop': this.m6 = { pick: {}, n: 1, ...(this.m6 || {}), sec: 'packs' }; this.showMerchant(); return true;
+      case 'bnd-shop': { // (1.44) the Wild Pack when the Wild cards are open
+        const m = (this.m6 = { pick: {}, n: 1, ...(this.m6 || {}), sec: 'packs' }), v = this.bndView();
+        if (v.sec === 'pack') m.pick = { ...m.pick, packs: v.ser === 2 ? 'p:wild' : 'p:basic' };
+        this.showMerchant(); return true;
+      }
       case 'bnd-open': this.dexTab = 'cards'; this.bndView().sec = 'pack'; this.showSurvilection(); return true;
       case 'stamps-open': case 'stamps-close': case 'stamp-trade': case 'stamp-mythic': case 'stamp-pick': case 'stamp-n': case 'stamp-go': this.stampAct(act, el); return true;
     }

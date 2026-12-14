@@ -12,10 +12,9 @@ import { Box, monStats, monPower } from './collection.js';
 import { DEX_IDS, SPECIES, FINAL_IDS, EVOLVED_IDS } from '../content/species.js';
 import { PASSIVES } from '../content/skills.js';
 import { GEAR_SETS, HERO_SETS } from '../content/gear.js';
-import { PACK_CARDS } from '../content/packcards.js';
 import { CARD_MONS } from '../content/cards.js';
 import { MEDAL_IDS } from './achievements.js';
-import { cardLevel, MAX_LEVEL } from './cardpacks.js';
+import { cardLevel, MAX_LEVEL, ALL_CARDS } from './cardpacks.js';
 import { armorPct } from './armor.js';
 import { Infini } from './infini.js';
 
@@ -35,11 +34,11 @@ export const CARD_PTS = { C: 1, U: 2, R: 3, E: 5, L: 8 };
 const MEDAL_PTS = (k) => (k === 'master' ? 10 : 2);
 export function cardScore() {
   let n = 0;
-  for (const c of PACK_CARDS) n += (CARD_PTS[c.tier] || 0) * cardLevel(c.id);
+  for (const c of ALL_CARDS) n += (CARD_PTS[c.tier] || 0) * cardLevel(c.id); // (1.44) both series
   for (const sp of CARD_MONS) for (const k of MEDAL_IDS) if (Box.data.dex[sp]?.medals?.[k]) n += MEDAL_PTS(k);
   return n;
 }
-export const CARD_SCORE_MAX = PACK_CARDS.reduce((n, c) => n + (CARD_PTS[c.tier] || 0) * MAX_LEVEL, 0) + CARD_MONS.length * MEDAL_IDS.reduce((n, k) => n + MEDAL_PTS(k), 0);
+export const CARD_SCORE_MAX = ALL_CARDS.reduce((n, c) => n + (CARD_PTS[c.tier] || 0) * MAX_LEVEL, 0) + CARD_MONS.length * MEDAL_IDS.reduce((n, k) => n + MEDAL_PTS(k), 0);
 // The hero's Power: the same sum as a survivalmon's (monPower), from the hero's stats as a run starts
 // (gear, sets, Training Hall and the team's passives; never the run's own cards): Attack, Attack speed,
 // crit chance, Max HP and armor.

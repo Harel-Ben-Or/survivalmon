@@ -2,6 +2,7 @@
 // gifts (systems/daily.js). It opens only from its town button, which glows with how many prizes wait:
 // no pop-up of its own. Claiming shows what you got inside the window; card packs then open like bought ones.
 import { iconURL } from '../gfx/assets.js';
+import { packPicHTML } from '../systems/cardpacks.js';
 import { artURL } from '../gfx/art.js';
 import { Daily, LOGIN, BIG_DAYS, DAILY_REW, DAILY_BONUS, WEEKLY_REW, WEEKLY_BONUS, untilTomorrow, untilMonday } from '../systems/daily.js';
 import { TIERS as GEAR_TIERS } from '../content/gear.js';
@@ -9,7 +10,7 @@ import { Audio } from '../core/audio.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
-const packImg = (kind) => `assets/cards/pack_${kind}.png`;
+// (1.44) the pack pictures are one sheet (packPicHTML)
 const TABS = [
   { id: 'login', name: 'Login' },
   { id: 'daily', name: 'Daily' },
@@ -22,7 +23,7 @@ const num = (have, m) => (m.unit === 'play' ? `${Math.floor(have / 60)}/${Math.f
 
 // a prize's picture: a currency icon, a gear piece (in its tier's colour) or a card pack
 function partPic(p) {
-  if (p.pack) return `<img class="rw-pack" src="${packImg(p.pack)}" alt="">`;
+  if (p.pack) return packPicHTML(p.pack, 'rw-pack');
   if (p.gear) { const ic = p.ic || Daily.gearIconFor(p.gear); return `<i class="rw-gear" style="--tc:${GEAR_TIERS[p.gear].color}">${ic ? `<img class="px" src="${icon(ic, 3)}" alt="">` : ''}</i>`; }
   if (p.mon) return `<img class="px rw-mon" src="${artURL('creature', p.mon)}" alt="">`; // (1.31) a survivalmon that hatched from a prize egg
   return p.ic ? `<img class="px" src="${icon(p.ic, 2)}" alt="">` : '';

@@ -2068,7 +2068,10 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
   .bk-wrap { flex-direction: row; align-items: flex-start; }
   .bk-side { flex: none; width: 172px; flex-direction: column; align-items: stretch; }
   .bk-tabs { flex-direction: column; }
-  .bk-tools { flex-direction: column; align-items: stretch; }
+  .bk-tools { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .bk-tools > .bk-show, .bk-tools > .pg-tool:not(.bk-stamps), .bk-tools > .bk-shop:last-child { grid-column: 1 / -1; }
+  .bk-tools > .bk-shop, .bk-tools > .bk-stamps { min-width: 0; padding-inline: 4px; white-space: nowrap; } /* (1.44) Card packs + Stamps share a row */
+  .bk-tab { min-height: 32px; } /* (1.44) three tabs now */
   .bk-bonus { flex-basis: auto; }
   .bk-show { display: grid; grid-template-columns: 1fr 1fr; }
   .bk-nav { flex: 1; min-width: 0; }
@@ -2156,11 +2159,17 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 /* the pack's name on its blank banner (the banner sits 26% down the art) */
 .pk-title { position: absolute; left: 0; right: 0; top: 26%; translate: 0 -50%; text-align: center; font: 700 8.4cqw/1 var(--font-title); color: #4a2a14; letter-spacing: .2px; pointer-events: none; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
 .pk-pack.premium .pk-title { top: 25.3%; color: #4b1670; font-size: 9.5cqw; }
+.pk-pack.wild .pk-title { color: #2c4a1c; } /* (1.44) the Wild Packs */
+.pk-pack.wildp .pk-title { top: 24.2%; color: #14432a; font-size: 7.4cqw; }
+.pk-pack.great .pk-title { color: #1b2d66; } .pk-pack.royal .pk-title { color: #6a0f22; } /* (1.44) the Great and Royal Packs */
+.pk-pack.wildg .pk-title { color: #1d4a28; font-size: 7.6cqw; } .pk-pack.wildr .pk-title { top: 25%; color: #5a3410; font-size: 7.6cqw; }
 .pk-pack img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 .pk-open { display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; }
 .pk-pack.big { width: min(40vh, 200px); cursor: pointer; animation: pkWobble 1.6s ease-in-out infinite;
   filter: drop-shadow(0 0 16px rgba(140,240,200,.45)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
 .pk-pack.big.premium { filter: drop-shadow(0 0 20px rgba(210,150,255,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.pk-pack.big.wildp { filter: drop-shadow(0 0 20px rgba(120,230,150,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.pk-pack.big.royal, .pk-pack.big.wildr { filter: drop-shadow(0 0 18px rgba(255,200,90,.55)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
 .pk-hint { color: var(--muted); transition: opacity .2s; }
 .pk-open.tearing .pk-pack.big { animation: pkBurst .38s ease-in forwards; }
 .pk-open.tearing .pk-hint { opacity: 0; }
@@ -3160,6 +3169,7 @@ body.in-scene .ult-btn { visibility: hidden !important; }
 .u5-of.on { box-shadow: inset 0 0 0 2px var(--gold); background: var(--p2) !important; }
 .u5-of .tp { position: relative; width: 38px; height: 38px; display: grid; place-items: center; flex: none; }
 .u5-of .tp > img { width: 38px; height: 38px; object-fit: contain; }
+.u5-of .tp > img.pkpic { width: auto; } /* (1.44) a pack from the sheet keeps its own shape */
 .u5-of > b { font: 800 10px/1.15 var(--font); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .u5-of .tg { position: absolute; right: -3px; bottom: -3px; min-width: 14px; height: 14px; border-radius: 7px; background: var(--p0); color: #fff; font: 900 9px/14px var(--font); font-style: normal; text-align: center; padding: 0 3px; box-sizing: border-box; box-shadow: 0 0 0 1px var(--p3); }
 .u5-of .tp > img.st { position: absolute; right: -6px; top: -4px; width: 16px; height: 16px; filter: drop-shadow(0 0 3px rgba(255,216,74,.8)); }
@@ -3174,6 +3184,7 @@ body.in-scene .ult-btn { visibility: hidden !important; }
 .u5-of.pk > b { font: 600 11.5px/1 var(--font-title); }
 .u5-of.pk .tg { right: -6px; bottom: -2px; min-width: 18px; height: 18px; font-size: 10px; line-height: 18px; border-radius: 9px; }
 .u5-of.pk .cnt { font-size: 16px; }
+.u5-of .tg.lk { background: #2b2f3a; font-size: 9px; } /* (1.44) a Wild Pack before North Gate Lv 1 */
 .u5-of .fr { position: absolute; top: -4px; right: -10px; background: #3fbf6a; color: var(--ink); font: 900 9px/1 var(--font); font-style: normal; padding: 3px 5px; border-radius: 6px; transform: rotate(8deg); }
 /* a price: one chip per thing it costs, on a pill in that currency's colour */
 .u5-pc { display: inline-flex; align-items: center; gap: 2px; font: 800 10.5px/1 var(--font); color: inherit; white-space: nowrap; }

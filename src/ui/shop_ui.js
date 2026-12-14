@@ -12,8 +12,7 @@ import { ITEMS, GRADES, SHOP_CAP, STACK_MAX, itemPrice, itemName, itemText, item
 import { Meta, MAT_KEYS } from '../systems/meta.js';
 import { Box, rollSkills } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
-import { PACKS, TIERS, TIER_IDS, freePackReady, packOwnedCount, packsHeld, packsHeldTotal, buyPacks, takeFreePack } from '../systems/cardpacks.js';
-import { PACK_CARDS } from '../content/packcards.js';
+import { PACKS, PACK_KINDS, FREE_KINDS, SERIES, TIERS, TIER_IDS, freePackReady, anyFreePack, packOpen, packOwnedCount, packsHeld, packsHeldTotal, buyPacks, takeFreePack, packPicHTML, wildOpen } from '../systems/cardpacks.js';
 import { coinURL } from '../systems/monweapons.js';
 import { Audio } from '../core/audio.js';
 import { xBtn } from './xbtn.js';
@@ -385,7 +384,8 @@ const price = (c, n = 1) => KEYS.filter((k) => c[k]).map((k) => `<span class="u5
 const afford = (c) => Math.min(9999, ...KEYS.filter((k) => c[k]).map((k) => Math.floor(have(k) / c[k])));
 const tone = (c) => (c.shards ? 'sh' : 'y');
 const pill = (c) => `<span class="u5-pl ${c.shards ? 'sh' : ''}">${price(c)}</span>`;
-const PACK_PIC = (k) => `assets/cards/pack_${k}.png`;
+// (1.44) a pack's picture comes from the one sheet of all 8 (packPicHTML); other offers have a picture file
+const picOf = (x) => x.ph || img(x.pic);
 const SV = {
   clock: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm-.8 3h1.6v3.7l2.6 1.6-.8 1.3-3.4-2.1z',
   chev: 'M5.5 2.5 11 8l-5.5 5.5L4 12l4-4-4-4z',
@@ -394,17 +394,23 @@ const SV = {
 const sv = (k) => `<svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="${SV[k]}"/></svg>`;
 const untilMidnight = () => { const d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d; return `${Math.floor(m / 3.6e6)}h ${String(Math.floor((m % 3.6e6) / 6e4)).padStart(2, '0')}m`; };
 const odds = (P) => `<div class="u5-od">${TIER_IDS.map((t) => `<span style="--t:${TIERS[t].color}" title="${TIERS[t].name}"><i></i>${P.odds[t]}%</span>`).join('')}</div>`;
-const collection = () => `<b class="u5-cc">${packOwnedCount()}</b> / ${PACK_CARDS.length} cards`;
+// (1.44) how many cards you have of each series
+const collection = () => `Hearthvale <b class="u5-cc">${packOwnedCount(1)}</b>/100 · Wild <b class="u5-cc">${packOwnedCount(2)}</b>/100`;
+const WILD_LOCK = 'Opens when you win North Gate Lv 1';
 const M6_SECS = ['packs', 'gear', 'goods', 'eggs', 'mats'];
 const railBtn = (act, k, on, pic, name, dot = '') => `<button class="${k === on ? 'on' : ''}" data-mact="${act}" data-s="${k}" aria-pressed="${k === on}">${pic}<span>${name}</span>${dot}</button>`;
 
 // ---------------------------------------------------------------- the offers: one shape for every section
 // key, kind, pic, name, text, cost (for one), limit (most you may buy now, before money), held (and its label), tag, note
 function packOffers() {
-  const list = ['basic', 'premium'].map((k) => ({ key: `p:${k}`, kind: 'pack', id: k, pic: PACK_PIC(k), name: PACKS[k].name, text: PACKS[k].text, P: PACKS[k], cost: PACKS[k].cost, limit: 999,
-    held: packsHeld(k), heldLabel: 'In your bag', note: 'Goes to your bag: open it there' }));
-  if (freePackReady()) list.push({ key: 'p:free', kind: 'free', id: 'basic', pic: PACK_PIC('basic'), name: 'Free pack', text: 'Your first Hearthvale Pack is free. It goes to your bag.', cost: {}, limit: 1 });
-  return list;
+  // (1.44) four packs a series (Pack, Great, Royal, Premium), a row each; the Wild ones show from the start, locked
+  // until North Gate Lv 1 is won; a series' first Pack is free: that tile wears a FREE ribbon until it's taken
+  return PACK_KINDS.map((k) => {
+    const P = PACKS[k], open = packOpen(k), free = freePackReady(k);
+    return { key: `p:${k}`, kind: free ? 'free' : 'pack', id: k, ph: packPicHTML(k), name: P.name, short: P.short, ser: P.series, P, cost: free ? {} : P.cost,
+      text: free ? `Your first ${P.name} is free. It goes to your bag.` : P.text, locked: !open, limit: free ? 1 : open ? 999 : 0,
+      held: packsHeld(k), heldLabel: 'In your bag', note: open ? 'Goes to your bag: open it there' : WILD_LOCK };
+  });
 }
 function eggOffers(bought) {
   const today = eggOfferSpecies();
@@ -446,18 +452,21 @@ export const MerchantUI = {
     this.m6list = list;
     const lv = Meta.buildingLevel('merchant'), knew = Meta.tipSeen('b_merchant'); // (before this visit's first tip)
     // (1.42, the owner: no Skyfall section) each section sells one kind of thing; what costs shards is purple there
-    const rail = `<nav class="u5-rail" aria-label="Merchant sections">${railBtn('m6-sec', 'packs', st.sec, img(PACK_PIC('basic'), 'pk'), 'Packs', freePackReady() ? '<i class="u5-dot">1</i>' : '')}
+    const rail = `<nav class="u5-rail" aria-label="Merchant sections">${railBtn('m6-sec', 'packs', st.sec, packPicHTML('basic', 'pk'), 'Packs', anyFreePack() ? `<i class="u5-dot">${FREE_KINDS.filter((k) => freePackReady(k)).length}</i>` : '')}
       ${railBtn('m6-sec', 'gear', st.sec, img(icon('gear_helmet')), 'Gear')}${railBtn('m6-sec', 'goods', st.sec, img(icon('it_power')), 'Goods')}
       ${railBtn('m6-sec', 'eggs', st.sec, img(icon('egg_mystery')), 'Eggs')}${railBtn('m6-sec', 'mats', st.sec, img(icon('mat_iron')), 'Materials')}</nav>`;
     const tools = `<button class="u5-b gh sm u5-stall" data-mact="bld5" data-b="merchant" aria-label="The Merchant's stall: level ${lv}, upgrade">${sv('up')}Stall Lv ${lv}</button>`;
     const clock = `<span class="u5-mu u5-clk">${sv('clock')} new in ${untilMidnight()}</span>`;
     const tile = (x) => `<button class="u5-of ${x.key === o?.key ? 'on' : ''} ${x.mystery ? 'mys' : ''} ${x.limit < 1 ? 'off' : ''}" data-mact="m6-pick" data-k="${x.key}" ${x.tc ? `style="--tc:${x.tc}"` : ''} aria-label="${esc(x.name)}">
-      <span class="tp">${img(x.pic)}${x.star ? img(icon('egg_star'), 'st') : ''}${x.mystery ? '<i class="q">?</i>' : ''}${x.tag ? `<i class="tg">${x.tag}</i>` : ''}</span><b>${esc(x.short || x.name)}</b>${pill(x.cost)}</button>`;
+      <span class="tp">${picOf(x)}${x.star ? img(icon('egg_star'), 'st') : ''}${x.mystery ? '<i class="q">?</i>' : ''}${x.tag ? `<i class="tg">${x.tag}</i>` : ''}</span><b>${esc(x.short || x.name)}</b>${pill(x.cost)}</button>`;
     let title, mid, grid;
     if (st.sec === 'packs') {
       title = 'Card packs'; mid = `<span class="u5-mu">${collection()}</span>`;
-      grid = `<div class="u5-g u5-og pk">${list.map((x) => `<button class="u5-of pk ${x.key === o?.key ? 'on' : ''}" data-mact="m6-pick" data-k="${x.key}" aria-label="${esc(x.name)}">
-        <span class="tp">${img(x.pic)}${x.kind === 'free' ? '<i class="fr">FREE</i>' : `<i class="tg">${x.held}</i>`}</span><b>${esc(x.name)}</b>${x.kind === 'free' ? '<span class="u5-pl gift">Free</span>' : pill(x.cost)}</button>`).join('')}</div>`;
+      const ptile = (x) => `<button class="u5-of pk ${x.key === o?.key ? 'on' : ''} ${x.locked ? 'off' : ''}" data-mact="m6-pick" data-k="${x.key}" aria-label="${esc(x.name)}">
+        <span class="tp">${x.ph}${x.kind === 'free' ? '<i class="fr">FREE</i>' : x.locked ? '<i class="tg lk" aria-hidden="true">🔒</i>' : `<i class="tg">${x.held}</i>`}</span><b>${esc(x.short)}</b>${x.kind === 'free' ? '<span class="u5-pl gift">Free</span>' : pill(x.cost)}</button>`;
+      // (1.44) a row for each series
+      const row = (ser) => `<div class="u5-sh">${SERIES[ser].name} cards${ser === 2 && !wildOpen() ? ` <span class="u5-mu">🔒 ${WILD_LOCK}</span>` : ''}</div>${list.filter((x) => x.ser === ser).map(ptile).join('')}`;
+      grid = `<div class="u5-g u5-og pk">${row(1)}${row(2)}</div>`;
     } else {
       title = { gear: 'Gear', goods: 'Goods', eggs: 'Eggs', mats: 'Materials' }[st.sec];
       mid = { gear: `<span class="u5-mu">for ${esc(Meta.heroName(Meta.hero))}</span>${clock}`, goods: `<span class="u5-mu">Grade ${GRADES[lv - 1]} · for your bag, up to ${SHOP_CAP} of each a run</span>`,
@@ -468,21 +477,21 @@ export const MerchantUI = {
     this.el.select.querySelector('.u5-pn')?.classList.add('u5-mp');
     this.bindHold6();
     if (this.bld5) this.showBld5(this.bld5); // the stall's upgrade panel stays open while it builds
-    if (st.sec === 'packs') this.tip('cardpacks');
+    if (st.sec === 'packs') { const old = Meta.tipSeen('cardpacks'); this.tip('cardpacks'); if (old) this.tip('packtiers'); else Meta.markTip('packtiers'); if (packOpen('wild')) this.tip('wildpacks'); } // (1.44)
     if (knew) this.tip('shop142'); else Meta.markTip('shop142'); // the new look's tip only for those who knew the old one
   },
   // how many of an offer you can buy now (what's left to buy, and what you can pay for)
-  m6Max(o) { return o.kind === 'free' ? (freePackReady() ? 1 : 0) : Math.min(o.limit, afford(o.cost)); },
+  m6Max(o) { return o.kind === 'free' ? (freePackReady(o.id) ? 1 : 0) : Math.min(o.limit, afford(o.cost)); },
   m6Panel(o) {
     const st = this.m6, max = this.m6Max(o), n = Math.max(1, Math.min(st.n, max || 1));
     st.n = n;
-    const pic = o.kind === 'pack' || o.kind === 'free' ? `<span class="u5-mpk">${img(o.pic)}</span>` : `<span class="u5-big" ${o.tc ? `style="--tc:${o.tc}"` : ''}>${img(o.pic)}</span>`;
+    const pic = o.kind === 'pack' || o.kind === 'free' ? `<span class="u5-mpk">${picOf(o)}</span>` : `<span class="u5-big" ${o.tc ? `style="--tc:${o.tc}"` : ''}>${picOf(o)}</span>`;
     const head = `<div class="u5-mh">${pic}<div><div class="u5-mn">${esc(o.name)}</div>${o.grade ? `<span class="u5-gr">Grade ${o.grade}</span>` : ''}</div></div>`;
     if (o.kind === 'free') return `${head}<p class="u5-mt">${esc(o.text)}</p><span class="u5-sp"></span><button class="u5-b gift u5-go" data-mact="m6-buy">Take it</button>`;
     const gain = st.gain && st.gain.key === o.key && performance.now() - st.gain.at < 1600 ? `<em class="u5-gain" style="animation-delay:-${Math.round(performance.now() - st.gain.at)}ms">+${st.gain.n}</em>` : '';
     const held = o.heldLabel ? `<div class="u5-kv"><span>${o.heldLabel}</span><b>${gain}${short(o.held)}</b></div>` : '';
     const daily = o.daily ? `<div class="u5-kv"><span>Today</span><b>${o.limit ? `${o.limit} left` : 'sold out'} · ${o.daily} a day</b></div>` : '';
-    const cant = o.limit < 1 ? (o.kind === 'goods' ? 'Your bag is full of these' : o.daily ? 'Sold out today' : 'You have it with all 5 stars') : '';
+    const cant = o.limit < 1 ? (o.locked ? 'Win North Gate Lv 1 first' : o.kind === 'goods' ? 'Your bag is full of these' : o.daily ? 'Sold out today' : 'You have it with all 5 stars') : '';
     return `${head}<p class="u5-mt">${esc(o.text)}</p>${o.P ? odds(o.P) : ''}${held}${daily}<span class="u5-sp"></span>
       <div class="u5-step"><button data-mact="m6-n" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="One less">−</button><b>${n}</b><button data-mact="m6-n" data-d="1" ${n >= max ? 'disabled' : ''} aria-label="One more">+</button></div>
       <button class="u5-b ${tone(o.cost)} u5-go" data-mact="m6-buy" ${max >= 1 ? '' : 'disabled'}>${cant || `Buy ${n} ${price(o.cost, n)}`}</button>${o.note ? `<span class="u5-mu u5-note">${o.note}</span>` : ''}`;
@@ -520,7 +529,7 @@ export const MerchantUI = {
   // buys n of the offer in the panel: what was bought, or 0
   buy6(o, n) {
     switch (o.kind) {
-      case 'free': return takeFreePack() ? 1 : 0;
+      case 'free': return takeFreePack(o.id) ? 1 : 0;
       case 'pack': return buyPacks(o.id, n) ? n : 0;
       case 'goods': {
         const g = Meta.buildingLevel('merchant');
@@ -565,7 +574,7 @@ export const MerchantUI = {
       wallet: [...money.map((m) => ({ key: `w:${m.id}`, kind: 'money', pic: icon(m.ic, 3), name: m.name, short: m.short, n: m.n, from: m.from, for: m.for, shop: { coins: 'goods', shards: 'eggs' }[m.id] || (MAT_KEYS.includes(m.id) ? 'mats' : null) })),
         ...BASE_IDS.map((l) => ({ key: `c:${l}`, kind: 'mcoin', mon: true, pic: coinURL(l), name: `${SPECIES[l].name} coins`, short: SPECIES[l].name, n: Box.speciesCoins(l),
           from: `Freeing ${SPECIES[l].name}s and their breeds`, for: `${SPECIES[l].name} upgrades and stars at the Ranch` }))],
-      packs: ['basic', 'premium'].map((k) => ({ key: `p:${k}`, kind: 'pack', id: k, pic: PACK_PIC(k), name: PACKS[k].name, text: PACKS[k].text, P: PACKS[k], n: packsHeld(k), max: Math.min(100, packsHeld(k)) })),
+      packs: PACK_KINDS.filter((k) => packOpen(k) || packsHeld(k)).map((k) => ({ key: `p:${k}`, kind: 'pack', id: k, ph: packPicHTML(k), name: PACKS[k].name, short: PACKS[k].short, ser: PACKS[k].series, text: PACKS[k].text, P: PACKS[k], n: packsHeld(k), max: Math.min(100, packsHeld(k)) })),
       goods: Meta.bagList().map((x) => ({ key: `g:${x.id}:${x.g}`, kind: 'goods', pic: icon(x.item.icon, 3), name: x.item.name, short: itemName(x.id, x.g), grade: GRADES[x.g - 1], text: itemText(x.id, x.g), n: x.n })),
     };
     const list = lists[st.sec], o = list.find((x) => x.key === st.pick[st.sec]) || list.find((x) => x.n > 0) || list[0];
@@ -573,15 +582,18 @@ export const MerchantUI = {
     this.b6list = list;
     const goodsN = Meta.bagList().reduce((s, x) => s + x.n, 0), packN = packsHeldTotal();
     const rail = `<nav class="u5-rail" aria-label="Bag sections">${railBtn('m6-bsec', 'wallet', st.sec, img(icon('coin')), 'Wallet')}
-      ${railBtn('m6-bsec', 'packs', st.sec, img(PACK_PIC('basic'), 'pk'), 'Packs', packN ? `<i class="u5-dot">${short(packN)}</i>` : '')}${railBtn('m6-bsec', 'goods', st.sec, img(icon('it_power')), 'Goods', goodsN ? `<i class="u5-dot n">${short(goodsN)}</i>` : '')}</nav>`;
-    const tile = (x) => `<button class="u5-of bg ${x.key === o?.key ? 'on' : ''} ${x.n ? '' : 'none'}" data-mact="m6-bpick" data-k="${x.key}" aria-label="${esc(x.name)}: ${x.n}"><span class="tp">${img(x.pic)}</span><b>${esc(x.short || x.name)}</b><span class="cnt">${short(x.n)}</span></button>`;
+      ${railBtn('m6-bsec', 'packs', st.sec, packPicHTML('basic', 'pk'), 'Packs', packN ? `<i class="u5-dot">${short(packN)}</i>` : '')}${railBtn('m6-bsec', 'goods', st.sec, img(icon('it_power')), 'Goods', goodsN ? `<i class="u5-dot n">${short(goodsN)}</i>` : '')}</nav>`;
+    const tile = (x) => `<button class="u5-of bg ${x.key === o?.key ? 'on' : ''} ${x.n ? '' : 'none'}" data-mact="m6-bpick" data-k="${x.key}" aria-label="${esc(x.name)}: ${x.n}"><span class="tp">${picOf(x)}</span><b>${esc(x.short || x.name)}</b><span class="cnt">${short(x.n)}</span></button>`;
     let mid, grid;
     if (st.sec === 'wallet') {
       mid = '<span class="u5-mu">coins, shards, Spirit Drops, materials and mon coins</span>';
       grid = `<div class="u5-g u5-og">${list.filter((x) => !x.mon).map(tile).join('')}<div class="u5-sh">Mon coins <span class="u5-mu">from freeing survivalmons</span></div>${list.filter((x) => x.mon).map(tile).join('')}</div>`;
     } else if (st.sec === 'packs') {
       mid = `<span class="u5-mu">${collection()}</span>`;
-      grid = `<div class="u5-g u5-og pk">${list.map((x) => `<button class="u5-of pk ${x.key === o?.key ? 'on' : ''} ${x.n ? '' : 'none'}" data-mact="m6-bpick" data-k="${x.key}" aria-label="${esc(x.name)}: ${x.n}"><span class="tp">${img(x.pic)}</span><b>${esc(x.name)}</b><span class="cnt">×${x.n}</span></button>`).join('')}</div>`;
+      const btile = (x) => `<button class="u5-of pk ${x.key === o?.key ? 'on' : ''} ${x.n ? '' : 'none'}" data-mact="m6-bpick" data-k="${x.key}" aria-label="${esc(x.name)}: ${x.n}"><span class="tp">${picOf(x)}</span><b>${esc(x.short)}</b><span class="cnt">×${x.n}</span></button>`;
+      // (1.44) a row for each series, as at the Merchant
+      const row = (ser) => { const r = list.filter((x) => x.ser === ser); return r.length ? `<div class="u5-sh">${SERIES[ser].name} cards</div>${r.map(btile).join('')}` : ''; };
+      grid = `<div class="u5-g u5-og pk">${row(1)}${row(2)}</div>`;
     } else {
       mid = `<span class="u5-mu">goods for runs · up to ${SHOP_CAP} of each a run</span>`;
       grid = list.length ? `<div class="u5-g u5-og">${list.map(tile).join('')}</div>` : '<p class="u5-none">No goods yet. The Merchant sells them.</p>';
@@ -592,7 +604,7 @@ export const MerchantUI = {
   },
   b6Panel(o) {
     const st = this.b6, shop = Meta.isUnlocked('merchant');
-    const pic = o.kind === 'pack' ? `<span class="u5-mpk">${img(o.pic)}</span>` : `<span class="u5-big">${img(o.pic)}</span>`;
+    const pic = o.kind === 'pack' ? `<span class="u5-mpk">${picOf(o)}</span>` : `<span class="u5-big">${picOf(o)}</span>`;
     if (o.kind === 'money' || o.kind === 'mcoin') {
       return `<div class="u5-mh">${pic}<div><div class="u5-mn">${esc(o.name)}</div><b class="u5-full">${o.n.toLocaleString('en-US')}</b></div></div>
         <div class="u5-ff"><span>From</span>${esc(o.from)}</div><div class="u5-ff"><span>For</span>${esc(o.for)}</div><span class="u5-sp"></span>
@@ -623,8 +635,8 @@ export const MerchantUI = {
         const got = this.buy6(o, Math.min(st.n, this.m6Max(o)));
         if (!got) { this.toast('Not enough to pay for that.'); return true; }
         Audio.play(o.kind === 'egg' || o.kind === 'gear' || o.kind === 'free' ? 'chest' : 'coin');
-        st.gain = { key: o.kind === 'free' ? 'p:basic' : o.key, n: got, at: performance.now() };
-        if (o.kind === 'free') st.pick.packs = 'p:basic';
+        st.gain = { key: o.kind === 'free' ? `p:${o.id}` : o.key, n: got, at: performance.now() };
+        if (o.kind === 'free') st.pick.packs = `p:${o.id}`;
         this.showMerchant();
         const mons = this.m6hatch;
         this.m6hatch = null;

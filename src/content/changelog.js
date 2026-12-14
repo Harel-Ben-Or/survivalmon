@@ -8,6 +8,15 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.44', date: '14 Dec 2026',
+    notes: [
+      { h: '🃏 Series 2: the Wild cards', t: '100 new Collection cards, #101 to #200, and every one of them is a survivalmon from past the gates: breed lines, level 1 and level 2 breeds, final forms, showdowns and seven Legends, each painted in its own art style. They open when you win North Gate Lv 1.' },
+      { h: '🛒 Four packs for each set', t: 'The Merchant now sells four packs for Hearthvale cards and four for Wild cards: the Pack (50,000 coins), the new Great Pack (150,000 coins, at least one Rare), the new Royal Pack (300,000 coins, at least one Epic) and the Premium Pack (100 Skyfall Shards), which now has the best odds of all. The 50,000-coin Pack is now harder to get a Legendary from (0.4%). Your first Wild Pack is free.' },
+      { h: '📖 A tab for each series', t: 'The binder has a tab for Hearthvale cards (Series 1) and one for Wild cards (Series 2). Frames, stamps, the cards\' bonus and the Hall of Fame card score count both series.' },
+      'A new big gift: collect every Wild card',
+    ],
+  },
+  {
     v: '1.43', date: '13 Dec 2026',
     notes: [
       'Fixed: on Android, the back and home buttons vanished right after a swipe brought them up, so they couldn\'t be pressed',

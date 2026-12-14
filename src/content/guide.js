@@ -150,7 +150,11 @@ export const TIPS = {
   cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. Each one makes your hero and team a tiny bit stronger, and they look great in your binder. Your first pack is free: take it here!", 'Packs you buy go into your 🎒 Bag (in the 📋 Menu). Open them there, one or up to 100 at once.', 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
   // (Dec 12) the cards' small bonus (systems/cardpacks.js CARD_BONUS), for everyone the first time the binder opens after it
   cardbonus: [{ t: 'Cards make you stronger now! Every Achievement card gives your hero and your whole team +0.15% Attack and Max HP. Every Collection card frame gives +0.03%, so a Rainbow card gives +0.15%. Small, but it all adds up.', focus: '.bk-bonus' }],
-  binder: [{ t: 'Your binder has two parts: Achievement cards, won by your basic mons, and Collection cards from packs. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
+  packtiers: [{ t: 'New card packs, {name}! The Great Pack and the Royal Pack cost more coins but hold rarer cards, and the Premium Pack now has the best odds of all. Tap a pack to see its odds.', focus: '.u5-og.pk' }], // (1.44) only for players who knew the old packs
+  binder: [{ t: 'Your binder has Achievement cards, won by your basic mons, and Collection cards from packs, in two series: Hearthvale and Wild. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
+  // (1.44) the Wild set (Series 2): at the Merchant once North Gate Lv 1 is won, and in the binder for those who knew it before
+  wildpacks: [{ t: 'The Wild set is open, {name}! 100 new Collection cards, all of them survivalmons from past the gates. Wild Packs come in the same four kinds as Hearthvale Packs, and your first one is free: take it here!', focus: '.u5-og.pk' }],
+  wildbinder: [{ t: 'Wild cards have their own tab now: Series 2, the survivalmons from past the gates. Their frames, stamps and bonus work just like the Hearthvale ones.', focus: '.bk-tabs' }],
   // (1.32) a new id, so players who learned about saved builds hear how starts work now; (1.36) and again, so
   // everyone hears that a Depth is a full 8:00 run now
   infini3: [{ t: "This portal leads straight to the Scar, {name}: Infiniwild. Every Depth is a full 8:00 run, like a gate, and every Depth is stronger than the one before.", focus: '.gc-irow' },

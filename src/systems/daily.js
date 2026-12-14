@@ -14,8 +14,7 @@ import { SPECIES, STONES, BASE_IDS, DEX_IDS } from '../content/species.js';
 import { HERO_SETS, GEAR_SETS, SLOTS, gearIcon, TIERS as GEAR_TIERS } from '../content/gear.js';
 import { MEDAL_IDS } from './achievements.js';
 import { CARD_MONS } from '../content/cards.js';
-import { PACK_CARDS } from '../content/packcards.js';
-import { PACKS, giftPack, packOwnedCount } from './cardpacks.js';
+import { PACKS, SERIES, giftPack, packOwnedCount } from './cardpacks.js';
 import { dayKey } from '../content/shop.js';
 import { Profiles } from './profiles.js';
 import { Analytics } from './analytics.js';
@@ -125,8 +124,10 @@ export const BIG_GIFTS = [
   { id: 'b_dex50', text: 'Find 50 different survivalmons', need: 50, have: known, rew: { shards: 500, egg: 3 } },
   { id: 'b_dex150', text: 'Find 150 different survivalmons', need: 150, have: known, rew: { shards: 1500, gear: ['l'] } },
   { id: 'b_dexAll', text: 'Find every survivalmon there is', need: DEX_IDS.length, have: known, rew: { shards: 5000, gear: ['M'] } },
-  { id: 'b_cards50', text: 'Collect 50 Collection cards', need: 50, have: packOwnedCount, rew: { shards: 800, packs: { premium: 3 } } },
-  { id: 'b_cardsAll', text: 'Collect every Collection card', need: PACK_CARDS.length, have: packOwnedCount, rew: { shards: 3000, gear: L(2) } },
+  { id: 'b_cards50', text: 'Collect 50 Collection cards', need: 50, have: () => packOwnedCount(), rew: { shards: 800, packs: { premium: 3 } } },
+  // (1.44) one for each series (the Hearthvale one was 'every Collection card' before the Wild set came)
+  { id: 'b_cardsAll', text: 'Collect every Hearthvale card', need: SERIES[1].cards.length, have: () => packOwnedCount(1), rew: { shards: 3000, gear: L(2) } },
+  { id: 'b_wildAll', text: 'Collect every Wild card', need: SERIES[2].cards.length, have: () => packOwnedCount(2), rew: { shards: 3000, gear: L(2) } },
   { id: 'b_medals42', text: 'Win 42 achievement cards', need: 42, have: medals, rew: { shards: 1000, gear: ['l'] } },
   { id: 'b_medalsAll', text: 'Win every achievement card', need: CARD_MONS.length * MEDAL_IDS.length, have: medals, rew: { shards: 4000, gear: ['M'] } },
   { id: 'b_depth10', text: 'Win Depth 3 in Infiniwild', need: 3, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 1000, seeds: 50 } },

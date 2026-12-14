@@ -578,7 +578,7 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
     'These cost {i:shard} Skyfall Shards (purple buttons). The day\'s eggs and the day\'s Legendary piece change every day at midnight.',
     { ul: ['**Gear** for the hero you play: Regular 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Eggs** from 20 to 1,000 shards (see [[eggs]]). They hatch at once.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
   ] },
-  { h: 'Card packs', body: ['The Merchant\'s Packs sell the Hearthvale Pack (50,000 coins) and the Premium Pack (100 shards), as many as you like. They wait in your **🎒 Bag** until you open them there. Your first pack is free: take it at the Merchant. See [[cards]].'] },
+  { h: 'Card packs', body: ['The Merchant\'s Packs sell four packs for each series, as many as you like: the **Pack** (50,000 coins), the **Great Pack** (150,000 coins), the **Royal Pack** (300,000 coins) and the **Premium Pack** (100 shards). The Hearthvale ones are there from the start, the Wild ones once you win North Gate Lv 1. The dearer the pack, the better its odds (see [[cards]]). They wait in your **🎒 Bag** until you open them there. Your first Hearthvale Pack and your first Wild Pack are free: take them at the Merchant. See [[cards]].'] },
 ] };
 
 const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **📜 Goals** is in the **📋 Menu** at the top right in town.", sections: [
@@ -714,12 +714,12 @@ const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The
 
 const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Survilection** (Quill), tab Cards. Packs are sold at the Merchant.', sections: [
   { h: 'Your binder', body: [
-    'The binder has two parts: **Achievement cards** and **Collection cards**. Each page holds 25 cards. Tap a card to see it big.',
+    'The binder has three tabs: **Achievement cards**, and the two series of **Collection cards**: **Hearthvale cards** (Series 1) and **Wild cards** (Series 2). Each page holds 25 cards. Tap a card to see it big.',
     'Show all cards, the ones you own, the ones you\'re missing or the new ones, and sort or filter them.',
   ] },
   { h: 'What cards give you', body: [
     'Every card makes your hero **and your whole team** a little stronger, for good: more **Attack** and **Max HP**.',
-    { tbl: [['Card', 'Bonus', 'All of them'], ['Each Achievement card', '+0.15%', '+12.6% (84 cards)'], ['Each Collection card frame', '+0.03% (Bronze 1 frame, Rainbow 5)', '+15% (100 cards at Rainbow)']] },
+    { tbl: [['Card', 'Bonus', 'All of them'], ['Each Achievement card', '+0.15%', '+12.6% (84 cards)'], ['Each Collection card frame', '+0.03% (Bronze 1 frame, Rainbow 5)', '+30% (all 200 at Rainbow)']] },
     'The binder shows what your cards give now, and the **📊 Stats** screen lists it as **Cards**.',
   ] },
   { h: 'Achievement cards', body: [
@@ -728,9 +728,11 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
     'Each one also pays 25 Spirit Drops. A Master card turns gold when that survivalmon reaches Lv 100.',
   ] },
   { h: 'Collection cards and packs', body: [
-    'There are **100** Collection cards: survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story. Each frame gives a tiny bonus (above), and they count in the Hall of Fame.',
-    { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], ['Hearthvale Pack', '50,000 {i:coin}', '60%', '25%', '10%', '4%', '1%'], ['Premium Pack', '100 {i:shard}', '25%', '33%', '25%', '13%', '4%']] },
-    'A pack holds 5 cards. A Premium Pack always has at least one Rare or better. Your **first Hearthvale Pack is free**. Packs are bought at the Merchant and wait in your **🎒 Bag** (see [[bag]]).',
+    'There are **200** Collection cards in two series of 100. Each frame gives a tiny bonus (above), and they count in the Hall of Fame.',
+    { ul: ['**Hearthvale** (Series 1, #001 to #100): survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story.', '**Wild** (Series 2, #101 to #200): only survivalmons, the ones you meet past the gates: breed lines, level 1 and level 2 breeds, final forms, showdowns and Legends. The Wild set opens when you win **North Gate Lv 1**.'] },
+    'Each series has four packs, with the same prices and odds in both. The odds are for each card:',
+    { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Always'], ['Pack', '50,000 {i:coin}', '66%', '24%', '7.5%', '2.1%', '0.4%', ''], ['Great Pack', '150,000 {i:coin}', '35%', '30%', '22%', '10%', '3%', 'a Rare or better'], ['Royal Pack', '300,000 {i:coin}', '20%', '30%', '28%', '15%', '7%', 'an Epic or better'], ['Premium Pack', '100 {i:shard}', '10%', '25%', '35%', '20%', '10%', 'an Epic or better']] },
+    'A pack holds 5 cards of its own series. Cheap packs give more cards for your coins (good for frames); dear ones give more rare cards. Your **first Hearthvale Pack is free**, and so is your **first Wild Pack**. Packs are bought at the Merchant and wait in your **🎒 Bag** (see [[bag]]).',
     'Open **one, or up to 100** packs at once from the Bag. One pack deals its 5 cards face down for you to turn. More than one shows everything they held in one grid: each card once, rarest first, with **×** how many copies, **NEW** on new cards and **▲** where a frame went up. Tap a card to see what it is. Under the grid are the stamps the packs made.',
   ] },
   { h: 'Frames', body: [
@@ -743,7 +745,7 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
       'A copy of a card that is already **Rainbow** becomes a **stamp** of its rarity.',
       '**5 stamps** make a copy of any card of that rarity you have that isn\'t Rainbow yet: tap the card, then **Use stamps**.',
       '**10 stamps** trade for 1 stamp of the next rarity.',
-      'Once all 7 Legendary cards are Rainbow, **10 Legendary stamps** buy a Mythic gear piece for the hero you play.',
+      'Once all 7 Legendary cards of a series are Rainbow, **10 Legendary stamps** buy a Mythic gear piece for the hero you play.',
     ] },
   ] },
 ] };
@@ -766,7 +768,7 @@ const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', wh
   ] },
   { h: 'Big gifts', body: [
     'One-time prizes for big moments, with lots of Skyfall Shards and Epic, Legendary or Mythic gear:',
-    { ul: ['Your first won run, and every gate won at Lv 1, 2, 3 and 4.', 'A survivalmon at Lv 50, 70 and 100.', 'Finding 50, 150 and every survivalmon.', '50 and all 100 Collection cards; 42 and all 84 achievement cards.', 'Winning Depth 3, 6, 12 and 25 in [[infini|Infiniwild]].'] },
+    { ul: ['Your first won run, and every gate won at Lv 1, 2, 3 and 4.', 'A survivalmon at Lv 50, 70 and 100.', 'Finding 50, 150 and every survivalmon.', '50 Collection cards, every Hearthvale card and every Wild card; 42 and all 84 achievement cards.', 'Winning Depth 3, 6, 12 and 25 in [[infini|Infiniwild]].'] },
     'Something you did before these came still counts: its gift is ready to claim.',
   ] },
 ] };
