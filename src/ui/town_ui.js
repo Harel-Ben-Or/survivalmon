@@ -21,6 +21,7 @@ import { pickTile, skillName, viewMons, listBar, gridTile, listTools, lvDrawer, 
 import { Ranking, CARD_SCORE_MAX } from '../systems/ranking.js';
 import { Cloud } from '../systems/cloud.js';
 import { RunSave } from '../systems/runsave.js';
+import { Offline } from '../systems/offline.js';
 import { TIERS } from '../content/skills.js';
 import { HERO_BOOST, HERO_UNLOCK } from '../content/gear.js';
 
@@ -83,6 +84,7 @@ export const TownUI = {
           <div class="t-list panel" hidden>
             <button class="t-item t-bag" data-act="mybag"><span>🎒</span>Bag<b></b></button>
             <button class="t-item t-rw" data-act="rewards"><span>🎁</span>Rewards<b></b></button>
+            <button class="t-item t-off" data-act="offline"><span>🎁</span>Offline reward<b></b></button>
             <button class="t-item t-goals" data-act="goals"><span>📜</span>Goals<b></b></button>
             <button class="t-item t-tree" data-act="tree"><span>🏹</span>Skill tree<b></b></button>
             <button class="t-item t-stx" data-act="mystats"><span>📊</span>Stats<b></b></button>
@@ -95,7 +97,7 @@ export const TownUI = {
       </div>`;
     this.tDropOpen = false;
     this.el.hud.classList.remove('hidden');
-    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), tree: this.el.hud.querySelector('.t-tree'), bag: this.el.hud.querySelector('.t-bag'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
+    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), off: this.el.hud.querySelector('.t-off'), tree: this.el.hud.querySelector('.t-tree'), bag: this.el.hud.querySelector('.t-bag'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
     this.last = {};
     this.updateCloudItem(); // (1.37) ☁️ Cloud save, once it's there
     this.updateRunChip(); // (1.37) ▶ Continue run, while a run left before its end waits
@@ -406,8 +408,11 @@ export const TownUI = {
     // (1.42) the Bag: how many card packs wait in it (just the number, no glow)
     const pk = packsHeldTotal();
     if (this.th.bag && this.last.tbag !== pk) { this.last.tbag = pk; this.th.bag.querySelector('b').textContent = pk ? String(pk) : ''; }
-    // (1.30) the Menu button at the top: everything inside it that waits for you, added up (the tree counts as one)
-    const waiting = (ready || 0) + (rw || 0) + (tl > 0 ? 1 : 0), menuKey = `${waiting}|${news}`;
+    // (1.46) the Offline reward: how many hours it holds
+    const off = Offline.ready ? Math.max(1, Math.floor(Offline.secs / 3600)) : 0;
+    if (this.th.off && this.last.toff !== off) { this.last.toff = off; this.th.off.classList.toggle('ready', off > 0); this.th.off.querySelector('b').textContent = off ? `${off} h` : ''; }
+    // (1.30) the Menu button at the top: everything inside it that waits for you, added up (the tree and the Offline reward count as one)
+    const waiting = (ready || 0) + (rw || 0) + (tl > 0 ? 1 : 0) + (off ? 1 : 0), menuKey = `${waiting}|${news}`;
     if (this.th.menu && this.last.tmenu !== menuKey) { this.last.tmenu = menuKey; this.th.menu.classList.toggle('ready', waiting > 0 || news); this.th.menu.querySelector('b').textContent = waiting ? String(waiting) : news ? 'NEW' : ''; }
   },
 

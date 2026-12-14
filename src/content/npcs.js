@@ -18,7 +18,7 @@ export const NPCS = {
     hello: 'Come in, {name}, come in. Mind the eggs, dear.',
     lines: [
       { max: 0, text: 'That egg you carried in is warm. Take it with you into the wild: eggs hatch with time spent out there.' },
-      { text: 'Eggs warm up while you are out in the wild. Bring them home safe and they hatch.' },
+      { text: 'An egg hatches with time, dear. It warms twice as fast while you are out in the wild, and slowly while you are away.' },
       { text: 'Every egg carries a bit of both parents. Luck decides which skills come through.' },
       { text: 'Since the star fell, the wild ones have turned strange. Every one you free is a little mon saved.' },
       { min: 1, text: 'Hollis was the best student I ever had. Stubborn as a mule. You have his look about you, {name}.' },

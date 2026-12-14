@@ -701,6 +701,16 @@ export const TownMode = {
       this.ui.showHatched(hatched, show);
     } else show();
   },
+  // (1.45) A bred egg that got ready while you're in town hatches right there (or from its nest's Hatch! button): its
+  // scene and card, then it walks with you if it joined the team, or goes to the Ranch.
+  hatchInTown(done) {
+    const hatched = Box.hatchReady();
+    if (!hatched.length) { done?.(); return; }
+    this.fillTownRanch();
+    const P = this.player;
+    for (const mon of hatched) if (Box.inTeam(mon.id) && !P.pets.some((p) => p.mon === mon)) { const pet = new Pet(this, mon); pet.x = P.x; pet.y = P.y + 8; P.pets.push(pet); }
+    this.ui.showHatched(hatched, done);
+  },
 
   updateTown(dt) {
     if (this.nextEvolveAsk()) return; // back from a run: a survivalmon that just became ready to evolve

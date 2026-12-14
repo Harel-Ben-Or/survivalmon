@@ -30,6 +30,7 @@ import { GuideUI } from './guide_ui.js';
 import { HandbookUI } from './handbook_ui.js';
 import { CardsUI } from './cards_ui.js';
 import { RewardsUI } from './rewards_ui.js';
+import { OfflineUI } from './offline_ui.js'; // (1.46)
 import { StatsUI } from './stats_ui.js';
 import { TreeUI } from './tree_ui.js';
 import { MW, mwText, mwDps, mwIconURL } from '../systems/monweapons.js';
@@ -1056,6 +1057,8 @@ export class UI {
       case 'goals': Audio.play('click'); this.openGoals(); break;
       case 'tdrop': this.toggleTDrop(); break;
       case 'rewards': Audio.play('click'); this.openRewards(); break;
+      case 'offline': this.showOffline(); break; // (1.46) the Offline reward, from the Menu
+      case 'off-claim': this.claimOffline(); break;
       case 'mystats': Audio.play('click'); if (this.modalKind === 'townmenu') this.closeModal(); this.openStats(); break;
       case 'stx-tab': case 'stx-hero': this.stxAct(t.dataset.act, t); break;
       case 'tree': if (this.modalKind === 'townmenu') this.closeModal(); this.openTree(); break;
@@ -1132,11 +1135,6 @@ export class UI {
       return;
     }
     if (this.screen === 'cloud' && !this.modalKind) { if (k === 'Escape') this.back(); return; } // (1.37)
-    if (this.modalKind === 'breedpreview') {
-      if (k === 'Escape') this.closeModal();
-      else if (k === 'Enter' || k === 'NumpadEnter') this.monsAct('breed', { dataset: {} });
-      return;
-    }
     if (this.modalKind === 'card') { if (k === 'Escape' || k === 'Enter') this.closeCard(); else if (k === 'ArrowLeft' || k === 'ArrowRight') this.cardStep(k === 'ArrowLeft' ? -1 : 1); return; }
     if (this.modalKind === 'pack') { if (k === 'Escape') this.packAct('pack-done'); else if (k === 'Enter' || k === 'Space') { e.preventDefault(); if (this.el.modal.querySelector('.pk-row')) this.packAct('pack-all'); else this.packTear(); } return; }
     if (this.modalKind === 'dexsheet') {
@@ -1228,6 +1226,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, StatsUI, TreeUI, MerchantUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, StatsUI, TreeUI, MerchantUI);
 
 export { iconOf };

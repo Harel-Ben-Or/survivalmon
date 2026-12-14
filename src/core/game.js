@@ -54,6 +54,7 @@ import { UI } from '../ui/ui.js';
 const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
 import { Tester } from '../systems/tester.js';
+import { Offline } from '../systems/offline.js';
 import { upgradeFrames, cardMods } from '../systems/cardpacks.js';
 export const REROLLS = { hero: 3, team: 3 }; // (Dec 12) free level-up card rerolls a run (ui.js reroll)
 import { townSources } from '../systems/stats.js';
@@ -414,7 +415,6 @@ export class Game {
     this.checkEvolve(P.pets.map((p) => p.mon)); // asked in town, once each (see checkEvolve)
     const hurt = Box.afterRun(P.pets, 0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest'));
     if (hurt && Meta.unlock('clinic')) this.unlockNote = 'The Clinic is open: heal your hurt survivalmons there.';
-    Box.warmEggs(this.time * this.hatchMult());
     Meta.count('chests', this.runStats.chests || 0); Meta.count('elites', this.runStats.elites || 0); // (1.30) for the missions
     Meta.bankMats(P.mats);
     Meta.addShards(P.shards || 0);
@@ -485,7 +485,6 @@ export class Game {
     const share = r.pool > 0 && mons.length ? Math.max(1, Math.floor(r.pool / mons.length)) : 0;
     for (const mon of mons) if (share) Box.addXp(mon, share);
     this.checkEvolve(mons);
-    Box.warmEggs(r.time || 0);
     Box.save();
     Meta.bankMats(r.mats || {});
     Meta.addShards(r.shards || 0);
@@ -507,6 +506,7 @@ export class Game {
     this.checkOrientation();
     // once a second: medals and achievements to announce (in a run, a house or the town)
     if (['world', 'house', 'town'].includes(this.mode) && (this.newsT = (this.newsT || 0) - dt) <= 0) { this.newsT = 1; this.checkNews(); }
+    if (this.mode !== 'boot' && (this.eggT = (this.eggT || 0) - dt) <= 0) { this.eggT = 1; this.tickEggs(); this.tickOffline(); } // (1.45) the egg clock, (1.46) the Offline reward
     if (Input.wasPressed('KeyM')) { const m = Audio.toggleMute(); this.toast(m ? 'Sound off' : 'Sound on'); }
     if (this.scene) this.updateScene(dt); // a story scene on the map: everything else waits
     else if (this.ui.guide) { /* the guide's box is open: the run and the town wait */ }
@@ -1056,6 +1056,22 @@ export class Game {
     });
   }
   hatchMult() { return 1 + Meta.buildingBonus('hatchery', 'speed') + Shrine.bonus('hatch'); }
+  // (1.45) Once a second: the egg clock (Box.eggTick; twice as fast in a run, Tower Defense too). An egg that gets ready in a
+  // run says so and hatches when you come home; in town it hatches right away while you walk (nothing open over the town).
+  tickEggs() {
+    const inRun = ['world', 'house', 'td'].includes(this.mode);
+    const ready = Box.eggTick(inRun, this.hatchMult());
+    if ((this.eggSaveT = (this.eggSaveT || 0) + 1) >= 15) { this.eggSaveT = 0; if (Box.eggs.length) Box.save(); }
+    if (ready && (this.mode === 'world' || this.mode === 'house')) this.feed('A bred egg is ready! It hatches when you get home.', '#ffe07a');
+    this.ui.hatchTick(ready);
+    if (this.mode === 'town' && !this.modal && !this.scene && !this.ui.guide && !this.townRoom && Box.eggsReady()) this.hatchInTown();
+  }
+  // (1.46) The Offline reward (systems/offline.js): time away counts by the clock; its window opens once, in town,
+  // when nothing else is open (an egg hatching, a story scene, Moss's tips and the room all come first)
+  tickOffline() {
+    Offline.tick();
+    if (this.mode === 'town' && !this.modal && !this.scene && !this.ui.guide && !this.townRoom && Offline.waiting) this.ui.showOffline(true);
+  }
   // (1.31) An egg found in a run hatches at once, like a catch: the new survivalmon joins the run if the
   // team has room, or waits at the Ranch. No nest needed.
   findEgg(x, y) {

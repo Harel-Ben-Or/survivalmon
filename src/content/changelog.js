@@ -8,6 +8,21 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.46', date: '14 Dec 2026',
+    notes: [
+      { h: '🎁 Offline reward', t: 'Time away now pays. Come back after 5 minutes or more and an Offline reward window opens in town, with coins, Spirit Drops and materials. Each hour away gives an eighth of a full run at your furthest gate (or your best Infiniwild Depth), for up to 12 hours. Close the window to keep it for later: it waits in 📋 Menu under 🎁 Offline reward.' },
+    ],
+  },
+  {
+    v: '1.45', date: '14 Dec 2026',
+    notes: [
+      { h: '🥚 A new Hatchery', t: 'Everything on one page: pick parent A on the left and parent B on the right. Each shows its type, its two skills and the chance it passes each one. Once you pick one, every basic mon on the other side shows the attack type the egg would have. The egg sits in the middle with its own attack, its grade odds and every pair of skills it can get, with the chances. Your nests are the small boxes by the title.' },
+      { h: '🧬 Every breed gets 3 skills', t: 'A breed always gets its own attack and one skill from each parent. Before, when both parents gave the same skill, the breed got only that one, a grade higher. It still goes a grade higher, and now the breed also gets the other skill of one of the two parents.' },
+      { h: '🏋️ Ranch training fixed', t: 'The Ranch shows who is training again (its spots looked empty), and Train on a survivalmon\'s card looks like a button you can tap. Only survivalmons that stay home train: one on your team can\'t start, and one that joins the team stops, keeping what it trained. A Lv 70 survivalmon can still train for the small chance of a better skill grade.' },
+      { h: '⏱️ Eggs hatch on a clock', t: 'A bred egg now hatches in 10 minutes. The clock runs while the game is open, twice as fast while you are on a run (pauses, houses and menus count too) and 4 times slower while the game is closed, so you can breed, close the game and come back later. Before, bred eggs warmed only during runs, for 3 minutes. A ready egg hatches by itself in town, or when you come home from a run.' },
+    ],
+  },
+  {
     v: '1.44', date: '14 Dec 2026',
     notes: [
       { h: '🃏 Series 2: the Wild cards', t: '100 new Collection cards, #101 to #200, and every one of them is a survivalmon from past the gates: breed lines, level 1 and level 2 breeds, final forms, showdowns and seven Legends, each painted in its own art style. They open when you win North Gate Lv 1.' },

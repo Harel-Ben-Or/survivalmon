@@ -99,9 +99,14 @@ export const TIPS = {
     'Every run lasts 8:00. Bosses come at 2:00, 4:00 and 6:00, and the Night Lord at 7:30. Beat the Night Lord to win!',
   ],
   b_hatchery: [
-    'Breed two basic mons (Lv 3 or higher) into an egg of a new kind. Both parents are used up, so pick well! The breed hatches at its parents\' average level, up to Lv 25.',
-    'A bred egg waits in one of these nests. It warms up while you are out in the wild and hatches when you come home. Every other egg hatches the moment you get it.',
-    'Upgrade the Hatchery for more nests: 4 at Lv 2, 5 at Lv 4 and 6 at Lv 5.',
+    { t: 'Breed two basic mons (Lv 3 or higher) into an egg of a new kind: pick parent A on the left and parent B on the right. Both parents are used up, so pick well!', focus: '.hb-3' },
+    'The egg in the middle always gets its own attack, plus one skill from each parent. The numbers say how likely each one is. It hatches at its parents\' average level, up to Lv 25.',
+    { t: 'A bred egg waits in one of these nests and hatches in 10 minutes with the game open: twice as fast while you are on a run, and 4 times slower while the game is closed. Upgrade the Hatchery for more nests (4 at Lv 2, 5 at Lv 4, 6 at Lv 5) and faster hatching.', focus: '.hb-hn' },
+  ],
+  // (1.45) for players who knew the old Hatchery
+  hatch145: [
+    { t: 'New look, {name}! Pick parent A on the left and parent B on the right. The egg in the middle shows its own attack and every pair of skills it can get, with the chances. And a breed now always gets 3 skills: if both parents give the same one, it goes up a grade and the egg gets one more.', focus: '.hb-3' },
+    { t: 'Bred eggs hatch on a clock now: 10 minutes with the game open, twice as fast while you are on a run, and 4 times slower while the game is closed. So you can breed, play or close the game, and come back to a new survivalmon.', focus: '.hb-hn' },
   ],
   b_ranch: [
     "Dell's Ranch keeps every survivalmon you own. Tap one for its card: evolve it, star it up, train, lock, free or rename it. ‹ › on the card steps through the Ranch in the order you sorted and filtered it.",
@@ -168,6 +173,10 @@ export const TIPS = {
   stamps: [{ t: "Stamps! A copy of a card that's already Rainbow becomes a stamp of its rarity. 5 stamps make a copy of any card of that rarity you have: tap the card, then Use stamps. Save them up for a new card, or trade 10 for 1 of the next rarity.", focus: '.bk-stamps' }],
   cards: ['A new card! Every medal a basic mon wins comes with its own trading card. Open the Survilection and tap Cards to see it. Can you collect them all?'],
   handbook: [{ t: 'Forgot how something works, {name}? Open 📋 Menu up here and tap 📖 Guide. It explains the whole game: levels, eggs, evolving, gates, gear, coins and more. You can search it too.', focus: '.t-menu' }],
+  // (1.46) after collecting the first Offline reward
+  offline: [
+    { t: 'That was your Offline reward, {name}! While the game is closed, it fills for up to 12 hours. The further your gate or Depth, the more it gives. If you close its window, it waits in 📋 Menu.', focus: '.t-menu' },
+  ],
   rewards: [
     { t: 'A prize is waiting, {name}! Open 📋 Menu up here and tap 🎁 Rewards. Every day you open the game, you claim the next day of the login calendar. Days 7, 14, 21 and 28 give Legendary and Mythic gear.', focus: '.t-menu' },
     { t: 'There are daily and weekly missions too, and big gifts for big moments, like winning every gate. Missing a day loses nothing: the calendar waits for you.', focus: '.t-menu' },

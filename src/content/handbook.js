@@ -63,7 +63,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     'A run ends when you beat the Night Lord, when your health runs out, or when you tap **End run** in the pause menu (tap it twice).',
     '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit Drops, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you, and treasure chests left on the ground are opened for you.',
     '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill picks. Only a **won** run opens a new gate level.',
-    'At the end your bred eggs have warmed up, and your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, it waits for you: continue it or end it the next time you play (see Leaving in the middle of a run).',
+    'At the end your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, it waits for you: continue it or end it the next time you play (see Leaving in the middle of a run).',
     '**The run summary** shows each currency and material as what you have now, with what this run added in green: **1.09M (+1.07M)**. Down the left are the run\'s numbers (bosses, elites, damage, coins a minute, chests...). On the right is every gear piece you got (**New**, a blueprint **BP**, a star **★** or turned into materials), the stones, eggs and survivalmons you found, and what each of your team did: damage with its share, damage taken and healing. The pause menu\'s **This run** tab shows the same while the run goes on.',
   ] },
   { h: 'Houses and buildings', body: [
@@ -281,7 +281,8 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
   ] },
   { h: 'Training at the Ranch', body: [
     'Survivalmons you leave home can train at the Ranch\'s dummies and earn **6 EXP every minute**, even while the game is closed. Ranch levels add spots (2 up to 6) and make training up to twice as fast.',
-    'Every 2 hours of training there is a small chance (about 1%) that one of its skills goes up a grade for good.',
+    'Every 2 hours of training there is a small chance (about 1%) that one of its skills goes up a grade for good. A Lv 70 survivalmon gets no more EXP, but it can still train for that chance.',
+    'To train one, tap it at the Ranch and tap **Train** on its card. Only survivalmons that stay home train: one on your team can\'t, and one that joins the team stops (what it trained so far is kept).',
   ] },
 ] };
 
@@ -321,9 +322,10 @@ const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Grann
     'In a run it shows up like a catch, and the run summary lists it under **Hatched**.',
   ] },
   { h: 'Nests are for bred eggs', body: [
-    'Only eggs you **breed** (see [[breeding]]) wait in a nest. A bred egg warms up **while you are out on runs**, not while you wait, and hatches when you come home warm enough. It needs 3 minutes of runs.',
+    'Only eggs you **breed** (see [[breeding]]) wait in a nest. A bred egg hatches in **10 minutes**: the time counts while the game is open, **twice as fast while you are on a run** (pauses, houses and menus too) and **4 times slower while the game is closed**. So you can breed, close the game and come back later.',
+    'A ready egg hatches by itself while you walk around town, or the moment you come home from a run. On the Hatchery page its nest says **Hatch!**: tap it.',
     { tbl: [['Hatchery level', '1', '2', '3', '4', '5'], ['Nests', '3', '4', '4', '5', '6'], ['Hatch speed', '', '+15%', '+30%', '+45%', '+60%']] },
-    'The Shrine\'s **Warm nests** makes bred eggs hatch faster too, and a **Warm Stone** from the Merchant gives them extra warmth. Every bred egg hatches after one run that lasts 3:00 or more, so faster hatching only helps when a run ends early.',
+    'The Shrine\'s **Warm nests** makes bred eggs hatch faster too, and a **Warm Stone** from the Merchant gives them extra warmth. With the Hatchery at Lv 5 an egg needs about 6 minutes with the game open, or 3 on a run.',
   ] },
   { h: 'Where eggs come from', body: [
     { ul: [
@@ -348,23 +350,31 @@ const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Grann
   ] },
 ] };
 
-const BREEDING = { id: 'breeding', name: 'Breeding', icon: 'egg_mystery', where: "The **Hatchery**: tap Combine.", sections: [
+const BREEDING = { id: 'breeding', name: 'Breeding', icon: 'egg_mystery', where: "The **Hatchery**.", sections: [
   { h: 'Two basic mons make a breed', body: [
     { ul: [
       'Only **basic mons** can breed, and both must be **Lv 3 or higher**.',
       '**Both parents are used up**, so pick well.',
       'Two of the same basic mon make its own breed. Two different ones make their mixed breed. There are **105 level 1 breeds**.',
-      'The egg waits in one of the Hatchery\'s nests and needs 3 minutes of runs to hatch. Upgrading the Hatchery gives more nests, up to 6.',
+      'The egg waits in one of the Hatchery\'s nests and hatches in 10 minutes with the game open, twice as fast on a run (see [[eggs]]). Upgrading the Hatchery gives more nests, up to 6, and faster hatching.',
+    ] },
+  ] },
+  { h: 'Picking the parents', body: [
+    { ul: [
+      'Pick **parent A** in the list on the left and **parent B** in the list on the right. Tap a picked one again to drop it.',
+      'Once one parent is picked, every basic mon on the other side shows a small mark: the **attack type** the egg would have with it.',
+      'Each parent shows its type and its two skills, with the chance it passes each one on.',
+      'The egg in the middle shows everything before you breed: its own attack with its grade odds, and every pair of skills it can get, with the chances. Tap the i on a parent to see its full page.',
     ] },
   ] },
   { h: 'What the child gets', body: [
     { ul: [
-      '**Its own attack:** the better the parents\' own attack grades, the better the child\'s is likely to be.',
-      '**One skill from each parent,** with the same grade. If both parents pass on the same skill, the child gets it **one grade higher**.',
+      '**Its own attack,** always: the better the parents\' own attack grades, the better its grade is likely to be.',
+      '**One skill from each parent,** with the same grade. Each parent gives one of its two skills, **50/50**.',
+      '**Always 3 skills.** If both parents give the same skill, the child gets it **one grade higher** (up to S), plus the other skill of one of the two parents (50/50). In the egg\'s list a ▲ marks it.',
       '**Its level:** it hatches at its parents\' **average level**, up to **Lv 25**. Two Lv 10 parents make a Lv 10 breed; two Lv 65 parents make a Lv 25 one.',
       '**Its size** leans toward its parents\' height (weight goes with height), so big parents give big children and small parents small ones.',
     ] },
-    'The Combine preview shows what the child can get before you breed. Tap the i on a parent to see its full page.',
   ] },
   { h: 'Then what?', body: ['Level 1 breeds evolve into level 2 and level 3 breeds (see [[evolving]]). Every breed you have also opens a merge in [[td|Tower Defense]].'] },
 ] };
@@ -751,7 +761,7 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
 ] };
 
 // (1.30) the Rewards window (systems/daily.js)
-const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', where: '**📋 Menu** at the top right in town, then **🎁 Rewards**. The Menu glows when a prize is waiting.', sections: [
+const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', where: '**📋 Menu** at the top right in town, then **🎁 Rewards** (or **🎁 Offline reward**). The Menu glows when a prize is waiting.', sections: [
   { h: 'Login calendar', body: [
     'Every day you open the game you can claim the next day of a **28-day calendar**. Missing a day loses nothing: the calendar waits for you, and after day 28 it starts again.',
     'Most days give Skyfall Shards, card packs, evolution stones, eggs or Starseeds. The big days give gear for the hero you play:',
@@ -770,6 +780,12 @@ const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', wh
     'One-time prizes for big moments, with lots of Skyfall Shards and Epic, Legendary or Mythic gear:',
     { ul: ['Your first won run, and every gate won at Lv 1, 2, 3 and 4.', 'A survivalmon at Lv 50, 70 and 100.', 'Finding 50, 150 and every survivalmon.', '50 Collection cards, every Hearthvale card and every Wild card; 42 and all 84 achievement cards.', 'Winning Depth 3, 6, 12 and 25 in [[infini|Infiniwild]].'] },
     'Something you did before these came still counts: its gift is ready to claim.',
+  ] },
+  // (1.46) systems/offline.js
+  { h: 'Offline reward', body: [
+    'While the game is closed, or the phone is put away, for **5 minutes or more**, an **Offline reward** builds up, for **up to 12 hours**. When you come back, its window opens in town. Close it and it waits in **📋 Menu → 🎁 Offline reward**, still filling up to 12 hours.',
+    'Each hour away gives **⅛ of a full run** at your furthest gate: coins, Spirit Drops and materials, with your coin and material bonuses. So 12 hours give as much as 1.5 runs. Past West Gate Lv 4 it comes from your best Infiniwild Depth, 40% more for each Depth.',
+    'It gives no Skyfall Shards and no EXP: the Ranch trains survivalmons while you are away, and eggs keep warming.',
   ] },
 ] };
 // (1.30) the Stats screen (ui/stats_ui.js)

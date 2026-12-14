@@ -57,10 +57,21 @@ export const STAR_BONUS = 0.15; // (1.34) +15% a star (was 10%)
 export const STAR_GRADE_AT = 3;
 export const STARTER_HATCH = 60;     // seconds in the wild before the starter egg hatches
 export const FOUND_HATCH = 120;      // eggs found in runs
-export const BRED_HATCH = 180;       // eggs from the Hatchery
+export const BRED_HATCH = 600;       // eggs from the Hatchery: (1.45, was 3:00 of runs) 10 minutes on the egg clock (Box.eggTick)
+// (1.45, the owner) the egg clock: how fast a bred egg warms for each real second, with the game open, in a run (pauses,
+// houses and menus too) and while the game is closed or hidden
+export const EGG_RATE = { open: 1, run: 2, closed: 0.25 };
+const EGG_GAP = 5; // seconds between two ticks that mean the game was closed or hidden in between
 // (1.33) A bred egg hatches at its parents' average level (rounded), never above BRED_LV_MAX
 export const BRED_LV_MAX = 25;
 export const bredLevel = (a, b) => Math.max(1, Math.min(BRED_LV_MAX, Math.round(((a?.level || 1) + (b?.level || 1)) / 2)));
+// (1.45) the chance a survivalmon passes each of its skills when it breeds: even, unless m.give (0-1, the chance of its
+// first skill) says otherwise; nothing sets m.give yet (an item may, later)
+export function giveOdds(m) {
+  const n = m.skills.length;
+  if (n === 2 && typeof m.give === 'number') { const g = Math.max(0, Math.min(1, m.give)); return [g, 1 - g]; }
+  return Array.from({ length: n }, () => 1 / n);
+}
 export const TRAIN_XP_PER_MIN = 6;   // Ranch training, offline
 export const TRAIN_SKILL_EVERY = 2 * 3600 * 1000;           // a skill roll every 2 hours trained
 export const TRAIN_SKILL_CHANCE = { basic: 0.01, other: 0.013 }; // ...for a basic species, and the rest
@@ -190,7 +201,7 @@ export const Box = {
     const t = this.data.team;
     const i = t.indexOf(id);
     if (i >= 0) t.splice(i, 1);
-    else if (t.length < this.teamSize()) t.push(id);
+    else if (t.length < this.teamSize()) { t.push(id); this.leaveTraining(id); }
     else return false;
     this.save();
     return true;
@@ -200,6 +211,7 @@ export const Box = {
     const t = this.data.team.filter((x) => x !== id);
     if (i >= t.length) t.push(id); else t[i] = id;
     this.data.team = t.slice(0, this.teamSize());
+    this.leaveTraining(id);
     this.save();
   },
 
@@ -299,7 +311,7 @@ export const Box = {
   heal(mon, frac = 1) { mon.hp = Math.min(1, mon.hp + frac); this.save(); },
 
   // ---------------------------------------------------------- Hatchery eggs
-  // egg: { species, skills, need (s in the wild), progress, kind: 'starter' | 'bred' } ('found' and 'shop'
+  // egg: { species, skills, need (s on the egg clock), progress, kind: 'starter' | 'bred' } ('found' and 'shop'
   // eggs from before 1.31 hatch on the next town visit: see load)
   get eggs() { return this.data.eggs; },
   eggSlots() { return Meta.buildingBonus('hatchery', 'nests') || 3; },
@@ -324,6 +336,26 @@ export const Box = {
     this.save();
     return mon;
   },
+  // (1.45) The egg clock, once a second while the game runs (game.js tickEggs): every bred egg warms by the real time since
+  // the last tick, twice as fast in a run, and at a quarter of the speed for a gap when the game was closed or hidden (the
+  // time is kept in the save, so it counts from the last save). mult: the Hatchery's and the Shrine's hatch speed.
+  // Returns true when an egg just got ready. It doesn't save: the game saves it every 15 seconds and when it's hidden.
+  eggTick(inRun, mult = 1, now = Date.now()) {
+    if (!this.loaded) return false;
+    const last = this.data.eggAt || now, gap = Math.max(0, (now - last) / 1000);
+    this.data.eggAt = now;
+    const rate = (gap > EGG_GAP ? EGG_RATE.closed : inRun ? EGG_RATE.run : EGG_RATE.open) * mult;
+    let ready = false;
+    for (const e of this.data.eggs) {
+      if (e.kind !== 'bred' || e.progress >= e.need) continue;
+      e.progress = Math.min(e.need, e.progress + gap * rate);
+      if (e.progress >= e.need) ready = true;
+    }
+    return ready;
+  },
+  // the seconds an egg still needs with the game open (in town), for the nests
+  eggLeft(e, mult = 1) { return Math.max(0, (e.need - e.progress) / (EGG_RATE.open * mult)); },
+  eggsReady() { return this.data.eggs.some((e) => e.progress >= e.need); },
   warmEggs(seconds) {
     for (const e of this.data.eggs) e.progress = Math.min(e.need, e.progress + seconds);
     this.save();
@@ -348,39 +380,56 @@ export const Box = {
   },
 
   // ---------------------------------------------------------- breeding
-  // Both parents are used up. Each passes one of its skills at random (keeping its tier); the
-  // breed's own skill rolls a fresh tier, helped by its parents' own skill tiers.
-  // What two parents could give, for the preview before breeding (same rules as breed below): the
-  // species, its own attack's tier odds (%), and every skill pair it can inherit with its chance (%).
+  // Both parents are used up. The breed's own attack rolls a fresh grade, helped by its parents' own attack grades.
+  // (1.45) Each parent passes one of its two skills, keeping its grade: 50/50, or what giveOdds says (an item may push
+  // a parent toward one skill later). When both pass the same skill, it merges into one a grade above the better (top S),
+  // and the egg also gets the other skill of one of the two parents (50/50), so a breed always has 3 skills: its own
+  // attack and two from its parents. Every way it can go, with its chance (0-1); a merged skill has up: true.
+  breedCombos(a, b, species) {
+    const wa = giveOdds(a), wb = giveOdds(b), out = new Map();
+    const add = (skills, p) => {
+      skills = skills.filter((s) => !(s.k === 'u' && s.sp === species)); // a parent passing the breed's own attack (never for basic mons)
+      const key = skills.map((s) => `${s.k}:${s.sp || s.id}:${s.t}:${s.up ? 1 : 0}`).sort().join('|');
+      const c = out.get(key);
+      if (c) c.p += p; else out.set(key, { skills, p });
+    };
+    a.skills.forEach((ia, i) => b.skills.forEach((ib, j) => {
+      const p = wa[i] * wb[j];
+      if (!p) return;
+      if (!sameSkill(ia, ib)) { add([ia, ib], p); return; }
+      const merged = { ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1), up: true };
+      // the other skill of one parent fills the third place: each parent 50/50 (by its own odds if it has more than one left)
+      const sides = [[a.skills, wa, i], [b.skills, wb, j]].map(([sk, w, n]) => ({ sk: sk.filter((_, k) => k !== n), w: w.filter((_, k) => k !== n) })).filter((x) => x.sk.length);
+      if (!sides.length) { add([merged], p); return; }
+      for (const { sk, w } of sides) {
+        const tot = w.reduce((x, y) => x + y, 0);
+        sk.forEach((x, k) => add([merged, x], (p / sides.length) * (tot ? w[k] / tot : 1 / sk.length)));
+      }
+    }));
+    return [...out.values()].sort((x, y) => y.p - x.p);
+  },
+  // What two parents could give, for the Hatchery before breeding (the same rules as breed below): the species, its own
+  // attack's grade odds (%), every skill pair it can get with its chance (%), and the level it hatches at.
   breedPreview(aId, bId, odds = BASE_ODDS) {
     const a = this.get(aId), b = this.get(bId);
     const species = a && b && aId !== bId ? breedResult(a.species, b.species) : null;
     if (!species) return null;
     const own = tierOdds(odds, ((a.skills[0].t + b.skills[0].t) / 2) * 12);
-    const combos = new Map(), p = 100 / (a.skills.length * b.skills.length);
-    for (const ia of a.skills) for (const ib of b.skills) {
-      let skills = sameSkill(ia, ib) ? [{ ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1) }] : [ia, ib];
-      skills = skills.filter((s) => !(s.k === 'u' && s.sp === species));
-      const key = skills.map((s) => `${s.k}:${s.sp || s.id}:${s.t}`).sort().join('|');
-      const c = combos.get(key);
-      if (c) c.p += p; else combos.set(key, { skills, p });
-    }
-    return { species, own, combos: [...combos.values()].sort((x, y) => y.p - x.p), level: bredLevel(a, b) };
+    const combos = this.breedCombos(a, b, species).map((c) => ({ skills: c.skills, p: c.p * 100 }));
+    return { species, own, combos, level: bredLevel(a, b) };
   },
   breed(aId, bId, odds = BASE_ODDS) {
     const a = this.get(aId), b = this.get(bId);
-    // only the 10 species breed (two different survivalmons, either of the same species or of two)
+    // only basic mons breed (two different survivalmons, either of the same basic mon or of two)
     const species = a && b && aId !== bId && !a.locked && !b.locked && SPECIES[a.species].stage === 1 && SPECIES[b.species].stage === 1 ? breedResult(a.species, b.species) : null;
     const sz = rollSize(((a?.sz || 1) + (b?.sz || 1)) / 2); // big parents, bigger babies
     if (!species || this.nestsFull()) return null;
-    const pick = (m) => ({ ...m.skills[Math.floor(Math.random() * m.skills.length)] });
-    const ia = pick(a), ib = pick(b);
+    const combos = this.breedCombos(a, b, species);
+    let r = Math.random(), got = combos[combos.length - 1];
+    for (const c of combos) { r -= c.p; if (r < 0) { got = c; break; } }
     const parentTier = (a.skills[0].t + b.skills[0].t) / 2;
     const own = { k: 'u', sp: species, t: rollTier(odds, parentTier * 12) };
-    let skills = [own, ia, ib];
-    if (sameSkill(ia, ib)) skills = [own, { ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1) }];
-    // a parent passing the breed's own species attack just strengthens it
-    skills = skills.filter((s, i) => i === 0 || !(s.k === 'u' && s.sp === species));
+    const skills = [own, ...(got?.skills || []).map(({ up, ...k }) => ({ ...k }))];
     const level = bredLevel(a, b);
     this.remove(aId); this.remove(bId);
     this.data.eggs.push({ species, skills, need: BRED_HATCH, progress: 0, kind: 'bred', sz, level });
@@ -480,14 +529,38 @@ export const Box = {
   // ---------------------------------------------------------- Ranch training (offline)
   trainSpots() { return 2 + Meta.buildingBonus('ranch', 'spots'); },
   isTraining(id) { return this.data.training.some((t) => t.id === id); },
+  trainingMons() { return this.data.training.map((t) => this.get(t.id)).filter(Boolean); },
+  // (1.45) Can it start training? 'ok', or why not: 'team' (only survivalmons that stay home train), 'full' (every spot
+  // taken) or 'done' (Lv 70 with every skill at S: nothing left to train). Lv 70 ones still train for the skill chance.
+  trainCheck(m) {
+    if (this.inTeam(m.id)) return 'team';
+    if (m.level >= MAX_PET_LEVEL && m.skills.every((k) => k.t >= 4)) return 'done';
+    if (this.data.training.length >= this.trainSpots()) return 'full';
+    return 'ok';
+  },
+  // Start or stop. Returns true, or why it can't start (see trainCheck).
   toggleTraining(id) {
     const i = this.data.training.findIndex((t) => t.id === id);
     if (i >= 0) { this.settleTraining(); this.settleTrainingSkills(); this.data.training.splice(i, 1); }
-    else if (this.data.training.length < this.trainSpots()) this.data.training.push({ id, since: Date.now(), rollAt: Date.now() + TRAIN_SKILL_EVERY });
-    else return false;
+    else {
+      const m = this.get(id), why = m ? this.trainCheck(m) : 'gone';
+      if (why !== 'ok') return why;
+      this.data.training.push({ id, since: Date.now(), rollAt: Date.now() + TRAIN_SKILL_EVERY });
+    }
     this.save();
     return true;
   },
+  // (1.45) Training is for survivalmons that stay home: one that joins the team stops (what it trained so far is paid first).
+  // Also clears team members still training from before this rule.
+  leaveTraining(id) {
+    const i = this.data.training.findIndex((t) => t.id === id);
+    if (i < 0) return false;
+    this.settleTraining(); this.settleTrainingSkills();
+    this.data.training = this.data.training.filter((t) => t.id !== id);
+    this.save();
+    return true;
+  },
+  trainRate() { return TRAIN_XP_PER_MIN * (1 + Meta.buildingBonus('ranch', 'rate')); },
   // Every 2 hours in a training spot, a small chance (1% for the 10 basic species, 1.3% for breeds
   // and evolutions) that one of its skills goes up a grade: a random one that isn't S yet.
   // Each one is put in Box.news for the game to announce. Returns them too.
@@ -515,7 +588,7 @@ export const Box = {
   },
   // Pays out the EXP trained since last time. Returns [{ mon, xp, levels }].
   settleTraining(now = Date.now()) {
-    const rate = TRAIN_XP_PER_MIN * (1 + Meta.buildingBonus('ranch', 'rate'));
+    const rate = this.trainRate();
     const out = [];
     for (const t of this.data.training) {
       const mon = this.get(t.id);

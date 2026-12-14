@@ -11,7 +11,7 @@ import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES } from '../content/bestiary.js'
 import { gateName, gateColor } from '../content/gates.js';
 import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
 import { BUILDINGS, MATERIALS } from '../content/buildings.js';
-import { Box, STARTER_HATCH, NEST_MAX, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT } from '../systems/collection.js';
+import { Box, STARTER_HATCH, NEST_MAX, BRED_HATCH, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT, giveOdds } from '../systems/collection.js';
 import { Meta, MAT_KEYS } from '../systems/meta.js';
 import { powers, evalTown, teamMonStats } from '../systems/stats.js';
 import { Ranger } from '../systems/ranger.js';
@@ -242,7 +242,7 @@ function passives5(team) {
 // short answers for the panels' i buttons (a toast, near where you tapped)
 const INFO5 = {
   mw: 'Each basic mon in your team teaches your hero its own weapon for the run (a breed teaches both of its basic mons\'). Points from level 2 and 3 breeds and stars make them stronger. They come on level-up cards, up to 4 a run.',
-  train: 'Survivalmons in training get EXP while you play, and every 2 hours one of their skills (not S yet) may go up a grade.',
+  train: 'Survivalmons that stay home can train here: EXP every minute, even with the game closed, up to Lv 70. And every 2 hours a small chance (about 1%) that one of their skills goes up a grade, at any level. One that joins the team stops training.',
   coins: 'Freeing a survivalmon gives coins of its basic mon. Spend them here to make that basic mon and all its breeds stronger, or on stars in a survivalmon\'s card.',
 };
 
@@ -461,6 +461,7 @@ export const MonsUI = {
   // The same grid and tiles as the Wild screen (plus T training and ! ready to evolve); the panel has the Ranch's things:
   // training spots, who is ready to evolve, the coins of each basic mon and their upgrades, and Free several (Select).
   showRanch() {
+    for (const id of Box.data.team) Box.leaveTraining(id); // (1.45) team members don't train (old saves could)
     const trained = Box.settleTraining();
     for (const t of trained) if (t.levels.length) this.toast(`${monName(t.mon)} trained up to Lv ${t.mon.level}!`);
     const list = viewMons('ranch', Box.mons, listView('ranch').sort === 'power' ? this.pw5map() : null);
@@ -488,7 +489,7 @@ export const MonsUI = {
         <div class="u5-row"><button class="u5-b gh" data-mact="free-cancel" style="flex:1">Cancel</button><button class="u5-b red" data-mact="free-go" style="flex:2" ${freeable.length ? '' : 'disabled'}>${this.freeSure ? `Tap again: free ${freeable.length}` : `Free ${freeable.length}`}</button></div>`;
     } else {
       const spots = Box.trainSpots(), most = 2 + BUILDINGS.ranch.bonus.spots[BUILDINGS.ranch.bonus.spots.length - 1];
-      const inTr = Box.data.training.map((id) => Box.get(id)).filter(Boolean), evo = list.filter((m) => Box.canEvolve(m));
+      const inTr = Box.trainingMons(), evo = list.filter((m) => Box.canEvolve(m)); // (1.45 fix: the spots were read as plain ids and always looked empty)
       const allEvo = Box.mons.filter((m) => Box.canEvolve(m)).length;
       const trCells = Array.from({ length: most }, (_, i) => (inTr[i] ? tile5(inTr[i], { act: 'mon-open', cls: 's36', badge: ['tr', 'T'] })
         : i < spots ? `<button class="u5-es" data-mact="info5" data-k="trspot" aria-label="An empty training spot">${sv5('plus', '#5b7c82')}</button>`
@@ -567,8 +568,13 @@ export const MonsUI = {
         : `<div class="u5-bx"><img class="px ei" src="${pic(evo.into)}" alt="" ${Box.known(evo.into) ? '' : 'style="filter:brightness(0) opacity(.5)"'}><div class="tx"><b>${Box.known(evo.into) ? esc(SPECIES[evo.into].name) : 'A new evolution'}</b><span>${can ? `${esc(STONES[evo.item].name)} ✓` : `Lv ${evo.level} · ${evo.items.map((i) => esc(STONES[i].name)).join(' or ')}`}</span></div><button class="u5-b sm ${can ? 'y' : ''}" ${can ? `data-mact="c5-evolve" data-id="${m.id}"` : 'disabled'}>Evolve</button></div>`;
       const starBox = `<div class="u5-bx"><div class="tx"><span class="u5-st">${'★'.repeat(st)}<i>${'★'.repeat(STAR_MAX - st)}</i></span><span>${st ? `+${Math.round(st * STAR_BONUS * 100)}% damage and HP` : 'no stars yet'}</span></div>${cost === null ? '<span class="u5-mu" style="width:66px;text-align:center">all 5</span>' : `<button class="u5-b sm" data-mact="star" data-id="${m.id}" ${Box.coinsFor(m) >= cost ? '' : 'disabled'} title="Star up: ${cost} coins (you have ${Box.coinsFor(m)})">${sv5('up', '#ffd84a')}<img class="px" src="${coinURL(line)}" alt="coins">${cost}</button>`}</div>`;
       const fv = Object.entries(Box.freeValue(m));
+      // (1.45) Train looks like a button that works; when it can't start it says why (on the team, spots full, nothing left)
+      const why = Box.isTraining(m.id) ? 'on' : Box.trainCheck(m);
+      const trainBtn = why === 'on' ? `<button class="u5-b" data-mact="train" data-id="${m.id}" style="width:112px">Stop training</button>`
+        : why === 'ok' ? `<button class="u5-b tr" data-mact="train" data-id="${m.id}" style="width:112px">Train</button>`
+          : `<button class="u5-b" disabled style="width:112px" title="${why === 'team' ? 'Only survivalmons that stay home train' : why === 'full' ? 'Every training spot is taken: stop one, or upgrade the Ranch' : 'Lv 70 and every skill at S: nothing left to train'}">${why === 'team' ? 'On the team' : why === 'full' ? 'Spots full' : 'Fully trained'}</button>`;
       tail = `<div class="u5-up">${evoBox}${starBox}</div>
-        <div class="u5-ac"><button class="u5-b gh" data-mact="train" data-id="${m.id}" style="width:112px">${Box.isTraining(m.id) ? 'Stop training' : 'Train'}</button><button class="u5-b gh" data-mact="mon-lock" data-id="${m.id}" style="width:84px">${sv5('lock')}${m.locked ? 'Unlock' : 'Lock'}</button><span class="u5-sp"></span>
+        <div class="u5-ac">${trainBtn}<button class="u5-b gh" data-mact="mon-lock" data-id="${m.id}" style="width:84px">${sv5('lock')}${m.locked ? 'Unlock' : 'Lock'}</button><span class="u5-sp"></span>
           <button class="u5-b gh fr" data-mact="${k ? 'free-locked' : 'free'}" data-id="${m.id}" ${m.locked ? 'disabled title="Locked: unlock it first"' : ''}>Free · ${fv.map(([l, v]) => `<img class="px" src="${coinURL(l)}" alt="">+${v}`).join(' ')}</button></div>`;
     }
     const lim = !wild && this.limPick?.id === m.id;
@@ -678,124 +684,97 @@ export const MonsUI = {
   },
 
   // ------------------------------------------------------------ Hatchery
+  // (1.45) One page in the new look. Parent A on the left and Parent B on the right: each its pick in short (type, its two
+  // skills with the chance it passes each) over every basic mon that can breed as small tiles (tap to pick, tap again to
+  // drop; once one parent is picked, the other side's tiles show the attack type the egg would have). The egg in the
+  // middle: its own attack (always) with its grade odds, then every way the two picks can go with its chance
+  // (Box.breedCombos: always 3 skills). The nests are small boxes by the title. Breed asks once more on the button itself.
   showHatchery() {
-    // two parent slots, A and B; only the 10 species breed (a breed never does); locked ones are kept out
+    if (this.screen !== 'hatchery') this.breedSure = false;
     const ok = (id) => { const m = Box.get(id); return m && m.level >= BREED_LEVEL && SPECIES[m.species].stage === 1 && !m.locked; };
     const pick = this.breedPick = [0, 1].map((i) => (ok((this.breedPick || [])[i]) ? this.breedPick[i] : null));
-    const tab = this.hatchTab || 'pair';
-    // (1.31) only bred eggs take a nest; more nests open with the Hatchery's level (up to NEST_MAX)
-    const slots = Box.eggSlots(), nestsAt = BUILDINGS.hatchery.bonus.nests;
-    const nests = Array.from({ length: Math.max(NEST_MAX, Box.eggs.length) }, (_, i) => {
-      const e = Box.eggs[i];
-      if (!e && i >= slots) return `<div class="nest2 locked"><img class="px" src="${eggURL(null, 2)}" style="opacity:.3" alt=""><span>Hatchery Lv ${nestsAt.findIndex((n) => n > i) + 1}</span></div>`;
-      if (!e) return `<div class="nest2"><img class="px" src="${eggURL(null, 2)}" style="opacity:.3" alt=""><span>Empty nest</span></div>`;
-      const known = Box.known(e.species) || e.kind !== 'bred', close = e.progress >= e.need * 0.75;
-      return `<div class="nest2"><img class="px ${close ? 'egg-ready' : ''}" src="${eggURL(e.species, 2)}" alt=""><span><b>${known ? `${SPECIES[e.species].name}` : 'Mystery egg'}</b> ${mmss(e.progress)}/${mmss(e.need)}</span><div class="hp-bar warm"><div style="width:${Math.round((e.progress / e.need) * 100)}%"></div></div></div>`;
-    }).join('');
-    const basics = Box.mons.filter((m) => SPECIES[m.species].stage === 1);
-    const ready = basics.filter((m) => m.level >= BREED_LEVEL && !m.locked);
-    const lockedN = basics.filter((m) => m.locked).length, young = basics.filter((m) => m.level < BREED_LEVEL && !m.locked).length;
-    const [A, B] = pick.map((id) => id && Box.get(id));
-    const full = Box.nestsFull();
-    const pv = A && B ? Box.breedPreview(A.id, B.id, Shrine.odds()) : null;
-    const parent = (m, i) => {
-      const label = i ? 'Parent B' : 'Parent A';
-      if (!m) return `<div class="h-card h-parent empty"><span class="pw-label">${label}</span><img class="px" src="${eggURL(null, 2)}" alt=""><span class="small">${i && !A ? 'Pick parent A first' : 'Tap a survivalmon below'}</span></div>`;
-      return `<div class="h-card h-parent"><span class="pw-label">${label}</span><button class="pw-x" data-mact="parent-clear" data-slot="${i}" aria-label="Take ${esc(monName(m))} out">✕</button>
-        <button class="pt-info h-info" data-mact="mon-open" data-id="${m.id}" aria-label="Stats and skills">i</button>
-        <img class="px h-pic" src="${pic(m.species)}" alt=""><b>${esc(monName(m))}</b><span class="small">Lv ${m.level} ${types(SPECIES[m.species])}</span>
-        <div class="h-sks">${m.skills.map((k) => `<div class="h-sk"><b class="tier t${k.t} ${k.k === 'u' ? 'u' : ''}">${TIERS[k.t]}</b><span><b>${esc(skillName(k))}</b><small>${esc(skillDesc(k))}</small></span></div>`).join('')}</div></div>`;
-    };
-    // the middle: what comes out, before you commit
-    let outcome;
-    if (pv) {
-      const known = Box.known(pv.species), sp = SPECIES[pv.species];
-      const aPlus = pv.own.slice(3).reduce((a, b) => a + b, 0), bPlus = pv.own.slice(2).reduce((a, b) => a + b, 0);
-      outcome = `<div class="h-card h-out"><span class="pw-label">You'll get</span>
-        <img class="px h-pic" src="${known ? pic(pv.species) : eggURL(null, 3)}" alt="" ${known ? '' : 'style="filter:brightness(0) opacity(.6)"'}><b>${known ? esc(sp.name) : 'A breed you haven\'t found'}</b>${known ? atkTag(atkType(pv.species)) : ''}
-        <span class="small">Its own attack: B or better <b>${Math.round(bPlus)}%</b> · A or better <b>${Math.round(aPlus)}%</b></span>
-        <span class="small">Hatches at <b>Lv ${pv.level}</b>, its parents' average (up to Lv 25)</span>
-        <span class="small">Plus one skill from each parent. Both parents are used up.</span></div>`;
-    } else outcome = `<div class="h-card h-out empty"><span class="pw-label">You'll get</span><span class="small">${A ? 'Now pick parent B' : 'Pick two parents to see what hatches'}</span></div>`;
+    const [A, B] = pick.map((id) => (id != null ? Box.get(id) : null));
+    const ready = Box.mons.filter((m) => SPECIES[m.species].stage === 1 && m.level >= BREED_LEVEL && !m.locked);
     const shown = viewMons('hatchery', ready);
     this.sheetList = shown.map((m) => m.id);
-    const pool = shown.map((m) => gridTile(m, { act: 'pick-parent', cls: pick.includes(m.id) ? 'picked' : '' })).join('');
-    // What can I make?: every breed you can make right now from species you have, and how
-    const have = (sp) => ready.filter((m) => m.species === sp).sort((a, b) => b.level - a.level);
-    const recipes = [...PURE_IDS, ...MIXED_IDS].map((id) => {
-      const [a, b] = SPECIES[id].pair;
-      const ma = have(a), mb = a === b ? ma.slice(1) : have(b);
-      return { id, a, b, can: ma.length > 0 && mb.length > 0, pa: ma[0], pb: mb[0] };
-    });
-    const makeable = recipes.filter((r) => r.can);
-    const make = makeable.map((r) => {
-      const known = Box.known(r.id);
-      return `<div class="h-make panel"><img class="px" src="${pic(r.id)}" alt="" ${known ? '' : 'style="filter:brightness(0) opacity(.55)"'}>
-        <div><b>${known ? esc(SPECIES[r.id].name) : '???'}</b><div class="small">${esc(SPECIES[r.a].name)} + ${esc(SPECIES[r.b].name)}</div></div>
-        <button class="btn small" data-mact="use-pair" data-a="${r.pa.id}" data-b="${r.pb.id}">Use pair</button></div>`;
-    }).join('');
-    const tabs = `<button class="pg-tool ${tab === 'pair' ? 'on' : ''}" data-mact="h-tab" data-t="pair">Pair</button><button class="pg-tool ${tab === 'make' ? 'on' : ''}" data-mact="h-tab" data-t="make">What can I make?</button>`;
-    const body = tab === 'make'
-      ? `<p class="pg-note">Breeds you can make now from basic mons at Lv ${BREED_LEVEL}+ that you have (not locked). ??? are breeds you haven't found yet. ${recipes.length - makeable.length} more need basic mons you don't have, or two of the same.</p>
-         ${makeable.length ? `<div class="h-makes">${make}</div>` : '<p class="sub-note">Nothing yet: catch more basic mons and raise them to Lv 3.</p>'}`
-      : `<div class="h-stage">${parent(A, 0)}${outcome}${parent(B, 1)}</div>
-         <div class="h-nests">${nests}</div>
-         ${ready.length ? `<div class="pg-sub"><span class="team-label">Pick parents</span>${listTools('hatchery', { groups: false })}</div>${shown.length ? `<div class="g-grid">${pool}</div>` : '<p class="sub-note">None match these filters.</p>'}` : `<p class="sub-note">You need basic mons at Lv ${BREED_LEVEL} or higher. Catch them in the wild.</p>`}
-         <p class="sub-note">${young ? `${young} more ${young === 1 ? 'basic mon is' : 'basic mons are'} below Lv ${BREED_LEVEL}. ` : ''}${lockedN ? `${lockedN} locked ${lockedN === 1 ? 'one is' : 'ones are'} kept out. ` : ''}Only basic mons breed; breeds never do.</p>`;
-    this.page('hatchery', body, {
-      title: 'Hatchery', tools: tabs,
-      chips: `<span class="pg-chip">Nests ${Box.eggs.length}/${slots}</span>`,
-      foot: tab === 'pair' ? `<button class="btn go-btn" data-mact="breed-preview" ${pv && !full ? '' : 'disabled'}>${full ? 'All nests are full' : 'Combine…'}</button>` : '',
-      drawer: lvDrawer('hatchery', this.lvOpen === 'hatchery', { groups: false }),
-    });
-  },
-
-  // Before breeding: both parents, what they make, its own attack's tier odds and every skill pair
-  // it can inherit, with the chances. Breeding only happens from here.
-  showBreedPreview() {
-    const [a, b] = (this.breedPick || []).map((id) => id && Box.get(id));
-    const pv = a && b && Box.breedPreview(a.id, b.id, Shrine.odds());
-    if (!pv) return;
-    const known = Box.known(pv.species), sp = SPECIES[pv.species];
-    const chip = (k) => `<span class="sk"><b class="tier t${k.t} ${k.k === 'u' ? 'u' : ''}">${TIERS[k.t]}</b>${esc(skillName(k))}</span>`;
-    const pctTxt = (v) => (v >= 1 || v === 0 ? `${Math.round(v)}%` : '<1%');
-    const own = pv.own.map((v, i) => (v > 0.05 ? `<span><b class="tier t${i} u">${TIERS[i]}</b>${pctTxt(v)}</span>` : '')).join('');
-    // what each skill in play does (the parents' skills, at their own grades), listed once
-    const seen = new Set(), explain = [];
-    for (const k of [...a.skills, ...b.skills]) {
-      const key = `${k.k}:${k.k === 'u' ? k.sp : k.id}:${k.t}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      explain.push(`<div class="bp-what"><b class="tier t${k.t} ${k.k === 'u' ? 'u' : ''}">${TIERS[k.t]}</b><span><b>${esc(skillName(k))}</b> <small>${k.k === 'u' ? 'attack' : 'passive'}</small><br><small>${esc(skillDesc(k))}</small></span></div>`);
+    const pv = A && B ? Box.breedPreview(A.id, B.id, Shrine.odds()) : null;
+    const full = Box.nestsFull();
+    const pc = (v) => `${Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)}%`;
+    const typesTxt = (sp) => SPECIES[sp].types.map((t) => TYPES[t]?.name || t).join(' / ');
+    const tag = (sp) => `<span class="hb-tl">${atkTag(atkType(sp))}</span><span class="hb-ts">${atkTag(atkType(sp), true)}</span>`;
+    // the nests: an egg with the time it still needs with the game open (twice as fast in a run; hatchTick keeps it
+    // counting), Hatch! once it's ready, an empty nest, or a lock that opens the Hatchery's upgrade
+    const slots = Box.eggSlots(), nestsAt = BUILDINGS.hatchery.bonus.nests, mult = this.g.hatchMult();
+    const nest = (i) => {
+      const e = Box.eggs[i];
+      if (!e && i >= slots) return `<button class="hb-ns lk" data-mact="bld5" data-b="hatchery" aria-label="This nest opens at Hatchery Lv ${nestsAt.findIndex((n) => n > i) + 1}: upgrade the Hatchery">${sv5('lock', '#5b7c82')}</button>`;
+      if (!e) return '<span class="hb-ns em" title="An empty nest"></span>';
+      const left = Box.eggLeft(e, mult), name = Box.known(e.species) || e.kind !== 'bred' ? SPECIES[e.species].name : 'A new breed';
+      if (left <= 0) return `<button class="hb-ns rd" data-mact="nest-hatch" aria-label="${esc(name)}: hatch it"><img class="px" src="${eggURL(e.species, 2)}" alt=""><small>Hatch!</small></button>`;
+      return `<span class="hb-ns" data-n="${i}" title="${esc(name)}: hatches in this time with the game open, twice as fast in a run"><img class="px" src="${eggURL(e.species, 2)}" alt=""><small>${mmss(left)}</small></span>`;
+    };
+    const nests = `<span class="hb-hn" aria-label="Nests: ${Box.eggs.length} of ${slots} in use">${Array.from({ length: Math.max(NEST_MAX, Box.eggs.length) }, (_, i) => nest(i)).join('')}</span>`;
+    // a skill: its grade as a dot, its name, the attack's type (or passive), what it does, and a number at the right
+    const skRow = (k, p) => `<div class="hb-sr"><i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i><div class="tx"><div class="n">${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(k))}</div></div><b class="pc">${p}</b></div>`;
+    const side = (m, L, i) => {
+      const other = i ? A : B, marks = !m && other;
+      const head = `<div class="u5-l">Parent ${L}${marks ? '<span class="u5-sp"></span><span class="hb-mk">the mark = the egg\'s attack type</span>' : ' · gives the egg one of its two'}</div>`;
+      const pd = m ? `<div class="hb-pd"><div class="hb-ph"><div class="hb-pp"><img class="px" src="${pic(m.species)}" alt=""><i class="u5-cb tm">${L}</i></div>
+          <div class="hb-nb"><b>${esc(monName(m))} <span class="hb-lv">Lv ${m.level}</span></b><span class="u5-mu">${typesTxt(m.species)} ${tag(m.species)}</span></div>
+          <button class="u5-ii" data-mact="mon-open" data-id="${m.id}" aria-label="${esc(monName(m))}: its card">i</button></div>
+          ${m.skills.map((k, n) => skRow(k, pc(giveOdds(m)[n] * 100))).join('')}</div>`
+        : `<div class="hb-pd none"><div class="hb-ph0">${L}</div><span class="u5-mu">${ready.length ? `Tap one below to pick parent ${L}` : 'No basic mon can breed yet'}</span></div>`;
+      const grid = shown.length ? `<div class="u5-g hb-g">${shown.map((t) => {
+        const mk = t.id === A?.id ? 'A' : t.id === B?.id ? 'B' : null, sp = marks && !mk ? breedResult(other.species, t.species) : null;
+        const tile = tile5(t, { act: 'h-pick', attrs: `data-s="${i}"`, ring: mk === L, badge: mk === L ? ['tm', L] : null, cls: `${mk && mk !== L ? 'hb-dim' : ''} ${sp ? 'hb-hasrm' : ''}`, nohp: true });
+        return sp ? tile.replace(/<\/div>$/, `<i class="hb-rm">${atkTag(atkType(sp), true)}</i></div>`) : tile;
+      }).join('')}</div>`
+        : `<p class="u5-none">${ready.length ? 'None match these filters.' : `Basic mons at Lv ${BREED_LEVEL} or higher breed here. Catch some in the wild.`}</p>`;
+      return `<div class="hb-side">${head}${pd}${grid}</div>`;
+    };
+    let egg;
+    if (pv) {
+      const sp = pv.species, S = SPECIES[sp], known = Box.known(sp), up = pv.combos.some((c) => c.skills.some((k) => k.up));
+      const chip = (k) => `<span class="hb-c"><i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i>${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : ''}${k.up ? '<b class="hb-up">▲</b>' : ''}</span>`;
+      egg = `<div class="hb-msc">
+        <div class="hb-eh"><div class="hb-rs"><img class="px ${known ? '' : 'sil'}" src="${pic(sp)}" alt="">${known ? '' : '<i class="hb-q">?</i>'}</div>
+          <div class="hb-nb"><b>${known ? esc(S.name) : 'A new breed <i class="hb-new">NEW</i>'}</b><span class="u5-mu">${known ? typesTxt(sp) : 'you haven\'t found it yet'}</span><span class="u5-mu">hatches at <b class="w">Lv ${pv.level}</b></span></div></div>
+        <div class="hb-r"><div class="u5-l">Its own attack<span class="u5-sp"></span><b class="ok">always</b></div>
+          <div class="hb-an"><b>${known ? esc(S.unique.name) : '???'}</b>${atkTag(atkType(sp))}</div><div class="hb-d">${known ? esc(S.unique.desc) : 'Hatch it to see what it does.'}</div>
+          <div class="hb-gr"><span class="u5-mu">grade</span>${pv.own.map((v, n) => (v >= 0.5 ? `<span><i style="background:${G5[n]}"></i>${Math.round(v)}%</span>` : '')).join('')}</div></div>
+        <div class="hb-r"><div class="u5-l">And one from each parent${up ? '<span class="u5-sp"></span><span class="hb-uk"><b>▲</b> both gave it</span>' : ''}</div>
+          ${pv.combos.map((c) => `<div class="hb-cb"><span class="cs">${c.skills.map(chip).join('<span class="am">&amp;</span>')}</span><b class="pc">${pc(c.p)}</b></div>`).join('')}</div>
+      </div>`;
+    } else {
+      const say = A ? 'Now pick parent B on the right. Each one has a mark for the attack type the egg would have.'
+        : B ? 'Now pick parent A on the left. Each one has a mark for the attack type the egg would have.' : 'Pick parent A on the left and parent B on the right.';
+      egg = `<div class="hb-wait"><div class="hb-eg0"><img class="px" src="${eggURL(null, 2)}" alt=""></div><b>The egg</b><span class="u5-mu">${say}</span></div>`;
     }
-    const combos = pv.combos.map((c) => `<div class="bp-combo"><span class="sk-row">${c.skills.length ? c.skills.map(chip).join('') : '<span class="small">nothing extra</span>'}</span><b>${pctTxt(c.p)}</b></div>`).join('');
-    this.openModal(`
-      <div class="modal-box panel breed-preview">${xBtn('data-mact="breed-cancel"')}
-        <h2>Breed these two?</h2>
-        <div class="bp-parents">${pickTile(a, 'bp')}<span class="bp-op">+</span>${pickTile(b, 'bp')}<span class="bp-op">→</span>
-          <div class="bp-egg"><img class="px" src="${eggURL(known ? pv.species : null, 3)}" alt=""><b>${known ? esc(sp.name) : 'Mystery breed'}</b>${known ? atkTag(atkType(pv.species)) : '<span class="small">a breed you have not found yet</span>'}</div></div>
-        <div class="team-label">Its own attack${known ? ` (${esc(sp.unique.name)})` : ''}: tier odds</div>
-        ${known ? `<p class="bp-own small">${esc(sp.unique.desc)}</p>` : ''}
-        <div class="odds">${own}</div>
-        <div class="team-label">Plus one skill from each parent, picked at random${pv.combos.length > 1 ? ': every way it can go' : ''}</div>
-        <div class="bp-combos">${combos}</div>
-        <div class="team-label">What these skills do</div>
-        <div class="bp-whats">${explain.join('')}</div>
-        <p class="sub-note">${esc(monName(a))} and ${esc(monName(b))} are used up. The egg hatches after 3:00 in the wild, at <b>Lv ${pv.level}</b>: its parents' average level, up to Lv 25.</p>
-        <div class="loot-actions">
-          <button class="btn" data-mact="breed">Breed</button>
-          <button class="btn secondary" data-mact="breed-cancel">Cancel <span class="key">Esc</span></button>
-        </div>
-      </div>`);
-    this.modalKind = 'breedpreview';
-    this.el.modal.classList.add('sheet-modal');
+    const sure = !!pv && this.breedSure;
+    const btn = `<button class="u5-b y u5-go hb-go" data-mact="breed" ${pv && !full ? '' : 'disabled'}><img class="px" src="${eggURL(null, 2)}" alt="">${full ? 'All nests are full' : sure ? 'Tap again to breed' : 'Breed'}</button>`;
+    const first = this.screen !== 'hatchery', knew = Meta.tipSeen('b_hatchery'); // (1.45) the new-look tip, only for players who knew the old page
+    const tops = this.screen === 'hatchery' ? [...this.el.select.querySelectorAll('.hb-g')].map((g) => g.scrollTop) : [];
+    const bld = this.g.mode === 'town' ? `<button class="u5-b gh sm u5-stall" data-mact="bld5" data-b="hatchery" aria-label="The Hatchery: level ${Meta.buildingLevel('hatchery')}, upgrade">${sv5('up')}<span class="hb-tl">Hatchery </span>Lv ${Meta.buildingLevel('hatchery')}</button>` : '';
+    this.page5('hatchery', { title: 'Hatchery', mid: nests, tools: bld + (ready.length ? listTools('hatchery', { groups: false }) : ''),
+      grid: `<div class="hb-3">${side(A, 'A', 0)}<div class="hb-mid">${egg}${btn}</div>${side(B, 'B', 1)}</div>`, panel: '',
+      drawer: lvDrawer('hatchery', this.lvOpen === 'hatchery', { groups: false }) });
+    this.el.select.querySelectorAll('.hb-g').forEach((g, i) => { g.scrollTop = tops[i] || 0; });
+    if (first && this.g.mode === 'town' && Meta.guideOn) { if (knew) this.tip('hatch145'); else if (!Meta.tipSeen('hatch145')) Meta.markTip('hatch145'); }
+    this.reopen5(); // the Hatchery's upgrade panel or a parent's card stays open over the page
+  },
+  // (1.45) Once a second (game.js tickEggs): the nests' clocks count down on the Hatchery page, and an egg that just got
+  // ready draws the page again for its Hatch! button. Only the numbers change, in boxes that keep their size.
+  hatchTick(ready) {
+    if (this.screen !== 'hatchery' || this.g.modal !== 'screen') return;
+    if (ready) { this.showHatchery(); return; }
+    const mult = this.g.hatchMult();
+    this.el.select.querySelectorAll('.hb-ns[data-n] small').forEach((el) => { const e = Box.eggs[+el.parentNode.dataset.n]; if (e) el.textContent = mmss(Box.eggLeft(e, mult)); });
   },
   // Redraw whichever page a survivalmon sheet was opened from, and the sheet on top of it
   monsRefresh() {
     if (this.screen === 'team') { this.renderTeam(); return; } // (1.40) the Wild screen and the Ranch open the card again themselves
-    if (this.screen === 'hatchery') this.showHatchery();
-    else { this.showRanch(); return; }
-    if (this.sheetId != null) { if (Box.get(this.sheetId)) this.showMonSheet(this.sheetId); else this.closeMonSheet(); }
+    if (this.screen === 'hatchery') { this.showHatchery(); return; } // (1.45) it opens the card again itself
+    this.showRanch();
   },
 
   // ------------------------------------------------------------ Clinic
@@ -1107,20 +1086,21 @@ export const MonsUI = {
         for (const m of chosen) m.locked = lock;
         Box.save(); this.freeSure = false; this.toast(`${lock ? 'Locked' : 'Unlocked'} ${chosen.length}.`); this.showRanch(); break;
       }
-      case 'h-tab': this.hatchTab = el.dataset.t; this.showHatchery(); break;
       case 'team-tap': break; // handled by the team screen's tap-or-drag code
       case 'hero-toggle': this.heroToggle(); break;
       case 'train-sel': this.trainSel = el.dataset.u; Audio.play('click'); this.renderTraining(); break;
-      case 'use-pair': this.breedPick = [+el.dataset.a, +el.dataset.b]; this.hatchTab = 'pair'; Audio.play('click'); this.showHatchery(); break;
       case 'inf-depth': if (+el.dataset.d) { Infini.pick(+el.dataset.d); Audio.play('click'); this.renderTeam(); } break;
       // (1.26) the gate map: open it, pick a gate on it, close it (town_ui: showGateMap)
       case 'gate-map': this.showGateMap(); break;
       case 'gm-pick': this.pickGateMap(+el.dataset.t); break;
       case 'gm-close': this.closeModal(); break;
       case 'hatch-next': this.hatchNext(); break;
-      case 'train':
-        if (!Box.toggleTraining(id)) this.toast(`All ${Box.trainSpots()} training spots are taken.`);
+      case 'train': {
+        const was = Box.isTraining(id), r = Box.toggleTraining(id), m = Box.get(id);
+        if (r !== true) this.toast(r === 'team' ? 'Only survivalmons that stay home train. Take it out of the team first.' : r === 'full' ? `All ${Box.trainSpots()} training spots are taken.` : 'Nothing left to train.');
+        else if (!was && m) { Audio.play('click'); this.toast(m.level >= MAX_PET_LEVEL ? `${monName(m)} is training: no more EXP at Lv ${MAX_PET_LEVEL}, but a small chance every 2 hours for a skill grade.` : `${monName(m)} is training: ${Box.trainRate()} EXP a minute, even with the game closed.`); }
         this.monsRefresh(); break;
+      }
       case 'free': {
         if (Box.get(id)?.locked) { this.toast('Locked: unlock it first.'); break; }
         if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again to free'; el.classList.add('danger'); break; }
@@ -1171,23 +1151,22 @@ export const MonsUI = {
         this.monsRefresh(); break;
       }
       case 'sp-up': if (Box.buyUpgrade(el.dataset.line)) Audio.play('levelup'); this.showRanch(); break;
-      case 'pick-parent': {
-        // fills parent A, then B; tapping a chosen one takes it out; with both full it replaces B
-        const p = this.breedPick || [null, null];
-        const i = p.indexOf(id);
-        if (i >= 0) p[i] = null; else p[p[0] == null ? 0 : 1] = id;
-        this.breedPick = p;
+      // (1.45) the Hatchery: a tap in parent A's (data-s 0) or B's list picks it there, a tap on the picked one drops it
+      case 'h-pick': {
+        const side = +el.dataset.s, p = this.breedPick || [null, null];
+        if (p[side] === id) p[side] = null;
+        else { if (p[1 - side] === id) p[1 - side] = null; p[side] = id; }
+        this.breedPick = p; this.breedSure = false;
         Audio.play('click');
         this.showHatchery(); break;
       }
-      case 'parent-clear': this.breedPick[+el.dataset.slot] = null; this.showHatchery(); break;
-      case 'breed-preview': this.showBreedPreview(); break;
-      case 'breed-cancel': this.closeModal(); break;
+      case 'nest-hatch': this.g.hatchInTown(() => this.showHatchery()); break; // (1.45) a ready egg's nest
       case 'breed': {
-        if (this.modalKind === 'breedpreview') this.closeModal();
-        const [a, b] = this.breedPick;
+        if (!this.breedSure) { this.breedSure = true; Audio.play('click'); this.showHatchery(); break; } // the second tap breeds
+        this.breedSure = false;
+        const [a, b] = this.breedPick || [];
         const species = Box.breed(a, b, Shrine.odds());
-        if (species) { this.breedPick = [null, null]; Audio.play('chest'); this.toast('An egg! It hatches after 3:00 in the wild.'); }
+        if (species) { this.breedPick = [null, null]; Audio.play('chest'); this.toast(`An egg! It hatches in ${mmss(BRED_HATCH / this.g.hatchMult())}, twice as fast in a run.`); }
         this.showHatchery(); break;
       }
       case 'heal': { const m = Box.get(id); if (m && Meta.coins >= healCost(m)) { Meta.data.coins -= healCost(m); Meta.save(); Box.heal(m); Audio.play('heal'); } if (this.screen === 'clinic') { this.showClinic(); if (this.sheetId != null) this.showMonSheet(this.sheetId); } else this.monsRefresh(); break; }
