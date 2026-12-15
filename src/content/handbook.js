@@ -283,7 +283,7 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
   { h: 'Training at the Ranch', body: [
     'Survivalmons you leave home can train at the Ranch\'s dummies and earn **6 EXP every minute**, even while the game is closed. Ranch levels add spots (2 up to 6) and make training up to twice as fast.',
     'Every 2 hours of training there is a small chance (about 1%) that one of its skills goes up a grade for good. A Lv 70 survivalmon gets no more EXP, but it can still train for that chance.',
-    'To train one, tap it at the Ranch and tap **Train** on its card. Only survivalmons that stay home train: one on your team can\'t, and one that joins the team stops (what it trained so far is kept).',
+    'To train one, tap it at the Ranch and tap **Train** on its card. A survivalmon can\'t train and fight at once: one on your team leaves the team to train, and one that joins the team stops training (what it trained so far is kept). One still out on a run you left open trains after that run.',
   ] },
 ] };
 
@@ -305,7 +305,7 @@ const LEVELS = { id: 'levels', name: 'Levels and EXP', icon: 'up_exp', where: 'Y
     'Monsters **your hero** defeats give survivalmons no EXP. When the run ends, however it ends, the pool is **shared evenly** by every survivalmon that came, fainted ones too. The run summary shows their bars filling up.',
     'Harder gates pay more survivalmon EXP:',
     { tbl: [['Gate', 'North Lv 1', 'East Lv 1', 'South Lv 1', 'West Lv 1', 'North Lv 2', 'East Lv 2', 'South Lv 2 and after'], ['Survivalmon EXP', '×1', '×1.4', '×2', '×2.7', '×3.8', '×5.4', '×7']] },
-    'More EXP: Pip (+50%, and +25% for the team), the Star Diary gear, and training at the Ranch while they stay home (see [[mons|Survivalmons]]).',
+    'More EXP: Pip (+50%, and +25% for the team), the Star Diary gear, and training at the Ranch (see [[mons|Survivalmons]]).',
   ] },
   { h: 'EXP for each level', body: [
     'Each level needs a little more EXP than the last: Lv 1 → 2 takes 23 EXP, Lv 10 → 11 takes 194, and Lv 69 → 70 takes 5,327. Every level adds HP and Attack.',

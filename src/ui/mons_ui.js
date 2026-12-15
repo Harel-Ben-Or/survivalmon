@@ -243,7 +243,7 @@ function passives5(team) {
 // short answers for the panels' i buttons (a toast, near where you tapped)
 const INFO5 = {
   mw: 'Each basic mon in your team teaches your hero its own weapon for the run (a breed teaches both of its basic mons\'). Points from level 2 and 3 breeds and stars make them stronger. They come on level-up cards, up to 4 a run.',
-  train: 'Survivalmons that stay home can train here: EXP every minute, even with the game closed, up to Lv 70. And every 2 hours a small chance (about 1%) that one of their skills goes up a grade, at any level. One that joins the team stops training.',
+  train: 'Survivalmons train here: EXP every minute, even with the game closed, up to Lv 70. And every 2 hours a small chance (about 1%) that one of their skills goes up a grade, at any level. One on your team leaves the team to train, and one that joins the team stops training.',
   coins: 'Freeing a survivalmon gives coins of its basic mon. Spend them here to make that basic mon and all its breeds stronger, or on stars in a survivalmon\'s card.',
 };
 
@@ -586,11 +586,12 @@ export const MonsUI = {
         : `<div class="u5-bx"><img class="px ei" src="${pic(evo.into)}" alt="" ${Box.known(evo.into) ? '' : 'style="filter:brightness(0) opacity(.5)"'}><div class="tx"><b>${Box.known(evo.into) ? esc(SPECIES[evo.into].name) : 'A new evolution'}</b><span>${can ? `${esc(STONES[evo.item].name)} ✓` : `Lv ${evo.level} · ${evo.items.map((i) => esc(STONES[i].name)).join(' or ')}`}</span></div><button class="u5-b sm ${can ? 'y' : ''}" ${can ? `data-mact="c5-evolve" data-id="${m.id}"` : 'disabled'}>Evolve</button></div>`;
       const starBox = `<div class="u5-bx"><div class="tx"><span class="u5-st">${'★'.repeat(st)}<i>${'★'.repeat(STAR_MAX - st)}</i></span><span>${st ? `+${Math.round(st * STAR_BONUS * 100)}% damage and HP` : 'no stars yet'}</span></div>${cost === null ? '<span class="u5-mu" style="width:66px;text-align:center">all 5</span>' : `<button class="u5-b sm" data-mact="star" data-id="${m.id}" ${Box.coinsFor(m) >= cost ? '' : 'disabled'} title="Star up: ${cost} coins (you have ${Box.coinsFor(m)})">${sv5('up', '#ffd84a')}<img class="px" src="${coinURL(line)}" alt="coins">${cost}</button>`}</div>`;
       const fv = Object.entries(Box.freeValue(m));
-      // (1.45) Train looks like a button that works; when it can't start it says why (on the team, spots full, nothing left)
+      // (1.45) Train looks like a button that works; when it can't start it says why (in a run left open, spots full, nothing left)
+      // (1.55) a team member can train: it leaves the team, which the button's tooltip says
       const why = Box.isTraining(m.id) ? 'on' : Box.trainCheck(m);
       const trainBtn = why === 'on' ? `<button class="u5-b" data-mact="train" data-id="${m.id}" style="width:112px">Stop training</button>`
-        : why === 'ok' ? `<button class="u5-b tr" data-mact="train" data-id="${m.id}" style="width:112px">Train</button>`
-          : `<button class="u5-b" disabled style="width:112px" title="${why === 'team' ? 'Only survivalmons that stay home train' : why === 'full' ? 'Every training spot is taken: stop one, or upgrade the Ranch' : 'Lv 70 and every skill at S: nothing left to train'}">${why === 'team' ? 'On the team' : why === 'full' ? 'Spots full' : 'Fully trained'}</button>`;
+        : why === 'ok' ? `<button class="u5-b tr" data-mact="train" data-id="${m.id}" style="width:112px"${Box.inTeam(m.id) ? ' title="It leaves the team while it trains"' : ''}>Train</button>`
+          : `<button class="u5-b" disabled style="width:112px" title="${why === 'run' ? 'It\'s in the run you left open: finish that run first' : why === 'full' ? 'Every training spot is taken: stop one, or upgrade the Ranch' : 'Lv 70 and every skill at S: nothing left to train'}">${why === 'run' ? 'In a run' : why === 'full' ? 'Spots full' : 'Fully trained'}</button>`;
       tail = `<div class="u5-up">${evoBox}${starBox}</div>
         <div class="u5-ac">${trainBtn}<button class="u5-b gh" data-mact="mon-lock" data-id="${m.id}" style="width:84px">${sv5('lock')}${m.locked ? 'Unlock' : 'Lock'}</button><span class="u5-sp"></span>
           <button class="u5-b gh fr" data-mact="${k ? 'free-locked' : 'free'}" data-id="${m.id}" ${m.locked ? 'disabled title="Locked: unlock it first"' : ''}>Free · ${fv.map(([l, v]) => `<img class="px" src="${coinURL(l)}" alt="">+${v}`).join(' ')}</button></div>`;
@@ -1195,9 +1196,9 @@ export const MonsUI = {
       case 'gm-close': if (this.screen === 'gatemap') { Audio.play('click'); this.renderTeam(); } else this.closeModal(); break; // (1.54) the map is a page: back to the team
       case 'hatch-next': this.hatchNext(); break;
       case 'train': {
-        const was = Box.isTraining(id), r = Box.toggleTraining(id), m = Box.get(id);
-        if (r !== true) this.toast(r === 'team' ? 'Only survivalmons that stay home train. Take it out of the team first.' : r === 'full' ? `All ${Box.trainSpots()} training spots are taken.` : 'Nothing left to train.');
-        else if (!was && m) { Audio.play('click'); this.toast(m.level >= MAX_PET_LEVEL ? `${monName(m)} is training: no more EXP at Lv ${MAX_PET_LEVEL}, but a small chance every 2 hours for a skill grade.` : `${monName(m)} is training: ${Box.trainRate()} EXP a minute, even with the game closed.`); }
+        const was = Box.isTraining(id), team = Box.inTeam(id), r = Box.toggleTraining(id), m = Box.get(id);
+        if (r !== true) this.toast(r === 'run' ? "It's in the run you left open: finish that run first." : r === 'full' ? `All ${Box.trainSpots()} training spots are taken.` : 'Nothing left to train.');
+        else if (!was && m) { Audio.play('click'); this.toast(`${team ? `${monName(m)} left the team to train` : `${monName(m)} is training`}: ${m.level >= MAX_PET_LEVEL ? `no more EXP at Lv ${MAX_PET_LEVEL}, but a small chance every 2 hours for a skill grade.` : `${Box.trainRate()} EXP a minute, even with the game closed.`}`); }
         this.monsRefresh(); break;
       }
       case 'free': {

@@ -21,6 +21,9 @@ const minus = (a = {}, b = {}) => { const o = {}; for (const [k, v] of Object.en
 const plus = (a, d = {}) => { for (const [k, v] of Object.entries(d)) a[k] = (a[k] || 0) + v; return a; };
 const now = () => performance.now() / 1000;
 
+// (1.55) a survivalmon in the run you left open can't start training at the Ranch (it's still out on that run)
+Box.inWaitingRun = (id) => !!read()?.pets?.some((p) => p.id === id);
+
 export const RunSave = {
   has() { return !!read(); },
   peek() { return read(); },
@@ -106,6 +109,7 @@ export const RunSave = {
     for (const q of s.pets || []) {
       const mon = Box.get(q.id);
       if (!mon) continue;
+      Box.leaveTraining(q.id); // (1.55) back out on its run: it can't train at the same time (what it trained is paid first)
       const pet = g.addPet(mon, true);
       if (!pet) continue;
       for (const [i, n] of q.boost || []) { const sk = mon.skills[i]; if (sk) pet.boost.set(sk, n); }

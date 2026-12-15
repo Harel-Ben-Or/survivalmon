@@ -573,10 +573,11 @@ export const Box = {
   trainSpots() { return 2 + Meta.buildingBonus('ranch', 'spots'); },
   isTraining(id) { return this.data.training.some((t) => t.id === id); },
   trainingMons() { return this.data.training.map((t) => this.get(t.id)).filter(Boolean); },
-  // (1.45) Can it start training? 'ok', or why not: 'team' (only survivalmons that stay home train), 'full' (every spot
-  // taken) or 'done' (Lv 70 with every skill at S: nothing left to train). Lv 70 ones still train for the skill chance.
+  // (1.45) Can it start training? 'ok', or why not: 'run' (it's in the run you left open), 'full' (every spot taken) or
+  // 'done' (Lv 70 with every skill at S: nothing left to train). Lv 70 ones still train for the skill chance.
+  // (1.55) a team member can train too: it leaves the team (toggleTraining), since it can't train and fight at once
   trainCheck(m) {
-    if (this.inTeam(m.id)) return 'team';
+    if (this.inWaitingRun(m.id)) return 'run';
     if (m.level >= MAX_PET_LEVEL && m.skills.every((k) => k.t >= 4)) return 'done';
     if (this.data.training.length >= this.trainSpots()) return 'full';
     return 'ok';
@@ -588,11 +589,14 @@ export const Box = {
     else {
       const m = this.get(id), why = m ? this.trainCheck(m) : 'gone';
       if (why !== 'ok') return why;
+      const t = this.data.team.indexOf(id); if (t >= 0) this.data.team.splice(t, 1); // (1.55) off the team while it trains
       this.data.training.push({ id, since: Date.now(), rollAt: Date.now() + TRAIN_SKILL_EVERY });
     }
     this.save();
     return true;
   },
+  // (1.55) is it in a run you left open? (systems/runsave.js sets this; it comes back with that run)
+  inWaitingRun() { return false; },
   // (1.45) Training is for survivalmons that stay home: one that joins the team stops (what it trained so far is paid first).
   // Also clears team members still training from before this rule.
   leaveTraining(id) {

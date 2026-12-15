@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.55', date: '15 Dec 2026',
+    notes: [
+      { h: '🏋️ Train a team member', t: "At the Ranch you can now tap Train on a survivalmon that's on your team. It leaves the team while it trains, since it can't train and fight at once. Put it back on the team any time: it keeps what it trained." },
+    ],
+  },
+  {
     v: '1.54', date: '15 Dec 2026',
     notes: [
       { h: '🏘️ The black bar in town', t: "The town has the same bar as every page: your hero and Rank, everything you have (coins, shards, Spirit Drops and materials) and ⚡ Power, with ⚙️ and the 📋 Menu at its right end. Your team stays just under it." },
