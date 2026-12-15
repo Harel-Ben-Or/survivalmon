@@ -33,6 +33,7 @@ export const NPCS = {
     lines: [
       { text: 'Feet first! A quick tamer is a living tamer.' },
       { text: 'Coins in, muscle out. Every level you train here stays with you for good.' },
+      { text: 'Ranger Rank up? Then your Skill tree is waiting, right here. Spend those points!' },
       { text: 'Those dummies by the Ranch? Your mons practise on them all day long.' },
       { min: 2, text: 'You beat the Ink King? Ha! Then we train harder.' },
       { min: 4, text: 'That Star Colossus hits like a landslide. So do I. Again!' },

@@ -8,6 +8,37 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.54', date: '15 Dec 2026',
+    notes: [
+      { h: '🏘️ The black bar in town', t: "The town has the same bar as every page: your hero and Rank, everything you have (coins, shards, Spirit Drops and materials) and ⚡ Power, with ⚙️ and the 📋 Menu at its right end. Your team stays just under it." },
+      { h: '✨ A new Spirit Shrine', t: "Keeper Sol's Shrine has the new look: Attack, Guard, Wild and Research on the left. Tap a price to buy (×5 or ×10 at the top buys more at once), and the right side adds up all the Shrine gives you. Research shows each grade's chance as a bar, with a dashed line for what the next level brings." },
+      { h: '🩹 A new Clinic', t: "Hurt survivalmons show as tiles with their HP and a price: tap the price to heal that one, or Heal everyone on the right." },
+      { h: '📖 A new Survilection', t: "Survivalmons, Monsters, Cards and Achievements are on the left. Tap any entry for its card, like the Ranch's: how many you have and had, how many you caught, your best level, its medals with their cards, size records, its attack and its line. Swipe or tap ‹ › to look through them. The card binder has its sections on the right." },
+      { h: '🏆 Hall of Fame, gate map, Players and Cloud save', t: "The Hall of Fame is a page now, with its boards on the left and your place on the right. The gate map is a page too. Players and Cloud save open inside ⚙️ Settings, with ← Settings to go back." },
+    ],
+  },
+  {
+    v: '1.53', date: '15 Dec 2026',
+    notes: [
+      { h: '⚙️ Settings on one page', t: "The town's II button is now ⚙️, right next to the 📋 Menu. Every setting is on one page: Music, Sounds (new: turn the sound effects off and keep the music), Screen shake, Fullscreen, Controls, Moss's tips, your player, Cloud save, the Hall of Fame and help. In a run, the pause menu's ⚙️ Settings opens the same page." },
+      { h: "✨ What's new lives in Settings", t: "Under the version number in ⚙️ Settings you see what the newest update brought. All updates shows every note, and update gifts are claimed there. ⚙️ gets a red dot when there's something new." },
+      { h: '📋 A shorter Menu', t: "The 📋 Menu now has just three things. 👤 Player: what used to be the Bag (your coins, materials, card packs and goods) together with 📊 Stats (tapping ⚡ Power at the top of any page opens Stats too). 🎁 Rewards: one page for the login calendar, daily and weekly missions, big gifts, Goals and the Offline reward, with Claim all to take every prize at once. And 📖 Guide." },
+    ],
+  },
+  {
+    v: '1.52', date: '15 Dec 2026',
+    notes: [
+      { h: '⚒️ A new Workshop', t: "Tamsin's Workshop has the new look. Your heroes are on the left, with Tools at the bottom. Your hero stands with the six gear slots, and every set is a row beside them with Equip set. Tap a piece to see it on the right: Equip it, or tap its price to level it up (×5 or ×10 levels it more at once). With nothing tapped, the right side adds up your Active bonuses." },
+    ],
+  },
+  {
+    v: '1.51', date: '15 Dec 2026',
+    notes: [
+      { h: '🏋️ A new Training Hall, with the Skill tree inside', t: "Coach Hale's Training Hall has the new look. Each upgrade is a row with its price: one tap buys it, or pick ×5 or ×10 at the top to buy more at once. The right side adds up everything the hall gives your hero." },
+      { h: '🌳 The Skill tree moved to the Training Hall', t: "Every hero's Skill tree is now in the Training Hall, on the left under Upgrades, with the points each hero has left. Tap a skill to read it on the right, then + Spend 1. It's no longer in the 📋 Menu. When a run earns you new points, the arrow in town points to the Training Hall." },
+    ],
+  },
+  {
     v: '1.50', date: '15 Dec 2026',
     notes: [
       { h: '📿 Take a charm off', t: 'An Heirloom Charm can now come off again before that survivalmon breeds: tap its charm in the Hatchery, then Take it off, and it goes back to your charms. You can also move it to its other skill in one tap. And when you put a higher charm on top, the old one now comes back to you instead of being lost.' },

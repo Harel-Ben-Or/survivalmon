@@ -3,7 +3,7 @@
 import { Profiles } from '../systems/profiles.js';
 import { Ranking } from '../systems/ranking.js';
 import { Audio } from '../core/audio.js';
-import { xBtn } from './xbtn.js';
+import { svS } from './settings_ui.js';
 import { Tester, TESTER_ON } from '../systems/tester.js';
 // Total time played: "45 min", "3 h 12 min"
 const playTime = (sec) => { const m = Math.floor((sec || 0) / 60), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
@@ -20,43 +20,41 @@ export const ProfilesUI = {
     if (Profiles.list.length > 1 && !picked) this.showProfiles();
   },
 
+  // (1.54) a page in the new look. From ⚙️ Settings it's one of Settings' pages (← Settings, and Settings' panel at the
+  // right); at the start (more than one player) it stands alone.
   showProfiles(editId = null) {
-    this.hideScreens();
-    if (this.g.mode === 'town') this.g.modal = 'screen';
-    const top = this.screen === 'profiles' ? this.el.select.scrollTop : 0;
-    this.screen = 'profiles';
+    if (this.screen !== 'profiles') this.profInSet = !!this.toSettings && this.g.mode === 'town';
+    this.toSettings = false;
     this.profEdit = editId;
     const cards = Profiles.list.map((p) => {
       const s = Profiles.summary(p.id), active = p.id === Profiles.data.active;
       const line = s.fresh ? 'New game: no progress yet'
         : `Played ${playTime(s.played)} · ${s.runs} run${s.runs === 1 ? '' : 's'} · best ${mmss(s.best)} · ${s.mons} survivalmon${s.mons === 1 ? '' : 's'} · ${s.coins} coins`;
       const name = editId === p.id
-        ? `<input class="prof-input" maxlength="16" value="${esc(p.name)}" data-id="${p.id}" aria-label="Player name"><button class="btn small" data-pact="save-name" data-id="${p.id}">Save</button>`
+        ? `<input class="prof-input" maxlength="16" value="${esc(p.name)}" data-id="${p.id}" aria-label="Player name"><button class="u5-b y sm" data-pact="save-name" data-id="${p.id}">Save</button>`
         : `<b class="prof-name">${esc(p.name)}</b>${active ? '<span class="prof-tag">Playing now</span>' : ''}`;
-      return `<div class="prof-card panel ${active ? 'active' : ''}">
+      return `<div class="prof-card ${active ? 'active' : ''}">
         <div class="prof-head">${name}</div>
         <div class="prof-line">${line}</div>
         <div class="prof-actions">
-          <button class="btn small" data-pact="use" data-id="${p.id}">${active ? 'Continue' : 'Play'}</button>
-          <button class="btn small secondary" data-pact="rename" data-id="${p.id}">Rename</button>
-          <button class="btn small secondary" data-pact="reset" data-id="${p.id}" ${s.fresh ? 'disabled' : ''}>Reset</button>
-          ${Profiles.list.length > 1 ? `<button class="btn small secondary" data-pact="delete" data-id="${p.id}">Delete</button>` : ''}
+          <button class="u5-b y sm" data-pact="use" data-id="${p.id}">${active ? 'Continue' : 'Play'}</button>
+          <button class="u5-b gh sm" data-pact="rename" data-id="${p.id}">Rename</button>
+          <button class="u5-b gh sm" data-pact="reset" data-id="${p.id}" ${s.fresh ? 'disabled' : ''}>Reset</button>
+          ${Profiles.list.length > 1 ? `<button class="u5-b gh sm" data-pact="delete" data-id="${p.id}">Delete</button>` : ''}
         </div>
       </div>`;
     }).join('');
-    this.el.select.innerHTML = `
-      <div class="mons-page prof-page">${xBtn('data-act="back"', { label: 'Back', screen: true })}
-        <h2>Who's playing?</h2>
-        <p class="sub-note">Each player has their own progress. Reset a player to start over as a brand-new player.</p>
-        <div class="prof-grid">${cards}</div>
-        <div class="team-actions">
-          <button class="btn secondary" data-pact="new">+ New player</button>
-          ${TESTER_ON ? '<button class="btn secondary" data-pact="tester" title="Test link only: a new player with every survivalmon, all gear and lots of coins and shards">🧪 Make a test player</button>' : ''}
-          <button class="btn secondary" data-act="back">Back</button>
-        </div>
-      </div>`;
-    this.el.select.classList.remove('hidden');
-    this.el.select.scrollTop = top;
+    const inSet = this.profInSet;
+    this.page5('profiles', {
+      title: inSet ? `<button class="u5-b gh sm st5-back" data-mact="set-view" data-v="all">${svS('back', 10)} Settings</button><span>Players</span>` : "Who's playing?",
+      mid: '<span class="u5-mu">each player has their own progress</span>',
+      grid: `<div class="u5-g pf5-blk"><div class="prof-grid">${cards}</div>
+        <div class="pf5-acts"><button class="u5-b gh" data-pact="new">+ New player</button>
+          ${TESTER_ON ? '<button class="u5-b gh" data-pact="tester" title="Test link only: a new player with every survivalmon, all gear and lots of coins and shards">🧪 Make a test player</button>' : ''}</div>
+        <p class="pf5-note">Reset a player to start over as a brand-new player.</p></div>`,
+      panel: inSet ? this.setPanelHTML() : '',
+    });
+    this.el.select.querySelector('.pg-profiles')?.classList.toggle('dx5-np', !inSet);
     const input = this.el.select.querySelector('.prof-input');
     if (input) { input.focus(); input.select(); }
   },

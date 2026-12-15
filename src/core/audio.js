@@ -10,6 +10,7 @@
 // over). A decoded track is big (~30 MB at 32 kHz), so only the playing one and the last are kept.
 let ctx = null, master = null, sfxGain = null, musicGain = null;
 let muted = false;
+let sfxOn = true; // (1.53) Settings → Sounds: the effects off, the music still on
 const lastPlayed = new Map();
 const BASE = 'assets/audio/';
 
@@ -214,7 +215,7 @@ export const Audio = {
     Music.apply();
   },
   play(name) {
-    if (muted || !ensure() || ctx.state !== 'running') return;
+    if (muted || !sfxOn || !ensure() || ctx.state !== 'running') return;
     const now = performance.now();
     if (now - (lastPlayed.get(name) || 0) < 45) return;
     lastPlayed.set(name, now);
@@ -226,6 +227,7 @@ export const Audio = {
     return muted;
   },
   get muted() { return muted; },
+  setSfx(on) { sfxOn = on !== false; },
   // The music for now: 'town', 'day', 'night', 'boss', 'final', or null for none (Game.updateMusic)
   music(name) {
     if (name === Music.want) return;

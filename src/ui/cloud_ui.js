@@ -4,7 +4,7 @@
 import { Cloud } from '../systems/cloud.js';
 import { Profiles } from '../systems/profiles.js';
 import { Audio } from '../core/audio.js';
-import { xBtn } from './xbtn.js';
+import { svS } from './settings_ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clock = (sec) => `${Math.floor((sec || 0) / 60)}:${String(Math.floor((sec || 0) % 60)).padStart(2, '0')}`; // a run's clock
@@ -58,11 +58,10 @@ export const CloudUI = {
     const b = it.querySelector('b'); if (b) b.textContent = Cloud.conflict ? '!' : '';
   },
 
+  // (1.54) a page in the new look; from ⚙️ Settings it's one of Settings' pages (← Settings, Settings' panel at the right)
   showCloud() {
-    this.hideScreens();
-    if (this.g.mode === 'town') this.g.modal = 'screen';
-    const top = this.screen === 'cloud' ? this.el.select.scrollTop : 0;
-    this.screen = 'cloud';
+    if (this.screen !== 'cloud') this.cloudInSet = !!this.toSettings && this.g.mode === 'town';
+    this.toSettings = false;
     const me = Cloud.me;
     let body;
     if (!Cloud.ready) {
@@ -103,13 +102,14 @@ export const CloudUI = {
         </div>
         <p class="sub-note cl-small">On a new phone or computer: open Survivalmon, tap ☁️ Cloud save on the title screen and sign in with this Google account. Your game comes with you.</p></div>`;
     }
-    this.el.select.innerHTML = `
-      <div class="mons-page prof-page cl-page">${xBtn('data-act="back"', { label: 'Back', screen: true })}
-        <h2>☁️ Cloud save</h2>
-        ${body}
-      </div>`;
-    this.el.select.classList.remove('hidden');
-    this.el.select.scrollTop = top;
+    const inSet = this.cloudInSet;
+    this.page5('cloud', {
+      title: inSet ? `<button class="u5-b gh sm st5-back" data-mact="set-view" data-v="all">${svS('back', 10)} Settings</button><span>Cloud save</span>` : '☁️ Cloud save',
+      mid: '<span class="u5-mu">your game, saved online</span>',
+      grid: `<div class="u5-g cl5-page">${body.replace(/class="btn secondary"/g, 'class="u5-b gh"').replace(/class="btn"/g, 'class="u5-b y"').replace(/class="btn small"/g, 'class="u5-b y sm"')}</div>`,
+      panel: inSet ? this.setPanelHTML() : '',
+    });
+    this.el.select.querySelector('.pg-cloud')?.classList.toggle('dx5-np', !inSet);
     if (Cloud.ready && Cloud.google == null) Cloud.googleOn().then(() => { if (this.screen === 'cloud') this.showCloud(); });
   },
 

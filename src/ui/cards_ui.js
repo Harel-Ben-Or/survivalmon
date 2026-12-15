@@ -188,7 +188,7 @@ export const CardsUI = {
   // two side by side when their cards come out at least 80% as big as one page's would.
   // Sets --sw (a pocket's width) and --k (the full-size card shrunk to it) on the book.
   bndFit() {
-    const book = this.el.select.querySelector('[data-bk]'), body = book?.closest('.pg-body'), nav = book?.parentElement;
+    const book = this.el.select.querySelector('[data-bk]'), body = book?.closest('.pg-body') || book?.closest('.u5-g'), nav = book?.parentElement; // (1.54: or the new-look page's grid)
     if (!book || !body) return;
     const top = book.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
     const roomH = body.clientHeight - parseFloat(getComputedStyle(body).paddingBottom) - top - 2 * BK.pad - BK.padT - BK.padB - (COLS - 1) * BK.gap;
@@ -435,7 +435,7 @@ export const CardsUI = {
     n = Math.max(1, Math.min(PACK_MAX, packsHeld(kind), n | 0));
     const packs = [];
     for (let i = 0; i < n; i++) { const got = openHeld(kind); if (!got) break; packs.push(got); }
-    if (!packs.length) { this.toast('No packs of that kind in your bag.'); return; }
+    if (!packs.length) { this.toast('No packs of that kind left.'); return; }
     this.packGift = false;
     this.packN = packs.length;
     this.showPacks(kind, packs);

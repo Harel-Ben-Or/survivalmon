@@ -1,9 +1,11 @@
-// (1.34) The 🌳 Skill tree page in town, mixed into UI. (Dec 12) Every hero has a tree: a tab for each hero you have,
-// your Ranger Rank and its EXP, the points (Ranks + bonus points), the track with the 25 / 70 / 100 gates, and the
-// tree drawn as a tree: the basics, the three paths, the path's second evolves (and their element row) and the
-// ultimate. In each part the rows open at points spent in that part (the lock on the left), and a skill joined to
-// one above it by a line needs that one first. Tap a skill to read it (the bar at the bottom), tap it again or + to
-// spend a point, − to take one back (free in town). The points' rules: systems/ranger.js; the trees:
+// (1.34) The 🌳 Skill tree in town, mixed into UI. (1.51, the owner's ask and pick) It lives in the Training Hall now,
+// in the new look (page5): the hall's rail holds Upgrades, then one button per hero's tree with the points it has
+// left; the tree fills the page's left side and the picked skill sits in the panel on the right. No longer a popup
+// from the 📋 Menu. (Dec 12) Every hero has a tree: your Ranger Rank and its EXP, the points (Ranks + bonus points),
+// the track with the 25 / 70 / 100 gates, and the tree drawn as a tree: the basics, the three paths, the path's
+// second evolves (and their element row) and the ultimate. In each part the rows open at points spent in that part
+// (the lock on the left), and a skill joined to one above it by a line needs that one first. Tap a skill to read it
+// (the panel), tap it again or + Spend 1 to spend a point, − Take back to take one back (free in town). The points' rules: systems/ranger.js; the trees:
 // content/skilltree.js; what they do in a run: systems/treefx.js; the pictures: content/skill_art.js (PixelLab).
 import { iconURL } from '../gfx/assets.js';
 import { artURL } from '../gfx/art.js';
@@ -28,21 +30,64 @@ export function skillIcon(n, cls = '') {
 }
 // the heroes with a tree that this save has (You always)
 const myHeroes = () => HEROES.filter((h) => Ranger.hasTree(h.id) && (h.id === 'rowan' || Meta.isHeroUnlocked(h.id)));
+const heroPic = (id) => artURL('hero', id) || iconURL('hero', id, 2);
+const UP = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 2 14 9H10v5H6V9H2z"/></svg>';
 
 export const TreeUI = {
-  openTree(heroId) {
-    this.g.modal = 'tree';
-    this.prompt?.(null);
-    const mine = myHeroes().map((h) => h.id);
-    this.trHero = mine.includes(heroId) ? heroId : mine.includes(Meta.hero) ? Meta.hero : 'rowan';
+  // (1.51) opens the Training Hall on a hero's Skill tree
+  openTree(heroId) { this.showTraining('tree', heroId); },
+  // a tree's first look: whose (the hero asked for, else the one you play, else one with points to spend), nothing picked
+  treeStart(heroId) {
+    const mine = myHeroes().map((h) => h.id), waits = myHeroes().find((h) => Ranger.left(h.id) > 0)?.id;
+    this.trHero = mine.includes(heroId) ? heroId : mine.includes(Meta.hero) && (Ranger.left(Meta.hero) > 0 || !waits) ? Meta.hero : waits || 'rowan';
     this.trSel = null; this.trMsg = '';
     this.trPick();
-    this.openModal(`<div class="modal-box panel tr-box">
-        <div class="ms-bar"><h2>🌳 Skill tree</h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
-        <div class="tr-in"></div><div class="tr-sheet" hidden></div></div>`);
-    this.modalKind = 'tree';
+  },
+  treeShown() { if (myHeroes().length > 1) this.tip('treetabs'); else this.tip('treerows'); }, // (Dec 12) once each
+  trBox() { return this.el.select.querySelector('.pg-training .tr-box'); },
+  trScroller() { return this.el.select.querySelector('.pg-training .u5-g'); },
+  // (1.51) the Training Hall's rail: Upgrades, then each hero's tree with the points it has left (a dot on its corner)
+  trainRail() {
+    const up = this.trainTab !== 'tree';
+    const b = (on, data, pic, name, dot = '') => `<button class="${on ? 'on' : ''}" data-mact="train-tab" ${data} aria-pressed="${on}">${pic}<span>${esc(name)}</span>${dot}</button>`;
+    return `<nav class="u5-rail th5-rail" aria-label="Training Hall">${b(up, 'data-t="up"', `<img class="px" src="${iconURL('icon', 'up_damage', 3)}" alt="">`, 'Upgrades')}${myHeroes().map((h) => {
+      const l = Math.max(0, Ranger.left(h.id));
+      return b(!up && h.id === this.trHero, `data-t="tree" data-h="${h.id}"`, `<img class="px hp" src="${heroPic(h.id)}" alt="">`, h.name, l ? `<i class="u5-dot">${l}</i>` : '');
+    }).join('')}</nav>`;
+  },
+  // (1.51) a hero's tree as the hall's page: the tree on the left, the picked skill (or the weapon in a run) on the right
+  treePage() {
+    Meta.data.treePtsSeen = this.treePtsAll(); Meta.save(); // the town arrow has done its job
+    const id = this.trHero, T = treeOf(id), h = HEROES.find((x) => x.id === id), weapon = WEAPON_WORD[T.weapon] || T.W.name;
+    const y = this.screen === 'training' ? this.trScroller()?.scrollTop || 0 : 0; // page5 can't keep it: the tree is drawn after
+    this.page5('training', {
+      title: id === 'rowan' ? 'Your tree' : `${esc(h?.name || 'Hero')}'s tree`,
+      mid: `<span class="u5-mu">${esc(weapon)} · Ranger Rank ${Ranger.rank(id)}</span>`,
+      rail: this.trainRail(),
+      grid: '<div class="u5-g th5-tree"><div class="tr-box tr-pg"><div class="tr-in"></div></div></div>',
+      panel: this.treePanel(),
+    });
+    this.el.select.querySelector('.pg-training .u5-pn')?.classList.add('u5-mp', 'th5-pn');
     this.renderTree();
-    if (myHeroes().length > 1) this.tip('treetabs'); else this.tip('treerows'); // (Dec 12) once each
+    const g = this.trScroller(); if (g && y) g.scrollTop = y;
+  },
+  // the panel: whose tree (Rank, EXP, points left), then the picked skill with − Take back and + Spend 1
+  treePanel() {
+    const id = this.trHero, T = treeOf(id), B = Ranger.tree(id), rank = Ranger.rank(id), xp = Ranger.xp(id), nd = rankNeed(rank), left = Math.max(0, Ranger.left(id));
+    const h = HEROES.find((x) => x.id === id), weapon = WEAPON_WORD[T.weapon] || T.W.name, top = rank >= MAX_RANK;
+    const who = `<div class="th5-who"><img class="px th5-hp" src="${heroPic(id)}" alt=""><div><b>${esc(h?.name || 'You')} · ${esc(weapon)}</b><span>Rank ${rank} / ${MAX_RANK}<em class="th5-ex">${top ? ' · the top Rank' : ` · ${xp} / ${nd} EXP`}</em></span><i class="th5-xp"><i style="width:${top ? 100 : Math.min(100, (xp / nd) * 100)}%"></i></i></div>
+      <div class="th5-pts"><small>Points left</small><b class="${left ? 'go' : ''}">${left}</b></div></div><div class="th5-line"></div>`;
+    const msg = this.trMsg ? `<p class="th5-msg">${esc(this.trMsg)}</p>` : '';
+    const sid = this.trSel, n = sid && T.NODES[sid];
+    if (!n) return `${who}${msg}<p class="u5-mt">Tap a skill to read it here. Tap it again to spend a point.</p><div class="th5-st">Your ${esc(weapon.toLowerCase())} in a run</div><ul class="th5-ul">${this.treeSummary(T, B, weapon)}</ul>`;
+    const f = T.INFO[sid], k = B[sid] || 0, q = need(B, sid, T), isKey = ['path', 'evo'].includes(f.kind);
+    const where = f.kind === 'trunk' ? T.trunk.name : f.kind === 'elem' ? `${f.e.n}'s element` : f.e ? f.e.n : f.p.n;
+    const kv = (l, v, c = '') => `<div class="u5-kv"><span>${l}</span><b class="${c}">${esc(v)}</b></div>`;
+    const body = n.k == null ? `<p class="u5-mt">${esc(n.d)}</p>` : `${k ? kv('Now', nodeText(n, k)) : ''}${k < n.max ? kv('Next', nodeText(n, k + 1), 'th5-up') : ''}`;
+    const lock = q && !k ? `<p class="th5-req">🔒 ${q[1] > 1 ? `Needs ${q[1]} ${esc(q[2])} (you have ${q[0]})` : esc(q[2])}</p>` : '';
+    return `${who}<div class="u5-mh"><span class="u5-big" style="--c:${f.c}">${skillIcon(n, 'th5-sk')}</span><div><div class="u5-mn">${esc(n.n)}</div><span class="u5-mu">${esc(where)} · ${k} of ${n.max}</span></div></div>
+      ${body}${lock}${msg}<span class="u5-sp"></span>
+      <div class="th5-pm"><button class="u5-b gh" data-act="tr-minus" ${k && (isKey || canRemove(id, sid)) ? '' : 'disabled'}>− Take back</button><button class="u5-b y" data-act="tr-plus" ${canAdd(id, sid) ? '' : 'disabled'}>${!k && isKey && rival(B, sid, T) ? 'Swap to this' : '+ Spend 1'}</button></div>`;
   },
   // a hero's tab: settle its points to the tree's rules and look at its taken path and evolve
   trPick() {
@@ -53,14 +98,17 @@ export const TreeUI = {
     this.trView = (p || T.paths[0]).id; this.trView2 = null;
     Meta.data.treeSeen = Ranger.spent(id) + ':' + Ranger.points(id); Meta.save();
   },
-  // how many points wait to be spent, every hero together (the Menu's badge)
+  // how many points wait to be spent, every hero together (the Skill tree tab's number, and the town arrow)
   treeLeft() { return myHeroes().reduce((s, h) => s + Math.max(0, Ranger.left(h.id)), 0); },
+  // every point earned so far, every hero together: (1.51) the town arrow points to the Training Hall when this
+  // grew since you last opened it (Meta.data.treePtsSeen) and some wait to be spent
+  treePtsAll() { return myHeroes().reduce((s, h) => s + Ranger.points(h.id), 0); },
+  treeArrow() { return this.treeLeft() > 0 && this.treePtsAll() > (Meta.data.treePtsSeen ?? -1); },
   renderTree() {
-    const box = this.el.modal.querySelector('.tr-box .tr-in');
+    const box = this.trBox()?.querySelector('.tr-in');
     if (!box) return;
-    const id = this.trHero, T = treeOf(id), B = Ranger.tree(id), rank = Ranger.rank(id), P = Ranger.points(id), t = Ranger.spent(id), left = P - t;
+    const id = this.trHero, T = treeOf(id), B = Ranger.tree(id), P = Ranger.points(id), t = Ranger.spent(id);
     const hero = HEROES.find((h) => h.id === id), weapon = WEAPON_WORD[T.weapon] || T.W.name;
-    const xp = Ranger.xp(id), nd = rankNeed(rank), xpPct = rank >= MAX_RANK ? 100 : Math.min(100, (xp / nd) * 100);
     const r = (x) => B[x] || 0;
     const tp = takenPath(B, T), vp = T.paths.find((p) => p.id === this.trView) || T.paths[0];
     const te = takenEvo(B, vp), ve = vp.evo.find((e) => e.id === this.trView2) || te || vp.evo[0];
@@ -111,20 +159,9 @@ export const TreeUI = {
     const mk = (v, l, end) => `<div class="tr-mk${t >= v ? ' ok' : ''}${end ? ' end' : ''}" style="left:${pc(v)}"><span>${l}</span></div>`;
     const track = `<div class="tr-track" aria-label="${t} of ${MAXPTS} points spent"><div class="tr-cap" style="width:${pc(MAXPTS - P)}"></div><div class="tr-fill" style="width:${pc(Math.min(t, MAXPTS))}"></div>${mk(GATE.path, '25 path')}${mk(GATE.evo, '70 evolve')}${mk(GATE.ult, '100 ultimate')}${mk(MAXPTS, '125', true)}</div>`;
     const sec = (c, title, note, inner) => `<section class="tr-sec" style="--c:${c}"><div class="tr-sh"><b>${title}</b><span class="small">${note}</span></div>${inner}</section>`;
-    const img = artURL('hero', id) || iconURL('hero', id, 3);
-    const tabs = myHeroes();
-    const tabBar = tabs.length > 1 ? `<div class="tr-tabs" role="tablist">${tabs.map((h) => {
-      const l = Math.max(0, Ranger.left(h.id));
-      return `<button class="tr-tab${h.id === id ? ' on' : ''}" role="tab" aria-selected="${h.id === id}" style="--c:${h.color}" data-act="tr-hero" data-id="${h.id}"><img class="px" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""><span>${esc(h.name)}</span>${l ? `<i>${l}</i>` : ''}</button>`;
-    }).join('')}</div>` : '';
     const tPts = trunkPts(B, T), pPts = pathPts(B, vp), ePts = evoPts1(B, ve);
     const who = hero?.id === 'rowan' ? 'you' : hero?.name || 'this hero';
-    box.innerHTML = `${tabBar}
-      <div class="tr-top"><img class="px tr-hero" src="${img}" alt=""><div class="tr-who"><b>${esc(hero?.name || 'You')} · ${esc(weapon)}</b>
-        <span class="small">Ranger Rank <b class="tr-rank">${rank}</b> / ${MAX_RANK}${rank < MAX_RANK ? ` · ${xp} / ${nd} EXP to Rank ${rank + 1}` : ' · the top Rank'}</span>
-        <div class="tr-xp"><i style="width:${xpPct}%"></i></div></div>
-        <div class="tr-pts"><small>Points left</small><b class="${left > 0 ? 'go' : ''}">${left}</b></div></div>
-      ${track}
+    box.innerHTML = `${track}
       <details class="tr-help"><summary>How it works</summary><p>Each Ranger Rank gives 1 point; bonus points come from feats (${Ranger.bonus()} of 25 so far). Every hero level ${esc(who)} reach${who === 'you' ? '' : 'es'} in a run is 1 Ranger EXP. A row opens with the points spent in its part (🔒 on the left), and a skill joined by a line needs the one above it. Taking points back is free here in town.</p></details>
       ${sec(T.trunk.c, `1 · ${esc(T.trunk.name)}`, `Open from the start. <b>${tPts}</b> of ${sumMax(T.trunk.nodes)} here.`, board(T.trunk.c, T.trunk.nodes, [0, 1, 2, 3], ROWS.trunk, tPts))}
       ${link(tPts >= GATE.path, `${GATE.path} points in ${esc(T.trunk.name)} open the paths`)}
@@ -142,7 +179,6 @@ export const TreeUI = {
         <div class="tr-card"><b>Bonus points</b><ul>${BONUS_RULES.map((b) => `<li>${esc(b.name)}: <b>${Math.min(b.max, b.have())}</b> / ${b.max}</li>`).join('')}</ul></div>
       </div>
       <div class="tr-foot"><button class="btn small secondary" data-act="tr-reset" ${t ? '' : 'disabled'}>Take all points back</button></div>`;
-    this.treeSheet();
   },
   treeSummary(T, B, weapon) {
     const p = takenPath(B, T), e = takenEvo(B, p), el = takenEl(B, e), out = [];
@@ -161,26 +197,6 @@ export const TreeUI = {
     out.push('No weapon cards in a run: your level-ups are hero, chest and team cards.');
     return out.map((s) => `<li>${s}</li>`).join('');
   },
-  // the bar at the bottom: the picked skill, what it does now and next, and − / +
-  treeSheet() {
-    const el = this.el.modal.querySelector('.tr-box .tr-sheet');
-    if (!el) return;
-    const T = treeOf(this.trHero), id = this.trSel;
-    if (!id || !T.NODES[id]) {
-      if (this.trMsg) { el.style.setProperty('--c', 'var(--gold)'); el.innerHTML = `<div class="tr-t tr-only"><div class="tr-msg">${esc(this.trMsg)}</div></div>`; el.hidden = false; }
-      else el.hidden = true;
-      return;
-    }
-    const B = Ranger.tree(this.trHero), n = T.NODES[id], f = T.INFO[id], k = B[id] || 0, q = need(B, id, T);
-    const isKey = ['path', 'evo'].includes(f.kind);
-    const body = n.k == null ? esc(n.d) : (k ? 'Now: ' + esc(nodeText(n, k)) + ' ' : '') + (k < n.max ? '<span>Next:</span> ' + esc(nodeText(n, k + 1)) : '');
-    const lock = q && !k ? `<div class="tr-req">${q[1] > 1 ? `Needs ${q[1]} ${esc(q[2])} (you have ${q[0]}).` : esc(q[2]) + '.'}</div>` : '';
-    const where = f.kind === 'trunk' ? T.trunk.name : f.kind === 'elem' ? `${f.e.n}'s element` : f.e ? f.e.n : f.p.n;
-    el.style.setProperty('--c', f.c);
-    el.innerHTML = `<div class="tr-ic">${skillIcon(n)}</div><div class="tr-t"><b>${esc(n.n)}</b> <span>· ${esc(where)} · ${k}/${n.max}</span><br>${body}${lock}${this.trMsg ? `<div class="tr-msg">${esc(this.trMsg)}</div>` : ''}</div>
-      <div class="tr-acts"><button class="btn small secondary" data-act="tr-minus" aria-label="Take a point back" ${k && (isKey || canRemove(this.trHero, id)) ? '' : 'disabled'}>−</button><button class="btn small" data-act="tr-plus" aria-label="Spend a point" ${canAdd(this.trHero, id) ? '' : 'disabled'}>+</button></div>`;
-    el.hidden = false;
-  },
   treeAct(act, el) {
     const id = this.trHero, T = treeOf(id);
     switch (act) {
@@ -188,8 +204,8 @@ export const TreeUI = {
         if (el.dataset.id === id) return true;
         this.trHero = el.dataset.id; this.trSel = null; this.trMsg = '';
         this.trPick(); Audio.play('click');
-        this.renderTree();
-        const box = this.el.modal.querySelector('.tr-box'); if (box) box.scrollTop = 0;
+        this.treePage();
+        const box = this.trScroller(); if (box) box.scrollTop = 0;
         this.refreshTownBadges?.();
         return true;
       }
@@ -212,9 +228,7 @@ export const TreeUI = {
       default: return false;
     }
     if (act !== 'tr-reset') this.trResetAsk = false;
-    const box = this.el.modal.querySelector('.tr-box'), y = box?.scrollTop;
-    this.renderTree();
-    if (box) box.scrollTop = y;
+    this.treePage(); // the page again: the panel, the rail's points and the top bar's Power (page5 keeps the tree's scroll)
     this.refreshTownBadges?.();
     return true;
   },

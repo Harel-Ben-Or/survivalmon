@@ -76,7 +76,7 @@ export const TIPS = {
   end: [
     { t: 'Back home! Everything you picked up comes with you, even if you fell: coins, Spirit Drops and the materials you gathered. Each shows what you have now, and in green what this run added. Spend them in town and go again.', focus: '.rr-wallet' },
   ],
-  news: [{ t: "The game was updated! Open 📋 Menu up here and tap What's new to see what changed.", focus: '.t-menu' }],
+  news: [{ t: "The game was updated! Tap ⚙️ up here: What's new is under the version number, and All updates shows every note.", focus: '.t-set' }],
   meter: [{ t: 'Here is what everyone did this run: the damage they dealt, the damage they took and the healing they gave. The bar shows who dealt the most damage.', focus: '.rr-team' }],
   monpool: [{ t: 'Every monster your survivalmons defeat earns them EXP. At the end of a run it is shared evenly by the whole team, so a helper grows too.', focus: '.rr-pool' }],
 
@@ -84,12 +84,12 @@ export const TIPS = {
   town: [
     "Hearthvale is home now, {name}! Here you grow stronger between runs, and I know where everything is.",
     'Walk up to a door and {act} to go in. Every building has a keeper inside. Talk to them and pick their button to use it.',
-    { t: 'Up here is what you brought home. Coins pay for almost everything. Spirit Drops pay for the Spirit Shrine. Skyfall Shards are rare treasure.', focus: '.town-hud .town-chip:first-child' },
+    { t: 'Up here is what you brought home. Coins pay for almost everything. Spirit Drops pay for the Spirit Shrine. Skyfall Shards are rare treasure.', focus: '.t5-bar .u5-gcs' },
     "Granny Wren asked to see you. Follow the arrow to her Hatchery, then Ollie at the North Gate will let you out for your first hunt.",
   ],
   bundle: [
     "You made it back, {name}! Here's a starter bundle from me: 500 coins and an egg.",
-    { t: 'The coins are up here. Spend them on upgrades to grow stronger.', focus: '.town-hud .town-chip:first-child' },
+    { t: 'The coins are up here. Spend them on upgrades to grow stronger.', focus: '.t5-bar .u5-gcs' },
     "Every egg hatches the moment you get it, so let's see what's inside! Only eggs you breed wait in Granny Wren's nests.",
   ],
   intro_training: ["Coins piling up? Coach Hale's Training Hall turns them into a stronger hero: Max HP and Attack first. Follow the arrow!"],
@@ -123,9 +123,9 @@ export const TIPS = {
     'Achievements live here too, and they pay Skyfall Shards. Check in now and then!',
   ],
   b_workshop: [
-    'Tamsin levels up the gear you find in runs. Drag a piece onto your hero to equip it, or tap Equip set to equip every piece of that set you have. Tap a piece to level it up.',
-    'Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on, and all 6 to take the set\'s look. Tap a set\'s name to read them.',
-    'The Tools tab makes you gather more wood, stone, clay and iron in runs.',
+    { t: 'Tamsin levels up the gear you find in runs. Each hero has their own gear: pick one on the left. Tools are at the bottom.', focus: '.ws5-rail' },
+    { t: 'Tap a piece to see it on the right: Equip it, or tap its price to level it up (×5 or ×10 at the top levels it more at once). Equip set equips every piece of that set you have.', focus: '.ws5-sets' },
+    'Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on, and all 6 to take the set\'s look. Tap a set\'s name to read them. With nothing tapped, the right side adds up your Active bonuses.',
   ],
   b_merchant: [
     { t: 'Mags sells card packs, gear for your hero, goods for your bag in runs, eggs that hatch at once, and materials. Pick one here.', focus: '.u5-rail' },
@@ -133,11 +133,26 @@ export const TIPS = {
     'Goods wait in your bag: use them in a run with {bag}. A bigger stall sells stronger goods.',
   ],
   // (1.42) for players who knew the old Merchant, and the new Bag
-  shop142: [{ t: 'New look! Pick Packs, Gear, Goods, Eggs or Materials here, tap an offer, choose how many with − and +, then Buy. Card packs you buy wait in your 🎒 Bag (in the 📋 Menu): open them there, as many as you like at once.', focus: '.u5-rail' }],
+  // (1.51) the Training Hall's new look, for players who knew the old page
+  // (1.52) the Workshop in the new look, for players who knew the old one
+  // (1.54) the last old pages in the new look, for players who knew them
+  shrine154: [{ t: "New look, {name}! Attack, Guard, Wild and Research are on the left. Tap a price to buy (×5 or ×10 up top buys more at once), and the right side adds up all the Shrine gives you.", focus: '.th5-rail' }],
+  dex154: [{ t: "New look, {name}! Survivalmons, Monsters, Cards and Achievements are on the left. Tap any entry for its card: how many you have and had, your best level, its medals and their cards. Swipe or tap ‹ › to look through them.", focus: '.th5-rail' }],
+  fame154: [{ t: "The Hall of Fame has its own page now. Each board is on the left, and the right side shows your place on it.", focus: '.th5-rail' }],
+  town154: [{ t: "The town has the black bar now, like every page: everything you have, and ⚡ Power (tap it for your Stats). ⚙️ and 📋 Menu sit at its right end.", focus: '.t5-bar .u5-gb' }],
+  clinic154: [{ t: "New look! Tap a survivalmon's price to heal just that one, or Heal everyone on the right. Tap its picture to see it on the right first.", focus: '.cl5-g' }],
+  work152: [{ t: "New look, {name}! Your heroes and Tools are on the left now. Tap a piece to see it on the right, then Equip it or tap its price to level it up. With nothing tapped, the right side shows your Active bonuses.", focus: '.ws5-rail' }],
+  train151: [{ t: "New look, {name}! Upgrades buy with one tap on their price (×5 or ×10 up top buys more at once), and the right side adds up everything the hall gives you. Each hero's Skill tree is on the left too, under Upgrades.", focus: '.th5-rail' }],
+  shop142: [{ t: 'New look! Pick Packs, Gear, Goods, Eggs or Materials here, tap an offer, choose how many with − and +, then Buy. Card packs you buy wait in 📋 Menu → 👤 Player: open them there, as many as you like at once.', focus: '.u5-rail' }],
   b_bag: [
-    { t: 'Your Bag holds everything you own. Wallet: coins, Skyfall Shards, Spirit Drops, Starseeds, materials and each basic mon\'s coins. Packs: card packs to open. Goods: things for your runs.', focus: '.u5-rail' },
+    { t: 'Your Player page holds everything you own, and your stats. Wallet: coins, Skyfall Shards, Spirit Drops, Starseeds, materials and each basic mon\'s coins. Packs: card packs to open. Goods: things for your runs.', focus: '.u5-rail' },
     'Tap anything to see where it comes from and what it\'s for. To open card packs, pick Packs, choose how many with − and +, then Open.',
+    { t: '📊 Stats is at the bottom: every stat of your hero and team, and where it comes from. Tapping ⚡ Power at the top of any page opens it too.', focus: '.bs5-rail' },
   ],
+  // (1.53) the new pages
+  b_settings: [{ t: 'Every setting is here, {name}: sound, controls, tips, your player, Cloud save and help. What\'s new is under the version number on the right.', focus: '.st5-cards' }],
+  b_rewards5: [{ t: 'Every prize in one place: the login calendar, daily and weekly missions, big gifts, Goals and the Offline reward. A number on the left shows where prizes wait, and Claim all takes them all at once.', focus: '.rw5-rail' }],
+  menu153: [{ t: 'The 📋 Menu is shorter now, {name}! 🎁 Rewards holds the login prizes, missions, Goals and the Offline reward. 👤 Player has your things and 📊 Stats together. Settings and What\'s new are behind ⚙️, right next to the Menu.', focus: '.t-top' }],
   b_team: [{ t: 'Your team is picked here. Tap a survivalmon for its card, then Add to the team (with a full team, tap the one that leaves). The panel shows what the team brings: its attack types, the mon weapons it teaches your hero and its passives. Tap your hero to change hero. Ready? Go!', focus: '.u5-go' }],
   // (1.40) for players who knew the old team screen and Ranch
   pick140: [{ t: 'New look! The team is picked only here now: tap a survivalmon for its card, then Add to the team. With a full team your team glows: tap the one that leaves. The gold ring and number show your team, and nothing moves around.', focus: '.u5-pn' }],
@@ -152,7 +167,7 @@ export const TIPS = {
   // (1.26) a new id, so players who saw the old "every gate has its own levels" tip learn the circle too
   gatecircle: [{ t: "Every gate has levels from Lv 1 to Lv 4, and they open in a circle: North, East, South, West, then North again a level up. Win the newest one to open the next. Tap the map to see them all and pick any gate you've opened.", focus: '.t2-gate' }],
   achv: ['An achievement! They pay Skyfall Shards. See them all in the Survilection.'],
-  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. Each one makes your hero and team a tiny bit stronger, and they look great in your binder. Your first pack is free: take it here!", 'Packs you buy go into your 🎒 Bag (in the 📋 Menu). Open them there, one or up to 100 at once.', 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
+  cardpacks: ["Card packs! Each one holds 5 Collection cards: survivalmons together, type families, Hearthvale's people and buildings, places, monsters and the story. Each one makes your hero and team a tiny bit stronger, and they look great in your binder. Your first pack is free: take it here!", 'Packs you buy wait in 📋 Menu → 👤 Player. Open them there, one or up to 100 at once.', 'A copy of a card you already have raises its frame, from Bronze all the way to Rainbow. See them all in the Survilection binder.'],
   // (Dec 12) the cards' small bonus (systems/cardpacks.js CARD_BONUS), for everyone the first time the binder opens after it
   cardbonus: [{ t: 'Cards make you stronger now! Every Achievement card gives your hero and your whole team +0.15% Attack and Max HP. Every Collection card frame gives +0.03%, so a Rainbow card gives +0.15%. Small, but it all adds up.', focus: '.bk-bonus' }],
   packtiers: [{ t: 'New card packs, {name}! The Great Pack and the Royal Pack cost more coins but hold rarer cards, and the Premium Pack now has the best odds of all. Tap a pack to see its odds.', focus: '.u5-og.pk' }], // (1.44) only for players who knew the old packs
@@ -175,31 +190,31 @@ export const TIPS = {
   handbook: [{ t: 'Forgot how something works, {name}? Open 📋 Menu up here and tap 📖 Guide. It explains the whole game: levels, eggs, evolving, gates, gear, coins and more. You can search it too.', focus: '.t-menu' }],
   // (1.46) after collecting the first Offline reward
   offline: [
-    { t: 'That was your Offline reward, {name}! While the game is closed, it fills for up to 12 hours. The further your gate or Depth, the more it gives. If you close its window, it waits in 📋 Menu.', focus: '.t-menu' },
+    { t: 'That was your Offline reward, {name}! While the game is closed, it fills for up to 12 hours. The further your gate or Depth, the more it gives. If you close its window, it waits in 📋 Menu → 🎁 Rewards.', focus: '.t-menu' },
   ],
   rewards: [
     { t: 'A prize is waiting, {name}! Open 📋 Menu up here and tap 🎁 Rewards. Every day you open the game, you claim the next day of the login calendar. Days 7, 14, 21 and 28 give Legendary and Mythic gear.', focus: '.t-menu' },
-    { t: 'There are daily and weekly missions too, and big gifts for big moments, like winning every gate. Missing a day loses nothing: the calendar waits for you.', focus: '.t-menu' },
+    { t: 'There are daily and weekly missions too, big gifts for big moments like winning every gate, your Goals and the Offline reward, all on the same page. Missing a day loses nothing: the calendar waits for you.', focus: '.t-menu' },
   ],
   // (1.34) the Skill tree and Ranger Ranks
   tree: [
-    { t: "Big news, {name}: you're a Ranger now! Every hero level you reach in a run earns Ranger EXP, and every Ranger Rank gives you a point for your Skill tree. Open 📋 Menu up here and tap 🌳 Skill tree to spend them. Every hero has a tree of their own.", focus: '.t-menu' },
-    { t: "Points in your hero's basics make them stronger at once. At 25 points you pick a path, and the weapon becomes it in every run. No more weapon cards: the tree decides the weapon.", focus: '.t-menu' },
-    { t: "Later come a second evolve at 70 points and an ultimate at 100: a big move you set off with the ★ button when its meter fills. Taking points back is free in town, so try things out!", focus: '.t-menu' },
+    { t: "Big news, {name}: you're a Ranger now! Every hero level you reach in a run earns Ranger EXP, and every Ranger Rank gives you a point for your Skill tree. It's in Coach Hale's Training Hall: follow the arrow, then tap your hero on the left to spend them. Every hero has a tree of their own." },
+    { t: "Points in your hero's basics make them stronger at once. At 25 points you pick a path, and the weapon becomes it in every run. No more weapon cards: the tree decides the weapon." },
+    { t: "Later come a second evolve at 70 points and an ultimate at 100: a big move you set off with the ★ button when its meter fills. Taking points back is free in town, so try things out!" },
   ],
   // (Dec 12) every hero's tree: the tabs, the rows and the links
   treetabs: [
-    { t: "Every hero has a tree, {name}: tap a hero up here. Each hero's Ranger Rank and points are their own, earned by playing with that hero.", focus: '.tr-tabs' },
+    { t: "Every hero has a tree, {name}: tap a hero on the left. Each hero's Ranger Rank and points are their own, earned by playing with that hero. Tap a skill to read it on the right, then + Spend 1.", focus: '.th5-rail' },
     { t: 'It grows like a tree: a row opens with the points spent in its part (the 🔒 and number on its left), and a skill joined by a line needs the one above it first. The round skills are the big ones.', focus: '.tr-board' },
   ],
   treerows: [{ t: 'It grows like a tree, {name}: a row opens with the points spent in its part (the 🔒 and number on its left), and a skill joined by a line needs the one above it first. The round skills are the big ones.', focus: '.tr-board' }],
   // (Dec 12) rerolls: free, 3 + 3 a run
   rerolls: ["Rerolls are free now, {name}, but each run has only 3 for hero cards and 3 for team cards. Then they're gone, so keep them for when the cards really don't fit."],
   mweapon: [{ t: "A new kind of card, {name}! Your survivalmons teach you their weapons: every basic mon has one (Leafkit's leaves, Voltowl's lightning...). Pick its card to add it, up to 4 a run, up to Lv 10. The more of that mon your team has, and the more evolved and starred, the stronger it hits." }],
-  cloud: [{ t: "Keep your game safe, {name}! Open 📋 Menu up here and tap ☁️ Cloud save. Sign in with Google and your game is saved online by itself, even in the middle of a run, so you can go on playing it on another phone or computer.", focus: '.t-menu' }], // (1.37)
+  cloud: [{ t: "Keep your game safe, {name}! Tap ⚙️ up here, then ☁️ Cloud save. Sign in with Google and your game is saved online by itself, even in the middle of a run, so you can go on playing it on another phone or computer.", focus: '.t-set' }], // (1.37)
   run_back: [{ t: "Welcome back, {name}! Your run waited for you: same map, same clock, same levels, cards and loot. The monsters around you are new, so get ready. A run you leave in the middle is always kept like this until you continue it or end it, and what it earned is never lost." }], // (1.37)
-  mystats: [{ t: 'Want to know how strong you are, {name}? Open 📋 Menu up here and tap 📊 Stats: every stat of your hero and team, and where each one comes from. ▲ and ▼ show what changed since you last looked, so you can tell if new gear or survivalmons made you stronger.', focus: '.t-menu' }],
-  goals: [{ t: 'A goal is done! Open 📋 Menu up here and tap 📜 Goals to claim its reward. Goals pay coins, Spirit Drops and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-menu' }],
+  mystats: [{ t: 'Want to know how strong you are, {name}? Open 📋 Menu up here, tap 👤 Player, then 📊 Stats at the bottom (or tap ⚡ Power at the top of any page): every stat of your hero and team, and where each one comes from. ▲ and ▼ show what changed since you last looked, so you can tell if new gear or survivalmons made you stronger.', focus: '.t-menu' }],
+  goals: [{ t: 'A goal is done! Open 📋 Menu up here, tap 🎁 Rewards, then Goals to claim its reward. Goals pay coins, Spirit Drops and materials, and sometimes something rare, like an evolution stone or an egg.', focus: '.t-menu' }],
   // ---------------------------------------------------------------- Tower Defense (td/td.js)
   td_start: [
     "The star's creatures walk this road toward town, {name}. Don't let 20 of them get through!",
@@ -225,4 +240,4 @@ export const TIPS = {
 };
 
 // town pages that have their own tip
-export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', bag: 'b_bag', team: 'b_team', watchtower: 'b_watchtower2' };
+export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', bag: 'b_bag', settings: 'b_settings', rewards: 'b_rewards5', team: 'b_team', watchtower: 'b_watchtower2' };

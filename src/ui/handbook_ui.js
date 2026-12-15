@@ -125,7 +125,7 @@ export const HandbookUI = {
     this.hbFrom = null;
     this.closeModal();
     if (from === 'pause') this.openPause();
-    else if (from === 'townmenu') this.openTownMenu();
+    else if (from === 'settings') this.showSettings();
     else if (this.g.mode !== 'title') this.g.modal = null;
   },
   // keys while the Guide is open: Esc closes it (or clears the search first), up/down change chapter

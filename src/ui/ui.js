@@ -32,6 +32,7 @@ import { CardsUI } from './cards_ui.js';
 import { RewardsUI } from './rewards_ui.js';
 import { OfflineUI } from './offline_ui.js'; // (1.46)
 import { StatsUI } from './stats_ui.js';
+import { SettingsUI } from './settings_ui.js'; // (1.53)
 import { TreeUI } from './tree_ui.js';
 import { MW, mwText, mwDps, mwIconURL } from '../systems/monweapons.js';
 import { NPCS } from '../content/npcs.js';
@@ -101,6 +102,9 @@ export class UI {
   walking() { return this.screen === 'hud' || this.screen === 'town'; }
   // Back out of a screen: to town when you came from there, else to the title
   back() {
+    if (this.setRun && this.screen === 'settings') { this.setBackRun(); return; } // (1.53) Settings from a run's pause
+    this.toSettings = false; // (1.54) Players and Cloud save are Settings' own pages now: their ← Settings goes back there, ✕ to town
+    if (this.statsBack && this.screen === 'bag' && this.g.mode === 'town' && this.reopen5(this.statsBack)) return; // (1.53) Stats from ⚡ Power: back to that page
     if (this.g.mode === 'town') this.showTown();
     else { this.selIdx = 0; this.showTitle(); }
   }
@@ -889,13 +893,8 @@ export class UI {
         <div class="pause-foot">
           <div class="loot-actions pause-actions"><button class="btn" data-act="resume">Resume <span class="key">Esc</span></button><button class="btn secondary" data-act="quit">End run</button></div>
           <div class="toggles pause-opts">
-            <label><input type="checkbox" data-set="shake" ${st.shake ? 'checked' : ''}> Shake</label>
-            <label><input type="checkbox" data-set="music" ${st.music ? 'checked' : ''}> Music</label>
-            <button class="btn small secondary" data-act="controls">📱 ${this.controlsLabel()}</button>
-            ${this.fsAllowed() ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
-            <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>
+            <button class="btn small secondary" data-act="p-settings">⚙️ Settings</button>
             <button class="btn small secondary" data-act="hb-pause">📖 Guide</button>
-            ${g.ult ? `<label><input type="checkbox" data-set="ultAuto" ${st.ultAuto ? 'checked' : ''}> ★ ${esc(g.ult.name)} on its own</label>` : ''}
           </div>
         </div>
       </div>`);
@@ -1054,20 +1053,20 @@ export class UI {
       case 'cloud': this.closeModal(); this.showCloud(); break; // (1.37)
       case 'rename-player': this.closeModal(); this.openCreator(true); break;
       case 'opening': this.replayOpening(); break;
-      case 'goals': Audio.play('click'); this.openGoals(); break;
+      case 'goals': this.toggleTDrop?.(false); this.showRewards('goals'); break; // (1.53) Goals live in Rewards
       case 'tdrop': this.toggleTDrop(); break;
-      case 'rewards': Audio.play('click'); this.openRewards(); break;
-      case 'offline': this.showOffline(); break; // (1.46) the Offline reward, from the Menu
+      case 'rewards': this.toggleTDrop?.(false); this.showRewards(); break; // (1.53) one page: Login, Daily, Weekly, Big gifts, Goals, Offline
+      case 'offline': this.toggleTDrop?.(false); this.showRewards('offline'); break;
+      case 'tset': this.toggleTDrop?.(false); this.showSettings(); break; // (1.53) ⚙️ next to the 📋 Menu
       case 'off-claim': this.claimOffline(); break;
-      case 'mystats': Audio.play('click'); if (this.modalKind === 'townmenu') this.closeModal(); this.openStats(); break;
+      case 'mystats': this.toggleTDrop?.(false); this.openStats(); break; // (1.53) Stats is in the Bag
       case 'stx-tab': case 'stx-hero': this.stxAct(t.dataset.act, t); break;
       case 'tree': if (this.modalKind === 'townmenu') this.closeModal(); this.openTree(); break;
-      case 'mybag': Audio.play('click'); if (this.modalKind === 'townmenu') this.closeModal(); this.toggleTDrop?.(false); this.showBag(); break; // (1.42) the Bag
+      case 'mybag': this.toggleTDrop?.(false); if (this.b6 && this.b6.sec === 'stats') this.b6.sec = 'wallet'; this.statsBack = null; this.showBag(); break; // (1.42) the Bag
       case 'tr-node': case 'tr-plus': case 'tr-minus': case 'tr-reset': case 'tr-hero': this.treeAct(t.dataset.act, t); break;
-      case 'rw-tab': case 'rw-login': case 'rw-mission': case 'rw-bonus': case 'rw-gift': case 'rw-ok': case 'rw-packs': this.rwAct(t.dataset.act, t); break;
       case 'rank': Audio.play('click'); this.openRanking(); break;
       case 'rank-tab': case 'rank-mon': case 'rank-back': case 'rank-retry': case 'rank-toggle': this.rankAct(t.dataset.act, t); break;
-      case 'news': this.closeModal(); this.openNews(); break;
+      case 'news': this.closeModal(); this.showSettings('news'); break; // (1.53) What's new is in Settings
       case 'gift': this.claimNewsGift(t.dataset.v); break;
       case 'community': this.communityOpened(); break; // (a real link: the browser opens the Discord invite itself)
       case 'buginfo': this.copyBugInfo(); break;
@@ -1089,8 +1088,9 @@ export class UI {
       case 'leave': this.closeModal(); g.modal = null; break;
       case 'evolve-go': this.playEvolve(); break;
       case 'evolve-later': case 'evolve-close': this.closeEvolve(); break;
-      case 'help': this.openHandbook(this.screen === 'title' && Box.isEmpty ? 'start' : null, g.modal === 'townmenu' ? 'townmenu' : null); break;
+      case 'help': this.toggleTDrop?.(false); this.openHandbook(this.screen === 'title' && Box.isEmpty ? 'start' : null); break;
       case 'hb-pause': this.openHandbook('runs', 'pause'); break;
+      case 'p-settings': this.closeModal(); this.showSettings(); break; // (1.53) the run stays paused
       case 'hb-close': this.closeHandbook(); break;
       case 'close': this.closeModal(); if (g.mode === 'town') g.modal = null; break;
       case 'back': this.back(); break;
@@ -1192,7 +1192,9 @@ export class UI {
     if (this.screen === 'team' && !this.modalKind && k === 'Escape') { this.showTown(); return; }
     if (this.screen === 'team' && !this.modalKind && k === 'Enter') { Box.save(); this.g.startRun(Meta.hero); return; }
     if (this.screen === 'title' && !this.modalKind && k === 'Enter' && this.g.mode === 'title') { Audio.unlock(); if (Box.isEmpty && !Box.eggs.length) this.startOpening(); else this.g.toTown(); return; }
-    if (['ranch', 'starter', 'hatchery', 'clinic', 'survilection', 'shrine', 'workshop', 'merchant', 'training'].includes(this.screen) && k === 'Escape' && !this.modalKind) { this.back(); return; }
+    if (['ranch', 'starter', 'hatchery', 'clinic', 'survilection', 'shrine', 'workshop', 'merchant', 'training', 'bag', 'rewards', 'fame'].includes(this.screen) && k === 'Escape' && !this.modalKind) { this.back(); return; }
+    if (this.screen === 'gatemap' && k === 'Escape' && !this.modalKind) { this.monsAct('gm-close', { dataset: {} }); return; } // (1.54) the gate map is a page: back to the team
+    if (this.screen === 'settings' && this.g.mode === 'town' && k === 'Escape' && !this.modalKind) { this.back(); return; } // (1.53; in a run, Game's Esc goes back to the pause)
     if (this.screen === 'select' && this.g.mode !== 'world') {
       const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(k);
       if (i >= 0) { Audio.unlock(); this.g.startRun(HEROES[i].id); return; }
@@ -1226,6 +1228,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, StatsUI, TreeUI, MerchantUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, StatsUI, TreeUI, MerchantUI, SettingsUI);
 
 export { iconOf };

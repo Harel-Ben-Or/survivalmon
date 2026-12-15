@@ -90,6 +90,7 @@ export class Game {
     this.shakeAmt = 0; this.shakeT = 0;
     this.mode = 'boot'; this.modal = null;
     this.settings = load(SETTINGS_KEY, { autoCast: false, shake: true, music: true, controls: 'auto' });
+    Audio.setSfx(this.settings.sfx); // (1.53) Settings → Sounds
     this.sawTouch = false;
     this.touchMode = false;
     this.best = load(BEST_KEY, { time: 0, kills: 0, level: 0, wins: 0 });
@@ -512,7 +513,7 @@ export class Game {
     else if (this.ui.guide) { /* the guide's box is open: the run and the town wait */ }
     else if (this.mode === 'world' || this.mode === 'house') {
       if (Input.anyPressed('Escape', 'KeyP')) {
-        if (this.modal === 'pause') this.ui.closePause();
+        if (this.modal === 'pause') { if (this.ui.setRun) this.ui.setBackRun(); else this.ui.closePause(); } // (1.53) Settings opened from the pause
         else if (this.modal === 'bag') this.ui.closeBag();
         else if (!this.modal) this.ui.openPause();
       }
@@ -529,7 +530,7 @@ export class Game {
         if (RunSave.write(this) && (this.runCloudN = ((this.runCloudN || 0) + 1) % 3) === 0) Cloud.autoSave();
       }
     } else if (this.mode === 'town') {
-      if (Input.anyPressed('Escape', 'KeyP') && !this.modal) this.ui.openTownMenu();
+      if (Input.anyPressed('Escape', 'KeyP') && !this.modal) this.ui.showSettings(); // (1.53) ⚙️ Settings
       if (!this.modal) this.updateTown(dt);
     } else if (this.mode === 'td') {
       if (Input.anyPressed('Escape', 'KeyP')) { if (this.modal === 'pause') this.ui.closeTDPause(); else if (!this.modal) this.ui.openTDPause(); }

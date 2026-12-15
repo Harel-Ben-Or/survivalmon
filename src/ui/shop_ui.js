@@ -1,4 +1,4 @@
-// Shop-like screens, mixed into UI: the Workshop (hero gear sets, slot levels and gathering tools), buying eggs and
+// Shop-like screens, mixed into UI: the Workshop (hero gear sets, piece levels and gathering tools; 1.52 in the new look), buying eggs and
 // gear at the Merchant's Skyfall counter, the "upgrade this building" panel shown in every building (upgrades take time;
 // shards finish them at once), and (1.42, MerchantUI at the end) the Merchant's page and the Bag in the new look.
 import { iconURL } from '../gfx/assets.js';
@@ -16,8 +16,9 @@ import { PACKS, PACK_KINDS, FREE_KINDS, SERIES, TIERS, TIER_IDS, freePackReady, 
 import { coinURL } from '../systems/monweapons.js';
 import { Audio } from '../core/audio.js';
 import { xBtn } from './xbtn.js';
-import { qtyBar, plan, affordCost, times } from './bulk.js';
+import { plan, affordCost, BUY_NS } from './bulk.js';
 import { gearDiffHTML } from './stats_ui.js';
+import { evalTown, powers } from '../systems/stats.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
@@ -33,13 +34,14 @@ export const costChips = (c, num = bigNum) => { // (num: how a number is written
   return ['coins', 'shards', ...MAT_KEYS].filter((k) => c[k]).map((k) =>
     `<span class="cost ${have[k] < c[k] ? 'short' : ''}" title="${c[k].toLocaleString()}"><img class="px" src="${icon(k === 'coins' ? 'coin' : k === 'shards' ? 'shard' : MATERIALS[k].icon)}" alt="">${num(c[k])}</span>`).join('');
 };
-const wallet = () => `<span class="pg-chip"><img class="px inline-ic" src="${icon('coin')}" alt="Coins"> ${Meta.coins.toLocaleString()}</span><span class="pg-chip">${shardIc()} ${Meta.shards}</span>${Object.entries(MATERIALS).map(([k, m]) => `<span class="pg-chip mat-chip"><img class="px inline-ic" src="${icon(m.icon)}" alt="${m.name}"> ${Meta.data.mats[k]}</span>`).join('')}`;
 // screen -> the building it belongs to, and how to redraw it
 const PAGE_BUILDING = { ranch: 'ranch', hatchery: 'hatchery', clinic: 'clinic', shrine: 'shrine', workshop: 'workshop', merchant: 'merchant', team: 'gate' };
 // A piece's stars as a small badge on its picture (nothing at 0 stars)
-const starTag = (n) => (n ? `<em class="pstar">${n}★</em>` : '');
 const REDRAW = { ranch: 'showRanch', hatchery: 'showHatchery', clinic: 'showClinic', shrine: 'showShrine', survilection: 'showSurvilection', workshop: 'showWorkshop', merchant: 'showMerchant', team: 'renderTeam' };
-const tabBtn = (act, cur, t, label) => `<button class="pg-tool ${cur === t ? 'on' : ''}" data-mact="${act}" data-t="${t}">${label}</button>`;
+// (1.52) the Workshop: an arrow for "upgrade the building", and "+42.5% → +44.4% Max HP" (the number anywhere in the text)
+const UP5 = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 2 14 9H10v5H6V9H2z"/></svg>';
+const STEP_NUM = /[+−-]?\d[\d,.]*%?/;
+function stepText(a, b) { const mb = b.match(STEP_NUM); if (!mb) return `${esc(a)} → <b>${esc(b)}</b>`; const ma = a && a.match(STEP_NUM); return `${ma ? esc(ma[0]) : '0'} → <b>${esc(mb[0])}</b> ${esc(b.slice(mb.index + mb[0].length).trim())}`; }
 // the Workshop's slots in the doll's order: three on the hero's left, three on the right (a set's pieces go in this order too)
 const DOLL_ORDER = ['helmet', 'armor', 'gloves', 'main', 'off', 'boots'];
 
@@ -68,128 +70,157 @@ export const ShopUI = {
   },
 
   // ------------------------------------------------------------ Workshop
-  // Gear: your hero with the six slots around them (their look changes with a full set) and, beside
-  // them, every set of the hero with its six pieces. Drag a found piece onto the hero to wear it, or
-  // wear all the pieces you have of a set at once; tap a piece for its level and stars (a level
-  // belongs to the piece itself), or a set's name for its bonuses. Tools: upgrades for gathering in runs.
-  showWorkshop(hero = this.wsHero || Meta.hero) {
-    this.wsHero = hero;
-    const tab = this.wsTab || 'gear';
-    const tabs = tabBtn('ws-tab', tab, 'gear', 'Gear') + tabBtn('ws-tab', tab, 'tools', 'Tools') + qtyBar(this.buyN || 1); // (1.28) ×1 ×5 ×10: gear levels and tools
-    const body = tab === 'tools' ? this.toolsHTML() : this.gearHTML(hero);
-    // the gear panes scroll on their own: keep where each one was when the page is drawn again
-    const panes = ['.ws-bon', '.ws-mid', '.ws-inv'], keep = this.screen === 'workshop' ? panes.map((q) => this.el.select.querySelector(q)?.scrollTop || 0) : null;
-    // (the gear tab shows the Workshop's own level at the end of the bonuses pane)
-    this.page('workshop', body, { title: 'Workshop', tools: tabs, chips: wallet(), noBuilding: tab === 'gear' });
-    if (tab === 'gear') {
-      if (keep) panes.forEach((q, i) => { const el = this.el.select.querySelector(q); if (el) el.scrollTop = keep[i]; });
-      this.bindGearDrag();
+  // (1.52, the owner's pick: option A) the Workshop in the new look (page5). The rail holds every hero, then Tools.
+  // A hero's page: the hero with the six slots stays at the left of the grid, and every set of theirs is a row beside
+  // them (Equip set puts on every piece of it you have). A tap on a piece or a set only marks it and shows it in the
+  // panel (Equip, a price button that levels it up, its stars, its set's effects); with nothing tapped the panel shows
+  // the Active bonuses. A piece dragged onto the hero is equipped too. Tools: rows with a one-tap price, like the
+  // Training Hall. A level belongs to the piece, so it keeps it when another piece takes its slot.
+  showWorkshop(hero, tab) {
+    const open = this.screen === 'workshop' && !this.el.select.classList.contains('hidden'), knew = Meta.tipSeen('b_workshop'); // (this.screen stays set after a page closes)
+    if (!open) { this.wsHero = Meta.hero; this.wsTab = 'gear'; this.wsPick = null; } // from Tamsin: the hero you play, nothing marked
+    if (hero && hero !== this.wsHero) { this.wsHero = hero; this.wsPick = null; }
+    if (tab) this.wsTab = tab;
+    this.renderWorkshop();
+    if (!open && this.g.mode === 'town' && Meta.guideOn) { if (knew) this.tip('work152'); else if (!Meta.tipSeen('work152')) Meta.markTip('work152'); } // the new look, for players who knew the old Workshop
+  },
+  renderWorkshop() {
+    const hero = this.wsHero || Meta.hero, tools = this.wsTab === 'tools', N = this.buyN || 1, lv = Meta.buildingLevel('workshop');
+    // the panel keeps its scroll while it shows the same thing (a level bought, a piece equipped)
+    const key = `${hero}|${this.wsTab}|${this.wsPick ? `${this.wsPick.slot || ''}:${this.wsPick.set}` : ''}`;
+    const keep = this.screen === 'workshop' && this.wsKey === key ? this.el.select.querySelector('.u5-pn')?.scrollTop || 0 : 0;
+    this.wsKey = key;
+    const qty = `<span class="qty-bar th5-qty" role="group" aria-label="How many to buy at once">${BUY_NS.map((k) => `<button class="u5-b gh sm${k === N ? ' on' : ''}" data-mact="buy-n" data-n="${k}" aria-pressed="${k === N}">×${k}</button>`).join('')}</span>`;
+    const bld = this.g.mode === 'town' ? `<button class="u5-b gh sm u5-stall" data-mact="bld5" data-b="workshop" aria-label="The Workshop: level ${lv}, upgrade">${UP5}Workshop Lv ${lv}</button>` : '';
+    if (tools) {
+      this.page5('workshop', { title: 'Tools', mid: '<span class="u5-mu">for every hero</span>', tools: qty + bld, rail: this.wsRail(), grid: `<div class="u5-g th5-rows ws5-rows">${this.wsToolRows()}</div>`, panel: this.wsToolPanel() });
+    } else {
+      const name = hero === 'rowan' ? 'Your gear' : `${esc(Meta.heroName(hero))}'s gear`;
+      const sets = HERO_SETS[hero].map((id) => this.wsSetRow(hero, id)).join('');
+      this.page5('workshop', { title: name, mid: `<span class="u5-mu">${Meta.piecesOwned(hero)}/${SLOTS.length * HERO_SETS[hero].length} found</span>`, tools: qty + bld, rail: this.wsRail(),
+        grid: `<div class="u5-g ws5-a">${this.wsDoll(hero)}<div class="ws5-sets">${sets}</div></div>`, panel: this.wsPanel(hero) });
     }
-  },
-  gearHTML(hero) {
-    const sets = HERO_SETS[hero], name = esc(Meta.heroName(hero));
-    const slot = SLOTS.includes(this.wsSlot) ? this.wsSlot : null; // a slot tapped on the doll: its pieces light up in the sets
-    const full = Meta.fullSet(hero), flash = this.wsFlash || new Set();
+    const pn = this.el.select.querySelector('.pg-workshop .u5-pn'); // (its width comes from .pg-workshop, so the grid never reflows after drawing)
+    if (pn) { pn.classList.add('ws5-pn'); pn.scrollTop = keep; }
     this.wsFlash = null;
-    const gi = (set, s) => icon(gearIcon(set, s), 3);
-    const heroTabs = HEROES.map((h) => `<button class="hero-chip ${h.id === hero ? 'sel' : ''} ${Meta.isHeroUnlocked(h.id) ? '' : 'locked'}" data-mact="ws-hero" data-h="${h.id}">
-      <img class="px" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""><span>${esc(Meta.heroName(h.id))} ${Meta.piecesOwned(h.id)}/${SLOTS.length * HERO_SETS[h.id].length}</span></button>`).join('');
-    const slotBtn = (s) => {
-      const on = Meta.worn(hero, s);
-      return `<button class="dslot ${s === slot ? 'sel' : ''} ${on ? '' : 'empty'} ${flash.has(s) ? 'flash' : ''}" data-mact="ws-slot" data-s="${s}" ${on ? `style="--tc:${setTier(on).color}"` : ''} aria-label="${SLOT_NAME[s]}${on ? `: ${esc(pieceName(hero, on, s))}` : ''}">
-        ${on ? `<img class="px" src="${gi(on, s)}" alt="" draggable="false">${starTag(Meta.pieceStars(hero, s, on))}<i>Lv ${Meta.pieceLevel(hero, s, on)}</i>` : `<span>${SLOT_NAME[s]}</span>`}</button>`;
-    };
-    const doll = `<div class="doll">
-      <div class="doll-col">${DOLL_ORDER.slice(0, 3).map(slotBtn).join('')}</div>
-      <div class="doll-mid"><img class="px doll-hero" src="${artURL('hero', hero) || iconURL('hero', hero, 4)}" alt="" draggable="false"><b>${name}</b>
-        <span class="small" ${full ? `style="color:${setTier(full).color}"` : ''}>${full ? esc(GEAR_SETS[full].name) : `${Meta.gearCount(hero)}/6 equipped`}</span></div>
-      <div class="doll-col">${DOLL_ORDER.slice(3).map(slotBtn).join('')}</div></div>`;
-    // the sets: each one's six pieces in the doll's order; found ones can be dragged or tapped, the rest are shadows
-    const inv = sets.map((id) => {
-      const S = GEAR_SETS[id], T = setTier(id), n = Meta.setWorn(hero, id);
-      const found = DOLL_ORDER.filter((s) => Meta.ownsPiece(hero, s, id)).length;
-      const tiles = DOLL_ORDER.map((s) => (Meta.ownsPiece(hero, s, id)
-        ? `<button class="wpiece ${Meta.worn(hero, s) === id ? 'on' : ''} ${s === slot ? 'hl' : ''}" style="--tc:${T.color}" data-mact="ws-piece" data-s="${s}" data-set="${id}" aria-label="${esc(pieceName(hero, id, s))}"><img class="px" src="${gi(id, s)}" alt="" draggable="false">${starTag(Meta.pieceStars(hero, s, id))}<i>Lv ${Meta.pieceLevel(hero, s, id)}</i></button>`
-        : `<span class="wpiece none ${s === slot ? 'hl' : ''}" style="--tc:${T.color}" title="${SLOT_NAME[s]}: not found yet"><img class="px" src="${gi(id, s)}" alt="" draggable="false"><i>?</i></span>`)).join('');
-      const btn = !found ? '<span class="wi-none">None yet</span>'
-        : n === found ? '<span class="wd-on">Equipped</span>'
-        : `<button class="btn small wi-wear" data-mact="wear-set" data-set="${id}">Equip set</button>`;
-      return `<div class="wi-set ${n ? 'worn' : ''}" style="--tc:${T.color}">
-        <button class="wi-name" data-mact="ws-set" data-set="${id}" aria-label="${esc(S.name)}: its bonuses"><b>${esc(S.name.replace(/ set$/i, ''))}</b><span class="wi-sub"><i class="wi-tier">${T.name}</i>${found}/6<span class="wi-i">i</span></span></button>
-        <div class="wi-pieces">${tiles}</div>${btn}</div>`;
+    if (!tools) this.bindGearDrag();
+  },
+  // the rail: every hero you have (their gear), then Tools at the foot
+  wsRail() {
+    const cur = this.wsTab === 'tools' ? 'tools' : this.wsHero;
+    const heroes = HEROES.filter((h) => h.id === 'rowan' || Meta.isHeroUnlocked(h.id) || Meta.piecesOwned(h.id));
+    return `<nav class="u5-rail th5-rail ws5-rail" aria-label="Heroes and tools">${heroes.map((h) => `<button class="${h.id === cur ? 'on' : ''}" data-mact="ws-hero" data-h="${h.id}" aria-label="${esc(Meta.heroName(h.id))}'s gear"><img class="px hp" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""><span>${esc(Meta.heroName(h.id))}</span></button>`).join('')}
+      <span class="ws5-rl"></span><button class="${cur === 'tools' ? 'on' : ''}" data-mact="ws-tab" data-t="tools" aria-label="Tools"><img class="px" src="${icon('tool_pick', 3)}" alt=""><span>Tools</span></button></nav>`;
+  },
+  // A piece's picture: a found one is a button (its level at the corner, its stars at the top, a gold dot when it's on), the rest are shadows
+  wsPiece(hero, set, s, doll = false) {
+    const T = setTier(set), p = this.wsPick, pick = p && p.slot === s && p.set === set;
+    if (!Meta.ownsPiece(hero, s, set)) return `<span class="ws5-p none" style="--tc:${T.color}" title="${SLOT_NAME[s]}: not found yet"><img class="px" src="${icon(gearIcon(set, s), 3)}" alt="" draggable="false"></span>`;
+    const on = Meta.worn(hero, s) === set, L = Meta.pieceLevel(hero, s, set), st = Meta.pieceStars(hero, s, set);
+    return `<button class="ws5-p${on && !doll ? ' on' : ''}${pick ? ' pick' : ''}${doll ? ' ds' : ''}${doll && this.wsFlash?.has(s) ? ' flash' : ''}" style="--tc:${T.color}" data-mact="ws-piece" data-s="${s}" data-set="${set}" aria-label="${esc(pieceName(hero, set, s))}, Lv ${L}${on ? ', equipped' : ''}">
+      <img class="px" src="${icon(gearIcon(set, s), 3)}" alt="" draggable="false">${st ? `<em class="ws5-st">${st}★</em>` : ''}<i>${L}</i></button>`;
+  },
+  // the hero with the six slots (three on each side); under them, what they have on
+  wsDoll(hero) {
+    const full = Meta.fullSet(hero), worn = HERO_SETS[hero].map((id) => [id, Meta.setWorn(hero, id)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+    const slot = (s) => { const on = Meta.worn(hero, s); return on ? this.wsPiece(hero, on, s, true) : `<span class="ws5-p empty ds" data-s="${s}"><small>${SLOT_NAME[s]}</small></span>`; };
+    const what = full ? `<i style="color:${setTier(full).color}">${esc(GEAR_SETS[full].name)}</i>` : worn.length ? worn.map(([id, n]) => `<i style="color:${setTier(id).color}">${n} ${esc(GEAR_SETS[id].name.replace(/ set$/i, ''))}</i>`).join(' + ') : 'No gear yet';
+    return `<div class="ws5-doll"><div class="ws5-dc">${DOLL_ORDER.slice(0, 3).map(slot).join('')}</div>
+      <div class="ws5-dm"><img class="px ws5-hero" src="${artURL('hero', hero) || iconURL('hero', hero, 4)}" alt="" draggable="false"><b>${esc(Meta.heroName(hero))}</b></div>
+      <div class="ws5-dc">${DOLL_ORDER.slice(3).map(slot).join('')}</div><div class="ws5-dw u5-mu">${what}</div></div>`; // (the line under them keeps its height, so the slots never move)
+  },
+  // a set as a row: its name (tap for its effects), how many found, Equip set, and its six pieces in the doll's order
+  wsSetRow(hero, id) {
+    const T = setTier(id), S = GEAR_SETS[id], f = DOLL_ORDER.filter((s) => Meta.ownsPiece(hero, s, id)).length, n = Meta.setWorn(hero, id), p = this.wsPick;
+    const btn = !f ? '<span class="ws5-none">none yet</span>' : n === f ? '<span class="ws5-ok" title="Equipped">✓</span>'
+      : `<button class="u5-b y sm ws5-esb" data-mact="wear-set" data-set="${id}" aria-label="Equip every ${esc(S.name)} piece you have">Equip set</button>`;
+    return `<div class="ws5-sr${p && !p.slot && p.set === id ? ' on' : ''}" style="--tc:${T.color}"><div class="ws5-sh"><button class="ws5-sn" data-mact="ws-set" data-set="${id}" aria-label="${esc(S.name)}: its effects"><b>${esc(S.name.replace(/ set$/i, ''))}</b><i><span class="ws5-tn">${T.name} · </span>${f}/6</i></button><span class="u5-sp"></span>${btn}</div>
+      <div class="ws5-sp">${DOLL_ORDER.map((s) => this.wsPiece(hero, id, s)).join('')}</div></div>`;
+  },
+  // the gold price button: the coins big, the materials small under them (red where you're short); k = how many it buys (0: you can't pay)
+  wsPrice(c, k, attrs, label) {
+    const have = { coins: Meta.coins, ...Meta.data.mats };
+    const mats = MAT_KEYS.filter((m) => c[m]).map((m) => `<i class="${have[m] < c[m] ? 'sh' : ''}"><img class="px" src="${icon(MATERIALS[m].icon)}" alt="${MATERIALS[m].name}">${bigNum(c[m])}</i>`).join('');
+    const said = ['coins', ...MAT_KEYS].filter((m) => c[m]).map((m) => `${c[m].toLocaleString()} ${m === 'coins' ? 'coins' : MATERIALS[m].name.toLowerCase()}`).join(', ');
+    return `<button class="u5-b y ws5-buy${k ? '' : ' no'}" ${attrs} ${k ? '' : 'aria-disabled="true"'} aria-label="${esc(label || 'Upgrade')}: ${said}">${label ? `<em>${esc(label)}</em>` : ''}<span class="ws5-co${have.coins < (c.coins || 0) ? ' sh' : ''}"><img class="px" src="${icon('coin')}" alt="">${bigNum(c.coins || 0)}</span>${mats ? `<span class="ws5-ms">${mats}</span>` : ''}</button>`;
+  },
+  // the panel: a marked piece, a marked set, or (nothing marked) the Active bonuses
+  wsPanel(hero) {
+    const p = this.wsPick;
+    if (p?.slot && Meta.ownsPiece(hero, p.slot, p.set)) return this.wsPiecePanel(hero, p.slot, p.set);
+    if (p?.set && !p.slot && HERO_SETS[hero].includes(p.set)) return this.wsSetPanel(hero, p.set);
+    return `<p class="ws5-hint">Tap a piece to equip it or level it up, or a set's name for its effects.</p><div class="ws5-bon">${this.activeHTML(hero)}</div>`;
+  },
+  wsBack(T) { return `<div class="ws5-pt"><button class="u5-b gh sm" data-mact="ws-back">‹ Bonuses</button><span class="u5-sp"></span><span class="ws5-tier" style="--tc:${T.color}">${T.name}</span></div>`; },
+  // a set's effects at 2, 4 and 6 pieces (gold when on), and its look at 6
+  wsEffects(hero, set, can = 0) {
+    const S = GEAR_SETS[set], n = Meta.setWorn(hero, set), full = Meta.fullSet(hero) === set;
+    return S.bonus.map((x, i) => `<div class="ws5-fx${n >= SET_PIECES[i] ? ' on' : can >= SET_PIECES[i] ? ' can' : ''}"><i>${SET_PIECES[i]}</i><span>${esc(x.text)}</span></div>`).join('')
+      + (set === HERO_SETS[hero][0] ? '' : `<div class="ws5-fx${full ? ' on' : ''}"><i>6</i><span>${esc(Meta.heroName(hero))} takes the set's look</span></div>`);
+  },
+  wsPiecePanel(hero, s, set) {
+    const T = setTier(set), L = Meta.pieceLevel(hero, s, set), st = Meta.pieceStars(hero, s, set), bp = Meta.pieceBlueprints(hero, s, set), need = STARS.need[st];
+    const worn = Meta.worn(hero, s), on = worn === set, N = this.buyN || 1;
+    const p = plan(N, L, (l) => Meta.pieceUpCost(hero, s, set, l), affordCost), up = Math.max(1, p.k);
+    const price = p.top ? `<span class="ws5-mx">${Meta.buildingLevel('workshop') >= 5 ? 'Top level' : `Workshop Lv ${Meta.buildingLevel('workshop') + 1}<br>for more`}</span>`
+      : this.wsPrice(p.cost, p.k, `data-mact="piece-up" data-s="${s}" data-set="${set}"`, `Lv +${up}`);
+    const n = Meta.setWorn(hero, set);
+    return `${this.wsBack(T)}
+      <div class="u5-mh"><span class="u5-big" style="--tc:${T.color}"><img class="px" src="${icon(gearIcon(set, s), 3)}" alt=""></span><div><div class="u5-mn ws5-nm">${esc(pieceName(hero, set, s))}</div>
+        <span class="u5-mu">${SLOT_NAME[s]} · Lv ${L} · <b class="ws5-stars" aria-label="${st} of ${STARS.max} stars">${'★'.repeat(st)}<s>${'★'.repeat(STARS.max - st)}</s></b></span></div></div>
+      <div class="u5-kv"><span>Now</span><b>${esc(pieceStat(set, s, L, st).text)}</b></div>
+      ${p.top ? '' : `<div class="u5-kv"><span>${up > 1 ? `After ${up}` : 'Next'}</span><b class="th5-up">${esc(pieceStat(set, s, L + up, st).text)}</b></div>`}
+      <div class="ws5-acts">${on ? '<span class="ws5-eqd">✓ Equipped</span>' : `<button class="u5-b ws5-eq" data-mact="wear" data-s="${s}" data-set="${set}">Equip</button>`}${price}</div>
+      ${on ? '' : `<div class="ws5-diff">${gearDiffHTML(hero, [[s, set]], worn ? `Instead of ${pieceName(hero, worn, s)}` : 'If you equip it', { power: false })}</div>`}
+      <div class="ws5-bp"><span class="ws5-bar"><u style="width:${st >= STARS.max ? 100 : Math.round((100 * bp) / need)}%"></u></span><span class="u5-mu">${st >= STARS.max ? `All 5 stars: +${STARS.max * Math.round(STARS.stat * 100)}% to this piece` : `Blueprints ${bp}/${need}: find it again for the next star (+${Math.round(STARS.stat * 100)}%)`}</span></div>
+      <div class="ws5-sx"><b style="color:${T.color}">${esc(GEAR_SETS[set].name)}</b> <span class="u5-mu">${n}/6 equipped${on ? '' : ` · ${n + 1} with this`}</span></div>
+      ${this.wsEffects(hero, set, on ? 0 : n + 1)}`;
+  },
+  wsSetPanel(hero, set) {
+    const T = setTier(set), S = GEAR_SETS[set], have = DOLL_ORDER.filter((s) => Meta.ownsPiece(hero, s, set)), n = Meta.setWorn(hero, set);
+    const can = have.length && n < have.length;
+    return `${this.wsBack(T)}
+      <div class="u5-mn">${esc(S.name)}</div><span class="u5-mu">${have.length}/6 found · ${n}/6 equipped</span>
+      <div class="ws5-six">${DOLL_ORDER.map((s) => this.wsPiece(hero, set, s)).join('')}</div>
+      ${can ? `<button class="u5-b y ws5-es" data-mact="wear-set" data-set="${set}">Equip set · ${have.length} piece${have.length === 1 ? '' : 's'}</button>
+        <div class="ws5-diff">${gearDiffHTML(hero, have.map((s) => [s, set]), 'If you equip the set', { power: false })}</div>`
+        : `<span class="ws5-eqd">${have.length ? '✓ Equipped' : 'No pieces found yet: gear drops in runs'}</span>`}
+      ${this.wsEffects(hero, set, have.length)}`;
+  },
+  // Tools: a row each with now → next and a one-tap price (×1 ×5 ×10)
+  wsToolRows() {
+    const N = this.buyN || 1, lv = Meta.buildingLevel('workshop');
+    return TOOLS.map((t) => {
+      const L = Meta.toolLevel(t.id), cap = Meta.toolCap(t), p = plan(N, L, (l) => Meta.toolUpCost(t.id, l), affordCost), up = Math.max(1, p.k);
+      const line = p.top ? esc(L >= t.max ? t.text(L) : `${t.text(L)} · Workshop Lv ${lv + 1} goes past Lv ${cap}`) : stepText(L ? t.text(L) : '', t.text(L + up));
+      return `<div class="th5-row ws5-row"><img class="px" src="${icon(t.icon, 3)}" alt="">
+        <div class="th5-ri"><div><b>${esc(t.name)}</b> <span class="th5-lv">${L >= t.max ? 'MAX' : `${L}/${t.max}`}</span></div><small>${line}</small></div>
+        ${p.top ? `<span class="ws5-mx">${L >= t.max ? 'MAX' : `Lv ${cap} top`}</span>` : this.wsPrice(p.cost, p.k, `data-mact="tool-up" data-t="${t.id}"`, up > 1 ? `×${up}` : '')}</div>`;
     }).join('');
-    return `<div class="hero-pick ws-tabs">${heroTabs}</div>
-      <div class="wsx">
-        <aside class="ws-bon">${this.activeHTML(hero)}${this.g.mode === 'town' ? this.buildingPanel('workshop') : ''}</aside>
-        <div class="ws-mid">${doll}<p class="wi-hint">Drag a piece from the sets onto ${name} to equip it. Tap a piece to level it up.</p></div>
-        <div class="ws-inv">${inv}</div></div>`;
   },
-  // A set's bonuses: the ones on now in gold (2, 4 and 6 pieces worn), and the set's look at 6
-  setBonusHTML(hero, set) {
-    const S = GEAR_SETS[set], n = Meta.setWorn(hero, set), full = Meta.fullSet(hero);
-    return `<div class="wd-set"><div class="wsc-head"><b>${esc(S.name)}</b><span class="small">equipped ${n}/6</span></div>
-      ${S.bonus.map((x, i) => `<div class="wsc-b ${n >= SET_PIECES[i] ? 'on' : 'off'}">${n >= SET_PIECES[i] ? '★' : '☆'} ${SET_PIECES[i]}: ${esc(x.text)}</div>`).join('')}
-      ${set === HERO_SETS[hero][0] ? '' : `<div class="wsc-b ${full === set ? 'on' : 'off'}">${full === set ? '★' : '☆'} 6: ${esc(Meta.heroName(hero))} takes the set's look</div>`}</div>`;
+  wsToolPanel() {
+    const lv = Meta.buildingLevel('workshop');
+    return `<div class="th5-st">Your tools</div><p class="ws5-hint">Better tools bring home more from the gathering spots in your runs: trees, rocks, clay and ore. They work for every hero.</p>
+      <div class="th5-sum">${TOOLS.map((t) => `<div class="th5-sl${Meta.toolLevel(t.id) ? '' : ' no'}"><img class="px" src="${icon(t.icon, 2)}" alt=""><span>${esc(t.text(Meta.toolLevel(t.id)))}</span></div>`).join('')}</div>
+      ${this.g.mode === 'town' ? `<button class="th5-hall" data-mact="bld5" data-b="workshop"><b>${UP5}Workshop · Lv ${lv}</b><span>${lv >= 5 ? 'Gear goes to Lv 100 and tools to Lv 20' : `Lv ${lv + 1} raises the top levels of gear and tools`}</span></button>` : ''}`;
   },
-  // A piece's own pop-up: wear it, level it up, its stars and blueprints, and its set's bonuses
-  showGearPiece(slot, set) {
-    const hero = this.wsHero;
-    if (!Meta.ownsPiece(hero, slot, set)) return;
-    const T = setTier(set), L = Meta.pieceLevel(hero, slot, set), c = Meta.pieceUpCost(hero, slot, set), worn = Meta.worn(hero, slot);
-    const N = this.buyN || 1, p = plan(N, L, (l) => Meta.pieceUpCost(hero, slot, set, l), affordCost), up = Math.max(1, p.k); // (1.28) up to ×N levels
-    // its stars: one for every few blueprints (a blueprint is this same piece found again)
-    const st = Meta.pieceStars(hero, slot, set), bp = Meta.pieceBlueprints(hero, slot, set), need = STARS.need[st];
-    const stars = `<div class="wd-stars"><span class="stars">${'★'.repeat(st)}<s>${'★'.repeat(STARS.max - st)}</s></span>
-      ${st < STARS.max ? `<span class="bp"><u style="width:${Math.round((100 * bp) / need)}%"></u><b>Blueprints ${bp}/${need}</b></span>` : '<span class="bp full"><b>All 5 stars</b></span>'}
-      <span class="small">${st ? `+${st * Math.round(STARS.stat * 100)}% to this piece` : 'Find this piece again for a blueprint'}</span></div>`;
-    this.openModal(`<div class="modal-box panel ws-pop" style="--tc:${T.color}">${xBtn('data-mact="wsp-close"')}
-      <div class="wd-head"><img class="px" src="${icon(gearIcon(set, slot), 3)}" alt="">
-        <div class="wd-name"><b>${esc(pieceName(hero, set, slot))}</b> <span class="wd-tier">${T.name}</span>
-          <div class="small">${SLOT_NAME[slot]} · Lv ${L} · ${esc(pieceStat(set, slot, L, st).text)}</div></div></div>
-      <div class="wd-act">${set === worn ? '<span class="wd-on">Equipped</span>' : `<button class="btn small" data-mact="wear" data-s="${slot}" data-set="${set}">Equip</button>${worn ? `<span class="small">instead of ${esc(pieceName(hero, worn, slot))}</span>` : ''}`}</div>
-      ${set === worn ? '' : gearDiffHTML(hero, [[slot, set]])}
-      <div class="wd-up">${c ? `<span class="next">Lv ${L + up}: ${esc(pieceStat(set, slot, L + up, st).text)}</span>${qtyBar(N)}<span class="costs">${costChips(p.cost)}</span><button class="btn small" data-mact="piece-up" data-s="${slot}" data-set="${set}" ${p.k ? '' : 'disabled'}>${times('Level up', p.k)}</button>`
-        : `<span class="next">${Meta.buildingLevel('workshop') >= 5 ? 'Top level' : 'Top level for now: upgrade the Workshop to go higher'}</span>`}</div>
-      ${stars}
-      ${this.setBonusHTML(hero, set)}</div>`);
-    this.modalKind = 'wspop';
-    this.wsPop = { slot, set };
-  },
-  // A set's pop-up (tap its name): its bonuses, and Wear set
-  showGearSet(set) {
-    const hero = this.wsHero, T = setTier(set), n = Meta.setWorn(hero, set);
-    const found = SLOTS.filter((s) => Meta.ownsPiece(hero, s, set)).length;
-    this.openModal(`<div class="modal-box panel ws-pop" style="--tc:${T.color}">${xBtn('data-mact="wsp-close"')}
-      <div class="wd-head"><div class="wd-name"><b>${esc(GEAR_SETS[set].name)}</b> <span class="wd-tier">${T.name}</span>
-        <div class="small">${found}/6 pieces found · ${n}/6 equipped</div></div></div>
-      ${found && n < found ? `<div class="wd-act"><button class="btn small" data-mact="wear-set" data-set="${set}">Equip set</button><span class="small">equips all ${found} piece${found === 1 ? '' : 's'} you have</span></div>${gearDiffHTML(hero, SLOTS.filter((s) => Meta.ownsPiece(hero, s, set)).map((s) => [s, set]), 'If you equip the set')}` : ''}
-      ${this.setBonusHTML(hero, set)}</div>`);
-    this.modalKind = 'wspop';
-    this.wsPop = { set };
-  },
-  // Redraws the Workshop and the pop-up open over it, if one is
-  wsRefresh() {
-    const p = this.modalKind === 'wspop' && !this.el.modal.classList.contains('hidden') ? this.wsPop : null;
-    this.showWorkshop();
-    if (p?.slot) this.showGearPiece(p.slot, p.set); else if (p) this.showGearSet(p.set);
-  },
-  // Puts pieces on: [slot, set] pairs (one piece, or every piece of a set you have)
+  // Puts pieces on: [slot, set] pairs (one piece, or every piece of a set you have). The doll's slots that changed
+  // flash; a full set changes the hero's look, so their picture is swapped once it's in (no redraw: the Power float stays).
   wearPieces(list) {
     const hero = this.wsHero, put = list.filter(([s, set]) => Meta.worn(hero, s) !== set && Meta.wear(hero, s, set));
     if (!put.length) return;
     Audio.play('click');
     this.wsFlash = new Set(put.map(([s]) => s));
-    this.wsRefresh();
-    // a full set changes the hero's look: show it once its picture is in
-    this.g.dressHeroes().then(() => { if (this.screen === 'workshop' && (this.wsTab || 'gear') === 'gear' && !this.wsDrag) this.wsRefresh(); });
+    this.renderWorkshop();
+    this.g.dressHeroes().then(() => { const im = this.screen === 'workshop' && this.el.select.querySelector('.ws5-hero'); if (im && this.wsHero === hero) im.src = artURL('hero', hero) || iconURL('hero', hero, 4); });
   },
-  // Drag a piece from the sets onto the hero to wear it. On a touch screen a drag starts with a sideways
+  // Drag a piece from the sets onto the hero to equip it. On a touch screen a drag starts with a sideways
   // move (up and down scrolls the list); a mouse can go any way. While dragging, its slot glows.
   bindGearDrag() {
-    const root = this.el.select.querySelector('.wsx');
+    const root = this.el.select.querySelector('.ws5-a');
     if (!root) return;
     let drag = null;
-    const dollAt = (x, y) => document.elementFromPoint(x, y)?.closest('.doll');
+    const dollAt = (x, y) => document.elementFromPoint(x, y)?.closest('.ws5-doll');
     const noScroll = (e) => { if (drag?.ghost && e.cancelable) e.preventDefault(); };
     const stop = () => {
       document.removeEventListener('pointermove', move);
@@ -198,8 +229,8 @@ export const ShopUI = {
       document.removeEventListener('touchmove', noScroll);
       if (drag?.ghost) { drag.ghost.remove(); this.wsDragAt = performance.now(); }
       drag?.el.classList.remove('dragging');
-      root.querySelectorAll('.dslot.want').forEach((el) => el.classList.remove('want'));
-      root.querySelector('.doll')?.classList.remove('drop');
+      root.querySelectorAll('.ws5-doll .want').forEach((el) => el.classList.remove('want'));
+      root.querySelector('.ws5-doll')?.classList.remove('drop');
       drag = this.wsDrag = null;
     };
     const move = (e) => {
@@ -212,10 +243,10 @@ export const ShopUI = {
         drag.ghost.className = 'px drag-ghost';
         document.body.appendChild(drag.ghost);
         drag.el.classList.add('dragging');
-        root.querySelector(`.dslot[data-s="${drag.s}"]`)?.classList.add('want');
+        root.querySelector(`.ws5-doll [data-s="${drag.s}"]`)?.classList.add('want');
       }
       drag.ghost.style.left = `${e.clientX}px`; drag.ghost.style.top = `${e.clientY}px`;
-      root.querySelector('.doll')?.classList.toggle('drop', !!dollAt(e.clientX, e.clientY));
+      root.querySelector('.ws5-doll')?.classList.toggle('drop', !!dollAt(e.clientX, e.clientY));
     };
     const end = (e) => {
       if (!drag || e.pointerId !== drag.pid) return;
@@ -223,7 +254,7 @@ export const ShopUI = {
       stop();
       if (onDoll) this.wearPieces([[d.s, d.set]]);
     };
-    root.querySelectorAll('.wi-pieces .wpiece[data-set]').forEach((el) => el.addEventListener('pointerdown', (e) => {
+    root.querySelectorAll('.ws5-sets .ws5-p[data-set]').forEach((el) => el.addEventListener('pointerdown', (e) => {
       if (drag || e.button > 0) return;
       drag = this.wsDrag = { pid: e.pointerId, el, s: el.dataset.s, set: el.dataset.set, x0: e.clientX, y0: e.clientY, ghost: null };
       document.addEventListener('pointermove', move);
@@ -264,15 +295,6 @@ export const ShopUI = {
       ${sets}
       <div class="wa-set"><b>${name}</b> hero boost</div><div class="wsc-b on">★ ${esc(HERO_BOOST[hero].text)}</div>
       <div class="wa-set"><b>Gear levels</b></div>${miles}</div>`;
-  },
-  toolsHTML() {
-    const rows = TOOLS.map((t) => {
-      const L = Meta.toolLevel(t.id), cap = Meta.toolCap(t), c = Meta.toolUpCost(t.id), p = plan(this.buyN || 1, L, (l) => Meta.toolUpCost(t.id, l), affordCost);
-      return `<div class="train-row"><img class="px" src="${icon(t.icon, 3)}" alt="">
-        <div class="train-info"><b>${esc(t.name)}</b> <span class="lvl">Lv ${L}/${t.max}</span><div class="now">${esc(t.text(L))}</div>${c ? `<div class="next">Next: ${esc(t.text(L + 1))}</div>` : L < t.max ? `<div class="next">Upgrade the Workshop to go past Lv ${cap}</div>` : ''}</div>
-        ${c ? `<div class="slot-buy"><span class="costs">${costChips(p.cost)}</span><button class="btn small" data-mact="tool-up" data-t="${t.id}" ${p.k ? '' : 'disabled'}>${times('Upgrade', p.k)}</button></div>` : `<span class="lvl">${L >= t.max ? 'MAX' : `Lv ${cap} cap`}</span>`}</div>`;
-    }).join('');
-    return `<p class="pg-note">Better tools bring home more from the gathering spots in your runs (trees, rocks, clay and ore).</p><div class="panel ws-slots tools-list">${rows}</div>`;
   },
 
   // ------------------------------------------------------------ Merchant
@@ -329,29 +351,23 @@ export const ShopUI = {
         if (Meta.rushBuilding(id)) { Audio.play('levelup'); this.toast(`${BUILDINGS[id].name} is now Lv ${Meta.buildingLevel(id)}!`); }
         this.rerender(); return true;
       }
-      case 'ws-hero': this.wsSlot = null; this.showWorkshop(el.dataset.h); return true;
-      // a slot on the doll: its pieces light up in the sets; a worn one opens too
-      case 'ws-slot': {
-        const s = el.dataset.s, on = Meta.worn(this.wsHero, s);
-        this.wsSlot = this.wsSlot === s && !on ? null : s;
-        this.showWorkshop();
-        if (on) this.showGearPiece(s, on);
+      // (1.52) the Workshop: a hero or Tools in the rail; a piece or a set marked (it shows in the panel); back to the Active bonuses
+      case 'ws-hero': case 'ws-tab': {
+        const h = act === 'ws-hero' ? el.dataset.h : null, t = act === 'ws-hero' ? 'gear' : el.dataset.t;
+        if ((h && h !== this.wsHero) || t !== this.wsTab) { Audio.play('click'); this.showWorkshop(h, t); const g = this.el.select.querySelector('.u5-g'); if (g) g.scrollTop = 0; }
         return true;
       }
-      case 'ws-piece': if (performance.now() - (this.wsDragAt || 0) > 350) this.showGearPiece(el.dataset.s, el.dataset.set); return true;
-      case 'ws-set': this.showGearSet(el.dataset.set); return true;
-      case 'wsp-close': this.wsPop = null; this.closeModal(); return true;
-      case 'piece-up': { let n = 0; while (n < (this.buyN || 1) && Meta.pieceUp(this.wsHero, el.dataset.s, el.dataset.set)) n++; if (n) Audio.play('levelup'); this.wsRefresh(); return true; }
-      case 'ws-tab': this.wsTab = el.dataset.t; Audio.play('click'); this.showWorkshop(); return true;
-      case 'slot-up': if (Meta.slotUp(this.wsHero, el.dataset.s)) Audio.play('levelup'); this.showWorkshop(); return true;
+      case 'ws-piece': if (performance.now() - (this.wsDragAt || 0) > 350) { Audio.play('click'); this.wsPick = { slot: el.dataset.s, set: el.dataset.set }; this.renderWorkshop(); } return true;
+      case 'ws-set': Audio.play('click'); this.wsPick = { set: el.dataset.set }; this.renderWorkshop(); return true;
+      case 'ws-back': Audio.play('click'); this.wsPick = null; this.renderWorkshop(); return true;
+      case 'piece-up': { let n = 0; while (n < (this.buyN || 1) && Meta.pieceUp(this.wsHero, el.dataset.s, el.dataset.set)) n++; Audio.play(n ? 'levelup' : 'click'); this.renderWorkshop(); return true; }
       case 'wear': this.wearPieces([[el.dataset.s, el.dataset.set]]); return true;
       case 'wear-set': { const set = el.dataset.set; this.wearPieces(SLOTS.filter((s) => Meta.ownsPiece(this.wsHero, s, set)).map((s) => [s, set])); return true; }
-      case 'tool-up': { let n = 0; while (n < (this.buyN || 1) && Meta.toolUp(el.dataset.t)) n++; if (n) Audio.play('levelup'); this.showWorkshop(); return true; }
+      case 'tool-up': { let n = 0; while (n < (this.buyN || 1) && Meta.toolUp(el.dataset.t)) n++; Audio.play(n ? 'levelup' : 'click'); this.renderWorkshop(); return true; }
       // (1.28) the ×1 ×5 ×10 picker: every buy button on the shop screens then buys that many (ui/bulk.js)
       case 'buy-n': {
         this.buyN = +el.dataset.n || 1; Audio.play('click');
-        if (this.modalKind === 'wspop' && !this.el.modal.classList.contains('hidden')) this.wsRefresh();
-        else if (this.screen === 'training') this.renderTraining(); else this[REDRAW[this.screen]]?.();
+        if (this.screen === 'training') this.renderTraining(); else this[REDRAW[this.screen]]?.();
         return true;
       }
       case 'research-rush': {
@@ -406,8 +422,8 @@ function packOffers() {
   return PACK_KINDS.map((k) => {
     const P = PACKS[k], open = packOpen(k), free = freePackReady(k);
     return { key: `p:${k}`, kind: free ? 'free' : 'pack', id: k, ph: packPicHTML(k), name: P.name, short: P.short, ser: P.series, P, cost: free ? {} : P.cost,
-      text: free ? `Your first ${P.name} is free. It goes to your bag.` : P.text, locked: !open, limit: free ? 1 : open ? 999 : 0,
-      held: packsHeld(k), heldLabel: 'In your bag', note: open ? 'Goes to your bag: open it there' : WILD_LOCK };
+      text: free ? `Your first ${P.name} is free. Open it in 📋 Menu → 👤 Player.` : P.text, locked: !open, limit: free ? 1 : open ? 999 : 0,
+      held: packsHeld(k), heldLabel: 'You have', note: open ? 'Open it in 📋 Menu → 👤 Player' : WILD_LOCK };
   });
 }
 function eggOffers(bought) {
@@ -557,10 +573,11 @@ export const MerchantUI = {
     return 0;
   },
 
-  // ------------------------------------------------------------ the Bag
+  // ------------------------------------------------------------ the Bag (1.53: players see it as 👤 Player, the Bag and 📊 Stats together; the owner's ask)
   showBag() {
     const st = (this.b6 ||= { sec: 'wallet', pick: {}, n: 1 });
-    if (!['wallet', 'packs', 'goods'].includes(st.sec)) st.sec = 'wallet';
+    if (!['wallet', 'packs', 'goods', 'stats'].includes(st.sec)) st.sec = 'wallet';
+    if (st.sec === 'stats') { this.bagStats(); return; } // (1.53) Stats lives in the Bag
     const money = [
       { id: 'coins', ic: 'coin', name: 'Coins', n: Meta.coins, from: 'Monsters, chests, coin piles, freeing, goals, Tower Defense', for: 'Buildings, training, gear, goods, Hearthvale Packs' },
       { id: 'shards', ic: 'shard', name: 'Skyfall Shards', short: 'Shards', n: Meta.shards, from: 'Achievements, bosses at gates Lv 2 and up, gifts', for: 'Gear, eggs, materials, Premium Packs, finishing builds at once' },
@@ -578,9 +595,7 @@ export const MerchantUI = {
     const list = lists[st.sec], o = list.find((x) => x.key === st.pick[st.sec]) || list.find((x) => x.n > 0) || list[0];
     st.pick[st.sec] = o?.key;
     this.b6list = list;
-    const goodsN = Meta.bagList().reduce((s, x) => s + x.n, 0), packN = packsHeldTotal();
-    const rail = `<nav class="u5-rail" aria-label="Bag sections">${railBtn('m6-bsec', 'wallet', st.sec, img(icon('coin')), 'Wallet')}
-      ${railBtn('m6-bsec', 'packs', st.sec, packPicHTML('basic', 'pk'), 'Packs', packN ? `<i class="u5-dot">${short(packN)}</i>` : '')}${railBtn('m6-bsec', 'goods', st.sec, img(icon('it_power')), 'Goods', goodsN ? `<i class="u5-dot n">${short(goodsN)}</i>` : '')}</nav>`;
+    const rail = this.bagRail(st.sec);
     const tile = (x) => `<button class="u5-of bg ${x.key === o?.key ? 'on' : ''} ${x.n ? '' : 'none'}" data-mact="m6-bpick" data-k="${x.key}" aria-label="${esc(x.name)}: ${x.n}"><span class="tp">${picOf(x)}</span><b>${esc(x.short || x.name)}</b><span class="cnt">${short(x.n)}</span></button>`;
     let mid, grid;
     if (st.sec === 'wallet') {
@@ -596,9 +611,40 @@ export const MerchantUI = {
       mid = `<span class="u5-mu">goods for runs · up to ${SHOP_CAP} of each a run</span>`;
       grid = list.length ? `<div class="u5-g u5-og">${list.map(tile).join('')}</div>` : '<p class="u5-none">No goods yet. The Merchant sells them.</p>';
     }
-    this.page5('bag', { title: 'Bag', mid, grid, panel: o ? this.b6Panel(o) : '<p class="u5-none">Nothing here yet.</p>', rail });
+    this.page5('bag', { title: 'Player', mid, grid, panel: o ? this.b6Panel(o) : '<p class="u5-none">Nothing here yet.</p>', rail });
     this.el.select.querySelector('.u5-pn')?.classList.add('u5-mp');
     this.bindHold6();
+  },
+  // (1.42) the Bag's rail; (1.53) Stats at its foot
+  bagRail(sec) {
+    const goodsN = Meta.bagList().reduce((s, x) => s + x.n, 0), packN = packsHeldTotal();
+    return `<nav class="u5-rail bs5-rail" aria-label="Player sections">${railBtn('m6-bsec', 'wallet', sec, img(icon('coin')), 'Wallet')}
+      ${railBtn('m6-bsec', 'packs', sec, packPicHTML('basic', 'pk'), 'Packs', packN ? `<i class="u5-dot">${short(packN)}</i>` : '')}${railBtn('m6-bsec', 'goods', sec, img(icon('it_power')), 'Goods', goodsN ? `<i class="u5-dot n">${short(goodsN)}</i>` : '')}
+      <span class="ws5-rl"></span>${railBtn('m6-bsec', 'stats', sec, img(icon('up_damage')), 'Stats')}</nav>`;
+  },
+  // (1.53) 📊 Stats in the Bag: the hero's numbers in the middle (Hero, Team, Other at the top, every hero you have),
+  // Power on the right; as your next run starts, with ▲ ▼ for what changed since you last looked (stats_ui.js)
+  bagStats() {
+    if (!this.stxHero || !Meta.isHeroUnlocked(this.stxHero)) this.stxHero = Meta.hero;
+    const hero = this.stxHero, tab = this.stxTab || 'hero', ev = evalTown(hero), since = this.stxSince, P = powers(ev);
+    const heroes = HEROES.filter((h) => Meta.isHeroUnlocked(h.id));
+    const pick = heroes.length > 1 ? `<span class="bs5-hs">${heroes.map((h) => `<button class="${h.id === hero ? 'on' : ''}" data-act="stx-hero" data-h="${h.id}" aria-label="${esc(Meta.heroName(h.id))}" aria-pressed="${h.id === hero}"><img class="px" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""></button>`).join('')}</span>` : '';
+    const seg = `<span class="st5-seg" role="tablist">${[['hero', 'Hero'], ['team', 'Team'], ['other', 'Other']].map(([id, n]) => `<button class="${tab === id ? 'on' : ''}" role="tab" aria-selected="${tab === id}" data-act="stx-tab" data-t="${id}">${n}</button>`).join('')}</span>`;
+    const d = since && since.power !== P.total ? P.total - since.power : 0;
+    const panel = `<div class="bs5-pw"><span class="u5-mu">Power</span><b>${P.total.toLocaleString()}</b>${d ? `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toLocaleString()} since you last looked</em>` : ''}
+        <div><span>Hero <b>${P.hero.toLocaleString()}</b></span><span>Team <b>${P.team.toLocaleString()}</b></span></div></div>
+      <p class="bs5-note">The stats your next run starts with${since ? '. ▲ ▼ show what changed since you last looked' : ''}.</p>
+      <p class="bs5-note">Tap <b>⚡ Power</b> at the top of any page to come straight here.</p>`;
+    this.page5('bag', { title: 'Stats', mid: `<span class="u5-mu">${esc(Meta.heroName(hero))}</span>`, tools: pick + seg, rail: this.bagRail('stats'),
+      grid: `<div class="u5-g bs5-g">${this.stxBodyHTML(ev, { hero, since, tab, town: true })}</div>`, panel });
+  },
+  // (1.53) a page drawn again as it was (✕ on Stats opened from ⚡ Power goes back there)
+  reopen5(screen) {
+    const f = { training: () => this.renderTraining(), workshop: () => this.renderWorkshop(), merchant: () => this.showMerchant(), hatchery: () => this.showHatchery(), ranch: () => this.showRanch(), team: () => this.renderWild5(), watchtower: () => this.showWatchtower(), settings: () => this.showSettings(), rewards: () => this.showRewards() }[screen];
+    this.statsBack = null;
+    if (!f) return false;
+    f();
+    return true;
   },
   b6Panel(o) {
     const st = this.b6, shop = Meta.isUnlocked('merchant');
@@ -641,7 +687,7 @@ export const MerchantUI = {
         if (mons?.length) this.showHatched(mons, () => this.showMerchant());
         return true;
       }
-      case 'm6-bsec': this.b6.sec = el.dataset.s; this.b6.n = 1; Audio.play('click'); this.showBag(); return true;
+      case 'm6-bsec': if (el.dataset.s === 'stats' && this.b6.sec !== 'stats') this.stxBegin(); this.b6.sec = el.dataset.s; this.b6.n = 1; Audio.play('click'); this.showBag(); this.el.select.querySelector('.u5-g')?.scrollTo?.(0, 0); return true;
       case 'm6-bpick': if (this.b6.pick[this.b6.sec] !== el.dataset.k) { this.b6.pick[this.b6.sec] = el.dataset.k; this.b6.n = 1; } this.showBag(); return true;
       case 'm6-open': this.openFromBag(el.dataset.p, this.b6.n); return true;
       case 'm6-shop': this.m6 = { ...(this.m6 || { pick: {}, n: 1 }), sec: el.dataset.s, n: 1 }; this.showMerchant(); return true;

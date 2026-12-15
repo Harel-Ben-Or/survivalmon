@@ -25,9 +25,9 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
       ['Dash (a quick dodge)', 'DASH', 'Space'],
       ['Enter, search, talk', '! (or tap the speech bubble)', 'E'],
       ['Use an item (in a run)', 'The bag button under the map', 'B'],
-      ['Pause or the town menu', 'II', 'Esc'],
+      ['Pause a run, or ⚙️ Settings in town', 'II', 'Esc'],
       ['Sound on or off', '', 'M']] },
-    'Walk out of a door to leave a building. The 📱 button in the town menu switches between Auto, Touch and Keyboard controls.',
+    'Walk out of a door to leave a building. **Controls** in **⚙️ Settings** switches between Auto, Touch and Keyboard.',
   ] },
   { h: 'The screen in a run', body: [
     { ul: [
@@ -39,7 +39,7 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
     ] },
   ] },
   { h: 'Help is always here', body: [
-    "Moss's tips explain each thing the first time you meet it. Turn them on or off with **💬 Tips** in the town menu or the pause menu.",
+    "Moss's tips explain each thing the first time you meet it. Turn them on or off with **Moss's tips** in **⚙️ Settings** (in town, or from the pause menu in a run).",
     'This Guide is always close: **📋 Menu → 📖 Guide** in town, on the title screen and in the pause menu of a run. Use the search box at the top to find any word.',
   ] },
 ] };
@@ -191,7 +191,7 @@ const WEAPONS = { id: 'weapons', name: 'Weapons', icon: 'bow', where: "Each hero
 ] };
 
 // (1.34) the archer's skill tree, Ranger Ranks, the ultimate and the mon weapons
-const TREE = { id: 'tree', name: 'Skill tree and mon weapons', icon: 'bow', where: '**📋 Menu** at the top right in town, then **🌳 Skill tree**. Every hero has one, with a tab for each hero you have.', sections: [
+const TREE = { id: 'tree', name: 'Skill tree and mon weapons', icon: 'bow', where: "Coach Hale's **Training Hall**: tap a hero on the left, under Upgrades. Every hero has a tree of their own, and the number on each hero shows the points it has left. Tap a skill to read it on the right, then **+ Spend 1** (or tap the skill again). When new points wait, the arrow in town points to the Training Hall.", sections: [
   { h: 'Ranger Ranks', body: [
     'Every hero level you reach in a run gives **Ranger EXP**. Fill the bar and your **Ranger Rank** goes up, up to Rank 100. The run summary shows the EXP you got.',
     'Each Rank makes your hero a little stronger for good (+3% Attack and Max HP, and a bit of Attack speed, Crit chance, Crit damage and Armor), and gives **1 skill point**.',
@@ -278,6 +278,7 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
     'A survivalmon whose HP runs out **faints**: it follows you but can\'t fight. A Revive Feather, the Team heal card or its Second Wind skill can wake it up. Otherwise it sits out until it is healed. Fainted ones still share the run\'s EXP.',
     'A survivalmon that hasn\'t been hit for 3 seconds gets back 3% of its HP every second.',
     'After a run, Doc Poppy at the **Clinic** heals hurt survivalmons right away for coins. The more hurt and the higher its level, the more it costs, and Clinic levels make it up to 60% cheaper. Survivalmons that stay home heal for free each run: 50% of their HP, more with Clinic levels and the Shrine\'s Restful Ranch.',
+    'At the Clinic, tap a survivalmon\'s price to heal just that one, or **Heal everyone** on the right. Tap its picture to see it on the right first.',
   ] },
   { h: 'Training at the Ranch', body: [
     'Survivalmons you leave home can train at the Ranch\'s dummies and earn **6 EXP every minute**, even while the game is closed. Ranch levels add spots (2 up to 6) and make training up to twice as fast.',
@@ -422,7 +423,7 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
   { h: 'Every building', body: [
     { tbl: [['Building', 'Keeper', 'For', 'Opens'],
       ['Enter the Wild', 'The gate guards', 'Pick your team and gate, head out', 'From the start'],
-      ['Training Hall', 'Coach Hale', 'Hero upgrades that last ([[training]])', 'From the start'],
+      ['Training Hall', 'Coach Hale', 'Hero upgrades that last ([[training]]) and the Skill tree ([[tree]])', 'From the start'],
       ['Ranch', 'Dell', 'Your survivalmons, training, stars, Starseeds', 'From the start'],
       ['Hatchery', 'Granny Wren', 'Eggs and breeding ([[eggs]])', 'From the start'],
       ['Clinic', 'Doc Poppy', 'Healing survivalmons', 'When a survivalmon first comes home hurt'],
@@ -466,6 +467,8 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
 
 const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', where: "Coach Hale's **Training Hall**. Open from the start.", sections: [
   { h: 'Upgrades that last', body: [
+    'On the left of the Training Hall: **Upgrades** (this page), then a button for each hero\'s **🌳 Skill tree**, where Ranger Rank points go (see [[tree|Skill tree]]).',
+    'Each upgrade is a row: tap its price to buy (with **×5** or **×10** at the top it buys that many at once). The right side adds up everything the hall gives your hero now. **Hall Lv** opens the building\'s own upgrade.',
     'The Training Hall makes your hero stronger for good, with coins. Up to Lv 20 each level costs about 1.4× to 1.5× the last.',
     { tbl: [['Upgrade', 'Each level', 'Top level'],
       ['Max HP', '+3% Max HP', 'None at Training Hall Lv 5'],
@@ -490,16 +493,17 @@ const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', wh
 
 const SHRINE = { id: 'shrine', name: 'Spirit Shrine', icon: 'team_power', where: "Keeper Sol's **Spirit Shrine**. Opens when you have 3 survivalmons.", sections: [
   { h: 'Upgrades for every survivalmon', body: [
+    'The Shrine\'s page has **Attack**, **Guard**, **Wild** and **Research** on the left. Tap an upgrade\'s price to buy it (×5 or ×10 at the top buys more at once); the right side adds up everything the Shrine gives you.',
     'The Shrine spends **Spirit Drops** on upgrades that help all your survivalmons at once. Up to Lv 15 each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25), and at **Shrine Lv 5** Team damage and Team HP have **no top level**: past Lv 15 each of their levels adds a little less and costs only a little more.',
     { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team Attack', '+6% Attack', 'None at Shrine Lv 5'], ['Team Attack speed', '+1 Attack speed', '25'], ['Team crits', '+0.5% Crit chance', '20'], ['Team HP', '+2% Max HP and Regen', 'None at Shrine Lv 5'], ['Team Armor', '+1% Armor', '20']] },
   ] },
   { h: 'Research', body: [
-    'Research makes better skill grades more likely for every new survivalmon you free, hatch or breed. It takes real time. The Shrine\'s level sets how far it goes.',
+    'Research makes better skill grades more likely for every new survivalmon you free, hatch or breed. It takes real time. The Shrine\'s level sets how far it goes. The Research page shows each grade\'s chance as a bar, with a dashed line for what the next level gives.',
     { tbl: [['Research', 'Spirit Drops', 'Time', 'D', 'C', 'B', 'A', 'S'], ['None', '', '', '65%', '20%', '10%', '4%', '1%'], ['Lv 1', '50', '10 min', '60%', '22%', '11%', '5%', '2%'], ['Lv 2', '150', '30 min', '55%', '23%', '13%', '6%', '3%'], ['Lv 3', '400', '1 h', '50%', '24%', '15%', '7%', '4%'], ['Lv 4', '1,000', '2 h', '45%', '25%', '17%', '8%', '5%'], ['Lv 5', '2,500', '4 h', '40%', '25%', '19%', '10%', '6%']] },
   ] },
 ] };
 
-const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 'Your coins, Spirit Drops and Skyfall Shards show at the top left in town. The **🎒 Bag** in the **📋 Menu** shows everything you have, with where it comes from and what it\'s for.', sections: [
+const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 'Everything you have shows in the black bar at the top of the town and of every town page. **👤 Player** in the **📋 Menu** shows everything you have, with where it comes from and what it\'s for.', sections: [
   { h: 'Every currency', body: [
     { tbl: [['', 'Comes from', 'Spent on'],
       ['{i:coin} **Coins**', 'Monsters (more from elites and bosses), chests, coin piles, freeing wild survivalmons, goals, Tower Defense', 'Training Hall, building upgrades, the Merchant, the Clinic, gear levels and tools, Hearthvale card packs'],
@@ -515,7 +519,7 @@ const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 
   ] },
   { h: 'Buying many at once', body: [
     'The Training Hall, the Spirit Shrine and the Workshop have **×1 ×5 ×10** at the top. Pick ×5 or ×10 and every buy button there buys that many: as many as you can pay for, up to that many (and up to the top level). The button says how many and what they cost all together.',
-    'At the **Merchant**, tap an offer and choose how many with **− and +** (hold one to count fast): the Buy button says what they cost all together. Card packs open from your **🎒 Bag**, up to 100 at once (see [[bag]]).',
+    'At the **Merchant**, tap an offer and choose how many with **− and +** (hold one to count fast): the Buy button says what they cost all together. Card packs open from **📋 Menu → 👤 Player**, up to 100 at once (see [[bag]]).',
   ] },
   { h: 'Coins', body: ['Harder gates pay far more: every gate step pays 1.6× the coins of the one before it. Coin gain at the Training Hall adds to coins from monsters you defeat, and Gem Nose adds to coins and materials.'] },
   { h: 'Skyfall Shards', body: [
@@ -532,7 +536,7 @@ const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', wh
     'The first win at each Lv 1 gate also brings back a friend: Rowan (North), Lyra (East), Bram (South) and Pip (West).',
   ] },
   { h: 'Picking a gate', body: [
-    'Every gate level you have won stays open, so you can play it again any time. Talking to a gate\'s guard picks that gate\'s highest open level. On the team screen, tap the **gate map** to see all 16 gate levels on one road spiralling out from Hearthvale, and tap any gate you have opened to pick it.',
+    'Every gate level you have won stays open, so you can play it again any time. Talking to a gate\'s guard picks that gate\'s highest open level. On the team screen, tap the **gate map** to see all 16 gate levels on one road spiralling out from Hearthvale, and tap any gate you have opened to pick it. **Back to your team** (or ✕) takes you back.',
     'Win every gate at **Lv 4** and the **Starfall Tower** past the Ranch opens: its portal goes to [[infini|Infiniwild]].',
   ] },
   { h: 'Harder and richer', body: [
@@ -559,16 +563,16 @@ const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', wh
   ] },
 ] };
 
-const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Opens soon after your second egg hatches. The **🎒 Bag** is in the **📋 Menu** at the top right in town.", sections: [
+const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Opens soon after your second egg hatches. Card packs and goods you own are in **📋 Menu → 👤 Player** at the top right in town.", sections: [
   { h: 'The Merchant', body: [
     'Pick **Packs**, **Gear**, **Goods**, **Eggs** or **Materials** at the left. Tap an offer to see it on the right, choose how many with **− and +** (hold one to count fast), then **Buy**.',
     'The colour says what it costs: a **gold** button costs coins, a **purple** one Skyfall Shards, and a **green** one is free.',
     '**Stall Lv** at the top shows the Merchant\'s level: tap it to upgrade the stall.',
   ] },
-  { h: 'The Bag in town', body: [
-    'The **🎒 Bag** in the **📋 Menu** holds everything you own, in three parts:',
+  { h: 'The Player page in town', body: [
+    '**👤 Player** in the **📋 Menu** holds everything you own, in three parts, and **📊 Stats** at the bottom:',
     { ul: ['**Wallet:** coins, Skyfall Shards, Spirit Drops, Starseeds, materials and each basic mon\'s coins. Tap one to see where it comes from and what it\'s for.', '**Packs:** the card packs you bought (and your free one). Choose how many with − and +, then **Open**: one at a time, or up to 100 at once.', '**Goods:** what you take into runs.'] },
-    'The Menu\'s Bag shows how many card packs are waiting in it.',
+    'The Menu\'s Player row shows how many card packs are waiting.',
   ] },
   { h: 'Your bag in a run', body: [
     'Goods you buy go in your **bag**. In a run, open it with the bag button under the map (or B) and tap one to use it. **The run waits while the bag is open**, and it works inside buildings too.',
@@ -594,13 +598,14 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
     'These cost {i:shard} Skyfall Shards (purple buttons). The day\'s eggs and the day\'s Legendary piece change every day at midnight.',
     { ul: ['**Gear** for the hero you play: Regular 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Eggs** from 20 to 1,000 shards (see [[eggs]]). They hatch at once.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
   ] },
-  { h: 'Card packs', body: ['The Merchant\'s Packs sell four packs for each series, as many as you like: the **Pack** (50,000 coins), the **Great Pack** (150,000 coins), the **Royal Pack** (300,000 coins) and the **Premium Pack** (100 shards). The Hearthvale ones are there from the start, the Wild ones once you win North Gate Lv 1. The dearer the pack, the better its odds (see [[cards]]). They wait in your **🎒 Bag** until you open them there. Your first Hearthvale Pack and your first Wild Pack are free: take them at the Merchant. See [[cards]].'] },
+  { h: 'Card packs', body: ['The Merchant\'s Packs sell four packs for each series, as many as you like: the **Pack** (50,000 coins), the **Great Pack** (150,000 coins), the **Royal Pack** (300,000 coins) and the **Premium Pack** (100 shards). The Hearthvale ones are there from the start, the Wild ones once you win North Gate Lv 1. The dearer the pack, the better its odds (see [[cards]]). They wait in **📋 Menu → 👤 Player** until you open them there. Your first Hearthvale Pack and your first Wild Pack are free: take them at the Merchant. See [[cards]].'] },
 ] };
 
-const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **📜 Goals** is in the **📋 Menu** at the top right in town.", sections: [
+const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **Goals** are in **📋 Menu → 🎁 Rewards** at the top right in town.", sections: [
   { h: 'The Survilection', body: [
     'Every survivalmon there is: **329** in all. That is 14 basic mons, 105 level 1 breeds, 105 level 2 breeds and 105 level 3 breeds. A survivalmon fills in once you have had one (freed, hatched, bred or evolved), and ones you have only seen show as a shadow.',
     'It also has every **monster**: beat one to learn how to fight it.',
+    'Tap any entry for its card: how many you have now and had in all, how many you caught, your best level, its medals with their cards, size records, its attack, where it comes from and its line. Swipe the card or tap ‹ › to look through them.',
   ] },
   { h: 'Medals', body: [
     'A survivalmon can win **medals**: Giant, Mini, Heavyweight, Featherweight, Star and Master. Each pays 25 Spirit Drops, and for a basic mon it also wins an achievement card (see [[cards]]).',
@@ -609,11 +614,11 @@ const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon:
     'There are 17 achievements, each with tiers, like freeing survivalmons, breeding, evolving and reaching Depths in the Scar. **They pay Skyfall Shards** by themselves, as soon as you reach a tier: about 8,000 shards in all. See them in the Survilection.',
   ] },
   { h: 'Goals', body: [
-    'There are 155 goals, 3 at a time. When one is done, the **📋 Menu** at the top right in town lights up: open it and tap **📜 Goals** to claim the reward. Goals pay coins, Spirit Drops, materials, goods, and sometimes an evolution stone or an egg. If there is no room for an item, you get coins instead.',
+    'There are 155 goals, 3 at a time. When one is done, the **📋 Menu** at the top right in town lights up: open it, tap **🎁 Rewards**, then **Goals** to claim the reward (or **Claim all**). Goals pay coins, Spirit Drops, materials, goods, and sometimes an evolution stone or an egg. If there is no room for an item, you get coins instead.',
   ] },
 ] };
 
-const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', where: 'The town menu (II or Esc in town), the pause menu in a run, and the title screen.', sections: [
+const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', where: '**⚙️** at the top right in town, next to the 📋 Menu (or Esc); **⚙️ Settings** in a run\'s pause menu; and the title screen.', sections: [
   { h: 'Your save', body: [
     'Your game saves by itself, on this device, in this browser or app. Clearing the browser\'s data erases it. On iPhone, the Home Screen game keeps its own save, apart from Safari\'s.',
   ] },
@@ -624,20 +629,22 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
     'A waiting run stays on this device: the cloud save doesn\'t carry it.',
   ] },
   { h: 'Cloud save', body: [
-    '**☁️ Cloud save** (on the title screen, and in the **📋 Menu** in town) keeps your game online too. Sign in with Google once: your game is saved online by itself, every 30 seconds during a run, after every run and when you leave the game. A run you leave in the middle goes along too, so you can continue it on another phone or computer.',
+    '**☁️ Cloud save** (on the title screen, and in **⚙️ Settings** in town) keeps your game online too. Sign in with Google once: your game is saved online by itself, every 30 seconds during a run, after every run and when you leave the game. A run you leave in the middle goes along too, so you can continue it on another phone or computer.',
     'On a new phone or computer, open Survivalmon, tap **☁️ Cloud save** on the title screen and sign in with the same Google account. Your game comes with you. It works on the website, on iPhone and in the Google Play app.',
     'Played on two devices without signing in between? The game shows both and asks which one to keep. When you load the cloud\'s game, this device\'s game is kept as a backup you can bring back.',
     'Each player (👤 Players) has their own cloud save. **Sign out** keeps the game on the device. **Delete my cloud save** deletes the online copy and your sign-in.',
   ] },
   { h: 'Players', body: [
-    '**👤 Players** keeps several saves on one device, one for each player: New player, Rename, Reset and Delete (tap twice to be sure). Each player has their own progress. Music, controls, play stats and Hide me are shared.',
-    '**✎ Your character** in the town menu changes your name and whether you play as a boy or a girl.',
+    '**Players** (in **⚙️ Settings**) keeps several saves on one device, one for each player: New player, Rename, Reset and Delete (tap twice to be sure). Each player has their own progress. Music, controls, play stats and Hide me are shared.',
+    'The **✎** pen beside your name in **⚙️ Settings** changes your name and whether you play as a boy or a girl.',
   ] },
-  { h: 'The town menu', body: [
-    { ul: ['📱 Controls: Auto, Touch or Keyboard.', '⛶ Fullscreen, and 📲 Full screen on iPhone (adds the game to your Home Screen).', '🎵 Music on or off.', '💬 Tips: Moss\'s tips on or off.', '📊 Share play stats: anonymous numbers (no names, nothing from your save) that help make the game better.', '▶ Watch the opening, ✨ What\'s new, 💬 Community (the Discord server) and 🐞 Copy bug info for a bug report.'] },
+  { h: '⚙️ Settings', body: [
+    'Every setting on one page, in four parts. Each one shows whether it is on or off, and a tap changes it.',
+    { ul: ['**Sound and screen:** Music, Sounds (every sound effect), Screen shake, and ⛶ Fullscreen (on iPhone, **Full screen** shows how to add the game to your Home Screen).', '**Play:** Controls (Auto, Touch or Keys), Moss\'s tips, and your hero\'s ultimate firing on its own.', '**You:** 👤 Players, ☁️ Cloud save, the Hall of Fame (show or hide your name), and Share play stats: anonymous numbers (no names, nothing from your save) that help make the game better.', '**Help:** Watch the opening, 💬 Community (the Discord server), 🐞 Copy bug info for a bug report, and the title screen.'] },
+    'On the right: your player and hero, and the game\'s version.',
   ] },
-  { h: 'The pause menu', body: ['In a run, II (or Esc) pauses. **This run** shows what the run has brought so far (as on the run summary), and **Hero & team** your weapons, team and stats. It also has Shake, Music, Controls, Tips, this Guide and **End run**.'] },
-  { h: "What's new and gifts", body: ['When the game is updated, **✨ What\'s new** lights up in town. Some updates come with a gift: claim it on the What\'s new page before its last day.'] },
+  { h: 'The pause menu', body: ['In a run, II (or Esc) pauses. **This run** shows what the run has brought so far (as on the run summary), and **Hero & team** your weapons, team and stats. **⚙️ Settings** opens the same page as in town (Players, Cloud save and the title screen wait until you are home), and ✕ brings you back to the pause. It also has this Guide and **End run**.'] },
+  { h: "What's new and gifts", body: ['When the game is updated, **⚙️** at the top right in town gets a red dot. Open it: the newest update is under the version number, and **All updates** shows every note, newest first. Some updates come with a gift: claim it there before its last day.'] },
   { h: 'Install the app', body: ['On Android, **📲 Install app** on the title screen puts Survivalmon on your home screen. On iPhone, tap **📲 Full screen** to see how to add it to your Home Screen.'] },
 ] };
 
@@ -670,7 +677,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
     '**Mythic:** Night Lords in [[infini|Infiniwild]] leave Mythic pieces from Depth 4 on: 2% at Depth 4, 3% more every Depth, up to 12% from Depth 8, and one piece a run at most. The login calendar and big gifts give some too (see [[rewards]]), and 10 Legendary [[cards|card stamps]] buy one.',
   ] },
   { h: 'Levels', body: [
-    'Tap a piece at the Workshop to level it up. A level belongs to the piece, so it keeps it when you swap pieces.',
+    'Tap a piece at the Workshop, then tap its price on the right to level it up (with **×5** or **×10** at the top it levels that many at once). A level belongs to the piece, so it keeps it when you swap pieces.',
     { ul: ['A piece can go up to level 10 at Workshop Lv 1, then 20, 30 and 40, and **100** at Workshop Lv 5.', 'A level costs {i:coin} coins, 1.25 times the level before, and two materials. Each kind of piece takes its own two:'] },
     { tbl: [['Piece', 'Materials'], ['Helmet', '{i:mat_stone} Stone and {i:mat_iron} iron'], ['Body armor', '{i:mat_iron} Iron and {i:mat_clay} clay'], ['Gloves', '{i:mat_wood} Wood and {i:mat_clay} clay'], ['Boots', '{i:mat_stone} Stone and {i:mat_clay} clay'], ['Weapon', '{i:mat_wood} Wood and {i:mat_iron} iron'], ['Off hand', '{i:mat_wood} Wood and {i:mat_stone} stone']] },
     'So a full set needs all four materials, about the same of each. Up to level 50 a level takes a few of each (25 at most). Past level 50 it takes a lot more: about 1,700 of each at level 60, 13,500 at level 80 and 35,000 at level 99. One piece from level 50 to 100 takes about 600,000 of each of its two materials, and coins in the billions, so level 100 is a long goal.',
@@ -691,11 +698,11 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
   ] },
   { h: 'Outfits', body: ['Equip all 6 pieces of one set and your hero takes that set\'s look: in town, in runs, in menus and on the Hall of Fame podium.'] },
   { h: 'Equipping', body: [
-    'At the Workshop, drag a piece onto your hero to equip it, or tap **Equip set** to equip every piece of a set you have. Tap a piece to equip it, level it up or see its stars.',
-    '**Active bonuses** adds up everything you have equipped: what it does for your hero, your survivalmons and your runs, and which sets are on (or how many more pieces turn the next effect on).',
+    'At the Workshop, pick a hero on the left. Your hero stands with the six slots, and every set is a row beside them. Tap a piece and it shows on the right: **Equip** it, level it up or see its stars. **Equip set** equips every piece of that set you have, and you can still drag a piece onto your hero.',
+    '**Active bonuses** (on the right when nothing is tapped) adds up everything you have equipped: what it does for your hero, your survivalmons and your runs, and which sets are on (or how many more pieces turn the next effect on).',
   ] },
   { h: 'Tools', body: [
-    'The Workshop\'s **Tools** tab makes gathering in runs better. The Workshop level sets how high tools go: Lv 2, 4, 6 and 8, then Lv 20 at Workshop Lv 5.',
+    'The Workshop\'s **Tools** (at the bottom on the left) make gathering in runs better: tap a tool\'s price to upgrade it. The Workshop level sets how high tools go: Lv 2, 4, 6 and 8, then Lv 20 at Workshop Lv 5.',
     { tbl: [['Tool', 'Each level', 'Up to'], ['Woodcutter axe', '+15% wood', 'Lv 20'], ['Mining pickaxe', '+15% stone and iron', 'Lv 20'], ['Clay spade', '+15% clay', 'Lv 20'], ['Quick hands', 'Gathering takes 8% less time', 'Lv 5']] },
   ] },
 ] };
@@ -748,8 +755,8 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
     { ul: ['**Hearthvale** (Series 1, #001 to #100): survivalmons together, type families, Hearthvale\'s people and buildings, places, monsters and the story.', '**Wild** (Series 2, #101 to #200): only survivalmons, the ones you meet past the gates: breed lines, level 1 and level 2 breeds, final forms, showdowns and Legends. The Wild set opens when you win **North Gate Lv 1**.'] },
     'Each series has four packs, with the same prices and odds in both. The odds are for each card:',
     { tbl: [['Pack', 'Price', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Always'], ['Pack', '50,000 {i:coin}', '66%', '24%', '7.5%', '2.1%', '0.4%', ''], ['Great Pack', '150,000 {i:coin}', '35%', '30%', '22%', '10%', '3%', 'a Rare or better'], ['Royal Pack', '300,000 {i:coin}', '20%', '30%', '28%', '15%', '7%', 'an Epic or better'], ['Premium Pack', '100 {i:shard}', '10%', '25%', '35%', '20%', '10%', 'an Epic or better']] },
-    'A pack holds 5 cards of its own series. Cheap packs give more cards for your coins (good for frames); dear ones give more rare cards. Your **first Hearthvale Pack is free**, and so is your **first Wild Pack**. Packs are bought at the Merchant and wait in your **🎒 Bag** (see [[bag]]).',
-    'Open **one, or up to 100** packs at once from the Bag. One pack deals its 5 cards face down for you to turn. More than one shows everything they held in one grid: each card once, rarest first, with **×** how many copies, **NEW** on new cards and **▲** where a frame went up. Tap a card to see what it is. Under the grid are the stamps the packs made.',
+    'A pack holds 5 cards of its own series. Cheap packs give more cards for your coins (good for frames); dear ones give more rare cards. Your **first Hearthvale Pack is free**, and so is your **first Wild Pack**. Packs are bought at the Merchant and wait in your **📋 Menu → 👤 Player** (see [[bag]]).',
+    'Open **one, or up to 100** packs at once from **📋 Menu → 👤 Player**. One pack deals its 5 cards face down for you to turn. More than one shows everything they held in one grid: each card once, rarest first, with **×** how many copies, **NEW** on new cards and **▲** where a frame went up. Tap a card to see what it is. Under the grid are the stamps the packs made.',
   ] },
   { h: 'Frames', body: [
     'Copies of a card raise its frame:',
@@ -767,7 +774,11 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
 ] };
 
 // (1.30) the Rewards window (systems/daily.js)
-const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', where: '**📋 Menu** at the top right in town, then **🎁 Rewards** (or **🎁 Offline reward**). The Menu glows when a prize is waiting.', sections: [
+const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', where: '**📋 Menu** at the top right in town, then **🎁 Rewards**. The Menu shows how many prizes wait.', sections: [
+  { h: 'One page for every prize', body: [
+    'Rewards has six tabs on the left: **Login, Daily, Weekly, Big gifts, Goals** and **Offline**. A number on a tab shows how many prizes wait there.',
+    'The right side lists everything that is ready. **Claim all** takes it all at once and shows what you got together; card packs then open one kind at a time.',
+  ] },
   { h: 'Login calendar', body: [
     'Every day you open the game you can claim the next day of a **28-day calendar**. Missing a day loses nothing: the calendar waits for you, and after day 28 it starts again.',
     'Most days give Skyfall Shards, card packs, evolution stones, eggs or Starseeds. The big days give gear for the hero you play:',
@@ -789,13 +800,13 @@ const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', wh
   ] },
   // (1.46) systems/offline.js
   { h: 'Offline reward', body: [
-    'While the game is closed, or the phone is put away, for **5 minutes or more**, an **Offline reward** builds up, for **up to 12 hours**. When you come back, its window opens in town. Close it and it waits in **📋 Menu → 🎁 Offline reward**, still filling up to 12 hours.',
+    'While the game is closed, or the phone is put away, for **5 minutes or more**, an **Offline reward** builds up, for **up to 12 hours**. When you come back, its window opens in town. Close it and it waits in **📋 Menu → 🎁 Rewards → Offline**, still filling up to 12 hours.',
     'Each hour away gives **⅛ of a full run** at your furthest gate: coins, Spirit Drops and materials, with your coin and material bonuses. So 12 hours give as much as 1.5 runs. Past West Gate Lv 4 it comes from your best Infiniwild Depth, 40% more for each Depth.',
     'It gives no Skyfall Shards and no EXP: the Ranch trains survivalmons while you are away, and eggs keep warming.',
   ] },
 ] };
 // (1.30) the Stats screen (ui/stats_ui.js)
-const STATS = { id: 'stats', name: 'Stats', icon: 'up_damage', where: '**📋 Menu** at the top right in town, then **📊 Stats**; also the town menu, and the pause menu\'s Stats tab in a run.', sections: [
+const STATS = { id: 'stats', name: 'Stats', icon: 'up_damage', where: '**📋 Menu → 👤 Player**, then **📊 Stats** at the bottom; or tap **⚡ Power** at the top of any page in town. In a run, the pause menu\'s Stats tab.', sections: [
   { h: 'All your stats', body: [
     'The Stats screen shows every stat of your hero and team, and **where each one comes from**: Base, Hero, Training Hall, Spirit Shrine, Gear, Set bonuses and Gear levels. In a run it also shows your team\'s skills and what this run\'s cards added.',
     { ul: [
@@ -808,14 +819,14 @@ const STATS = { id: 'stats', name: 'Stats', icon: 'up_damage', where: '**📋 Me
   { h: 'Choosing smartly', body: [
     { ul: [
       'The screen remembers what you saw last time: **▲** and **▼** show what went up or down since you last looked.',
-      'In the Workshop, a piece or a set you don\'t have on shows **If you equip it**: how your Power and each stat would change, before you equip it.',
+      'In the Workshop, a piece or a set you don\'t have on shows **If you equip it**: how each stat would change, before you equip it. Your Power shows its change at the top once you equip.',
       'Set effects that do something during a run (marks, shields, falling stars...) aren\'t counted in the numbers: read them in the Workshop\'s Active bonuses.',
     ] },
   ] },
 ] };
 const HALL = { id: 'hall', name: 'Hall of Fame', icon: 'up_crit', where: 'Champion Brann\'s golden castle past the Workshop. Opens after your first run.', sections: [
   { h: 'Five boards', body: [
-    'Everyone who plays is ranked on five boards. The top 3 of each stand on a podium with their hero and survivalmons.',
+    'Everyone who plays is ranked on five boards, each on the left of the Hall\'s page. The top 3 of each stand on a podium with their hero and survivalmons, and the right side shows your place.',
     { tbl: [['Board', 'What counts'],
       ['Strongest player', 'Team Power: your hero (with gear and Training) plus your 5 strongest team members, as a run starts. Your best ever is kept.'],
       ['Best Depth', 'The deepest Depth you have won in Infiniwild. Players who haven\'t reached it are ranked by their furthest gate.'],

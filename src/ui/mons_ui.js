@@ -20,7 +20,7 @@ import { MW, MW_IDS, MW_SLOTS, monPoints, teamPoints, mwIconURL, coinURL, sheetR
 import { HEROES } from '../content/heroes.js';
 import { HERO_BOOST } from '../content/gear.js';
 import { Shrine, SHRINE_NODES, RESEARCH_ODDS } from '../systems/shrine.js';
-import { qtyBar, plan, affordSpirit } from './bulk.js';
+import { qtyBar, plan, affordSpirit, BUY_NS } from './bulk.js';
 import { bigNum } from './shop_ui.js';
 import { Audio } from '../core/audio.js';
 import { playHatch } from './cutscene.js';
@@ -247,6 +247,22 @@ const INFO5 = {
   coins: 'Freeing a survivalmon gives coins of its basic mon. Spend them here to make that basic mon and all its breeds stronger, or on stars in a survivalmon\'s card.',
 };
 
+// (1.54) the Survilection's rail and its groups (in the order ‹ › steps through them)
+const DX5_TABS = ['mons', 'foes', 'cards', 'achv'];
+const DX5_GROUPS = () => [['Basic mons', BASE_IDS], ['Level 1 breeds · same-mon', PURE_IDS], ['Level 1 breeds · mixed', MIXED_IDS], ['Level 2 breeds · first evolutions', EVOLVED_IDS], ['Level 3 breeds · final evolutions', FINAL_IDS]];
+const DX5_CARD = '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1.6" fill="#f6e7b0" stroke="#c79a3c"/><rect x="4.6" y="3.2" width="6.8" height="5.6" rx=".8" fill="#6fb0d8"/><path d="M5 10.4h6M5 12.2h4" stroke="#c79a3c" stroke-width="1"/></svg>';
+const DX5_CUP = 'M4 1.8h8v1.6h2.4v2.2a3.3 3.3 0 0 1-3.2 3.3A3.6 3.6 0 0 1 8.8 11v1.4h2.4v2H4.8v-2h2.4V11a3.6 3.6 0 0 1-2.4-2.1 3.3 3.3 0 0 1-3.2-3.3V3.4H4zM3 4.8v.8a1.9 1.9 0 0 0 1 1.6V4.8zm10 0h-1v2.4a1.9 1.9 0 0 0 1-1.6z';
+// (1.54) the Spirit Shrine's rail, and an upgrade row's "now → next" in few words (like the Training Hall's)
+const SH5_SECS = ['Attack', 'Guard', 'Wild', 'research'];
+const SV_UP = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 2 14 9H10v5H6V9H2z"/></svg>';
+const STEP_N = /[+−-]?\d[\d,.]*%?/;
+function stepLine(a, b) {
+  const mb = b.match(STEP_N);
+  if (!mb) return `${esc(a)} → <b>${esc(b)}</b>`;
+  const ma = a && a.match(STEP_N);
+  return `${ma ? esc(ma[0]) : '0'} → <b>${esc(mb[0])}</b> <span>${esc(b.slice(mb.index + mb[0].length).trim())}</span>`;
+}
+
 export const MonsUI = {
   // A full-screen page over the town (the town stops while it's open).
   // Every town page: one thin header (‹ Town at the left, the title, a few short chips, the page's
@@ -364,7 +380,8 @@ export const MonsUI = {
   // The bar: the hero and their Rank, then what you have (coins, Skyfall Shards, Spirit, Starseeds once the tower is open,
   // and the four materials), Power at the right end and ✕. When Power changes on the same page, the change floats to its
   // left for a moment, over empty space, so nothing else moves.
-  bar5(screen) {
+  // (1.54) end: what sits at the right end instead of ✕ (the town puts room there for ⚙️ and 📋 Menu)
+  bar5(screen, end = null) {
     const h = Meta.hero, total = powers(evalTown(h)).total, last = this.pw5;
     const d = last && last.screen === screen ? total - last.total : 0;
     this.pw5 = { screen, total };
@@ -374,12 +391,12 @@ export const MonsUI = {
       <span class="u5-gh">${heroPic5(h, 22)}<b>${esc(Meta.heroName(h))}</b><span>Rank ${Ranger.rank(h)}</span></span>
       <span class="u5-gcs">${cur('coin', Meta.coins, 'Coins')}${cur('shard', Meta.shards, 'Skyfall Shards')}${cur('spirit', Meta.spirit, 'Spirit Drops')}${Infini.open || Meta.starseeds ? cur('starseed', Meta.starseeds, 'Starseeds') : ''}${MAT_KEYS.map((k) => cur(MATERIALS[k].icon, Meta.data.mats[k] || 0, MATERIALS[k].name)).join('')}</span>
       <span class="u5-sp"></span>
-      <span class="u5-gp" title="Power: your hero and team together">${d ? `<em class="pf ${d > 0 ? 'up' : 'dn'}">(${d > 0 ? '+' : '−'}${fmt5(Math.abs(d))})</em>` : ''}${sv5('bolt')}<b style="min-width:${numBox5(t)}px">${t}</b></span>
-      <button class="u5-x" data-act="back" aria-label="Back to town">${sv5('x')}</button></div>`;
+      <button class="u5-gp" data-mact="pw-stats" title="Power: your hero and team together. Tap for Stats" aria-label="Power ${t}: open Stats">${d ? `<em class="pf ${d > 0 ? 'up' : 'dn'}">(${d > 0 ? '+' : '−'}${fmt5(Math.abs(d))})</em>` : ''}${sv5('bolt')}<b style="min-width:${numBox5(t)}px">${t}</b></button>
+      ${end ?? `<button class="u5-x" data-act="back" aria-label="Back to town">${sv5('x')}</button>`}</div>`;
   },
   // A page in the new look: the bar, then the grid on the left (its title row with sort and filter) and a panel on the right.
   // (1.42) rail: a column of section buttons at the left (the Merchant, the Bag)
-  page5(screen, { title, mid = '', tools = '', grid, panel, drawer = '', rail = '' }) {
+  page5(screen, { title, mid = '', tools = '', grid, panel, drawer = '', rail = '', end = null }) {
     this.bindListBars();
     if (screen !== 'ranch') this.freeSel = null; // leaving the Ranch ends Select
     if (this.lvOpen && this.lvOpen !== screen) this.lvOpen = null;
@@ -387,7 +404,7 @@ export const MonsUI = {
     this.hideScreens();
     if (this.g.mode === 'town') this.g.modal = 'screen';
     this.screen = screen;
-    this.el.select.innerHTML = `<div class="pg u5 pg-${screen}">${this.bar5(screen)}
+    this.el.select.innerHTML = `<div class="pg u5 pg-${screen}">${this.bar5(screen, end)}
       <div class="u5-bd">${rail}<div class="u5-lf"><div class="u5-h"><div class="u5-ti">${title}</div>${mid}<span class="u5-sp"></span><div class="u5-tools">${tools}</div></div>${grid}</div>
       <aside class="u5-pn">${panel}</aside></div>${drawer}</div>`;
     this.el.select.classList.remove('hidden');
@@ -600,7 +617,7 @@ export const MonsUI = {
     if (!wild && m.level >= MAX_PET_LEVEL && m.level < LIMIT_LEVEL && Meta.starseeds) this.tip('limit');
   },
   // a sideways swipe on the card steps like ‹ ›
-  bindSwipe5() {
+  bindSwipe5(act = 'sheet-step') {
     const cd = this.el.modal.querySelector('.u5-cd');
     if (!cd) return;
     let x0 = null, y0 = 0;
@@ -609,7 +626,7 @@ export const MonsUI = {
       if (x0 == null) return;
       const dx = e.clientX - x0, dy = e.clientY - y0;
       x0 = null;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { this.swiped5 = performance.now(); this.monsAct('sheet-step', { dataset: { d: dx < 0 ? '1' : '-1' } }); }
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { this.swiped5 = performance.now(); this.monsAct(act, { dataset: { d: dx < 0 ? '1' : '-1' } }); }
     });
   },
 
@@ -808,151 +825,169 @@ export const MonsUI = {
   },
 
   // ------------------------------------------------------------ Clinic
+  // (1.54, the owner's pick A) the Clinic in the new look: the hurt ones as tiles with their HP and a price (a tap on the
+  // price heals that one; a tap on the picture shows it in the panel), the panel heals everyone and has the Clinic's level
   showClinic() {
+    const look = this.look5('clinic', 'b_clinic');
     const hurt = Box.hurtMons();
     const total = hurt.reduce((s, m) => s + healCost(m), 0);
     const shown = viewMons('clinic', hurt);
     this.sheetList = shown.map((m) => m.id);
-    // the Ranch's small tiles (with their HP bar), a heal button with its price under each
-    const rows = shown.map((m) => `<div class="cl-cell">${gridTile(m)}<button class="cl-heal" data-mact="heal" data-id="${m.id}" ${Meta.coins >= healCost(m) ? '' : 'disabled'} aria-label="Heal ${esc(monName(m))} for ${healCost(m)} coins">Heal <img class="px" src="${icon('coin', 2)}" alt="">${healCost(m)}</button></div>`).join('');
-    this.page('clinic', `<p class="pg-note">Survivalmons that stay home heal ${Math.round((0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest')) * 100)}% each run for free.</p>
-      ${hurt.length ? (rows ? `<div class="g-grid cl-grid">${rows}</div>` : '<p class="sub-note">None match these filters.</p>') : '<p class="sub-note">Everyone is healthy.</p>'}`, {
-      title: 'Clinic',
-      chips: `<span class="pg-chip"><img class="px inline-ic" src="${icon('coin', 2)}" alt="Coins"> ${Meta.coins}</span>`,
-      tools: hurt.length ? listTools('clinic') : '',
-      foot: hurt.length ? `<button class="btn go-btn" data-mact="heal-all" ${Meta.coins >= total ? '' : 'disabled'}>Heal everyone · ${total}</button>` : '',
-      drawer: lvDrawer('clinic', this.lvOpen === 'clinic'),
-    });
+    const rest = Math.round((0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest')) * 100);
+    const lv = Meta.buildingLevel('clinic'), B = BUILDINGS.clinic.bonus;
+    const coin = (n) => `<img class="px" src="${icon('coin', 2)}" alt="coins">${bigNum(n)}`;
+    const sel = hurt.find((m) => m.id === this.clSel) || null;
+    const hpBar = (m) => `<span class="cl5-hp ${m.hp <= 0 ? 'z' : m.hp < 0.35 ? 'low' : ''}"><i style="width:${Math.round(m.hp * 100)}%"></i></span>`;
+    const cell = (m) => `<div class="cl5-c${sel === m ? ' on' : ''}">${tile5(m, { act: 'cl5-pick', cls: 's36', nohp: true })}${hpBar(m)}<button class="cl5-pill${Meta.coins >= healCost(m) ? '' : ' no'}" data-mact="heal" data-id="${m.id}" aria-label="Heal ${esc(monName(m))} for ${healCost(m)} coins">${coin(healCost(m))}</button></div>`;
+    const grid = !hurt.length ? `<div class="u5-g cl5-blk"><div class="cl5-ok"><img class="px" src="${icon('heart', 4)}" alt=""><b>Everyone is healthy.</b><span>Survivalmons hurt in a run come here.</span></div></div>`
+      : shown.length ? `<div class="u5-g cl5-g">${shown.map(cell).join('')}</div>` : '<p class="u5-none">None match these filters.</p>';
+    const pick = sel ? `<div class="cl5-pk"><img class="px" src="${artURL('creature', sel.species) || pic(sel.species)}" alt=""><div><b>${esc(monName(sel))}</b><small>Lv ${sel.level} · ${sel.hp <= 0 ? 'fainted' : `${Math.round(sel.hp * 100)}% HP`}</small><small>Heal it now, or leave it home: it heals ${rest}% a run.</small></div></div>
+        <div class="u5-row"><button class="u5-b gh" data-mact="mon-open" data-id="${sel.id}">Its card</button><button class="u5-b y cl5-go" data-mact="heal" data-id="${sel.id}" ${Meta.coins >= healCost(sel) ? '' : 'disabled'} style="flex:1">Heal · ${coin(healCost(sel))}</button></div>` : '';
+    const panel = `${pick}<div class="cl5-rs"><b>${hurt.length ? `${hurt.length} hurt` : 'Nobody hurt'}</b><small>Survivalmons that stay home heal ${rest}% each run for free.${hurt.length && !sel ? ' Tap one to see it here.' : ''}</small>
+        ${hurt.length ? `<button class="u5-b y cl5-go" data-mact="heal-all" ${Meta.coins >= total ? '' : 'disabled'}>Heal everyone · ${coin(total)}</button>` : ''}</div>
+      <span class="u5-sp"></span>
+      <button class="th5-hall" data-mact="bld5" data-b="clinic"><b>${SV_UP}Clinic · Lv ${lv}</b><span>${lv >= B.discount.length ? `Healing ${Math.round(B.discount.at(-1) * 100)}% cheaper, resting heals more` : `Lv ${lv + 1}: healing ${Math.round(B.discount[lv] * 100)}% cheaper, ${Math.round((0.5 + B.rest[lv]) * 100)}% rest`}</span></button>`;
+    this.page5('clinic', { title: 'Clinic', mid: `<span class="u5-mu">${!hurt.length ? 'heal hurt survivalmons' : shown.length === hurt.length ? `${hurt.length} hurt survivalmon${hurt.length === 1 ? '' : 's'}` : `${shown.length} of ${hurt.length} shown`}</span>`,
+      tools: hurt.length ? listTools('clinic') : '', grid, panel, drawer: lvDrawer('clinic', this.lvOpen === 'clinic') });
+    look('clinic154');
   },
 
   // ------------------------------------------------------------ Survilection
-  // Every survivalmon as a cell (had one: in colour; seen in the wild: a shadow; never met: faint).
-  // Tapping one opens its page, which tells only what you've found out yourself.
+  // (1.54, the owner's pick A, changed by the owner) the new look: Survivalmons, Monsters, Cards and Achievements on the
+  // rail. The lists have no side panel: a tap opens a card like the Ranch's, about that kind of survivalmon (not one of
+  // yours): how many you have and had, how you got them, your best level, its medals and their cards, size records, its
+  // attack, where it comes from and its line. Monsters get the same card. Cards: the binder, its sections in the panel.
   showSurvilection(sel) {
-    const cell = (id) => {
-      const known = Box.known(id), seen = Box.data.seen[id];
-      const md = Object.keys(Box.data.dex[id]?.medals || {}).length;
-      return `<span class="j-cell ${known ? 'caught' : seen ? 'seen' : ''} ${id === sel ? 'pick' : ''}" data-mact="dex" data-sp="${id}" title="${known || seen ? esc(SPECIES[id].name) : '???'}"><img class="px" src="${pic(id)}" alt="">${md ? `<b class="j-medals" title="${md} medal${md === 1 ? '' : 's'}">${md}</b>` : ''}</span>`;
-    };
-    const group = (title, ids) => `<div class="j-title">${title} <span class="j-n">${ids.filter((id) => Box.known(id)).length}/${ids.length}</span></div><div class="j-row">${ids.map(cell).join('')}</div>`;
+    const look = this.look5('survilection', 'b_survilection');
+    const tab = DX5_TABS.includes(this.dexTab) ? this.dexTab : 'mons';
     const found = DEX_IDS.filter((id) => Box.known(id)).length;
     const medalsWon = Object.values(Box.data.dex).reduce((n, r) => n + Object.keys(r.medals || {}).length, 0);
     const tiersAll = ACHIEVEMENTS.reduce((n, a) => n + a.tiers.length, 0), tiersGot = ACHIEVEMENTS.reduce((n, a) => n + tiersReached(a), 0);
-    const tab = this.dexTab || 'mons';
-    // monsters: met ones in colour (a tick once you've defeated one), the rest as faint shadows
-    const foeCell = (id) => {
-      const r = foeRec(id), met = r?.seen > 0;
-      return `<span class="j-cell ${met ? 'caught foe' : ''}" data-mact="foe" data-foe="${id}" title="${met ? esc(ENEMIES[id].name) : '???'}"><img class="px" src="${foePic(id)}" alt="">${r?.kills ? '<b class="j-kill" title="Defeated">✓</b>' : ''}</span>`;
-    };
-    const metN = FOE_IDS.filter((id) => foeRec(id)?.seen).length;
-    const foes = FOE_GROUPS.map((gr) => `<div class="j-title">${esc(gr.name)} <span class="j-n">${gr.ids.filter((id) => foeRec(id)?.seen).length}/${gr.ids.length}</span></div><div class="j-row">${gr.ids.map(foeCell).join('')}</div>`).join('');
-    // achievements: each goal with its tiers (reached ones lit), progress to the next and its reward
-    const achv = ACHIEVEMENTS.map((a) => {
-      const t = tiersReached(a), have = a.have(), done = t >= a.tiers.length, goal = a.tiers[Math.min(t, a.tiers.length - 1)];
-      return `<div class="achv ${done ? 'done' : ''}"><div class="achv-top"><b>${esc(done ? tierName(a, t - 1) : tierName(a, t))}</b><span class="achv-pips">${a.tiers.map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span></div>
-        <div class="small">${esc(a.desc(goal))}</div>
-        ${done ? '<div class="small achv-done">Done!</div>' : `<div class="achv-bar"><i style="width:${Math.min(100, (have / goal) * 100).toFixed(0)}%"></i></div><div class="small achv-prog"><span>${Math.min(have, goal)} / ${goal}</span><span>Reward: ${a.pay[t]} <img class="px inline-ic" src="${icon('shard', 2)}" alt="Skyfall Shards"></span></div>`}</div>`;
-    }).join('');
-    const medalKey = MEDAL_IDS.map((k) => `<span class="medal on" style="--c:${MEDALS[k].color}" title="${esc(MEDALS[k].desc)}">${esc(MEDALS[k].name)}</span>`).join('');
-    this.page('survilection', `
-      <h2>Survilection</h2>
-      <div class="box-meta panel"><span>${found} / ${DEX_IDS.length} found</span><span>${metN} / ${FOE_IDS.length} monsters met</span><span>${medalsWon} medals</span><span>${tiersGot} / ${tiersAll} achievements</span></div>
-      <div class="dex-tabs"><button class="btn small ${tab === 'mons' ? '' : 'secondary'}" data-mact="dex-tab" data-t="mons">Survivalmons</button><button class="btn small ${tab === 'foes' ? '' : 'secondary'}" data-mact="dex-tab" data-t="foes">Monsters</button><button class="btn small ${tab === 'cards' ? '' : 'secondary'}" data-mact="dex-tab" data-t="cards">Cards${cardsNew() ? ` <b class="mc-dot">${cardsNew()}</b>` : ''}</button><button class="btn small ${tab === 'achv' ? '' : 'secondary'}" data-mact="dex-tab" data-t="achv">Achievements</button></div>
-      ${tab === 'mons' ? `<div class="journal panel"><div class="small">Tap one for everything you know about it. The number on an entry is its medals.</div>${group('Basic mons', BASE_IDS)}${group('Same-mon breeds', PURE_IDS)}${group('Mixed breeds', MIXED_IDS)}${group('First evolutions · Lv 30', EVOLVED_IDS)}${group('Final evolutions · Lv 55', FINAL_IDS)}</div>`
-        : tab === 'cards' ? this.cardsTab()
-        : tab === 'foes' ? `<div class="journal panel"><div class="small">Every monster you've met. Tap one for what you know about it; defeat one (✓) to learn how it fights and how to beat it.</div>${foes}</div>`
-        : `<div class="journal panel"><div class="small">Each tier you reach pays Skyfall Shards. Medals are won per survivalmon: ${medalKey}</div><div class="achv-grid">${achv}</div></div>`}`);
-    if (tab === 'cards') this.bndHook();
+    const metN = FOE_IDS.filter((id) => foeRec(id)?.seen).length, nw = cardsNew();
+    const rail = `<nav class="u5-rail th5-rail" aria-label="Survilection">${[
+      ['mons', `<img class="px" src="${icon('egg', 3)}" alt="">`, 'Survival&shy;mons'], ['foes', `<img class="px" src="${icon('fang', 3)}" alt="">`, 'Monsters'],
+      ['cards', DX5_CARD, 'Cards', nw], ['achv', `<svg viewBox="0 0 16 16" width="22" height="22" fill="#ffd84a" aria-hidden="true"><path d="${DX5_CUP}"/></svg>`, 'Achieve&shy;ments'],
+    ].map(([k, picH, name, dot]) => `<button class="${k === tab ? 'on' : ''}" data-mact="dex-tab" data-t="${k}" aria-pressed="${k === tab}">${picH}<span>${name}</span>${dot ? `<i class="u5-dot">${dot}</i>` : ''}</button>`).join('')}</nav>`;
+    let title, mid, grid, panel = '';
+    if (tab === 'mons') {
+      title = 'Survivalmons'; mid = `<span class="u5-mu">${found} of ${DEX_IDS.length} found · ${medalsWon} medal${medalsWon === 1 ? '' : 's'} · tap one</span>`;
+      const cell = (id) => {
+        const known = Box.known(id), seen = Box.data.seen[id], md = Object.keys(Box.data.dex[id]?.medals || {}).length;
+        return `<button class="dx5-c ${known ? 'k' : seen ? 's' : ''}" data-mact="dex" data-sp="${id}" aria-label="${known || seen ? esc(SPECIES[id].name) : 'Not found yet'}"><img class="px" src="${pic(id)}" alt="">${md ? `<b class="dx5-md">${md}</b>` : ''}</button>`;
+      };
+      grid = `<div class="u5-g dx5-blk">${DX5_GROUPS().map(([t, ids]) => `<div class="dx5-gt">${t} <span>${ids.filter((id) => Box.known(id)).length}/${ids.length}</span></div><div class="dx5-row">${ids.map(cell).join('')}</div>`).join('')}</div>`;
+    } else if (tab === 'foes') {
+      title = 'Monsters'; mid = `<span class="u5-mu">${metN} of ${FOE_IDS.length} met · ✓ defeated · tap one</span>`;
+      const cell = (id) => { const r = foeRec(id), met = r?.seen > 0;
+        return `<button class="dx5-c ${met ? 'k foe' : ''}" data-mact="foe" data-foe="${id}" aria-label="${met ? esc(ENEMIES[id].name) : 'Not met yet'}"><img class="px" src="${foePic(id)}" alt="">${r?.kills ? '<b class="dx5-kl">✓</b>' : ''}</button>`; };
+      grid = `<div class="u5-g dx5-blk">${FOE_GROUPS.map((gr) => `<div class="dx5-gt">${esc(gr.name)} <span>${gr.ids.filter((id) => foeRec(id)?.seen).length}/${gr.ids.length}</span></div><div class="dx5-row">${gr.ids.map(cell).join('')}</div>`).join('')}</div>`;
+    } else if (tab === 'cards') {
+      title = 'Cards'; mid = '<span class="u5-mu">achievement cards and card packs</span>';
+      grid = `<div class="u5-g dx5-blk dx5-bk">${this.cardsTab()}</div>`;
+    } else {
+      title = 'Achievements'; mid = `<span class="u5-mu">${tiersGot} of ${tiersAll} done · each tier pays Skyfall Shards</span>`;
+      const achv = ACHIEVEMENTS.map((a) => {
+        const t = tiersReached(a), have = a.have(), done = t >= a.tiers.length, goal = a.tiers[Math.min(t, a.tiers.length - 1)];
+        return `<div class="achv ${done ? 'done' : ''}"><div class="achv-top"><b>${esc(done ? tierName(a, t - 1) : tierName(a, t))}</b><span class="achv-pips">${a.tiers.map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span></div>
+          <div class="small">${esc(a.desc(goal))}</div>
+          ${done ? '<div class="small achv-done">Done!</div>' : `<div class="achv-bar"><i style="width:${Math.min(100, (have / goal) * 100).toFixed(0)}%"></i></div><div class="small achv-prog"><span>${Math.min(have, goal)} / ${goal}</span><span>Reward: ${a.pay[t]} <img class="px inline-ic" src="${icon('shard', 2)}" alt="Skyfall Shards"></span></div>`}</div>`;
+      }).join('');
+      const medalKey = MEDAL_IDS.map((k) => `<span class="medal on" style="--c:${MEDALS[k].color}" title="${esc(MEDALS[k].desc)}">${esc(MEDALS[k].name)}</span>`).join('');
+      grid = `<div class="u5-g dx5-blk"><div class="achv-grid dx5-achv">${achv}</div><div class="dx5-key"><span class="u5-mu">Medals are won by each kind of survivalmon:</span>${medalKey}</div></div>`;
+    }
+    this.page5('survilection', { title, mid, rail, grid, panel });
+    const pg = this.el.select.querySelector('.pg-survilection');
+    pg?.classList.toggle('dx5-np', tab !== 'cards'); // (the lists are the whole page: a tap opens a card)
+    pg?.classList.toggle('dx5-cards', tab === 'cards');
+    if (tab === 'cards') { const side = pg?.querySelector('.dx5-bk .bk-side'), pn = pg?.querySelector('.u5-pn'); if (side && pn) pn.appendChild(side); this.bndHook(); }
+    look('dex154');
     if (sel) this.showDexSheet(sel);
   },
-  // One survivalmon's Survilection page
+  // (1.54) a card's stage: the picture on its type's glow (a shadow when it's unknown)
+  dx5Stage(src, color, px, dark) {
+    return `<div class="u5-stg" style="--g:${color};width:${px}px;height:${px}px"><div class="gl"></div><div class="sh" style="width:${Math.round(px * 0.55)}px"></div><img class="px" src="${src}" alt="" style="width:${Math.round(px * 0.92)}px;height:${Math.round(px * 0.92)}px${dark ? `;filter:brightness(0) opacity(${dark})` : ''}"></div>`;
+  },
+  // (1.54) the card's frame: the neighbours peeking in, ‹ ›, "x of n", and the card itself
+  dx5Open(list, id, stg, card) {
+    const n = list.length, at = list.indexOf(id);
+    const prev = n > 1 ? list[(at - 1 + n) % n] : null, next = n > 2 ? list[(at + 1) % n] : null;
+    this.openModal(`<div class="u5-fo"><div class="u5-bgx" data-mact="dex-close"></div>
+      ${prev ? `<div class="u5-pk l" data-mact="dex-step" data-d="-1">${stg(prev, 100)}</div>` : ''}${next ? `<div class="u5-pk r" data-mact="dex-step" data-d="1">${stg(next, 100)}</div>` : ''}
+      ${n > 1 ? `<button class="u5-ar l" data-mact="dex-step" data-d="-1" aria-label="Previous">${sv5('chev')}</button><button class="u5-ar r" data-mact="dex-step" data-d="1" aria-label="Next">${sv5('chev')}</button><span class="u5-cnt">${at + 1} of ${n}</span>` : ''}
+      ${card}</div>`);
+    this.modalKind = 'dexsheet';
+    this.el.modal.classList.add('u5m');
+    this.bindSwipe5('dex-step');
+  },
+  // One kind of survivalmon's card: only what you've found out yourself
   showDexSheet(id) {
     const sp = SPECIES[id];
     if (!sp) return;
     this.dexSel = id; this.dexList = 'mons';
     const known = Box.known(id), seen = Box.data.seen[id], r = Box.data.dex[id] || { n: 0, how: {}, where: {}, seenIn: {} };
     const num = `#${String(DEX_IDS.indexOf(id) + 1).padStart(3, '0')}`;
-    const group = sp.stage === 1 ? 'Basic mon' : sp.stage === 2 ? (sp.kind === 'pure' ? 'Same-mon breed' : 'Mixed breed') : sp.stage === 3 ? 'First evolution' : 'Final evolution';
+    const group = sp.stage === 1 ? 'Basic mon' : sp.stage === 2 ? (sp.kind === 'pure' ? 'Level 1 breed · same-mon' : 'Level 1 breed · mixed') : sp.stage === 3 ? 'Level 2 breed · first evolution' : 'Level 3 breed · final evolution';
     const zoneList = (o, counts) => Object.entries(o).map(([z, n]) => `${esc(ZONES[z]?.name || z)}${counts && n > 1 ? ` ×${n}` : ''}`).join(', ');
-    const head = (show) => `<div class="dex-head">
-        <div class="ms-pic ${show ? '' : 'unknown'}"><img class="px" src="${pic(id)}" alt=""></div>
-        <div class="ms-info"><span class="dex-num">${num} · ${group}</span>
-          <div class="ms-name"><b>${show ? esc(sp.name) : '???'}</b></div>
-          ${show ? `<div class="ms-sub">${types(sp)} ${atkTag(atkType(id))}</div>` : ''}
-          ${known ? `<div class="small dex-desc">${esc(sp.desc)}</div>` : ''}</div></div>`;
-    const nav = `<div class="ms-bar"><div class="ms-step">
-        <button class="btn small secondary" data-mact="dex-step" data-d="-1" aria-label="Previous">‹</button>
-        <button class="btn small secondary" data-mact="dex-step" data-d="1" aria-label="Next">›</button></div>
-        <button class="btn small secondary ms-x" data-mact="dex-close" aria-label="Close">✕</button></div>`;
+    const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const sec = (t, body) => `<div class="dx5-s"><b>${t}</b>${body}</div>`;
+    const show = known || seen, won = r.medals || {};
+    const total = r.n || Box.data.caught[id] || 0;
+    const cells = [[known ? Box.ownedCount(id) : '–', 'You have'], [known ? total : '–', 'Had in all'], [known ? (r.how.wild || 0) : '–', 'Caught'], [r.maxLv ? `Lv ${r.maxLv}` : '–', 'Best level'], [known ? `${Object.keys(won).length}/${MEDAL_IDS.length}` : '–', 'Medals']];
     let body;
-    if (!known && !seen) {
+    if (!show) {
       const hint = sp.stage === 1 ? 'You have not met it yet. Basic mons live in the wild: explore every zone.'
         : sp.stage === 2 ? 'Not found yet. Breed two basic mons in the Hatchery to find it.'
         : `Not found yet. Evolve a survivalmon at Lv ${sp.stage === 3 ? 30 : 55} to find it.`;
-      body = `${head(false)}<p class="sub-note">${hint}</p>`;
+      body = `<p class="dx5-hint">${hint}</p>`;
     } else if (!known) {
-      body = `${head(true)}
-        ${Object.keys(r.seenIn).length ? `<div class="dex-sec"><b>Seen in</b> ${zoneList(r.seenIn)}</div>` : ''}
-        <p class="sub-note">You have seen it but never had one. Catch one to learn more.</p>`;
+      body = `${Object.keys(r.seenIn).length ? sec('Seen in', `<div>${zoneList(r.seenIn)}</div>`) : ''}<p class="dx5-hint">You have seen it but never had one. Catch one to learn more.</p>`;
     } else {
-      // size: what most of them measure (9 in 10), then the extremes you've had
-      const S = SIZE[id], hTxt = (sz) => `${fmtH(S.h * sz)} <span class="small">(${sizeLabel(sz)})</span>`, wTxt = (wf) => `${fmtW(S.w * wf)} <span class="small">(${weightLabel(wf)})</span>`;
-      const size = `<div class="dex-sec"><b>Size</b><div>Most are ${fmtH(S.h * H5)} to ${fmtH(S.h * H95)} tall and weigh ${fmtW(S.w * W5)} to ${fmtW(S.w * W95)}</div>
-          ${r.min != null ? `<div class="dex-rows"><span>Tallest you've had</span><span>${hTxt(r.max)}</span><span>Shortest</span><span>${hTxt(r.min)}</span>
-            ${r.maxW != null ? `<span>Heaviest</span><span>${wTxt(r.maxW)}</span><span>Lightest</span><span>${wTxt(r.minW)}</span>` : ''}</div>` : ''}</div>`;
-      const won = r.medals || {};
-      const medals = `<div class="dex-sec"><b>Medals</b> <span class="small">${Object.keys(won).length} of ${MEDAL_IDS.length}</span>${this.hasCards(id) ? `${this.cardStrip(id)}` : `<div class="medals">${MEDAL_IDS.map((k) => `<span class="medal ${won[k] ? 'on' : ''}" style="--c:${MEDALS[k].color}" title="${esc(won[k] ? `Won on ${new Date(won[k]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : `To win: ${MEDALS[k].desc}`)}">${esc(MEDALS[k].name)}</span>`).join('')}</div>`}
-          <div class="small">Win one when you have one that is among the tallest, shortest, heaviest or lightest 5% of its kind, has an S-grade attack, or reaches Lv 70.${this.hasCards(id) ? ' Each medal comes with its card: tap one to see it.' : ''}</div></div>`;
-      const total = r.n || Box.data.caught[id] || 0, parts = [['wild', 'caught'], ['egg', 'hatched'], ['bred', 'bred'], ['evolved', 'evolved']].filter(([k]) => r.how[k]);
+      const parts = [['wild', 'caught'], ['egg', 'hatched'], ['bred', 'bred'], ['evolved', 'evolved']].filter(([k]) => r.how[k]);
       const rest = total - parts.reduce((t, [k]) => t + r.how[k], 0); // ones from before the Survilection kept records
       const how = [...parts.map(([k, w]) => `${r.how[k]} ${w}`), ...(rest > 0 ? [`${rest} more`] : [])].join(', ');
-      const when = r.first ? new Date(r.first).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-      const records = `<div class="dex-sec"><b>Your records</b><div class="dex-rows">
-          <span>You have now</span><span>${Box.ownedCount(id)}</span>
-          <span>Had in all</span><span>${total}${how ? ` <span class="small">(${how})</span>` : ''}</span>
-          ${when ? `<span>First one</span><span>${when}</span>` : ''}
-          ${r.maxLv ? `<span>Highest level</span><span>Lv ${r.maxLv}</span>` : ''}</div></div>`;
+      const atk = sec('Attack', `<div><b class="dx5-an">${esc(sp.unique.name)}</b> ${atkTag(atkType(id))}</div><small>${esc(sp.unique.desc)}</small><small>${esc(ATK_TYPES[atkType(id)]?.name || '')} survivalmons ${STAT_BLURB[atkType(id)] || ''}.</small>`);
+      const medals = sec(`Medals and their cards <span class="u5-mu">${Object.keys(won).length} of ${MEDAL_IDS.length}</span>`, `${this.hasCards(id) ? this.cardStrip(id) : `<div class="medals">${MEDAL_IDS.map((k) => `<span class="medal ${won[k] ? 'on' : ''}" style="--c:${MEDALS[k].color}" title="${esc(won[k] ? `Won on ${date(won[k])}` : `To win: ${MEDALS[k].desc}`)}">${esc(MEDALS[k].name)}</span>`).join('')}</div>`}
+          <small>Win one when you have one among the tallest, shortest, heaviest or lightest 5% of its kind, with an S-grade attack, or at Lv 70.${this.hasCards(id) ? ' Each medal comes with its card: tap one to see it.' : ''}</small>`);
+      const recs = sec('Your records', `<div class="dx5-rows"><span>Had in all</span><span>${total}${how ? ` <small>(${how})</small>` : ''}</span>${r.first ? `<span>First one</span><span>${date(r.first)}</span>` : ''}${r.maxLv ? `<span>Highest level</span><span>Lv ${r.maxLv}</span>` : ''}</div>`);
+      const S = SIZE[id], hTxt = (sz) => `${fmtH(S.h * sz)} <small>(${sizeLabel(sz)})</small>`, wTxt = (wf) => `${fmtW(S.w * wf)} <small>(${weightLabel(wf)})</small>`;
+      const size = sec('Size', `<div>Most are ${fmtH(S.h * H5)} to ${fmtH(S.h * H95)} tall and weigh ${fmtW(S.w * W5)} to ${fmtW(S.w * W95)}.</div>
+          ${r.min != null ? `<div class="dx5-rows"><span>Tallest you've had</span><span>${hTxt(r.max)}</span><span>Shortest</span><span>${hTxt(r.min)}</span>${r.maxW != null ? `<span>Heaviest</span><span>${wTxt(r.maxW)}</span><span>Lightest</span><span>${wTxt(r.minW)}</span>` : ''}</div>` : ''}`);
       const stones = (o) => [...new Set(o.types.map((t) => STONES[STONE_OF[t]].name))].map((n) => `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`).join(' or ');
-      let origin = '';
+      let origin;
       if (sp.stage === 1) {
         const home = Object.entries(ZONES).filter(([, z]) => z.mons.includes(id)).map(([, z]) => esc(z.name)).join(' and ');
-        origin = `<div class="dex-sec"><b>Where</b><div>Lives mostly in ${home || 'every zone'}, and now and then turns up anywhere.</div>
-          ${Object.keys(r.where).length ? `<div class="small">You caught them in: ${zoneList(r.where, true)}</div>` : ''}
-          ${Object.keys(r.seenIn).length ? `<div class="small">You've seen them in: ${zoneList(r.seenIn)}</div>` : ''}</div>`;
-      } else if (sp.stage === 2) {
-        origin = `<div class="dex-sec"><b>Bred from</b><div>${sp.pair.map((b) => esc(SPECIES[b].name)).join(' + ')}</div></div>`;
-      } else {
-        origin = `<div class="dex-sec"><b>Evolves from</b><div>${esc(SPECIES[sp.from].name)} at Lv ${evoLevel(SPECIES[sp.from])}, with ${stones(SPECIES[sp.from])}</div></div>`;
-      }
-      // the evolution line: a breed, its first and its final evolution (only the ones you've had are named)
-      const node = (nid, label) => {
-        const k = Box.known(nid);
-        return `<div class="dex-node ${k ? '' : 'unknown'} ${nid === id ? 'here' : ''}" ${k ? `data-mact="dex-open" data-sp="${nid}"` : ''}><img class="px" src="${pic(nid)}" alt=""><b>${k ? esc(SPECIES[nid].name) : '???'}</b><span class="small">${label}</span></div>`;
-      };
+        origin = sec('Where', `<div>Lives mostly in ${home || 'every zone'}, and now and then turns up anywhere.</div>${Object.keys(r.where).length ? `<small>You caught them in: ${zoneList(r.where, true)}</small>` : ''}`);
+      } else if (sp.stage === 2) origin = sec('Bred from', `<div>${sp.pair.map((b) => esc(SPECIES[b].name)).join(' + ')}</div>`);
+      else origin = sec('Evolves from', `<div>${esc(SPECIES[sp.from].name)} at Lv ${evoLevel(SPECIES[sp.from])}, with ${stones(SPECIES[sp.from])}</div>`);
+      const node = (nid, label) => { const k = Box.known(nid);
+        return `<button class="dx5-nd ${k ? '' : 'q'} ${nid === id ? 'here' : ''}" ${k && nid !== id ? `data-mact="dex-open" data-sp="${nid}"` : 'disabled'}><img class="px" src="${pic(nid)}" alt=""><b>${k ? esc(SPECIES[nid].name) : '???'}</b><small>${label}</small></button>`; };
       let line;
       if (sp.stage === 1) {
-        const breeds = [...PURE_IDS, ...MIXED_IDS].filter((b) => SPECIES[b].pair.includes(id));
-        const got = breeds.filter((b) => Box.known(b));
-        line = `<div class="dex-sec"><b>Breeds into</b><div class="small">Basic mons never evolve. ${got.length} of its ${breeds.length} breeds found.</div>
-          <div class="dex-line wrap">${breeds.map((b) => node(b, Box.known(b) ? `with ${esc(SPECIES[SPECIES[b].pair.find((x) => x !== id) || id].name)}` : '')).join('')}</div></div>`;
+        const breeds = [...PURE_IDS, ...MIXED_IDS].filter((b) => SPECIES[b].pair.includes(id)), got = breeds.filter((b) => Box.known(b));
+        line = sec(`Breeds into <span class="u5-mu">${got.length} of ${breeds.length} found</span>`, `<div class="dx5-ln wrap">${breeds.map((b) => node(b, Box.known(b) ? `with ${esc(SPECIES[SPECIES[b].pair.find((x) => x !== id) || id].name)}` : '')).join('')}</div><small>Basic mons never evolve.</small>`);
       } else {
         let root = sp; while (root.from) root = SPECIES[root.from];
         const e1 = root.evo, e2 = SPECIES[e1].evo;
-        line = `<div class="dex-sec"><b>Evolution line</b><div class="dex-line">${node(root.id, 'breed')}<span class="dex-arrow">→<small>Lv 30</small></span>${node(e1, 'first evolution')}<span class="dex-arrow">→<small>Lv 55</small></span>${node(e2, 'final evolution')}</div>
-          ${sp.evo ? `<div class="small">${Box.known(sp.evo) ? `Evolves into ${esc(SPECIES[sp.evo].name)}` : 'Its next form is still a mystery'} at Lv ${evoLevel(sp)}, with ${stones(sp)}.</div>` : '<div class="small">Its final form.</div>'}</div>`;
+        line = sec('Evolution line', `<div class="dx5-ln">${node(root.id, 'breed')}<i>→<small>Lv 30</small></i>${node(e1, 'first evolution')}<i>→<small>Lv 55</small></i>${node(e2, 'final evolution')}</div>
+          ${sp.evo ? `<small>${Box.known(sp.evo) ? `Evolves into ${esc(SPECIES[sp.evo].name)}` : 'Its next form is still a mystery'} at Lv ${evoLevel(sp)}, with ${stones(sp)}.</small>` : '<small>Its final form.</small>'}`);
       }
-      const atk = `<div class="dex-sec"><b>Attack</b><div><b>${esc(sp.unique.name)}</b> ${atkTag(atkType(id))}</div><div class="small">${esc(sp.unique.desc)}</div>
-          <div class="small">${esc(ATK_TYPES[atkType(id)]?.name || '')} survivalmons ${STAT_BLURB[atkType(id)] || ''}.</div></div>`;
-      body = `${head(true)}${atk}${size}${medals}${records}${origin}${line}`;
+      body = `<p class="dx5-desc">${esc(sp.desc)}</p>${medals}${recs}${atk}${size}${origin}${line}`;
     }
-    this.openModal(`<div class="modal-box panel mon-sheet dex-sheet">${nav}${body}</div>`);
-    this.modalKind = 'dexsheet';
-    this.el.modal.classList.add('sheet-modal', 'drawer');
+    const list = DX5_GROUPS().flatMap(([, ids]) => ids), t = sp.types[0];
+    const stg = (x, px) => this.dx5Stage(pic(x), TYPES[SPECIES[x].types[0]].color, px, Box.known(x) ? 0 : Box.data.seen[x] ? 0.75 : 0.35);
+    this.dx5Open(list, id, stg, `<div class="u5-cd mon-sheet dx5-cd" style="--g:${TYPES[t].color}">
+        <button class="u5-cx" data-mact="dex-close" aria-label="Close">${sv5('x')}</button>
+        <div class="u5-ca"><div class="u5-ct"><div class="u5-cl"><div class="u5-nr"><span class="u5-nm">${show ? esc(sp.name) : '???'}</span></div>
+          <div class="u5-sub"><span class="u5-mu">${group}</span></div>
+          <div class="u5-sub">${show ? `${sp.types.map((x) => `<span class="u5-tp" style="background:${TYPES[x].color}">${TYPES[x].name}</span>`).join('')}${atkTag(atkType(id))}` : ''}</div></div>
+          <div class="u5-cpw dx5-no">${num}</div></div>
+        <div class="u5-art">${stg(id, 80)}</div>
+        <div class="u5-gap"></div>
+        <div class="u5-c5 dx5-c5">${cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>
+        <div class="u5-cz"><div class="u5-mid dx5-mid"><div class="u5-c5 dx5-c5 dx5-c5m">${cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>${body}</div></div></div>`);
     this.fitStrip(); // its medal cards are real cards, scaled to the strip
-    this.el.select.querySelectorAll('.j-cell.pick').forEach((c) => c.classList.remove('pick'));
-    this.el.select.querySelector(`.j-cell[data-sp="${id}"]`)?.classList.add('pick');
   },
-  // One monster's Survilection page: only what you've found out yourself
+  // One monster's card: only what you've found out yourself
   showFoeSheet(id) {
     const def = ENEMIES[id], info = FOES[id], gr = FOE_GROUP_OF[id];
     if (!def || !info) return;
@@ -971,81 +1006,107 @@ export const MonsUI = {
     if (def.behavior === 'tank' || (def.knockRes || 0) >= 0.7) tags.push('Hard to push back');
     const speed = def.speed >= 45 ? 'fast' : def.speed >= 28 ? 'steady' : 'slow';
     const zoneOf = gr.id === 'zone' ? Object.values(ZONES).find((z) => z.native === id) : null;
-    const head = `<div class="dex-head">
-        <div class="ms-pic foe ${met ? '' : 'unknown'}"><img class="px" src="${foePic(id)}" alt=""></div>
-        <div class="ms-info"><span class="dex-num">${num} · ${esc(gr.name)}</span>
-          <div class="ms-name"><b>${met ? esc(def.name) : '???'}</b></div>
-          ${met ? `<div class="ms-sub">${tags.map((t) => `<span class="foe-tag">${esc(t)}</span>`).join('')}</div>` : ''}
-          ${met ? `<div class="small dex-desc">${esc(info.desc)}</div>` : ''}</div></div>`;
-    const nav = `<div class="ms-bar"><div class="ms-step">
-        <button class="btn small secondary" data-mact="dex-step" data-d="-1" aria-label="Previous">‹</button>
-        <button class="btn small secondary" data-mact="dex-step" data-d="1" aria-label="Next">›</button></div>
-        <button class="btn small secondary ms-x" data-mact="dex-close" aria-label="Close">✕</button></div>`;
+    const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const sec = (t, body) => `<div class="dx5-s"><b>${t}</b>${body}</div>`;
+    const cells = [[met ? r.seen.toLocaleString() : '–', 'Met'], [met ? r.kills.toLocaleString() : '–', 'Defeated'], [beaten ? Math.round(def.hp).toLocaleString() : '?', 'Health'], [beaten ? Math.round(def.dmg) : '?', 'Hits for'], [beaten ? speed : '?', 'Speed']];
     let body;
     if (!met) {
       const hint = gr.id === 'night' ? 'You haven\'t met it yet. Some monsters only come out after dark.'
         : gr.id === 'boss' ? 'You haven\'t met it yet. Bosses come every two minutes or so of a run.'
         : gr.id === 'zone' ? 'You haven\'t met it yet. Each zone has a monster of its own: explore.'
         : 'You haven\'t met it yet.';
-      body = `${head}<p class="sub-note">${hint}</p>`;
+      body = `<p class="dx5-hint">${hint}</p>`;
     } else {
-      const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
       const where = Object.entries(r.where || {}).sort((a, b) => b[1] - a[1]).map(([z]) => esc(ZONES[z]?.name || z)).join(', ');
-      const when = `<div class="dex-sec"><b>When and where</b><div>${esc(info.when)}${zoneOf ? ` (${esc(zoneOf.name)})` : ''}.</div>${where ? `<div class="small">You've met them in: ${where}</div>` : ''}</div>`;
-      const fight = beaten ? `<div class="dex-sec"><b>How it fights</b><div class="dex-rows">
-          <span>Health</span><span>${Math.round(def.hp).toLocaleString()}</span>
-          <span>Hits for</span><span>${Math.round(def.dmg)}</span>
-          <span>Speed</span><span>${speed}</span></div>
-          <div class="small">Those are its numbers at the start of a run, by the North Gate. Monsters grow tougher as a run goes on, after dark, and past every new gate.</div></div>
-        <div class="dex-sec"><b>How to beat it</b><div>${esc(info.tip)}</div></div>`
-        : '<p class="sub-note">Defeat one to learn how it fights and how to beat it.</p>';
-      const records = `<div class="dex-sec"><b>Your records</b><div class="dex-rows">
-          <span>Met</span><span>${r.seen.toLocaleString()}</span>
-          <span>Defeated</span><span>${r.kills.toLocaleString()}</span>
-          ${r.first ? `<span>First met</span><span>${date(r.first)}</span>` : ''}
-          ${r.gate > 0 ? `<span>Darkest gate met</span><span>${esc(gateName(r.gate))}</span>` : ''}
-          ${r.gateKill > 0 ? `<span>Darkest gate defeated</span><span>${esc(gateName(r.gateKill))}</span>` : ''}</div></div>`;
-      body = `${head}${when}${fight}${records}`;
+      const when = sec('When and where', `<div>${esc(info.when)}${zoneOf ? ` (${esc(zoneOf.name)})` : ''}.</div>${where ? `<small>You've met them in: ${where}</small>` : ''}`);
+      const fight = beaten ? `${sec('How to beat it', `<div>${esc(info.tip)}</div>`)}<small class="dx5-fn">Health, Hits for and Speed are its numbers at the start of a run, by the North Gate. Monsters grow tougher as a run goes on, after dark, and past every new gate.</small>`
+        : '<p class="dx5-hint">Defeat one to learn how it fights and how to beat it.</p>';
+      const recs = sec('Your records', `<div class="dx5-rows">${r.first ? `<span>First met</span><span>${date(r.first)}</span>` : ''}${r.gate > 0 ? `<span>Darkest gate met</span><span>${esc(gateName(r.gate))}</span>` : ''}${r.gateKill > 0 ? `<span>Darkest gate defeated</span><span>${esc(gateName(r.gateKill))}</span>` : ''}</div>`);
+      body = `<p class="dx5-desc">${esc(info.desc)}</p>${when}${fight}${recs}`;
     }
-    this.openModal(`<div class="modal-box panel mon-sheet dex-sheet">${nav}${body}</div>`);
-    this.modalKind = 'dexsheet';
-    this.el.modal.classList.add('sheet-modal', 'drawer');
-    this.el.select.querySelectorAll('.j-cell.pick').forEach((c) => c.classList.remove('pick'));
-    this.el.select.querySelector(`.j-cell[data-foe="${id}"]`)?.classList.add('pick');
+    const list = FOE_GROUPS.flatMap((g) => g.ids), FC = '#b07ad8';
+    const stg = (x, px) => this.dx5Stage(foePic(x), FC, px, foeRec(x)?.seen > 0 ? 0 : 0.35);
+    this.dx5Open(list, id, stg, `<div class="u5-cd mon-sheet dx5-cd foe" style="--g:${FC}">
+        <button class="u5-cx" data-mact="dex-close" aria-label="Close">${sv5('x')}</button>
+        <div class="u5-ca"><div class="u5-ct"><div class="u5-cl"><div class="u5-nr"><span class="u5-nm">${met ? esc(def.name) : '???'}</span></div>
+          <div class="u5-sub"><span class="u5-mu">${esc(gr.name)}</span></div>
+          <div class="u5-sub dx5-tags">${met ? tags.map((t) => `<span class="foe-tag">${esc(t)}</span>`).join('') : ''}</div></div>
+          <div class="u5-cpw dx5-no">${num}</div></div>
+        <div class="u5-art">${stg(id, 80)}</div>
+        <div class="u5-gap"></div>
+        <div class="u5-c5 dx5-c5">${cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>
+        <div class="u5-cz"><div class="u5-mid dx5-mid"><div class="u5-c5 dx5-c5 dx5-c5m">${cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>${body}</div></div></div>`);
   },
   closeDexSheet() {
     if (this.modalKind === 'dexsheet') { this.closeModal(); this.modalKind = null; }
-    this.el.modal.classList.remove('sheet-modal', 'drawer');
+    this.el.modal.classList.remove('sheet-modal', 'drawer', 'u5m');
   },
   stepDex(d) {
-    if (this.dexList === 'foes') { const i = FOE_IDS.indexOf(this.dexSel); this.showFoeSheet(FOE_IDS[(i + d + FOE_IDS.length) % FOE_IDS.length]); return; }
-    const i = DEX_IDS.indexOf(this.dexSel); this.showDexSheet(DEX_IDS[(i + d + DEX_IDS.length) % DEX_IDS.length]);
+    const list = this.dexList === 'foes' ? FOE_GROUPS.flatMap((g) => g.ids) : DX5_GROUPS().flatMap(([, ids]) => ids);
+    const i = list.indexOf(this.dexSel), next = list[(i + d + list.length) % list.length];
+    if (this.dexList === 'foes') this.showFoeSheet(next); else this.showDexSheet(next);
   },
 
   // ------------------------------------------------------------ Spirit Shrine
-  showShrine() {
+  // (1.54, the owner's pick B) the new look: Attack, Guard, Wild and Research on the rail. An upgrade section is rows like
+  // the Training Hall's (one tap on the price buys ×1 / ×5 / ×10, while the Spirit lasts) and the panel adds up all the
+  // Shrine gives; Research shows each grade's odds as a bar (dashed: what the next level gives) and its button in the panel.
+  showShrine(sec) {
+    const look = this.look5('shrine', 'b_shrine');
     const done = Shrine.settle();
     if (done) this.toast(`Research done: tier odds improved (level ${done})!`);
-    // all eight upgrades in one list, two to a row; a small tag says its branch (Attack ones work for every attack)
-    // (1.28) each button buys up to this.buyN levels (the ×1 ×5 ×10 picker in the header), while you have the Spirit
-    const N = this.buyN || 1;
-    const branches = `<div class="panel shrine-branch">${['Attack', 'Guard', 'Wild'].flatMap((b) => SHRINE_NODES.filter((n) => n.branch === b)).map((n) => {
-      const L = Shrine.level(n.id), c = Shrine.cost(n.id), p = plan(N, L, (l) => Shrine.cost(n.id, l), affordSpirit);
-      return `<div class="train-row"><img class="px" src="${icon(n.icon, 3)}" alt=""><div class="train-info"><span class="sh-br">${n.branch}${n.branch === 'Attack' ? ' · all attacks' : ''}</span><b>${n.name}</b> <span class="lvl">Lv ${L}${Shrine.maxLevel(n) === Infinity ? ' · no top' : ''}</span>${L ? `<div class="now">Now: ${esc(n.desc(Shrine.value(n.id)))}</div>` : ''}<div class="next">Next: ${esc(n.desc(Shrine.value(n.id, L + 1)))}</div></div>
-        ${c === null ? '<span class="lvl">MAX</span>' : `<button class="btn small buy-btn" data-mact="shrine-buy" data-node="${n.id}" ${p.k ? '' : 'disabled'} title="${p.cost.toLocaleString()} Spirit Drops">${p.k > 1 ? `×${p.k} ` : ''}<img class="px" src="${icon('spirit', 2)}" alt="Spirit Drops">${bigNum(p.cost)}</button>`}</div>`;
-    }).join('')}</div>`;
-    const odds = (o) => o.map((v, i) => `<span><b class="tier t${i}">${TIERS[i]}</b>${v}%</span>`).join('');
-    const r = Shrine.data.researching, next = Shrine.nextResearch();
-    const rush = Shrine.rushCost();
-    const research = r ? `<div class="bld-next building"><span>Researching level ${r.level}… ready in <b data-until="${r.done}">${mmss(Math.max(0, (r.done - Date.now()) / 1000))}</b></span><button class="btn small rush-btn" data-mact="research-rush" ${Meta.shards >= rush ? '' : 'disabled'}>Finish now <img class="px inline-ic" src="${icon('shard', 2)}" alt="Skyfall Shards">${rush}</button></div>`
-      : next ? `<button class="btn small" data-mact="research" ${Meta.spirit >= next.spirit ? '' : 'disabled'}>Research level ${next.level}: ${next.spirit} Spirit Drops, ${next.mins} min</button>`
-      : '<div class="small">Upgrade the Shrine to research further.</div>';
-    this.page('shrine', `
-      <h2>Spirit Shrine</h2>
-      <div class="box-meta panel"><span><img class="px inline-ic" src="${icon('spirit', 2)}" alt=""> ${Meta.spirit} Spirit Drops</span><span>Upgrades here work for every survivalmon. Spirit Drops come from what your survivalmons do: catches, their kills, hatching, evolving and medals.</span></div>
-      <div class="shrine-grid">${branches}</div>
-      <div class="panel shrine-research"><div class="team-label">Skill tier odds for new catches and eggs</div><div class="odds">${odds(Shrine.odds())}</div>
-        ${next || r ? `<div class="odds next">Next: ${odds(RESEARCH_ODDS[(r ? r.level : next.level)])}</div>` : ''}${research}</div>`, { tools: qtyBar(N) });
+    if (sec) this.shSec = sec;
+    const S = SH5_SECS.includes(this.shSec) ? this.shSec : 'Attack', N = this.buyN || 1, lv = Meta.buildingLevel('shrine');
+    const r = Shrine.data.researching, next = Shrine.nextResearch(), now = Shrine.odds();
+    const canResearch = !r && next && Meta.spirit >= next.spirit;
+    const rail = `<nav class="u5-rail th5-rail" aria-label="Spirit Shrine">${SH5_SECS.map((k) => {
+      const ic = { Attack: 'team_power', Guard: 'team_guard', Wild: 'up_wild', research: 'monocle' }[k];
+      return `<button class="${k === S ? 'on' : ''}" data-mact="sh5-sec" data-s="${k}" aria-pressed="${k === S}"><img class="px" src="${icon(ic, 3)}" alt=""><span>${k === 'research' ? 'Research' : k}</span>${k === 'research' && (canResearch || (r && r.done <= Date.now())) ? '<i class="u5-dot">!</i>' : ''}</button>`;
+    }).join('')}</nav>`;
+    const hall = `<button class="th5-hall" data-mact="bld5" data-b="shrine"><b>${SV_UP}Spirit Shrine · Lv ${lv}</b><span>${lv >= 5 ? 'Team Attack and Team HP have no top level' : `Lv ${lv + 1} raises the top levels and research`}</span></button>`;
+    const spirit = (n, short) => `<span class="u5-pc ${short ? 'short' : ''}"><img class="px" src="${icon('spirit', 2)}" alt="">${bigNum(n)}</span>`;
+    const bar = (o) => `<div class="sh5-odds">${o.map((v, i) => `<i style="width:${v}%;background:${G5[i]}"></i>`).join('')}</div><div class="sh5-ol">${o.map((v, i) => `<span><b style="color:${G5[i]}">${TIERS[i]}</b> ${v}%</span>`).join('')}</div>`;
+    const rs = r ? `<button class="u5-b gh sh5-go" disabled>Researching… <b data-until="${r.done}">${mmss(Math.max(0, (r.done - Date.now()) / 1000))}</b></button>
+        <button class="u5-b y sh5-go" data-mact="research-rush" ${Meta.shards >= Shrine.rushCost() ? '' : 'disabled'}>Finish now · <img class="px" src="${icon('shard', 2)}" alt="Skyfall Shards">${Shrine.rushCost()}</button>`
+      : next ? `<button class="u5-b y sh5-go" data-mact="research" ${canResearch ? '' : 'disabled'}>Research · ${spirit(next.spirit)} · ${next.mins} min</button>`
+        : `<small>${Shrine.data.research >= 5 ? 'Every research level is done.' : 'Upgrade the Shrine to research further.'}</small>`;
+    const nx = r || next ? RESEARCH_ODDS[r ? r.level : next.level] : null;
+    let grid, panel, title, mid, tools = '';
+    if (S === 'research') {
+      title = 'Research';
+      mid = `<span class="u5-mu">level ${Shrine.data.research} of ${Shrine.researchCap()} · better skills on new catches and eggs</span>`;
+      const rows = now.map((v, i) => `<div class="sh5-tr"><span><b class="tier t${i}">${TIERS[i]}</b> grade</span><div class="sh5-bar"><i style="width:${Math.max(v, 1)}%;background:${G5[i]}"></i>${nx && nx[i] > v ? `<em style="width:${nx[i]}%"></em>` : ''}</div><span>${v}%${nx && nx[i] !== v ? ` → <b>${nx[i]}%</b>` : ''}</span></div>`).join('');
+      grid = `<div class="u5-g sh5-blk"><div class="sh5-big">${rows}</div><p class="sh5-note">Every new survivalmon you catch or hatch gets its skills at these odds. A skill's grade, D to S, says how strong it is.${nx ? ' The dashed line is what the next research level gives.' : ''}</p></div>`;
+      panel = `<div class="sh5-rs"><b>Skill tier odds</b><small>for new catches and eggs</small>${bar(now)}${nx ? `<small>${r ? `Level ${r.level} is on its way:` : `Research level ${next.level} makes it:`}</small>${bar(nx)}` : ''}${rs}</div>${hall}`;
+    } else {
+      title = S;
+      mid = `<span class="u5-mu">${{ Attack: 'for every survivalmon, all attacks', Guard: 'for every survivalmon', Wild: 'more wild survivalmons, faster eggs' }[S]}</span>`;
+      tools = `<span class="qty-bar th5-qty" role="group" aria-label="How many to buy at once">${BUY_NS.map((k) => `<button class="u5-b gh sm${k === N ? ' on' : ''}" data-mact="buy-n" data-n="${k}" aria-pressed="${k === N}">×${k}</button>`).join('')}</span>`;
+      const rows = SHRINE_NODES.filter((n) => n.branch === S).map((n) => {
+        const L = Shrine.level(n.id), maxed = Shrine.cost(n.id) === null, top = Shrine.maxLevel(n), p = plan(N, L, (l) => Shrine.cost(n.id, l), affordSpirit);
+        // (the section's header already says "for every survivalmon": the row keeps just the numbers and the stat)
+        const d = (v) => n.desc(v).replace(/ for every survivalmon$/, '');
+        const line = maxed ? esc(d(Shrine.value(n.id))) : stepLine(L ? d(Shrine.value(n.id)) : '', d(Shrine.value(n.id, L + Math.max(1, p.k))));
+        return `<div class="th5-row${maxed ? ' mx' : ''}"><img class="px" src="${icon(n.icon, 3)}" alt="">
+          <div class="th5-ri"><div><b>${esc(n.name)}</b> <span class="th5-lv">${maxed ? 'MAX' : top === Infinity ? `Lv ${L}` : `${L}/${top}`}</span></div><small>${line}</small></div>
+          ${maxed ? '<span class="th5-buy th5-mx">MAX</span>' : `<button class="u5-b y th5-buy${p.k ? '' : ' no'}" data-mact="shrine-buy" data-node="${n.id}" ${p.k ? '' : 'aria-disabled="true"'} aria-label="Buy ${Math.max(1, p.k)} level${p.k > 1 ? 's' : ''}: ${esc(n.name)}, ${p.cost.toLocaleString()} Spirit Drops">${p.k > 1 ? `<em>×${p.k}</em>` : ''}${spirit(p.cost, !p.k)}</button>`}</div>`;
+      }).join('');
+      grid = `<div class="u5-g th5-rows">${rows}</div>`;
+      const sum = SHRINE_NODES.map((n) => { const L = Shrine.level(n.id); return `<div class="th5-sl${n.branch === S ? ' on' : ''}${L ? '' : ' no'}"><img class="px" src="${icon(n.icon, 2)}" alt=""><span>${esc(L ? n.desc(Shrine.value(n.id)) : `${n.name}: not yet`)}</span></div>`; }).join('');
+      panel = `<div class="th5-st">From the Spirit Shrine</div><div class="th5-sum">${sum}</div>${hall}`;
+    }
+    this.page5('shrine', { title, mid, tools, rail, grid, panel });
+    this.el.select.querySelector('.pg-shrine .u5-pn')?.classList.add('th5-upn');
+    look('shrine154');
+  },
+  // (1.54) a "new look" tip only for players who knew the old page: read before the page is drawn (its own first-time
+  // tip marks it), shown after it, and only as the page opens (not on each redraw)
+  look5(screen, knewId) {
+    const open = !(this.screen === screen && !this.el.select.classList.contains('hidden')), knew = Meta.tipSeen(knewId);
+    return (tipId) => {
+      if (!open || this.g.mode !== 'town' || !Meta.guideOn) return;
+      if (knew) this.tip(tipId); else if (!Meta.tipSeen(tipId)) Meta.markTip(tipId);
+    };
   },
 
   // ------------------------------------------------------------ buttons
@@ -1053,6 +1114,9 @@ export const MonsUI = {
     if (act.startsWith('td-') && this.tdAct(act, el)) return; // Tower Defense (td_ui.js)
     if (this.shopAct(act, el)) return;
     if (act.startsWith('m6-') && this.merchAct(act, el)) return; // (1.42) the Merchant and the Bag (shop_ui.js MerchantUI)
+    if (act.startsWith('set-') && this.setAct(act, el)) return; // (1.53) Settings (settings_ui.js)
+    if (act.startsWith('rw5-') && this.rw5Act(act, el)) return; // (1.53) the Rewards page (rewards_ui.js)
+    if (act === 'pw-stats') { this.powerStats(); return; } // (1.53) ⚡ Power in the top bar: Stats
     if (this.packAct(act, el)) return;
     const id = +el.dataset.id;
     switch (act) {
@@ -1119,11 +1183,16 @@ export const MonsUI = {
       case 'team-tap': break; // handled by the team screen's tap-or-drag code
       case 'hero-toggle': this.heroToggle(); break;
       case 'train-sel': this.trainSel = el.dataset.u; Audio.play('click'); this.renderTraining(); break;
+      case 'train-tab': { // (1.51) the Training Hall's rail: Upgrades or a hero's Skill tree, each starts at its top
+        const t = el.dataset.t, h = el.dataset.h;
+        if (t !== (this.trainTab || 'up') || (h && h !== this.trHero)) { Audio.play('click'); this.showTraining(t, h); const g = this.el.select.querySelector('.u5-g'); if (g) g.scrollTop = 0; }
+        break;
+      }
       case 'inf-depth': if (+el.dataset.d) { Infini.pick(+el.dataset.d); Audio.play('click'); this.renderTeam(); } break;
       // (1.26) the gate map: open it, pick a gate on it, close it (town_ui: showGateMap)
       case 'gate-map': this.showGateMap(); break;
       case 'gm-pick': this.pickGateMap(+el.dataset.t); break;
-      case 'gm-close': this.closeModal(); break;
+      case 'gm-close': if (this.screen === 'gatemap') { Audio.play('click'); this.renderTeam(); } else this.closeModal(); break; // (1.54) the map is a page: back to the team
       case 'hatch-next': this.hatchNext(); break;
       case 'train': {
         const was = Box.isTraining(id), r = Box.toggleTraining(id), m = Box.get(id);
@@ -1220,7 +1289,8 @@ export const MonsUI = {
         if (species) { this.breedPick = [null, null]; Audio.play('chest'); this.toast(`An egg! It hatches in ${mmss(BRED_HATCH / this.g.hatchMult())}, twice as fast in a run.`); }
         this.showHatchery(); break;
       }
-      case 'heal': { const m = Box.get(id); if (m && Meta.coins >= healCost(m)) { Meta.data.coins -= healCost(m); Meta.save(); Box.heal(m); Audio.play('heal'); } if (this.screen === 'clinic') { this.showClinic(); if (this.sheetId != null) this.showMonSheet(this.sheetId); } else this.monsRefresh(); break; }
+      case 'cl5-pick': this.clSel = this.clSel === id ? null : id; Audio.play('click'); this.showClinic(); break; // (1.54) the Clinic's panel shows this one
+      case 'heal': { const m = Box.get(id); if (m && Meta.coins >= healCost(m)) { Meta.data.coins -= healCost(m); Meta.save(); Box.heal(m); Audio.play('heal'); } else if (m) this.toast('Not enough coins to heal it yet.'); if (this.screen === 'clinic') { this.showClinic(); if (this.sheetId != null) this.showMonSheet(this.sheetId); } else this.monsRefresh(); break; }
       case 'heal-all': {
         const total = Box.hurtMons().reduce((s, m) => s + healCost(m), 0);
         if (Meta.coins >= total) { Meta.data.coins -= total; Meta.save(); for (const m of Box.hurtMons()) Box.heal(m); Audio.play('heal'); }
@@ -1229,10 +1299,11 @@ export const MonsUI = {
       case 'dex': this.showDexSheet(el.dataset.sp); break;
       case 'dex-open': this.showDexSheet(el.dataset.sp); break;
       case 'dex-step': this.stepDex(+el.dataset.d); break;
-      case 'dex-close': this.closeDexSheet(); break;
-      case 'dex-tab': this.dexTab = el.dataset.t; this.showSurvilection(); break;
+      case 'dex-close': if (performance.now() - (this.swiped5 || 0) > 400) this.closeDexSheet(); break;
+      case 'dex-tab': this.dexTab = el.dataset.t; Audio.play('click'); this.showSurvilection(); break;
       case 'foe': this.showFoeSheet(el.dataset.foe); break;
-      case 'shrine-buy': { let n = 0; while (n < (this.buyN || 1) && Shrine.buy(el.dataset.node)) n++; if (n) Audio.play('levelup'); this.showShrine(); break; } // up to ×N levels
+      case 'shrine-buy': { let n = 0; while (n < (this.buyN || 1) && Shrine.buy(el.dataset.node)) n++; if (n) Audio.play('levelup'); else this.toast('Not enough Spirit Drops yet: they come from catches, kills, eggs and medals.'); this.showShrine(); break; } // up to ×N levels
+      case 'sh5-sec': this.shSec = el.dataset.s; Audio.play('click'); this.showShrine(); break; // (1.54) the Shrine's rail
       case 'research': if (Shrine.startResearch()) this.toast('Research started. It keeps going while the game is closed.'); this.showShrine(); break;
     }
   },

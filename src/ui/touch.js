@@ -30,7 +30,7 @@ export class TouchControls {
     this.tap(this.act, () => Input.press('KeyE'));
     this.tap(this.el.querySelector('.dash-btn'), () => Input.press('Space'));
     this.tap(this.el.querySelector('.pause-btn'), () => {
-      if (this.g.mode === 'town') { if (!this.g.modal) this.g.ui.openTownMenu(); return; }
+      if (this.g.mode === 'town') { if (!this.g.modal) this.g.ui.showSettings(); return; } // (1.53; hidden in town: ⚙️ is next to the 📋 Menu)
       if (this.g.modal === 'pause') this.g.ui.closePause();
       else if (!this.g.modal) this.g.ui.openPause();
     });

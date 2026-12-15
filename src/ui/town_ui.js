@@ -13,8 +13,8 @@ import { Shrine } from '../systems/shrine.js';
 import { Goals } from '../systems/goals.js';
 import { Daily } from '../systems/daily.js';
 import { packsHeldTotal } from '../systems/cardpacks.js';
-import { CHANGELOG, gameVersion, unseenUpdates, giftOpen, giftText } from '../content/changelog.js';
-import { COMMUNITY_URL, bugInfo } from '../systems/community.js';
+import { svS, newsWaiting } from './settings_ui.js';
+import { bugInfo } from '../systems/community.js';
 import { MATERIALS } from '../content/buildings.js';
 import { ITEMS } from '../content/shop.js';
 import { pickTile, skillName, viewMons, listBar, gridTile, listTools, lvDrawer, starBadge, stars, skillChips, statBars } from './mons_ui.js';
@@ -29,11 +29,10 @@ import { Meta, TRAINING } from '../systems/meta.js';
 import { GATE_SIDES, gateName, gateColor, tierOf } from '../content/gates.js';
 import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
-import { Update, appVersion } from '../core/update.js';
 import { Analytics } from '../systems/analytics.js';
 import { xBtn } from './xbtn.js';
 import { gateMapSVG, gateInfo } from './gate_map.js';
-import { qtyBar, plan, affordCoins, times } from './bulk.js';
+import { plan, affordCoins, times, BUY_NS } from './bulk.js';
 import { bigNum } from './shop_ui.js';
 import { Infini } from '../systems/infini.js';
 
@@ -64,6 +63,21 @@ const placeWhy = (id) => PLACE_WHY[id];
 // (intro 1: the starter bundle and the Hatchery, 2: the Training Hall, 3: the Ranch; 4: done)
 const INTRO_COINS = 500;
 
+// (1.51) an upgrade row's "now → next" in few words: the numbers, then the rest of the line ("+45% → +48% Max HP")
+const STEP_NUM = /[+−-]?\d[\d,.]*%?/;
+function trainStep(a, b) {
+  const mb = b.match(STEP_NUM);
+  if (!mb) return `${esc(a)} → <b>${esc(b)}</b>`;
+  const ma = a && a.match(STEP_NUM);
+  return `${ma ? esc(ma[0]) : '0'} → <b>${esc(mb[0])}</b> <span>${esc(b.slice(mb.index + mb[0].length).trim())}</span>`;
+}
+
+// (1.54) the Hall of Fame's boards on the rail
+const FAME_IC = (id) => ({ player: 'team_power', depth: 'starseed', mon: 'fang', dex: 'egg' }[id] ? `<img class="px" src="${iconURL('icon', { player: 'team_power', depth: 'starseed', mon: 'fang', dex: 'egg' }[id], 3)}" alt="">`
+  : '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1.6" fill="#f6e7b0" stroke="#c79a3c"/><rect x="4.6" y="3.2" width="6.8" height="5.6" rx=".8" fill="#6fb0d8"/><path d="M5 10.4h6M5 12.2h4" stroke="#c79a3c" stroke-width="1"/></svg>'); // (drawn when the page opens: the icons are ready by then)
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+const T5_ROOM = '<span class="t5-room" aria-hidden="true"></span>';
+
 export const TownUI = {
   // ------------------------------------------------------------ town HUD
   showTown() {
@@ -73,31 +87,31 @@ export const TownUI = {
     this.g.syncTownPets?.();
     document.body.classList.add('in-town');
     const team = Box.team().map((m) => `<span class="t-mon ${m.hp <= 0 ? 'fainted' : ''}" title="${esc(monName(m))}"><img class="px" src="${artURL('creature', m.species) || icon('egg', 2)}" alt=""><b>${m.level}</b></span>`).join('');
+    // (1.54, the owner's pick A) the menus' black bar across the top of the town too: your hero and Rank, everything you
+    // have, ⚡ Power, and ⚙️ + 📋 Menu at its right end (in the room bar5 leaves there). The team stays under it.
     this.el.hud.innerHTML = `
+      <div class="u5 t5-bar">${this.bar5('town', T5_ROOM)}</div>
       <div class="town-hud">
-        <div class="town-chip panel"><img class="px" src="${icon('coin', 2)}" alt=""><b class="t-coins">${Meta.coins}</b><img class="px" src="${icon('spirit', 2)}" alt="Spirit Drops"><b class="t-spirit">${Meta.spirit}</b><img class="px" src="${icon('shard', 2)}" alt="Skyfall Shards"><b class="t-shards">${Meta.shards}</b></div>
         <div class="town-chip panel t-team">${team || '<em>No team yet</em>'}</div>
       </div>
-      <div class="t-chips">
+      <div class="t-chips t5">
+        <div class="t-row t-top">
+        <button class="town-chip panel t-set" data-act="tset" aria-label="Settings">${svS('cog', 18)}<i class="t-set-dot" hidden></i></button>
         <div class="t-dd">
           <button class="town-chip panel t-menu" data-act="tdrop" aria-expanded="false" aria-haspopup="true">📋 Menu <b class="t-menu-n"></b><i class="t-caret">▾</i></button>
           <div class="t-list panel" hidden>
-            <button class="t-item t-bag" data-act="mybag"><span>🎒</span>Bag<b></b></button>
-            <button class="t-item t-rw" data-act="rewards"><span>🎁</span>Rewards<b></b></button>
-            <button class="t-item t-off" data-act="offline"><span>🎁</span>Offline reward<b></b></button>
-            <button class="t-item t-goals" data-act="goals"><span>📜</span>Goals<b></b></button>
-            <button class="t-item t-tree" data-act="tree"><span>🏹</span>Skill tree<b></b></button>
-            <button class="t-item t-stx" data-act="mystats"><span>📊</span>Stats<b></b></button>
-            <button class="t-item t-guide" data-act="help"><span>📖</span>Guide<b></b></button>
-            <button class="t-item t-news" data-act="news"><span>✨</span>What's new<b></b></button>
-            <button class="t-item t-cloud" data-act="cloud" hidden><span>☁️</span>Cloud save<b></b></button>
+            <button class="t-item t-bag" data-act="mybag"><span class="t-me">${svS('me', 18)}</span><em>Player<small>your things and stats</small></em><b></b></button>
+            <button class="t-item t-rw" data-act="rewards"><span>🎁</span><em>Rewards<small>goals, gifts, offline</small></em><b></b></button>
+            <button class="t-item t-guide" data-act="help"><span>📖</span><em>Guide</em><b></b></button>
           </div>
+        </div>
         </div>
         <button class="town-chip panel t-runwait" data-act="run-wait" hidden>▶ Continue run</button>
       </div>`;
     this.tDropOpen = false;
     this.el.hud.classList.remove('hidden');
-    this.th = { coins: this.el.hud.querySelector('.t-coins'), spirit: this.el.hud.querySelector('.t-spirit'), shards: this.el.hud.querySelector('.t-shards'), goals: this.el.hud.querySelector('.t-goals'), rw: this.el.hud.querySelector('.t-rw'), off: this.el.hud.querySelector('.t-off'), tree: this.el.hud.querySelector('.t-tree'), bag: this.el.hud.querySelector('.t-bag'), news: this.el.hud.querySelector('.t-news'), menu: this.el.hud.querySelector('.t-menu') };
+    if (!this.t5rs) { this.t5rs = true; addEventListener('resize', () => { if (this.screen === 'town') this.fitT5(); }); } // (1.54) a turned phone: the bar fits again
+    this.th = { bar: this.el.hud.querySelector('.t5-bar'), rw: this.el.hud.querySelector('.t-rw'), bag: this.el.hud.querySelector('.t-bag'), set: this.el.hud.querySelector('.t-set'), menu: this.el.hud.querySelector('.t-menu') };
     this.last = {};
     this.updateCloudItem(); // (1.37) ☁️ Cloud save, once it's there
     this.updateRunChip(); // (1.37) ▶ Continue run, while a run left before its end waits
@@ -111,7 +125,7 @@ export const TownUI = {
   // The arrow to the next place to go (Meta.nextPlace): over its door, with its name, or at the edge
   // of the screen pointing the way when it's off screen. Hidden while anything else is going on.
   updatePlaceArrow() {
-    const g = this.g, id = Meta.nextPlace();
+    const g = this.g, id = Meta.nextPlace() || (this.treeArrow?.() ? 'training' : null);
     const hide = () => { if (this.placeArrow) this.placeArrow.hidden = true; };
     // (1.25) on the road to Hearthvale (the first run) it points to the town's gate the whole way
     if (g.storyRun && g.mode === 'world') {
@@ -126,11 +140,13 @@ export const TownUI = {
       if (n) { at = [n.x, n.y - 30]; name = 'Ollie, North Gate'; why = 'Head out on a run'; }
     } else {
       const d = g.town.doors.find((x) => x.id === id);
-      if (d) { at = [d.x, d.py - 4]; name = d.name; why = placeWhy(id) || 'Just opened!'; }
+      if (d) { at = [d.x, d.py - 4]; name = d.name; why = (id === 'training' && this.treeArrow?.() && !Meta.data.tour?.includes('training') ? this.treePtsWhy() : placeWhy(id)) || 'Just opened!'; }
     }
-    if (!at) { Meta.visitPlace(id); return hide(); } // nowhere to point (no such door): skip it
+    if (!at) { Meta.visitPlace(id); if (id === 'training') Meta.data.treePtsSeen = this.treePtsAll?.() ?? 0; return hide(); } // nowhere to point (no such door): skip it
     this.showPlaceArrow(id, at, name, why);
   },
+  // (1.51) the arrow's line when it points to the Training Hall for the Skill tree
+  treePtsWhy() { const n = this.treeLeft(); return `${n} skill point${n === 1 ? '' : 's'} to spend`; },
   // the arrow over a spot in the world (x, y in world pixels), or at the screen's edge pointing to it
   showPlaceArrow(id, at, name, why) {
     const g = this.g;
@@ -164,45 +180,8 @@ export const TownUI = {
   // Every update's notes, newest first; the ones the player hasn't read yet are marked NEW. Opening
   // the page counts as reading them, so the button goes away until the next update.
   // Claims the gift that came with version v (once per save), then shows the page again with what it gave
-  claimNewsGift(v) {
-    const got = Meta.claimGift(v);
-    if (!got) return;
-    Analytics.track('gift_claim', { v });
-    Audio.play('chest');
-    this.openNews();
-  },
-  openNews() {
-    const unseen = new Set(unseenUpdates(Meta.data.seenVersion).map((e) => e.v));
-    Analytics.track('news_open', { unseen: unseen.size });
-    Meta.data.seenVersion = gameVersion(); Meta.save();
-    if (this.last) this.last.tnews = null;
-    document.querySelectorAll('.news-pill').forEach((b) => b.classList.remove('glow'));
-    if (this.g.mode === 'town') this.g.modal = 'news';
-    this.prompt?.(null);
-    const art = (n) => (n.img ? `<img class="news-img" src="${n.img}" alt="" loading="lazy" onerror="this.remove()">` : '')
-      + (n.icons ? `<div class="news-icons">${n.icons.map((id) => `<img class="px" src="${iconURL('icon', id, 3)}" alt="">`).join('')}</div>` : '');
-    const big = (n) => (typeof n === 'string' ? '' : `<div class="news-big"><h3>${esc(n.h)}</h3>${art(n)}<p>${esc(n.t)}</p></div>`);
-    const small = (e) => e.notes.filter((n) => typeof n === 'string');
-    // a gift that came with the update: a Claim button until this save has it (or its last day has passed)
-    const gift = (e) => {
-      const got = Meta.data.gifts?.[e.v];
-      if (got) return `<div class="news-gift got"><b>🎁 Gift claimed</b><span>${esc(got.join(' · '))}</span></div>`;
-      if (!giftOpen(e)) return '';
-      return `<div class="news-gift"><b>🎁 A gift with this update</b><span>${esc(giftText(e.gift))}</span><button class="btn small" data-act="gift" data-v="${esc(e.v)}">Claim</button></div>`;
-    };
-    const entry = (e) => `<section class="news-v ${unseen.has(e.v) ? 'new' : ''}">
-        <div class="news-head"><b>Version ${esc(e.v)}</b><span>${esc(e.date)}</span>${unseen.has(e.v) ? '<i class="news-new">NEW</i>' : ''}</div>
-        ${gift(e)}
-        ${e.notes.map(big).join('')}
-        ${small(e).length ? `<ul class="news-small">${small(e).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-      </section>`;
-    this.openModal(`
-      <div class="modal-box panel news-box">
-        <div class="ms-bar"><h2>What's new</h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
-        ${CHANGELOG.filter((e, i) => unseen.has(e.v) || i < 8).map(entry).join('') || `<p class="news-empty">This is Survivalmon ${esc(gameVersion())}. Every update from here on will show up on this page.</p>`}
-      </div>`);
-    this.modalKind = 'news';
-  },
+  // (1.53) What's new lives in ⚙️ Settings: under the version, and All updates for every note (settings_ui.js)
+  openNews() { this.showSettings('news'); },
 
   // ------------------------------------------------------------ the Menu dropdown at the top (1.30, the owner's ask:
   // Rewards, Goals, Stats, Guide and What's new in one list instead of a row of buttons). It closes when you
@@ -223,94 +202,61 @@ export const TownUI = {
   },
 
   // ------------------------------------------------------------ goals (systems/goals.js)
-  openGoals() {
-    this.g.modal = 'goals';
-    this.prompt(null);
-    const act = Goals.active();
-    const rew = (r) => {
-      const chip = (ic, text) => `<span class="g-rew">${ic ? `<img class="px" src="${icon(ic, 2)}" alt="">` : ''}${esc(text)}</span>`;
-      const out = [];
-      if (r.coins) out.push(chip('coin', r.coins.toLocaleString()));
-      if (r.spirit) out.push(chip('spirit', String(r.spirit)));
-      for (const [k, n] of Object.entries(r.mats || {})) out.push(chip(MATERIALS[k]?.icon, `${n} ${MATERIALS[k]?.name || k}`));
-      if (r.item) { const it = ITEMS.find((x) => x.id === r.item[0]); if (it) out.push(chip(it.icon, it.name)); }
-      if (r.evo) out.push(chip('stone_fairy', r.evo > 1 ? `${r.evo} evolution stones` : 'Evolution stone'));
-      if (r.egg) out.push(chip('egg', r.egg > 1 ? `${r.egg} eggs` : 'An egg'));
-      return out.join('');
-    };
-    // one line per goal: number, what to do over its bar, rewards, then Claim (or how far along) in a column of its own
-    const card = (g) => {
-      const done = Goals.done(g), pct = Math.min(100, Math.round((Goals.have(g) / g.need) * 100));
-      return `<div class="goal ${done ? 'done' : ''}">
-        <span class="goal-n">${Goals.number(g)}</span>
-        <div class="goal-mid"><b>${esc(g.text)}</b><div class="goal-bar"><i style="width:${pct}%"></i></div></div>
-        <span class="goal-rews">${rew(g.rew)}</span>
-        <span class="goal-end">${done ? `<button class="btn small" data-act="goal-claim" data-id="${g.id}">Claim</button>` : `<span class="goal-p">${Goals.progressText(g)}</span>`}</span>
-      </div>`;
-    };
-    this.openModal(`
-      <div class="modal-box panel goals-box">
-        <div class="ms-bar"><h2>Goals <small class="goals-of">${act.length ? Goals.number(act[0]) : Goals.total} of ${Goals.total}</small></h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
-        ${act.length ? `<div class="goals-list">${act.map(card).join('')}</div>` : '<p>Every goal is done. You are a true ranger!</p>'}
-        <p class="small goals-note">Claim a goal to get the next one. Achievements in the Survilection pay Skyfall Shards.</p>
-      </div>`);
-    this.modalKind = 'goals';
-  },
-  claimGoal(id) {
-    const got = Goals.claim(id);
-    if (!got) return;
-    Audio.play('coin'); Audio.play('levelup');
-    this.toast(`Goal claimed! ${got.join(', ')}`);
-    this.last.tgoals = null;
-    this.updateTownHUD?.();
-    this.openGoals();
-  },
+  // (1.53) Goals are a tab of the Rewards page (rewards_ui.js)
+  openGoals() { this.showRewards('goals'); },
+  claimGoal(id) { this.rw5Act('rw5-goal', { dataset: { id } }); },
   // ------------------------------------------------------------ Hall of Fame (systems/ranking.js)
   // Every player's best results, one board per tab, the top 3 on a podium with their hero and team.
   // Your own row is marked, and shown again under the list when you're further down. In Strongest mon,
   // tapping a player opens that survivalmon's card. A copy that can't reach the board shows a preview
   // with made-up players around you.
+  // (1.54, the owner's pick A) a page in the new look, not a pop-up: the boards on the rail, the podium and the list in
+  // the middle, and You in the panel (your place on this board, Hide me / Show me)
   openRanking(force = false) {
-    if (this.g.mode === 'town') this.g.modal = 'ranking';
+    const look = this.look5('fame', 'b_hall');
     this.prompt?.(null);
+    if (this.modalKind) { this.closeModal(); this.modalKind = null; }
     if (!RANK_TABS.some((t) => t.id === this.rankTab)) this.rankTab = 'player';
     this.rankMon = null; this.rankRows = null; this.rankState = 'loading'; this.rankSample = false;
-    this.openModal(`
-      <div class="modal-box panel rank-box">
-        <div class="ms-bar"><h2>🏆 Hall of Fame</h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
-        <div class="rank-tabs">${RANK_TABS.map((t) => `<button class="btn small" data-act="rank-tab" data-t="${t.id}">${t.name}</button>`).join('')}</div>
-        <div class="rank-body"></div>
-        <div class="rank-foot small"></div>
-      </div>`);
-    this.modalKind = 'ranking';
-    if (this.g.mode === 'town') this.tip('b_hall');
-    if (!Ranking.ready) {
-      this.rankRows = Ranking.sample(this.g.best); this.rankSample = true; this.rankState = 'ok';
-      this.el.modal.querySelector('.rank-box h2').insertAdjacentHTML('beforeend', ' <small class="hf-preview">preview</small>');
-      this.renderRanking(); return;
-    }
+    if (!Ranking.ready) { this.rankRows = Ranking.sample(this.g.best); this.rankSample = true; this.rankState = 'ok'; }
     this.renderRanking();
+    if (this.g.mode === 'town') this.tip('b_hall');
+    look('fame154');
+    if (this.rankSample) return;
     const ask = this.rankAsk = (this.rankAsk || 0) + 1;
-    const still = () => ask === this.rankAsk && this.modalKind === 'ranking';
+    const still = () => ask === this.rankAsk && this.fameOpen();
     (async () => {
       await Ranking.submit(this.g.best); // your newest results first, so you see them in the list
       try { const rows = await Ranking.list(force); if (still()) { this.rankRows = rows; this.rankState = 'ok'; this.renderRanking(); } }
       catch { if (still()) { this.rankState = 'error'; this.renderRanking(); } }
     })();
   },
+  fameOpen() { return this.screen === 'fame' && !this.el.select.classList.contains('hidden'); },
   renderRanking() {
-    const box = this.el.modal.querySelector('.rank-box');
-    if (!box) return;
-    const tab = RANK_TABS.find((t) => t.id === this.rankTab) || RANK_TABS[0];
-    box.querySelectorAll('[data-act="rank-tab"]').forEach((b) => b.classList.toggle('secondary', b.dataset.t !== tab.id));
-    const body = box.querySelector('.rank-body'), sample = this.rankSample;
+    const tab = RANK_TABS.find((t) => t.id === this.rankTab) || RANK_TABS[0], sample = this.rankSample;
     const me = sample ? this.rankRows.at(-1).id : Ranking.myId;
-    const on = Ranking.on, foot = box.querySelector('.rank-foot');
-    foot.innerHTML = sample ? '<span>A preview with made-up players. The real Hall of Fame is in the online game, at harel-ben-or.github.io/survivalmon.</span>'
-      : `<span>${on ? 'Everyone sees your game name and best results.' : "You're hidden: the others don't see you."}</span>
-      <button class="btn small secondary" data-act="rank-toggle">${on ? 'Hide me' : 'Show me'}</button>`;
+    const on = Ranking.on;
+    const rail = `<nav class="u5-rail th5-rail" aria-label="Hall of Fame boards">${RANK_TABS.map((t) => `<button class="${t.id === tab.id ? 'on' : ''}" data-act="rank-tab" data-t="${t.id}" aria-pressed="${t.id === tab.id}">${FAME_IC(t.id)}<span>${esc(t.name)}</span></button>`).join('')}</nav>`;
+    this.page5('fame', { title: `🏆 ${esc(tab.name)}`, mid: `<span class="u5-mu">Hall of Fame${sample ? ' · <b class="hf-preview">preview</b>' : ''}</span>`, rail,
+      grid: '<div class="u5-g hf5-blk"><div class="rank-body"></div></div>', panel: '<div class="hf5-me"></div>' });
+    const pg = this.el.select.querySelector('.pg-fame'), body = pg.querySelector('.rank-body');
+    // You: your hero, your place on this board, and whether the others see you
+    const you = (place) => {
+      pg.querySelector('.hf5-me').innerHTML = `<div class="th5-st">You</div>
+        <div class="hf5-you"><img class="px" src="${artURL('hero', Meta.hero) || icon('egg', 3)}" alt=""><div><b>${esc(Meta.playerName)}</b><small>${esc(HEROES[Meta.hero]?.name || '')}</small></div></div>
+        <div class="hf5-pl"><span class="u5-mu">Your place</span><b>${place ? ordinal(place) : '–'}</b>${place ? '' : `<small>${this.rankState === 'ok' ? 'not on this board yet' : ''}</small>`}</div>
+        ${sample ? '<small class="hf5-note">A preview with made-up players. The real Hall of Fame is in the online game, at harel-ben-or.github.io/survivalmon.</small>'
+          : `<small class="hf5-note">${on ? 'Everyone sees your game name and best results.' : "You're hidden: the others don't see you."}</small><button class="u5-b gh hf5-go" data-act="rank-toggle">${on ? 'Hide me' : 'Show me'}</button>`}`;
+    };
+    you(null);
     if (this.rankState === 'loading') { body.innerHTML = '<p class="rank-msg">Loading the Hall of Fame…</p>'; return; }
-    if (this.rankState === 'error') { body.innerHTML = '<p class="rank-msg">Couldn\'t reach the Hall of Fame. Check your connection, then <button class="btn small" data-act="rank-retry">Try again</button></p>'; return; }
+    if (this.rankState === 'error') { body.innerHTML = '<p class="rank-msg">Couldn\'t reach the Hall of Fame. Check your connection, then <button class="u5-b y sm" data-act="rank-retry">Try again</button></p>'; return; }
+    const rows = this.rankRows.filter(tab.has || (() => true));
+    rows.sort((a, b) => { const x = tab.by(a), y = tab.by(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return a.name.localeCompare(b.name); });
+    // equal results share a place: 1, 1, 3
+    let pos = 0;
+    rows.forEach((r, i) => { if (!i || String(tab.by(r)) !== String(tab.by(rows[i - 1]))) pos = i + 1; r.pos = pos; });
+    you(rows.find((r) => r.id === me)?.pos);
     // a survivalmon's card (Strongest mon)
     const pick = this.rankMon && this.rankRows.find((r) => r.id === this.rankMon);
     if (pick?.mon) {
@@ -325,11 +271,6 @@ export const TownUI = {
       </div>`;
       return;
     }
-    const rows = this.rankRows.filter(tab.has || (() => true));
-    rows.sort((a, b) => { const x = tab.by(a), y = tab.by(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return a.name.localeCompare(b.name); });
-    // equal results share a place: 1, 1, 3
-    let pos = 0;
-    rows.forEach((r, i) => { if (!i || String(tab.by(r)) !== String(tab.by(rows[i - 1]))) pos = i + 1; r.pos = pos; });
     if (!rows.length) { body.innerHTML = `<p class="rank-msg">${tab.empty}</p>`; return; }
     const isMon = tab.id === 'mon', tap = (r) => (isMon ? `data-act="rank-mon" data-id="${esc(r.id)}"` : '');
     // a player's hero (drawn once the picture is ready: an outfit loads the first time it's shown)
@@ -371,25 +312,31 @@ export const TownUI = {
       const g = this.g;
       g.settings.rank = g.settings.rank === false; g.saveSettings();
       Audio.play('click');
-      (g.settings.rank ? Ranking.submit(g.best) : Ranking.leave()).finally(() => { if (this.modalKind === 'ranking') this.openRanking(true); });
+      (g.settings.rank ? Ranking.submit(g.best) : Ranking.leave()).finally(() => { if (this.fameOpen()) this.openRanking(true); });
     }
   },
 
   updateTownHUD() {
-    this.set('tcoins', this.th.coins, 'text', String(Meta.coins));
-    if (this.th.spirit) this.set('tspirit', this.th.spirit, 'text', String(Meta.spirit));
-    if (this.th.shards) this.set('tshards', this.th.shards, 'text', String(Meta.shards));
+    // (1.54) the black bar: drawn again when anything you have changes (and the room for ⚙️ + Menu fits their width)
+    const have = `${Meta.coins},${Meta.shards},${Meta.spirit},${Meta.starseeds},${Object.values(Meta.data.mats || {}).join(',')}`;
+    if (this.th.bar && this.last.tbar !== have) { if (this.last.tbar != null) this.th.bar.innerHTML = this.bar5('town', T5_ROOM); this.last.tbar = have; this.fitT5(); }
     // the Goals button lights up with how many are ready to claim
     const ready = Goals.ready();
-    // the What's new button shows while there are updates the player hasn't read, or a gift to claim
-    const news = unseenUpdates(Meta.data.seenVersion).length > 0 || Meta.giftWaiting();
-    if (this.th.news && this.last.tnews !== news) { this.last.tnews = news; this.th.news.classList.toggle('ready', news); this.th.news.querySelector('b').textContent = news ? 'NEW' : ''; }
+    // (1.53) ⚙️ Settings gets a red dot while there's an update the player hasn't read, a gift to claim, or two cloud saves to choose from
+    const news = newsWaiting(), dot = news || !!Cloud.conflict;
+    if (this.th.set && this.last.tset !== dot) { this.last.tset = dot; this.th.set.querySelector('.t-set-dot').hidden = !dot; this.th.set.classList.toggle('ready', dot); }
+    // (1.53) the shorter-Menu tip is only for players who knew the old Menu (checked once, before this visit's tips)
+    // (1.54) the town's black bar: its tip only for players who knew the old town (a run done before this visit)
+    if (!this.m154) { this.m154 = true; if (!Meta.tipSeen('town154') && !(Meta.data.runs > 0)) Meta.markTip('town154'); }
+    if (!this.m153) { this.m153 = true; if (!Meta.tipSeen('menu153') && !['rewards', 'mystats', 'goals', 'news', 'handbook', 'offline'].some((k) => Meta.tipSeen(k))) Meta.markTip('menu153'); }
     // (1.34) never during a story scene: the box covered Granny Wren's welcome on a new player's first visit
     const free = this.screen === 'town' && !this.g.modal && !this.g.scene;
     // (1.34) a run home after walking in: the road to Hearthvale (and a road closed half way) doesn't count
     const realRun = (Meta.data.runs || 0) > (Meta.data.arriveRuns || 0);
     // (each check skips a tip already seen, so a prize or news still waiting doesn't hold up the tips after it)
     if (news && free && !Meta.tipSeen('news')) this.tip('news');
+    else if (free && !this.guide && !Meta.tipSeen('menu153')) this.tip('menu153'); // (1.53) the shorter Menu, for players who knew the old one
+    else if (free && !this.guide && !Meta.tipSeen('town154')) this.tip('town154'); // (1.54) the black bar in town
     else if (Meta.data.evoNudge && free && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
     else if (this.rwReady > 0 && !Meta.tipSeen('rewards') && realRun && free && !this.guide) this.tip('rewards'); // (1.30) after the first run, once (1.34: the first real one, not the road)
     else if (Meta.data.runs >= 3 && free && !this.guide && !Meta.tipSeen('handbook')) this.tip('handbook');
@@ -399,21 +346,28 @@ export const TownUI = {
     // (1.30) the Rewards button: how many prizes wait (the login prize, missions, big gifts)
     const now = performance.now();
     if (this.last.trw == null || now - (this.rwAt || 0) > 1000) { this.rwAt = now; this.rwReady = Daily.ready(); } // (counted once a second)
-    const rw = this.rwReady;
-    if (this.th.rw && this.last.trw !== rw) { this.last.trw = rw; this.th.rw.classList.toggle('ready', rw > 0); this.th.rw.querySelector('b').textContent = rw ? String(rw) : ''; }
-    if (this.th.goals && this.last.tgoals !== ready) { this.last.tgoals = ready; this.th.goals.classList.toggle('ready', ready > 0); this.th.goals.querySelector('b').textContent = ready ? String(ready) : ''; }
-    // (1.34) the Skill tree: points waiting to be spent
-    const tl = this.treeLeft?.() || 0;
-    if (this.th.tree && this.last.ttree !== tl) { this.last.ttree = tl; this.th.tree.classList.toggle('ready', tl > 0); this.th.tree.querySelector('b').textContent = tl ? String(tl) : ''; }
+    // (1.46) the Offline reward counts as one
+    const off = Offline.ready ? 1 : 0;
+    // (1.53) Rewards holds Goals and the Offline reward too: everything waiting there, added up
+    const rw = this.rwReady, waiting = (ready || 0) + (rw || 0) + off;
+    if (this.th.rw && this.last.trw !== waiting) { this.last.trw = waiting; this.th.rw.classList.toggle('ready', waiting > 0); this.th.rw.querySelector('b').textContent = waiting ? String(waiting) : ''; }
     // (1.42) the Bag: how many card packs wait in it (just the number, no glow)
     const pk = packsHeldTotal();
     if (this.th.bag && this.last.tbag !== pk) { this.last.tbag = pk; this.th.bag.querySelector('b').textContent = pk ? String(pk) : ''; }
-    // (1.46) the Offline reward: how many hours it holds
-    const off = Offline.ready ? Math.max(1, Math.floor(Offline.secs / 3600)) : 0;
-    if (this.th.off && this.last.toff !== off) { this.last.toff = off; this.th.off.classList.toggle('ready', off > 0); this.th.off.querySelector('b').textContent = off ? `${off} h` : ''; }
-    // (1.30) the Menu button at the top: everything inside it that waits for you, added up (the tree and the Offline reward count as one)
-    const waiting = (ready || 0) + (rw || 0) + (tl > 0 ? 1 : 0) + (off ? 1 : 0), menuKey = `${waiting}|${news}`;
-    if (this.th.menu && this.last.tmenu !== menuKey) { this.last.tmenu = menuKey; this.th.menu.classList.toggle('ready', waiting > 0 || news); this.th.menu.querySelector('b').textContent = waiting ? String(waiting) : news ? 'NEW' : ''; }
+    // (1.30) the Menu button at the top: the prizes waiting in Rewards (1.51: the Skill tree is in the Training Hall now;
+    // 1.53: What's new is in ⚙️ Settings, which has its own dot)
+    if (this.th.menu && this.last.tmenu !== waiting) { this.last.tmenu = waiting; this.th.menu.classList.toggle('ready', waiting > 0); this.th.menu.querySelector('b').textContent = waiting ? String(waiting) : ''; this.fitT5(); }
+  },
+  // (1.54) the bar keeps room at its right end as wide as ⚙️ + 📋 Menu, so its numbers never sit under them
+  fitT5() {
+    const top = this.el.hud.querySelector('.t-chips.t5 .t-top'), room = this.el.hud.querySelector('.t5-room');
+    if (!top || !room) return;
+    const w = Math.ceil(top.getBoundingClientRect().width);
+    if (!w) { requestAnimationFrame(() => this.fitT5()); return; }
+    room.style.width = `${w + 6}px`;
+    // on a small screen, what doesn't fit whole is left out (never half a number): it's all in 👤 Player
+    const box = this.el.hud.querySelector('.t5-bar .u5-gcs'), end = box?.getBoundingClientRect().right;
+    box?.querySelectorAll('.u5-gc').forEach((c) => c.classList.toggle('t5-cut', c.getBoundingClientRect().right > end + 0.5));
   },
 
   // ------------------------------------------------------------ Enter the Wild: choose your team
@@ -447,18 +401,17 @@ export const TownUI = {
   },
   // The gate map (gate_map.js): the 16 gate levels on a road spiralling out from Hearthvale. Tap one you've
   // opened to pick it for the next run; the map stays open to show what it's like.
+  // (1.54) a page in the new look: the map in the middle, the picked gate in the panel; ✕ goes back to the team
   showGateMap() {
     const t = Meta.pickedTier(), info = gateInfo(t);
-    this.openModal(`<div class="modal-box panel gm-pop">${xBtn('data-mact="gm-close"')}
-      <div class="gm-body"><div class="gm-map">${gateMapSVG({ picked: t })}</div>
-      <div class="gm-col">
-        <h2>Gates</h2>
-        <p class="small">They open in a circle round Hearthvale: North, East, South, West, then North again a level up. Tap a gate you've opened to pick it.</p>
-        <div class="gm-info" style="--gc:${gateColor(t)}"><b>${esc(gateName(t))}</b><span>${esc(info.status)}</span><span>${esc(info.tough)}</span></div>
+    this.page5('gatemap', { title: 'Gates', mid: '<span class="u5-mu">tap a gate you\'ve opened to pick it</span>',
+      grid: `<div class="u5-g gm5-blk"><div class="gm-map gm5-map">${gateMapSVG({ picked: t })}</div></div>`,
+      panel: `<div class="th5-st">Next run</div>
+        <div class="gm-info gm5-info" style="--gc:${gateColor(t)}"><b>${esc(gateName(t))}</b><span>${esc(info.status)}</span><span>${esc(info.tough)}</span></div>
+        <small class="gm5-note">They open in a circle round Hearthvale: North, East, South, West, then North again a level up.</small>
         <div class="gm-legend small"><span class="won">Won</span><span class="next">Next</span><span class="locked">Locked</span></div>
-        <button class="btn small" data-mact="gm-close">Done</button>
-      </div></div></div>`);
-    this.modalKind = 'gatemap';
+        <span class="u5-sp"></span><button class="u5-b y gm5-go" data-mact="gm-close">Back to your team</button>`,
+      end: `<button class="u5-x" data-mact="gm-close" aria-label="Back to your team"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M3.4 2 8 6.6 12.6 2 14 3.4 9.4 8l4.6 4.6-1.4 1.4L8 9.4 3.4 14 2 12.6 6.6 8 2 3.4z"/></svg></button>` });
   },
   pickGateMap(t) {
     if (!Meta.tierOpen(t)) { this.toast(`${gateName(t)} opens after the ${gateName(t - 1)}.`); return; }
@@ -491,35 +444,44 @@ export const TownUI = {
   },
 
   // ------------------------------------------------------------ Training Hall
-  showTraining() {
+  // (1.51, the owner's pick) the Training Hall in the new look (page5): the rail holds Upgrades, then each hero's
+  // 🌳 Skill tree (ui/tree_ui.js). Upgrades are rows with a price button on each: one tap buys ×1 / ×5 / ×10 (as many
+  // as you can pay for); the panel adds up everything the hall gives your hero now, and the hall's own level.
+  showTraining(tab, heroId) {
     this.prompt(null);
+    const was = this.screen === 'training' && !this.el.select.classList.contains('hidden'), knew = Meta.tipSeen('b_training'); // (this.screen stays set after a page closes)
+    // no tab asked for: the one you were on, or (from Coach Hale) a Skill tree when the arrow pointed here for new points
+    const tree = tab === 'tree' || (tab == null && (was ? this.trainTab === 'tree' : this.treeArrow()));
+    if (tree && (!was || this.trainTab !== 'tree' || heroId)) this.treeStart(heroId);
+    this.trainTab = tree ? 'tree' : 'up';
     this.renderTraining();
+    if (!was && this.g.mode === 'town' && Meta.guideOn) { if (knew) this.tip('train151'); else if (!Meta.tipSeen('train151')) Meta.markTip('train151'); } // the new look, for players who knew the old hall
+    if (tree) this.treeShown();
   },
   renderTraining() {
-    const sel = TRAINING.find((u) => u.id === this.trainSel) || TRAINING.find((u) => Meta.cost(u.id) !== null) || TRAINING[0];
-    this.trainSel = sel.id;
-    // (1.28) each buy button buys up to this.buyN levels (the ×1 ×5 ×10 picker): as many as you can pay for
+    if (this.trainTab === 'tree') { this.treePage(); return; }
+    const sel = TRAINING.some((u) => u.id === this.trainSel) ? this.trainSel : null, lv = Meta.buildingLevel('training');
     const N = this.buyN || 1, buyPlan = (u) => plan(N, Meta.level(u.id), (L) => Meta.cost(u.id, L), affordCoins);
+    const coin = (n, short) => `<span class="u5-pc ${short ? 'short' : ''}"><img class="px" src="${icon('coin', 2)}" alt="">${bigNum(n)}</span>`;
     const rows = TRAINING.map((u) => {
-      const L = Meta.level(u.id), maxed = Meta.cost(u.id) === null, p = buyPlan(u), cost = p.cost;
-      const now = L ? u.desc(L) : 'Not trained yet', top = Meta.maxLevel(u);
-      return `<div class="u-row ${maxed ? 'maxed' : ''} ${u.id === sel.id ? 'on' : ''}" data-mact="train-sel" data-u="${u.id}">
-        <img class="px" src="${icon(u.icon, 3)}" alt="">
-        <div class="u-info"><b>${u.name}</b> <span class="lvl">${maxed ? 'MAX' : top === Infinity ? `Lv ${L}` : `${L}/${top}`}</span>
-          <div class="small u-next">${esc(now)}${maxed ? '' : ` → ${esc(u.desc(L + 1))}`}</div></div>
-        <span class="u-cost ${!maxed && !p.k ? 'short' : ''}" title="${maxed ? '' : cost.toLocaleString()}">${maxed ? 'MAX' : bigNum(cost)}</span>
-        ${maxed ? '' : `<button class="btn small buy-btn u-buy" data-buy="${u.id}" ${p.k ? '' : 'disabled'}>${times('Buy', p.k)} · ${bigNum(cost)}</button>`}
-      </div>`;
+      const L = Meta.level(u.id), maxed = Meta.cost(u.id) === null, p = buyPlan(u), top = Meta.maxLevel(u);
+      const line = maxed ? esc(u.desc(L)) : trainStep(L ? u.desc(L) : '', u.desc(L + Math.max(1, p.k)));
+      return `<div class="th5-row${u.id === sel ? ' on' : ''}${maxed ? ' mx' : ''}" data-mact="train-sel" data-u="${u.id}"><img class="px" src="${icon(u.icon, 3)}" alt="">
+        <div class="th5-ri"><div><b>${esc(u.name)}</b> <span class="th5-lv">${maxed ? 'MAX' : top === Infinity ? `Lv ${L}` : `${L}/${top}`}</span></div><small>${line}</small></div>
+        ${maxed ? '<span class="th5-buy th5-mx">MAX</span>' : `<button class="u5-b y th5-buy${p.k ? '' : ' no'}" data-buy="${u.id}" ${p.k ? '' : 'aria-disabled="true"'} aria-label="${times('Buy', Math.max(1, p.k))}: ${esc(u.name)}, ${p.cost.toLocaleString()} coins">${p.k > 1 ? `<em>×${p.k}</em>` : ''}${coin(p.cost, !p.k)}</button>`}</div>`;
     }).join('');
-    const L = Meta.level(sel.id), maxed = Meta.cost(sel.id) === null, sp = buyPlan(sel), cost = sp.cost;
-    const detail = `<div class="u-detail panel"><div class="u-dh"><img class="px" src="${icon(sel.icon, 4)}" alt=""><div><b>${sel.name}</b><div class="small">${Meta.maxLevel(sel) === Infinity ? `Level ${L}, no top level` : `Level ${L} of ${Meta.maxLevel(sel)}`}</div></div></div>
-      <div class="u-now">Now: <b>${esc(L ? sel.desc(L) : 'Not trained yet')}</b></div>
-      ${maxed ? '<div class="u-now">This is as far as it goes here.</div>' : `<div class="u-now">${sp.k > 1 ? `After ${sp.k} levels` : 'Next'}: <b class="u-up">${esc(sel.desc(L + Math.max(1, sp.k)))}</b></div>
-      <button class="btn go-btn u-go" data-buy="${sel.id}" ${sp.k ? '' : 'disabled'} title="${cost.toLocaleString()} coins">${times('Upgrade', sp.k)} · ${bigNum(cost)}</button>`}</div>`;
-    this.page('training', `<div class="u-split"><div class="u-list">${rows}${this.buildingPanel('training')}</div>${detail}</div>`, {
-      title: 'Training Hall', noBuilding: true, tools: qtyBar(N),
-      chips: `<span class="pg-chip"><img class="px inline-ic" src="${icon('coin', 2)}" alt="Coins"> ${Meta.coins.toLocaleString()}</span>`,
+    const ladders = TRAINING.filter((u) => u.ladder).map((u) => u.name);
+    const sum = TRAINING.map((u) => { const L = Meta.level(u.id); return `<div class="th5-sl${u.id === sel ? ' on' : ''}${L ? '' : ' no'}"><img class="px" src="${icon(u.icon, 2)}" alt=""><span>${esc(L ? u.desc(L) : `${u.name}: not trained yet`)}</span></div>`; }).join('');
+    const UP = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 2 14 9H10v5H6V9H2z"/></svg>';
+    this.page5('training', {
+      title: 'Upgrades', mid: '<span class="u5-mu">for every hero, for good</span>',
+      tools: `<span class="qty-bar th5-qty" role="group" aria-label="How many to buy at once">${BUY_NS.map((k) => `<button class="u5-b gh sm${k === N ? ' on' : ''}" data-mact="buy-n" data-n="${k}" aria-pressed="${k === N}">×${k}</button>`).join('')}</span><button class="u5-b gh sm u5-stall" data-mact="bld5" data-b="training">${UP}Hall Lv ${lv}</button>`,
+      rail: this.trainRail(),
+      grid: `<div class="u5-g th5-rows">${rows}</div>`,
+      panel: `<div class="th5-st">From the Training Hall</div><div class="th5-sum">${sum}</div>
+        <button class="th5-hall" data-mact="bld5" data-b="training"><b>${UP}Training Hall · Lv ${lv}</b><span>${lv >= 5 ? `${ladders.slice(0, -1).join(', ')} and ${ladders.at(-1)} have no top level` : `Lv ${lv + 1} raises the top levels`}</span></button>`,
     });
+    this.el.select.querySelector('.pg-training .u5-pn')?.classList.add('th5-upn');
   },
   buyTraining(id) {
     let n = 0;
@@ -810,40 +772,5 @@ export const TownUI = {
     };
     try { navigator.clipboard.writeText(text).then(done, show); } catch { show(); }
   },
-  // ------------------------------------------------------------ town menu (pause button / Esc)
-  openTownMenu() {
-    this.g.modal = 'townmenu';
-    this.prompt(null);
-    this.openModal(`
-      <div class="modal-box panel town-menu">${xBtn('data-act="leave"', { label: 'Back to town' })}
-        <h2>Survivalmon</h2>
-        <div class="loot-actions tm-set">
-          <button class="btn small secondary" data-act="controls">📱 ${this.controlsLabel()}</button>
-          ${this.fsAllowed() ? '<button class="btn small secondary" data-act="fullscreen">⛶ Fullscreen</button>' : ''}
-          ${this.iosCanAdd() ? '<button class="btn small secondary" data-act="iosfs">📲 Full screen</button>' : ''}
-          <button class="btn small secondary" data-act="music">${this.musicLabel()}</button>
-          <button class="btn small secondary" data-act="guide">${this.guideLabel()}</button>
-          <button class="btn small secondary" data-act="stats" title="Anonymous stats (no names) help make the game better">${this.statsLabel()}</button>
-        </div>
-        <div class="tm-main">
-          <button class="btn" data-act="leave">Back to town <span class="key">Esc</span></button>
-          <button class="btn secondary" data-act="mybag">🎒 Bag</button>
-          <button class="btn secondary" data-act="help">📖 Guide</button>
-          <button class="btn secondary" data-act="tree">🌳 Skill tree</button>
-          <button class="btn secondary" data-act="mystats">📊 Stats</button>
-          <button class="btn secondary" data-act="opening">▶ Watch the opening</button>
-          <button class="btn secondary" data-act="news">✨ What's new</button>
-          <button class="btn secondary" data-act="rename-player">✎ Your character: ${esc(Meta.playerName)}</button>
-          <button class="btn secondary" data-act="profiles">👤 Players</button>
-          ${Cloud.visible ? `<button class="btn secondary" data-act="cloud">${this.cloudLabel()}</button>` : ''}
-        </div>
-        <div class="menu-foot">
-          <button class="btn small secondary" data-act="title">Title screen</button>
-          <a class="btn small secondary" href="${COMMUNITY_URL}" target="_blank" rel="noopener" data-act="community">💬 Community</a>
-          <button class="btn small secondary" data-act="buginfo">🐞 Copy bug info</button>
-          ${appVersion() ? `<span class="app-version">Version ${esc(appVersion())}</span>` : ''}
-        </div>
-      </div>`);
-    this.modalKind = 'townmenu';
-  },
+  // (1.53) the town menu (II / Esc) is gone: ⚙️ Settings (settings_ui.js) took its place
 };

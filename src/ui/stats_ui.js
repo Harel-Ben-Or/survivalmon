@@ -63,9 +63,10 @@ const showDelta = (r, d) => `${sign(d)}${fmtN(Math.abs(d), r.dec)}${r.unit}`;
 const changed = (r, a, b) => round(a, r.dec) !== round(b, r.dec);
 
 // What equipping some gear would change: chips like "▲ Attack +7%", and Power first. a, b = evaluate() results.
-export function statDiffHTML(a, b) {
+// (1.52) power: false leaves Power out (the Workshop: the top bar's (+N) shows it once you equip)
+export function statDiffHTML(a, b, { power = true } = {}) {
   const pa = powers(a), pb = powers(b), out = [];
-  if (pa.total !== pb.total) out.push(`<span class="stx-chg ${pb.total > pa.total ? 'up' : 'down'} pw">${pb.total > pa.total ? '▲' : '▼'} Power ${sign(pb.total - pa.total)}${Math.abs(pb.total - pa.total).toLocaleString()}</span>`);
+  if (power && pa.total !== pb.total) out.push(`<span class="stx-chg ${pb.total > pa.total ? 'up' : 'down'} pw">${pb.total > pa.total ? '▲' : '▼'} Power ${sign(pb.total - pa.total)}${Math.abs(pb.total - pa.total).toLocaleString()}</span>`);
   for (const r of ALL_ROWS) {
     const x = r.get(a.stats, a.team), y = r.get(b.stats, b.team);
     if (changed(r, x, y)) out.push(`<span class="stx-chg ${y > x ? 'up' : 'down'}">${y > x ? '▲' : '▼'} ${esc(r.name)} ${showDelta(r, y - x)}</span>`);
@@ -73,37 +74,35 @@ export function statDiffHTML(a, b) {
   return out.join('');
 }
 // The Workshop: what equipping these pieces ([[slot, set], ...]) would do to the hero you are looking at
-export function gearDiffHTML(hero, changes, what = 'If you equip it') {
+export function gearDiffHTML(hero, changes, what = 'If you equip it', opt) {
   const now = evalTown(hero), then = withGear(hero, changes, () => evalTown(hero));
-  const chips = statDiffHTML(now, then);
+  const chips = statDiffHTML(now, then, opt);
   return `<div class="wd-diff"><span class="wd-diff-h">${esc(what)}:</span>${chips || '<span class="small">no change to the stats (set effects that do something in a run are not counted)</span>'}</div>`;
 }
 
 export const StatsUI = {
-  // the Stats screen in town (a pop-up); in a run it is the pause menu's Stats tab (statsBody)
+  // (1.53) the Stats screen in town is a part of the Bag (shop_ui.js bagStats); in a run it is the pause menu's Stats tab (statsBody)
   openStats(tab) {
-    this.g.modal = 'mystats';
-    this.prompt?.(null);
     if (tab) this.stxTab = tab;
+    this.b6 ||= { sec: 'wallet', pick: {}, n: 1 };
+    this.b6.sec = 'stats';
+    this.statsBack = null;
+    this.stxBegin();
+    this.showBag();
+  },
+  // ⚡ Power in the top bar of a page: Stats, and ✕ there goes back to that page
+  powerStats() {
+    if (this.g.mode !== 'town' || (this.screen === 'bag' && this.b6?.sec === 'stats')) return; // (in a run: the pause has its own Stats tab)
+    const from = this.screen;
+    this.openStats();
+    this.statsBack = from !== 'bag' ? from : null;
+  },
+  // what changed since you last looked (the same hero): worked out once as Stats opens
+  stxBegin() {
     if (!this.stxHero || !Meta.isHeroUnlocked(this.stxHero)) this.stxHero = Meta.hero;
-    // what changed since you last looked (the same hero): worked out once as the screen opens
     const ev = evalTown(this.stxHero), now = this.stxSnap(ev), last = Meta.data.statLook;
     this.stxSince = last && last.hero === this.stxHero ? last : null;
     Meta.data.statLook = now; Meta.save();
-    this.openModal(`<div class="modal-box panel stx-box">
-        <div class="ms-bar"><h2>📊 Stats</h2><button class="btn small secondary ms-x" data-act="close" aria-label="Close">✕</button></div>
-        <div class="stx-in"></div></div>`);
-    this.modalKind = 'mystats';
-    this.renderStats();
-  },
-  renderStats() {
-    const box = this.el.modal.querySelector('.stx-box .stx-in');
-    if (!box) return;
-    const heroes = HEROES.filter((h) => Meta.isHeroUnlocked(h.id));
-    const pick = heroes.length > 1 ? `<div class="hero-pick stx-heroes">${heroes.map((h) => `<button class="hero-chip ${h.id === this.stxHero ? 'sel' : ''}" data-act="stx-hero" data-h="${h.id}"><img class="px" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""><span>${esc(Meta.heroName(h.id))}${h.id === Meta.hero ? ' ★' : ''}</span></button>`).join('')}</div>` : '';
-    const bar = box.parentElement.querySelector('.ms-bar');
-    if (bar) box.parentElement.style.setProperty('--stx-top', `${bar.offsetHeight + 1}px`);
-    box.innerHTML = pick + this.statsBody(evalTown(this.stxHero), { hero: this.stxHero, since: this.stxSince, tab: this.stxTab || 'hero', town: true });
   },
   // a snapshot of every number, to mark what changed next time
   stxSnap(ev) {
@@ -121,10 +120,14 @@ export const StatsUI = {
     const head = `<div class="stx-power"><span class="stx-pw"><small>Power</small><b>${P.total.toLocaleString()}</b>${pDelta}</span>
       <span class="stx-pw sub"><small>Hero</small><b>${P.hero.toLocaleString()}</b></span><span class="stx-pw sub"><small>Team</small><b>${P.team.toLocaleString()}</b></span>
       <span class="stx-pwhy small">${opt.town ? `As your next run starts${since ? '. ▲ ▼ show what changed since you last looked' : ''}.` : 'Right now in this run, with the cards you picked.'}</span></div>`;
+    return `${head}<div class="rr-tabs stx-tabs">${tabs}</div><div class="stx-body">${this.stxBodyHTML(ev, opt)}</div>`;
+  },
+  // the rows of one tab (Hero, Team or Other), without Power and the tabs: the pause's Stats tab and the Bag's Stats
+  stxBodyHTML(ev, opt) {
+    const tab = opt.tab, since = opt.since;
     // (1.34) the danger bonus is gone: the Ranger Rank and the skill tree grow the hero now
     const danger = `<p class="small stx-note">Ranger Rank <b>${ev.stats.rank || 1}</b>: every Rank adds 3% Attack and Max HP and a little Attack speed, Crit chance, Crit damage and Armor. Training Hall, gear and the run's cards each multiply Attack, Max HP, Armor and Regen on top.</p>`;
-    const body = tab === 'team' ? this.stxTeamHTML(ev, since, opt) : tab === 'other' ? this.stxOtherHTML(ev, opt) : this.stxRowsHTML(HERO_ROWS, ev, since) + danger;
-    return `${head}<div class="rr-tabs stx-tabs">${tabs}</div><div class="stx-body">${body}</div>`;
+    return tab === 'team' ? this.stxTeamHTML(ev, since, opt) : tab === 'other' ? this.stxOtherHTML(ev, opt) : this.stxRowsHTML(HERO_ROWS, ev, since) + danger;
   },
   // (Dec 12, the owner's ask: tighter, every source lined up) a table: a stat a row, its total (▲ ▼ since last
   // time), then one column for each source, in the same order on every row; a source nobody uses here gets no column
@@ -188,13 +191,13 @@ export const StatsUI = {
     switch (act) {
       case 'stx-tab': {
         this.stxTab = el.dataset.t; Audio.play('click');
-        if (this.modalKind === 'pause') this.openPause(); else this.renderStats();
+        if (this.modalKind === 'pause') this.openPause(); else this.showBag();
         return true;
       }
       case 'stx-hero': {
         this.stxHero = el.dataset.h; Audio.play('click');
         this.stxSince = null; // (▲ ▼ are only for the hero the screen opened on)
-        this.renderStats();
+        this.showBag();
         return true;
       }
       default: return false;
