@@ -67,6 +67,11 @@ export const BRED_LV_MAX = 25;
 export const bredLevel = (a, b) => Math.max(1, Math.min(BRED_LV_MAX, Math.round(((a?.level || 1) + (b?.level || 1)) / 2)));
 // (1.45) the chance a survivalmon passes each of its skills when it breeds: even, unless m.give (0-1, the chance of its
 // first skill) says otherwise; nothing sets m.give yet (an item may, later)
+// (1.48) Heirloom Charms, earned in Tower Defense (td_data.js): Meta.data.tdCharms[tier] = how many you hold. One on a
+// parent makes it pass the skill you pick 60% (I), 70% (II) or 80% (III) of the time instead of 50%. It stays on that
+// survivalmon (m.charm = { t, k }: tier, which skill) and sets m.give; only a higher tier can go on one that has one.
+export const charmsHeld = (t) => Meta.data.tdCharms?.[t] || 0;
+export const charmSplit = (t) => 0.5 + 0.1 * t;
 export function giveOdds(m) {
   const n = m.skills.length;
   if (n === 2 && typeof m.give === 'number') { const g = Math.max(0, Math.min(1, m.give)); return [g, 1 - g]; }
@@ -86,6 +91,14 @@ const empty = () => ({
 });
 
 // Skills a newly caught or hatched survivalmon of this species rolls.
+// (1.45) A breed's egg bought or won (not bred): its own skill and one from each of its two parents, like one bred at
+// the Hatchery from fresh parents of the two basic mons it comes from. The same skill twice: one, a tier higher.
+export function breedEggSkills(sp, odds = BASE_ODDS) {
+  const any = (list) => list[Math.floor(Math.random() * list.length)];
+  const [ia, ib] = SPECIES[sp].pair.map((ps) => ({ ...any(rollSkills(ps, { odds })) }));
+  const same = ia.k === ib.k && (ia.k === 'u' ? ia.sp === ib.sp : ia.id === ib.id);
+  return [{ k: 'u', sp, t: rollSkills(sp, { odds })[0].t }, ...(same ? [{ ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1) }] : [ia, ib])];
+}
 export function rollSkills(species, { minTier = 0, maxTier = 4, odds = BASE_ODDS } = {}) {
   const t = () => Math.max(minTier, Math.min(maxTier, rollTier(odds)));
   return [{ k: 'u', sp: species, t: t() }, { k: 'p', id: rollPassive(), t: t() }];
@@ -524,6 +537,16 @@ export const Box = {
     this.data.starUps = (this.data.starUps || 0) + 1;
     this.save();
     return mon.stars;
+  },
+
+  // (1.48) put an Heirloom Charm of tier t on survivalmon `mon`, pushing its skill k (0 or 1); true if it went on
+  useCharm(mon, k, t) {
+    if (!mon || mon.skills?.length !== 2 || !(k === 0 || k === 1) || !charmsHeld(t) || (mon.charm?.t || 0) >= t) return false;
+    Meta.data.tdCharms[t]--;
+    mon.charm = { t, k };
+    mon.give = k === 0 ? charmSplit(t) : 1 - charmSplit(t);
+    this.save(); Meta.save();
+    return true;
   },
 
   // ---------------------------------------------------------- Ranch training (offline)

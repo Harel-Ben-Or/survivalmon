@@ -17,6 +17,19 @@ export const OFF_RUNS = 1.5; // what 12 hours pay, in full runs
 const RUN = { coins: 8000, spirit: 700, mats: { wood: 31, stone: 22, clay: 19, iron: 8 } };
 const SAVE_EVERY = 30000;
 
+// What k full 8:00 runs pay at your furthest gate (or Depth), with your coin and material bonuses (whole numbers).
+// (1.48) Tower Defense pays its wins with it too.
+export function runPay(k) {
+  const { m } = Offline.where(), hb = Meta.heroTeamBonus(Meta.hero) || {};
+  const mats = {};
+  for (const [key, n] of Object.entries(RUN.mats)) mats[key] = Math.floor(n * m.mats * (1 + (hb.mats || 0)) * k);
+  return {
+    coins: Math.floor(RUN.coins * m.coins * Meta.coinMult() * (1 + (hb.coins || 0)) * k),
+    spirit: Math.floor(RUN.spirit * m.spirit * k),
+    mats,
+  };
+}
+
 export const Offline = {
   // once a second from Game.update (not while loading). Returns the seconds just added, if the game was away.
   tick(now = Date.now()) {
@@ -46,16 +59,7 @@ export const Offline = {
     return { name: gateName(t), tier: t, m: tierMult(t) };
   },
   // what `secs` away pays (whole numbers)
-  pay(secs = this.secs) {
-    const { m } = this.where(), hb = Meta.heroTeamBonus(Meta.hero) || {}, k = (secs / OFF_MAX) * OFF_RUNS;
-    const mats = {};
-    for (const [key, n] of Object.entries(RUN.mats)) mats[key] = Math.floor(n * m.mats * (1 + (hb.mats || 0)) * k);
-    return {
-      coins: Math.floor(RUN.coins * m.coins * Meta.coinMult() * (1 + (hb.coins || 0)) * k),
-      spirit: Math.floor(RUN.spirit * m.spirit * k),
-      mats,
-    };
-  },
+  pay(secs = this.secs) { return runPay((secs / OFF_MAX) * OFF_RUNS); },
   // gives it all and empties the reward; returns what it gave (or null)
   claim() {
     if (!this.ready) return null;

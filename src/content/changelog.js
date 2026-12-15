@@ -8,6 +8,18 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.48', date: '15 Dec 2026',
+    notes: [
+      { h: '🏰 Tower Defense: endless levels', t: 'Tower Defense now has levels that go on and on, round six maps like the gates: Leafy Meadow, Lakelands, Stony Quarry, Ember Fields, Windy Highlands and Blossom Glades, each with its own road and its own creature in the waves. Win a level to open the next. Level 1 is much tougher than before, and every level after is 25% tougher. A win gives 1 to 3 stars, by the lives you have left.' },
+      { h: '🫐 More berries, more towers', t: 'Summons are cheaper (15 berries, then 2 more each), creatures give 3 times the berries, and every wave you clear gives a berry bonus. There are more creatures in each wave, coming closer together, so fill the road with towers. You can play at 1x, 2x or 3x speed, and the next wave\'s creatures show at the top.' },
+      { h: '🗼 A new Watchtower', t: 'Pick your 5 basic mons in a small list at the side. Your team and every breed it can merge into show big, with an i on each to read its skill and numbers. A breed\'s card shows its parents and its level 1, 2 and 3 forms side by side. Tap another basic mon with a full team to see how many hatched breeds you would have if you swapped it in.' },
+      { h: '🪙 Tower upgrades', t: 'Spend mon coins in the Watchtower\'s new Upgrades section, from your very first game: each level gives that basic mon\'s towers and every breed with it +10% Attack, up to Lv 100. A breed\'s tower level is its two parents\' levels added up, so Emberpup Lv 7 and Voltowl Lv 4 make a Lv 11 breed tower. Every card in the Watchtower shows its tower level. Mon coins still buy stars too.' },
+      { h: '⚖️ Fairer towers', t: 'Every kind of attack is now about as strong as the others on the board: pools and dust clouds were far ahead, rolling and lightning towers far behind. Towers that help their neighbours now really do what their skill says (faster attacks, roots, dazes, more berries), freezes work on every kind of hit, a creature can be knocked back only once a second, and a few towers that stood out were evened out.' },
+      { h: '💰 Better rewards', t: 'A win now pays like an 8:00 run at your furthest gate (coins, Spirit Drops and materials), plus 10% for each level above 1. A loss pays for the waves you cleared, the later ones worth the most. The first win of every level gives an egg and Skyfall Shards.' },
+      { h: '📿 Heirloom Charms', t: 'Tower Defense now gives Heirloom Charms: one for every 30 waves you clear, and one a tier higher for every won level. Put one on a parent in the Hatchery and pick one of its two skills: it passes that skill 60%, 70% or 80% of the time, by the charm\'s tier, instead of 50/50.' },
+    ],
+  },
+  {
     v: '1.47', date: '14 Dec 2026',
     notes: [
       { h: '🔘 One button shape', t: 'Every button with words is now round at the ends, and every ✕ is a circle, in every menu. The pause and bag buttons in a run are round too, like Action and Dash. Before, some menus had square buttons and square ✕s and others round ones.' },

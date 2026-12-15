@@ -1,25 +1,51 @@
-// Tower Defense screens (td/td.js runs the board): a thin strip on top (lives, berries, wave, pause),
-// the bar of your 5 basic mons along the bottom (drag one onto the board to summon it; it lights up
-// when you have the berries, grey when not), Go and 2x beside it, the Watchtower page (pick a map and
-// 5 basic mons) and the end screen. Rewards are paid here (tdRewards).
+// Tower Defense screens (td/td.js runs the board): a thin strip on top (lives, berries, the level, wave, pause),
+// the bar of your 5 basic mons along the bottom (drag one onto the board to summon it; it lights up when you have the
+// berries, grey when not), 1x 2x 3x and Go beside it, the Watchtower page and the end screen. Rewards are paid here
+// (tdRewards). (1.48, the user's idea) The Watchtower: a small picker of the basic mons at the side, your team and the
+// breeds it makes big, an i on each for its skill and numbers; the level card opens the level chart; a second
+// section upgrades towers with mon coins.
 import { SPECIES, TYPES, STONE_OF, BASE_IDS, breedResult } from '../content/species.js';
 import { artURL } from '../gfx/art.js';
 import { iconURL } from '../gfx/assets.js';
 import { Audio } from '../core/audio.js';
 import { TILE } from '../world/world.js';
-import { Box, rollSkills } from '../systems/collection.js';
+import { TileGround } from '../world/tileground.js';
+import { Box, charmsHeld, breedEggSkills } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { Shrine } from '../systems/shrine.js';
+import { runPay } from '../systems/offline.js';
+import { coinURL } from '../systems/monweapons.js';
 import { STONES } from '../content/species.js';
-import { TD_MAPS, TD_WAVES, NEED_BASICS, TD_REWARD } from '../td/td_data.js';
+import {
+  TD_MAPS, TD_MAP_ORDER, TD_WAVES, NEED_BASICS, TD_REWARD, levelMap, levelRound, levelName, levelHp, starsFor, NATIVE_NAME,
+  TOWER_UP, CHARM_WAVES, CHARM_SPLIT, charmTier, tdWave, EARLY_BONUS, START_BERRIES,
+} from '../td/td_data.js';
 import { TD_TEXT } from '../td/td_text.js';
-import { tdLevel, tdBasics, tdOpen, mergeResult, tdStats, tdUnlocked } from '../td/td.js';
+import { tdLevel, tdBasics, mergeResult, tdStats, tdUnlocked, tdLevels, tdTopLevel, tdUpLevel, tdUpCost, tdUpOf, tdBuyUp, Board, BW, BH } from '../td/td.js';
 import { xBtn } from './xbtn.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
-const HIT = { shooter: 'Medium', zapper: 'Medium', slam: 'Short, all around', aura: 'Short, all around', lobber: 'Long, onto the road', roller: 'Rolls down the road', support: 'The towers next to it' };
+const img = (src, cls = '') => `<img class="px ${cls}" src="${src}" alt="" draggable="false">`;
+const HIT = { shooter: 'Medium reach', zapper: 'Medium reach', slam: 'Short, all around', aura: 'Short, all around', lobber: 'Long, onto the road', roller: 'Rolls down the road', support: 'Helps the towers next to it' };
 const LEVEL_NAME = ['Basic mon', 'Level 1 breed', 'Level 2 breed', 'Level 3 breed'];
+const ROMAN = ['', 'I', 'II', 'III'];
+const SV = {
+  play: 'M4 2.5v11l9-5.5z', chev: 'M5.5 2.5 11 8l-5.5 5.5L4 12l4-4-4-4z', lock: 'M4.5 7V5a3.5 3.5 0 0 1 7 0v2h1v7h-9V7zm1.8 0h3.4V5a1.7 1.7 0 0 0-3.4 0z',
+  star: 'M8 1.2l2 4.3 4.7.5-3.5 3.2 1 4.6L8 11.5l-4.2 2.3 1-4.6L1.3 6l4.7-.5z', pause: 'M4 2.5h3v11H4zm5 0h3v11H9z',
+  tower: 'M4 1.5h2v2h1.2v-2h1.6v2H10v-2h2v4l-1 1V13h1.5v1.5h-9V13H5V6.5l-1-1z', up: 'M8 2l5.5 6H10v6H6V8H2.5z',
+};
+const sv = (k, c = 'currentColor', s = 12) => `<svg viewBox="0 0 16 16" width="${s}" height="${s}" fill="${c}" aria-hidden="true"><path d="${SV[k]}"/></svg>`;
+const starRow = (n, s = 10) => `<span class="tw-st" aria-label="${n} of 3 stars">${[0, 1, 2].map((i) => sv('star', i < n ? '#ffd84a' : 'rgba(255,255,255,.18)', s)).join('')}</span>`;
+const ib = (k, id, lbl) => `<button class="tw-i" data-mact="td-i" data-k="${k}" data-id="${id}" aria-label="About ${esc(lbl)}">i</button>`;
+// (1.48) a tower's upgrade level as a pill: a basic mon's own level; a breed's two parents' levels added up
+const lvPill = (id, cls = '') => { const n = tdUpOf(id); return `<i class="tw-lvb ${n ? '' : 'z'} ${cls}" aria-label="Tower Lv ${n}">Lv ${n}</i>`; };
+const upFrom = (id) => { const sp = SPECIES[id], [a, b] = sp.pair || [sp.line || id, sp.line || id]; return a === b ? `${esc(SPECIES[a].name)} ${tdUpLevel(a)} ×2` : `${esc(SPECIES[a].name)} ${tdUpLevel(a)} + ${esc(SPECIES[b].name)} ${tdUpLevel(b)}`; };
+const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : n.toLocaleString());
+// (1.48) the Heirloom Charm's picture (a stand-in until its own art) with its tier
+export const charmPic = (t, s = 2) => icon(['ring', 'ring', 'ring', 'ring'][t] || 'ring', s);
+const charmTag = (t) => `<span class="tw-cht t${t}">${img(charmPic(t))}<b>${ROMAN[t]}</b></span>`;
+
 // A tower's skill line: its own, or its level 1 breed's (a level 2 or 3 breed: the same, stronger)
 // A tower's level 1 breed (or itself: a basic mon or a level 1 breed)
 function tdRoot(id) {
@@ -45,8 +71,32 @@ function teamBreeds(ids) {
   }
   return out;
 }
-// how many unlocked breeds (counting their level 2 and 3 forms) a list of breeds holds
-const breedScore = (list) => list.reduce((n, o) => n + (o.ok ? 1 + o.forms.filter((f) => f.ok).length : 0), 0);
+const readyCount = (ids) => teamBreeds(ids).filter((o) => o.ok).length;
+
+// a map's board as a small picture (the real ground and road), made once
+const thumbs = {};
+function mapThumb(g, id) {
+  if (thumbs[id]) return thumbs[id];
+  const tg = g.tileGround;
+  if (!tg) return '';
+  const b = new Board(TD_MAPS[id]), G = new TileGround(tg.cfg, tg.sheets, tg.grass);
+  G.attach(b);
+  const c = document.createElement('canvas'); c.width = BW; c.height = BH;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  G.draw(x, { x: 0, y: 0 }, { w: BW, h: BH });
+  return (thumbs[id] = c.toDataURL('image/jpeg', 0.8));
+}
+// (1.48) the same picture as a class (made once in a <style>), so a chart of many levels doesn't repeat it in every cell
+const thumbCls = {};
+function mapCls(g, id) {
+  if (thumbCls[id]) return thumbCls[id];
+  const url = mapThumb(g, id);
+  if (!url) return '';
+  const st = document.createElement('style');
+  st.textContent = `.tdm-${id}{background-image:url(${url})}`;
+  document.head.appendChild(st);
+  return (thumbCls[id] = `tdm-${id}`);
+}
 
 export const TDUI = {
   // ------------------------------------------------------------ the Watchtower page
@@ -56,80 +106,218 @@ export const TDUI = {
       this.page('watchtower', `<p class="pg-note">The Watchtower opens once you have ${NEED_BASICS} different basic mons. You have ${own.length} of ${NEED_BASICS}.</p>`, { title: 'Watchtower' });
       return;
     }
-    const sel = (this.tdSel ||= new Set((Meta.data.tdPicks || []).filter((id) => own.includes(id))));
-    // all your basic mons as small tiles (a tick on the picked ones; a green +n: the unlocked breeds it
-    // would add to the team you've picked so far); the one you tapped last shows its skill in the line below
-    const picked = [...sel];
-    const adds = (id) => breedScore(teamBreeds(sel.has(id) ? picked : [...picked, id]).filter((o) => o.a === id || o.b === id));
-    const tiles = own.map((id) => {
-      const sp = SPECIES[id], on = sel.has(id), n = picked.length || on ? adds(id) : 0;
-      return `<button class="tdp ${on ? 'on' : ''} ${this.tdInfo === id ? 'focus' : ''}" data-mact="td-pick" data-id="${id}" style="--c:${TYPES[sp.type].color}" aria-pressed="${on}">
-        <img class="px" src="${artURL('creature', id)}" alt=""><span class="tdp-name">${esc(sp.name)}</span>
-        ${on ? '<i class="tdp-ck">✓</i>' : ''}${n ? `<i class="tdp-n" title="${on ? `Part of ${n} unlocked breed${n === 1 ? '' : 's'} in this team` : `+${n} unlocked breed${n === 1 ? '' : 's'} with your team`}">${on ? n : `+${n}`}</i>` : ''}</button>`;
-    }).join('');
-    const fid = own.includes(this.tdInfo) ? this.tdInfo : null, fsp = fid && SPECIES[fid];
-    const fn = fid ? adds(fid) : 0;
-    const info = fid ? `<div class="tdp-info panel"><img class="px" src="${artURL('creature', fid)}" alt="">
-        <div><b>${esc(fsp.name)}</b> <span class="rar type-pill" style="background:${TYPES[fsp.type].color}">${TYPES[fsp.type].name}</span> <b>${esc(fsp.unique?.name || '')}:</b> ${esc(TD_TEXT[fid] || '')}
-        <span class="tdp-meta">Hit area: ${HIT[fsp.arch]}${fn ? ` · ${sel.has(fid) ? `part of ${fn} unlocked breed${fn === 1 ? '' : 's'} in this team` : `+${fn} unlocked breed${fn === 1 ? '' : 's'} with your team`}` : picked.length ? ' · no unlocked breeds with this team' : ''}</span></div></div>`
-      : '<div class="tdp-info panel tdp-hint">Pick 5 basic mons to bring: tap one to pick it and see its skill. On the road, drag one onto the board to summon it, and drop one tower on another to merge them into a breed you have unlocked.</div>';
-    const best = Meta.data.tdBest?.meadow || 0, sv = Meta.data.tdSave;
-    const cont = sv ? `<div class="td-map panel td-continue"><b>A run in progress</b><span>wave ${sv.wave} cleared · ${sv.lives} lives · ${sv.towers.length} towers</span><button class="btn small" data-mact="td-continue">Continue</button></div>` : '';
-    const map = `<div class="td-map panel"><b>${TD_MAPS.meadow.name}</b><span>30 waves · 20 lives${best ? ` · best: wave ${best}` : ''}</span></div>`;
-    // the breeds this team can make: unlocked ones bright, the rest dim with a lock
-    let breeds = '';
-    if (picked.length) {
-      const list = teamBreeds(picked).sort((x, y) => (y.ok - x.ok) || (breedScore([y]) - breedScore([x])));
-      const img = (id, ok, cls) => `<img class="px ${cls} ${ok ? '' : 'off'}" src="${artURL('creature', id)}" alt="" title="${esc(SPECIES[id].name)}">`;
-      const items = list.filter((o) => o.ok).map((o) => `<div class="tdb ${o.ok ? 'ok' : 'off'}">
-          ${img(o.id, o.ok, 'tdb-main')}
-          <div class="tdb-txt"><b>${o.ok ? '' : '🔒 '}${esc(SPECIES[o.id].name)}</b><small>${esc(SPECIES[o.a].name)} + ${esc(SPECIES[o.b].name)}</small>
-          <div class="tdb-forms">${o.forms.map((f, i) => `<span class="arr">›</span>${img(f.id, f.ok, 'tdb-form')}<i>L${i + 2}</i>`).join('')}</div></div>
-        </div>`).join('');
-      const have = list.filter((o) => o.ok).length;
-      const locked = list.filter((o) => !o.ok);
-      const lockRow = locked.length ? `<div class="td-breeds-locked"><span>🔒 Still locked:</span>${locked.map((o) => `<img class="px off" src="${artURL('creature', o.id)}" alt="" title="${esc(SPECIES[o.id].name)} (${esc(SPECIES[o.a].name)} + ${esc(SPECIES[o.b].name)})">`).join('')}</div>` : '';
-      breeds = `<div class="td-breeds panel"><div class="td-breeds-head"><b>Breeds this team can make</b><span>${have} of ${list.length} unlocked · ${breedScore(list)} towers counting level 2 and 3</span></div>${have ? `<div class="td-breeds-list">${items}</div>` : '<div class="td-breeds-none">None unlocked yet with this team. Breed them in the Hatchery, or swap a mon.</div>'}${lockRow}</div>`;
+    const sv0 = Meta.data.tdSave, top = tdTopLevel();
+    if (!this.tdTeam) this.tdTeam = (sv0?.picks || Meta.data.tdPicks || []).filter((id) => own.includes(id)).slice(0, 5);
+    if (!this.tdLv) this.tdLv = sv0 ? sv0.level || 1 : top;
+    this.tdLv = Math.max(1, Math.min(top, this.tdLv));
+    const sec = this.tdSec || 'defend';
+    // (1.48) open from the first visit: the dot counts the basic mons whose next tower level you can pay for now
+    const canUp = BASE_IDS.filter((id) => { const c = tdUpCost(id); return c !== null && Box.speciesCoins(id) >= c; }).length;
+    const rail = `<nav class="u5-rail" aria-label="Watchtower sections">
+      <button class="${sec === 'defend' ? 'on' : ''}" data-mact="td-sec" data-s="defend" aria-pressed="${sec === 'defend'}">${sv('tower', 'currentColor', 22)}<span>Defend</span></button>
+      <button class="${sec === 'up' ? 'on' : ''}" data-mact="td-sec" data-s="up" aria-pressed="${sec === 'up'}">${img(coinURL(this.tdTeam[0] || own[0]))}<span>Upgrades</span>${canUp ? `<i class="u5-dot">${canUp}</i>` : ''}</button></nav>`;
+    if (sec === 'up') this.page5('watchtower', { title: 'Tower upgrades', mid: '<span class="u5-mu">paid with mon coins</span>', grid: this.tdUpGrid(), panel: this.tdUpPanel(), rail });
+    else this.page5('watchtower', { title: 'Watchtower', mid: '', grid: this.tdPicker(own), panel: this.tdMain(), rail });
+    const pg = this.el.select.querySelector('.pg');
+    pg.classList.add(sec === 'up' ? 'twu' : 'twc');
+    // what's open on top: the level chart or an i card
+    const P = this.tdPop;
+    if (P) {
+      const html = P.k === 'chart' ? this.tdChart() : P.k === 'charm' ? this.tdCharmCard() : P.k === 'breed' ? this.tdBreedCard(P.id) : this.tdMonCard(P.id);
+      pg.insertAdjacentHTML('beforeend', `<div class="tc-dim" data-mact="td-x"></div><div class="tc-pop ${P.k === 'chart' ? 'chart' : ''}" role="dialog">${xBtn('data-mact="td-x"', { label: 'Close' }).replace('class="', 'class="tw-x ')}${html}</div>`);
     }
-    this.page('watchtower', `${cont}${map}<div class="tdp-grid">${tiles}</div>${info}${breeds}`, {
-      title: 'Watchtower', chips: `<span class="pg-chip">${sel.size} / 5 picked</span>`,
-      foot: `<button class="btn go-btn" data-mact="td-start" ${sel.size === 5 ? '' : 'disabled'}>${sel.size === 5 ? 'Defend the road' : `Pick ${5 - sel.size} more`}</button>`,
-    });
+  },
+  // the basic mons as small tiles: gold frame = in the team, a lock = never had one
+  tdPicker(own) {
+    const team = this.tdTeam;
+    return `<div class="tc-pk">${BASE_IDS.map((id) => {
+      const sp = SPECIES[id], k = team.indexOf(id), off = !own.includes(id);
+      return `<button class="tc-p ${k >= 0 ? 'on' : ''} ${off ? 'off' : ''} ${this.tdPop?.id === id && this.tdPop.k === 'swap' ? 'focus' : ''}" ${off ? 'disabled' : `data-mact="td-pick" data-id="${id}"`} style="--c:${TYPES[sp.type].color}" aria-pressed="${k >= 0}" aria-label="${esc(sp.name)}${off ? ': not caught yet' : ''}">${img(artURL('creature', id))}${off ? `<i class="tw-lk">${sv('lock', '#c8d3d0', 9)}</i>` : tdUpLevel(id) ? `<i class="tc-pl">${tdUpLevel(id)}</i>` : ''}</button>`;
+    }).join('')}</div><div class="tc-pkh">${team.length < 5 ? `Tap ${5 - team.length} more to bring them.` : 'Tap one to read it and swap it in.'}</div>`;
+  },
+  // your team, the breeds it makes, the level, the charm and Go
+  tdMain() {
+    const team = this.tdTeam, hi = this.tdPop?.k === 'mon' && team.includes(this.tdPop.id) ? this.tdPop.id : null;
+    const card = (id) => {
+      const sp = SPECIES[id], L = tdUpLevel(id);
+      return `<div class="tc-tc ${hi === id ? 'hi' : ''}" style="--c:${TYPES[sp.type].color}">${lvPill(id, 'tc-ul')}${ib('mon', id, sp.name)}
+        ${img(artURL('creature', id), 'tc-big')}<b>${esc(sp.name)}</b><span class="tc-sk">${esc(sp.unique?.name || '')}</span><span class="tc-ha">${HIT[sp.arch] || ''}</span></div>`;
+    };
+    const gaps = Array.from({ length: 5 - team.length }, () => '<div class="tc-tc gap"><span>Pick a basic mon on the left</span></div>').join('');
+    const list = teamBreeds(team).sort((x, y) => y.ok - x.ok), okN = list.filter((o) => o.ok).length;
+    const bcard = (o) => `<div class="tc-bc ${o.ok ? '' : 'lock'} ${hi ? (o.a === hi || o.b === hi ? 'hi' : 'dim') : ''}"><span class="tc-bp">${img(artURL('creature', o.id))}${lvPill(o.id)}</span><span><b>${esc(SPECIES[o.id].name)}</b><small>${img(artURL('creature', o.a))}${img(artURL('creature', o.b))}${o.ok ? '' : `<em>${sv('lock', '#93ada9', 10)}</em>`}</small></span>${ib('breed', o.id, SPECIES[o.id].name)}</div>`;
+    const breeds = list.length ? `<div class="tc-bg">${list.map(bcard).join('')}</div>` : '<div class="tc-none">Pick your team on the left: the breeds they can merge into show here.</div>';
+    // the level, or the game you left
+    const L = this.tdLv, lv = tdLevels()[L] || {}, sv0 = Meta.data.tdSave;
+    const cont = sv0 && (sv0.level || 1) === L && sv0.picks.length === team.length && sv0.picks.every((id) => team.includes(id));
+    const m = levelMap(L);
+    const level = `<button class="tw-lv" data-mact="td-chart" aria-label="Level ${L}: pick a level"><span class="tw-lvp ${mapCls(this.g, m)}"></span>
+      <span class="tw-lvc"><span class="tw-lvt"><b>Level ${L}</b>${starRow(lv.st || 0, 11)}</span><span class="tw-lvm">${esc(levelName(L))}</span>
+      <span class="tw-lvx">${cont ? `<span class="tw-lvg">wave ${sv0.wave} cleared · ${sv0.lives} lives</span>` : `<span>health <b>x${levelHp(L).toFixed(1)}</b></span><span>${lv.best ? `best: wave ${lv.best}` : `${NATIVE_NAME[TD_MAPS[m].native]} come too`}</span>`}</span></span>
+      ${sv('chev', '#93ada9', 12)}</button>`;
+    const bank = Meta.data.tdWaveBank || 0, held = [1, 2, 3].reduce((n, t) => n + charmsHeld(t), 0);
+    const charm = `<div class="tc-cm">${img(charmPic(1))}<span><b>${bank}/${CHARM_WAVES}</b><i><i style="width:${(100 * bank) / CHARM_WAVES}%"></i></i>${held ? `<small>${held} held</small>` : ''}</span>${ib('charm', 'charm', 'Heirloom Charm')}</div>`;
+    const go = team.length < 5 ? `<button class="u5-b y u5-go" disabled>Pick ${5 - team.length} more</button>`
+      : `<button class="u5-b y u5-go" data-mact="td-start">${sv('play')}${cont ? `Continue Level ${L}` : `Defend Level ${L}`}</button>`;
+    return `<div class="u5-l">Your team<span class="u5-sp"></span>tap <i class="tw-ik">i</i> to read a skill</div>
+      <div class="tc-tm">${team.map(card).join('')}${gaps}</div>
+      <div class="u5-l">Breeds they make${list.length ? ` <b class="tc-cnt">${okN} of ${list.length}</b>` : ''}<span class="u5-sp"></span>merge two towers on the board</div>
+      ${breeds}
+      <div class="tc-ft">${level}${charm}${go}</div>`;
+  },
+  // a tower's numbers as chips (and what its parents' upgrades add)
+  tdChips(id) {
+    const up = tdUpOf(id);
+    return `<div class="tc-st">${tdStats(id).filter(([, v]) => v !== '-').map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}<span><b>${HIT[SPECIES[id].arch] || ''}</b></span>${up ? `<span class="up">Tower Lv ${up} <b>Attack +${Math.round(up * TOWER_UP.bonus * 100)}%</b></span>` : ''}</div>`;
+  },
+  tdHead(id) {
+    const sp = SPECIES[id], pills = (sp.types || [sp.type]).map((t) => `<span class="tw-ty" style="background:${TYPES[t].color}">${TYPES[t].name}</span>`).join('');
+    return `<div class="tc-ph">${img(artURL('creature', id))}<div><div class="tc-pt"><b class="tc-pn">${esc(sp.name)}</b>${pills}<span class="tc-lvn">${LEVEL_NAME[tdLevel(id)]}</span></div>
+      <div class="tc-skl"><b>${esc(SPECIES[tdRoot(id)].unique?.name || sp.unique?.name || 'Skill')}:</b> ${esc(tdSkillLine(id))}</div></div></div>`;
+  },
+  // i on a basic mon (or a tap on one in the picker): its skill and numbers, the breeds it makes with your team, and
+  // for one not in the team, who to swap it in for (with how many hatched breeds the team would have then)
+  tdMonCard(id) {
+    const team = this.tdTeam, inTeam = team.includes(id);
+    const rows = (inTeam ? team : team.slice(0, 5)).map((p) => {
+      const b = breedResult(p, id); if (!b || !SPECIES[b]) return '';
+      const ok = tdUnlocked(b);
+      return `<div class="tc-mr ${ok ? '' : 'lock'}">${img(artURL('creature', id))}+${img(artURL('creature', p))}<span class="tc-eq">=</span>${img(artURL('creature', b), 'b')}<b>${esc(SPECIES[b].name)}</b>${lvPill(b, 'in')}${ok ? '' : `<em>${sv('lock', '#93ada9', 10)}</em>`}${ib('breed', b, SPECIES[b].name)}</div>`;
+    }).join('');
+    let swap = '';
+    if (!inTeam && team.length >= 5) {
+      const now = readyCount(team);
+      swap = `<div class="u5-l">Swap it in for<span class="u5-sp"></span>hatched breeds: ${now} now, after the swap</div><div class="tc-sw">${team.map((p) => {
+        const n = readyCount(team.map((x) => (x === p ? id : x))), d = n - now;
+        return `<button class="tc-swb" data-mact="td-swap" data-out="${p}" data-in="${id}">${img(artURL('creature', p))}<span><b>${esc(SPECIES[p].name)}</b><small class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${n}${d ? ` (${d > 0 ? '+' : ''}${d})` : ' (same)'}</small></span></button>`;
+      }).join('')}</div>`;
+    }
+    const L = tdUpLevel(id);
+    return `${this.tdHead(id)}${this.tdChips(id)}${swap}
+      <div class="u5-l">${inTeam ? 'Merges with your team' : 'Would merge with your team'}<span class="u5-sp"></span><button class="tc-lnk" data-mact="td-upgo" data-id="${id}">${img(coinURL(id))}Tower Lv ${L}${tdUpCost(id) !== null ? ' · upgrade' : ''}</button></div>
+      <div class="tc-mg">${rows || '<span class="u5-mu">Pick your team first.</span>'}</div>`;
+  },
+  // i on a breed: its skill, its parents and its level 1, 2 and 3 forms side by side
+  tdBreedCard(b) {
+    const sp = SPECIES[b], [a, c] = sp.pair || [sp.line, sp.line], forms = [b, sp.evo, SPECIES[sp.evo]?.evo].filter((f) => f && SPECIES[f]);
+    const st = forms.map((f) => tdStats(f)), ok = tdUnlocked(b);
+    return `${this.tdHead(b)}
+      <div class="tc-from"><span>Made from</span>${img(artURL('creature', a))}<b>${esc(SPECIES[a].name)}</b>${lvPill(a)}+${img(artURL('creature', c))}<b>${esc(SPECIES[c].name)}</b>${lvPill(c)}<span>=</span><b class="tc-tot">Tower Lv ${tdUpOf(b)}</b><button class="tc-lnk" data-mact="td-upgo" data-id="${a}">${img(coinURL(a))}upgrade</button></div>
+      ${ok ? '' : `<div class="tc-lockn">${sv('lock', '#c8d3d0', 11)} Not hatched yet: breed a ${esc(sp.name)} in the Hatchery to merge it here.</div>`}
+      <div class="u5-l">It grows: merge two of the same</div>
+      <div class="tc-gw" style="grid-template-columns: 92px repeat(${forms.length}, minmax(0, 1fr))"><span></span>${forms.map((f, i) => `<div class="tc-gc ${tdUnlocked(f) ? '' : 'lock'}">${img(artURL('creature', f))}<b>${esc(SPECIES[f].name)}</b><small>${LEVEL_NAME[i + 1]}</small></div>`).join('')}
+        ${st[0].map((row, r) => `<span class="tc-gk">${row[0]}</span>${st.map((x) => `<span class="tc-gv">${x[r][1]}</span>`).join('')}`).join('')}</div>`;
+  },
+  // i on the charm: what it does, how many you hold, how the next one comes
+  tdCharmCard() {
+    const bank = Meta.data.tdWaveBank || 0, top = tdTopLevel();
+    return `<div class="tc-ph">${img(charmPic(1))}<div><div class="tc-pt"><b class="tc-pn">Heirloom Charm</b><span class="tc-lvn">for the Hatchery</span></div>
+      <div class="tc-skl">Put one on a parent in the Hatchery and pick one of its two skills: it passes that skill more often in the egg it makes. Only a higher charm can go on a survivalmon that has one.</div></div></div>
+      <div class="tc-chs">${[1, 2, 3].map((t) => `<div class="tc-ch">${charmTag(t)}<span><b>${Math.round(CHARM_SPLIT[t] * 100)} / ${Math.round(100 - CHARM_SPLIT[t] * 100)}</b><small>you have ${charmsHeld(t)}</small></span></div>`).join('')}</div>
+      <div class="u5-l">How you get them</div>
+      <div class="tc-how"><span>Every <b>${CHARM_WAVES} waves</b> you clear, all games added up: <b>${ROMAN[charmTier(1, false)]}</b> on Levels 1 to 6, <b>${ROMAN[charmTier(7, false)]}</b> from Level 7.</span>
+        <span>A <b>won level</b> gives one instead: <b>${ROMAN[charmTier(1, true)]}</b> on Levels 1 to 6, <b>${ROMAN[charmTier(7, true)]}</b> from Level 7.</span></div>
+      <div class="tw-cm"><span class="tw-cmi">${img(charmPic(top > 6 ? 2 : 1))}</span><span class="tw-cmt"><b>Next charm</b> ${bank} / ${CHARM_WAVES} waves</span><span class="tw-cmb"><i style="width:${(100 * bank) / CHARM_WAVES}%"></i></span><span class="tw-cmh"></span></div>`;
+  },
+  // the level chart: the six maps across, their Lv 1, 2, 3... down, stars on each, the ones not open yet locked
+  tdChart() {
+    const top = tdTopLevel(), T = tdLevels(), rounds = Math.max(2, levelRound(top) + 1), cur = this.tdLv;
+    const cell = (L) => {
+      const open = L <= top, st = T[L]?.st || 0, m = levelMap(L);
+      return `<button class="tw-cc ${mapCls(this.g, m)} ${L === cur ? 'on' : ''} ${open ? '' : 'lock'}" ${open ? `data-mact="td-lv" data-l="${L}"` : 'disabled'} aria-label="Level ${L}${open ? '' : ', locked'}">
+        <b>${L}</b>${open ? starRow(st, 9) : `<i>${sv('lock', '#d0d8d5', 11)}</i>`}</button>`;
+    };
+    let rows = '';
+    for (let r = 1; r <= rounds; r++) rows += `<span class="tw-chr">Lv ${r}</span>${TD_MAP_ORDER.map((_, i) => cell((r - 1) * TD_MAP_ORDER.length + i + 1)).join('')}`;
+    return `<div class="tw-chh"><b>Levels</b><span>Win a level to open the next. Each one: creatures 25% tougher.</span></div>
+      <div class="tw-chg"><span></span>${TD_MAP_ORDER.map((id) => `<span class="tw-chm">${esc(TD_MAPS[id].name)}</span>`).join('')}${rows}</div>`;
+  },
+  // ------------------------------------------------------------ tower upgrades (mon coins)
+  tdUpGrid() {
+    const sel = this.tdUpId || this.tdTeam[0] || BASE_IDS[0];
+    this.tdUpId = sel;
+    return `<div class="u5-g tw-ug">${BASE_IDS.map((id) => {
+      const L = tdUpLevel(id), c = Box.speciesCoins(id), cost = tdUpCost(id), can = cost !== null && c >= cost;
+      return `<button class="tw-ut ${id === sel ? 'on' : ''}" data-mact="td-upsel" data-id="${id}" style="--c:${TYPES[SPECIES[id].type].color}" aria-pressed="${id === sel}" aria-label="${esc(SPECIES[id].name)}: tower Lv ${L}, ${c} coins">
+        ${img(artURL('creature', id))}<i class="tw-ul">Lv ${L}</i>${can ? '<i class="tw-uc"></i>' : ''}<span>${img(coinURL(id))}${short(c)}</span></button>`;
+    }).join('')}</div>`;
+  },
+  tdUpPanel() {
+    const id = this.tdUpId, sp = SPECIES[id], L = tdUpLevel(id), c = Box.speciesCoins(id), cost = tdUpCost(id), N = this.tdN || 1;
+    let n = 0, total = 0;
+    for (let l = L; n < N; n++, l++) { const k = l >= TOWER_UP.max ? null : 5 + 5 * l; if (k === null || total + k > c) break; total += k; }
+    const pc = (x) => `+${Math.round(x * TOWER_UP.bonus * 100)}%`;
+    const team = this.tdTeam, uses = teamBreeds(team.includes(id) ? team : [...team.slice(0, 4), id]).filter((o) => o.a === id || o.b === id);
+    return `<div class="tw-uh">${img(artURL('creature', id), 'tw-ub')}<div><b class="tc-pn">${esc(sp.name)} towers</b><div class="tw-ulv">Lv <b>${L}</b>${L < TOWER_UP.max ? ` <span>→ ${L + n || L + 1}</span>` : ' (top)'}</div>
+        <div class="tw-ucn">${img(coinURL(id))}<b>${c.toLocaleString()}</b> ${esc(sp.name)} coins</div></div></div>
+      <div class="tc-skl">Each level: <b>+10% Attack</b> for ${esc(sp.name)} towers and every breed with ${esc(sp.name)} in it. A breed's tower level is its two parents' levels added up.</div>
+      <div class="u5-l tw-uul">${team.includes(id) ? 'In your team' : 'With your team'}<span class="u5-sp"></span>Tower Lv and Attack</div>
+      <div class="tw-uu">${[{ id, a: id, b: id, me: true }, ...uses].slice(0, 6).map((o) => `<span>${img(artURL('creature', o.id))}<b>${esc(SPECIES[o.id].name)}</b><em>Lv ${tdUpOf(o.id)} · ${pc(tdUpOf(o.id))}</em></span>`).join('')}</div>
+      <span class="u5-sp"></span>
+      <div class="tw-ubt">${[1, 10].map((k) => `<button class="u5-b ${k === N ? 'on' : ''} tw-un" data-mact="td-upn" data-n="${k}">×${k}</button>`).join('')}
+        <button class="u5-b y u5-go" data-mact="td-up" ${n ? '' : 'disabled'}>${cost === null ? 'At the top' : n ? `${sv('up')}Upgrade${n > 1 ? ` ×${n}` : ''} · ${img(coinURL(id))}${total.toLocaleString()}` : `Need ${cost} coins`}</button></div>`;
   },
   tdAct(act, t) {
-    if (act === 'td-pick') {
-      const id = t.dataset.id, sel = this.tdSel;
-      if (sel.has(id)) sel.delete(id); else if (sel.size < 5) sel.add(id);
-      this.tdInfo = id;
-      this.showWatchtower();
-      return true;
+    const own = tdBasics(), team = this.tdTeam || [];
+    switch (act) {
+      case 'td-pick': {
+        const id = t.dataset.id;
+        if (!own.includes(id)) return true;
+        const k = team.indexOf(id);
+        if (k >= 0) { team.splice(k, 1); this.tdPop = null; }
+        else if (team.length < 5) { team.push(id); this.tdPop = null; }
+        else this.tdPop = { k: 'swap', id }; // full: read it, and swap it in for one
+        Meta.data.tdPicks = [...team]; Meta.save();
+        break;
+      }
+      case 'td-swap': { const i = team.indexOf(t.dataset.out); if (i >= 0 && !team.includes(t.dataset.in)) team[i] = t.dataset.in; this.tdPop = null; Meta.data.tdPicks = [...team]; Meta.save(); break; }
+      case 'td-i': this.tdPop = { k: t.dataset.k, id: t.dataset.id }; break;
+      case 'td-x': this.tdPop = null; break;
+      case 'td-chart': this.tdPop = { k: 'chart' }; break;
+      case 'td-lv': this.tdLv = +t.dataset.l; this.tdPop = null; break;
+      case 'td-sec': this.tdSec = t.dataset.s; this.tdPop = null; if (this.tdSec === 'up') this.tip('td_upgrades'); break;
+      case 'td-upgo': this.tdSec = 'up'; this.tdUpId = t.dataset.id; this.tdPop = null; this.tip('td_upgrades'); break;
+      case 'td-upsel': this.tdUpId = t.dataset.id; break;
+      case 'td-upn': this.tdN = +t.dataset.n; break;
+      case 'td-up': { const n = tdBuyUp(this.tdUpId, this.tdN || 1); if (n) { Audio.play('levelup'); this.feed?.(`${SPECIES[this.tdUpId].name} towers Lv ${tdUpLevel(this.tdUpId)}`, '#ffe07a'); } break; }
+      case 'td-start': {
+        if (team.length !== 5) return true;
+        Meta.data.tdPicks = [...team];
+        const sv0 = Meta.data.tdSave, L = this.tdLv || 1;
+        const cont = sv0 && (sv0.level || 1) === L && sv0.picks.every((id) => team.includes(id));
+        if (!cont && sv0) {
+          // (1.48) the saved game ends as if you left it: paid for its waves
+          delete Meta.data.tdSave;
+          const got = this.tdRewards({ cleared: sv0.wave || 0, level: sv0.level || 1, won: false, lives: sv0.lives || 0, picks: sv0.picks, merged: sv0.merged || [], map: sv0.map });
+          const c = got.find((x) => /coins/.test(x.text));
+          this.feed?.(`Saved game ended: wave ${sv0.wave || 0}${c ? `, +${c.text}` : ''}`, '#ffe07a');
+        }
+        Meta.save();
+        this.tdPop = null;
+        if (this.g.touchMode) this.enterFullscreen();
+        this.g.startTD(cont ? sv0.picks : [...team], L, cont ? sv0 : null);
+        return true;
+      }
+      case 'td-continue': { const sv0 = Meta.data.tdSave; if (!sv0) return true; if (this.g.touchMode) this.enterFullscreen(); this.g.startTD(sv0.picks, sv0.level || 1, sv0); return true; }
+      case 'td-again': case 'td-next': {
+        const S = this.g.td, L = act === 'td-next' ? S.level + 1 : S.level;
+        this.closeModal(); this.g.modal = null; this.tdLv = L; this.g.startTD(S.picks, L);
+        return true;
+      }
+      case 'td-town': {
+        const g = this.g;
+        this.closeModal(); g.modal = null; g.td = null; g.toTown();
+        // back out of the Watchtower's door
+        const d = g.town?.doors.find((x) => x.id === 'watchtower'), P = g.player;
+        if (d && P) { P.x = d.x; P.y = d.y + 14; P.pets.forEach((p, i) => { p.x = P.x + (i % 2 ? -1 : 1) * 16; p.y = P.y + 6; }); g.snapCamera?.(); }
+        return true;
+      }
+      case 'td-resume': this.closeTDPause(); return true;
+      case 'td-leave': this.closeTDPause(); this.g.tdLeave(); return true;
+      default: return false;
     }
-    if (act === 'td-start') {
-      if (this.tdSel?.size !== 5) return true;
-      Meta.data.tdPicks = [...this.tdSel]; delete Meta.data.tdSave; Meta.save();
-      if (this.g.touchMode) this.enterFullscreen();
-      this.g.startTD([...this.tdSel], 'meadow');
-      return true;
-    }
-    if (act === 'td-continue') {
-      const sv = Meta.data.tdSave;
-      if (!sv) return true;
-      if (this.g.touchMode) this.enterFullscreen();
-      this.g.startTD(sv.picks, sv.map, sv);
-      return true;
-    }
-    if (act === 'td-again') { const S = this.g.td; this.closeModal(); this.g.modal = null; this.g.startTD(S.picks, S.map); return true; }
-    if (act === 'td-town') {
-      const g = this.g;
-      this.closeModal(); g.modal = null; g.td = null; g.toTown();
-      // back out of the Watchtower's door
-      const d = g.town?.doors.find((x) => x.id === 'watchtower'), P = g.player;
-      if (d && P) { P.x = d.x; P.y = d.y + 14; P.pets.forEach((p, i) => { p.x = P.x + (i % 2 ? -1 : 1) * 16; p.y = P.y + 6; }); g.snapCamera?.(); }
-      return true;
-    }
-    if (act === 'td-resume') { this.closeTDPause(); return true; }
-    if (act === 'td-leave') { this.closeTDPause(); this.g.tdLeave(); return true; }
-    return false;
+    this.showWatchtower();
+    return true;
   },
 
   // ------------------------------------------------------------ the run's screen
@@ -141,27 +329,29 @@ export const TDUI = {
       <div class="td-strip">
         <span class="td-lives"><b>♥</b> <span class="v">20</span></span>
         <span class="td-berries"><img class="px" src="${icon('berry')}" alt="Berries"> <span class="v">0</span></span>
+        <span class="td-lvn">Level ${S.level} · ${esc(levelName(S.level))}</span>
         <span class="td-wave">Wave <span class="v">0</span> / ${TD_WAVES}</span>
-        <button class="td-pause" aria-label="Pause">❚❚</button>
+        <button class="td-pause" aria-label="Pause">${sv('pause', 'currentColor', 13)}</button>
       </div>
+      <div class="td-next hidden"></div>
       <div class="feed td-feed"></div>
       <div class="td-bar">
-        <div class="td-price"><img class="px" src="${icon('berry')}" alt=""> <span class="v">20</span></div>
-        <div class="td-slots">${S.picks.map((id) => `<div class="td-slot" data-id="${id}"><img class="px" src="${artURL('creature', id)}" alt="${esc(SPECIES[id].name)}" draggable="false"></div>`).join('')}</div>
-        <div class="td-btns"><button class="td-speed">1x</button><button class="td-go btn">Go</button></div>
+        <div class="td-slots">${S.picks.map((id) => `<div class="td-slot" data-id="${id}"><img class="px" src="${artURL('creature', id)}" alt="${esc(SPECIES[id].name)}" draggable="false"><span class="td-pr"><img class="px" src="${icon('berry')}" alt=""><b>20</b></span></div>`).join('')}</div>
+        <div class="td-btns"><span class="td-speed" role="group" aria-label="Game speed">${[1, 2, 3].map((k) => `<button data-s="${k}" aria-pressed="false">${k}x</button>`).join('')}</span><button class="td-go btn">Go</button></div>
       </div>
       <div class="td-info hidden"></div>
       <div class="td-merge hidden"></div>`;
     this.el.hud.classList.remove('hidden');
     const q = (s) => this.el.hud.querySelector(s);
     this.tdH = {
-      lives: q('.td-lives .v'), berries: q('.td-berries .v'), wave: q('.td-wave .v'), price: q('.td-price .v'),
-      slots: [...this.el.hud.querySelectorAll('.td-slot')], go: q('.td-go'), speed: q('.td-speed'), info: q('.td-info'), merge: q('.td-merge'),
+      lives: q('.td-lives .v'), berries: q('.td-berries .v'), wave: q('.td-wave .v'), prices: [...this.el.hud.querySelectorAll('.td-pr b')], next: q('.td-next'),
+      slots: [...this.el.hud.querySelectorAll('.td-slot')], go: q('.td-go'), speed: [...this.el.hud.querySelectorAll('.td-speed button')], info: q('.td-info'), merge: q('.td-merge'),
     };
     this.h = { feed: q('.td-feed'), paused: { classList: { add() {}, remove() {} } } };
     q('.td-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.openTDPause(); });
     this.tdH.go.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); this.g.tdGo(); });
-    this.tdH.speed.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); const T = this.g.td; T.speed = T.speed === 1 ? 2 : 1; this.tdRefresh(); });
+    for (const b of this.tdH.speed) b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.g.td.speed = +b.dataset.s; Meta.data.tdSpeed = this.g.td.speed; this.tdRefresh(); });
+    if (Meta.data.tdSpeed) S.speed = Meta.data.tdSpeed; // the speed you played at last
     for (const el of this.tdH.slots) el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); this.tdDragStart({ species: el.dataset.id }, e); });
     this.tdBindBoard();
     this.tdRefresh();
@@ -170,12 +360,23 @@ export const TDUI = {
     const S = this.g.td, H = this.tdH;
     if (!S || !H || this.screen !== 'td') return;
     const price = this.g.tdPrice(), can = S.berries >= price;
-    H.lives.textContent = S.lives; H.berries.textContent = Math.floor(S.berries); H.wave.textContent = S.wave; H.price.textContent = price;
+    H.lives.textContent = S.lives; H.berries.textContent = Math.floor(S.berries); H.wave.textContent = S.wave;
+    for (const b of H.prices) b.textContent = price;
     for (const el of H.slots) el.classList.toggle('off', !can);
-    H.speed.textContent = `${S.speed}x`; H.speed.classList.toggle('on', S.speed > 1);
+    for (const b of H.speed) { const on = +b.dataset.s === S.speed; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     const go = S.state === 'ready' || S.state === 'break';
     H.go.disabled = !go;
-    H.go.textContent = S.state === 'ready' ? 'Go' : S.state === 'break' ? `Go +${10}` : `Wave ${S.wave}`;
+    H.go.textContent = S.state === 'ready' ? 'Go' : S.state === 'break' ? `Go +${EARLY_BONUS}` : `Wave ${S.wave}`;
+    // between waves: the next wave's creatures (each kind once)
+    const nx = go && S.wave < TD_WAVES ? S.wave + 1 : 0;
+    if (nx !== H.nextN) {
+      H.nextN = nx;
+      if (nx) {
+        const kinds = [...new Set(tdWave(nx, S.map).map(([t]) => t))].slice(0, 5);
+        H.next.innerHTML = `<b>Next</b>${kinds.map((t) => `<img class="px" src="${artURL('enemy', t)}" alt="">`).join('')}`;
+      }
+      H.next.classList.toggle('hidden', !nx);
+    }
   },
   tdFlashBerries() { const el = this.tdH?.berries?.parentElement; if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); },
 
@@ -291,53 +492,74 @@ export const TDUI = {
     g.modal = 'pause';
     this.openModal(`<div class="modal-box panel td-pause-box">${xBtn('data-mact="td-resume"', { label: 'Resume' })}
       <h2>Paused</h2>
-      <p>Wave ${g.td.wave} of ${TD_WAVES} · ${g.td.lives} lives left</p>
-      <p class="small">Leaving ends the run. You keep the rewards for the waves you cleared.</p>
-      <div class="loot-actions"><button class="btn" data-mact="td-resume">Resume</button><button class="btn secondary" data-mact="td-leave">Leave the run</button></div>
+      <p>Level ${g.td.level} · wave ${g.td.wave} of ${TD_WAVES} · ${g.td.lives} lives left</p>
+      <p class="small">Leaving ends the game. You keep the rewards for the waves you cleared.</p>
+      <div class="loot-actions"><button class="btn" data-mact="td-resume">Resume</button><button class="btn secondary" data-mact="td-leave">Leave</button></div>
     </div>`);
     this.modalKind = 'tdpause';
   },
   closeTDPause() { this.closeModal(); this.g.modal = null; },
 
   // ------------------------------------------------------------ the end
-  // Pays the run's rewards and says what they were
+  // (1.48) Pays the game's rewards and says what they were: a win pays about one 8:00 run at your furthest gate (+10%
+  // a level above 1), a loss its share of the waves; the first win of a level an egg and Shards; Heirloom Charms.
   tdRewards(S) {
-    const n = S.cleared, R = TD_REWARD, got = [];
-    const coins = R.coinsPerWave * n, spirit = R.spiritPerWave * n;
-    Meta.data.coins += coins; Meta.data.spirit = (Meta.data.spirit || 0) + spirit;
-    got.push({ icon: icon('coin'), text: `${coins} coins` }, { icon: icon('spirit'), text: `${spirit} Spirit Drops` });
-    const mats = {};
-    for (const at of [10, 20, 30]) if (n >= at) for (const k of ['wood', 'stone', 'clay']) mats[k] = (mats[k] || 0) + R.chestMats;
-    if (Object.keys(mats).length) { for (const [k, v] of Object.entries(mats)) Meta.data.mats[k] = (Meta.data.mats[k] || 0) + v; got.push({ icon: icon('chest'), text: `${Object.values(mats).reduce((a, b) => a + b, 0)} materials` }); }
+    const n = S.cleared, L = S.level || 1, D = Meta.data, got = [];
+    const p = runPay((S.won ? 1 : (n / TD_WAVES) ** 2) * (1 + TD_REWARD.perLevel * (L - 1))); // (1.48) a loss: its share squared (early waves are easy)
+    D.coins += p.coins; D.spirit = (D.spirit || 0) + p.spirit;
+    for (const [k, v] of Object.entries(p.mats)) D.mats[k] = (D.mats[k] || 0) + v;
+    const matN = Object.values(p.mats).reduce((a, b) => a + b, 0);
+    if (p.coins) got.push({ icon: icon('coin'), text: `${short(p.coins)} coins` });
+    if (p.spirit) got.push({ icon: icon('spirit'), text: `${short(p.spirit)} Spirit Drops` });
+    if (matN) got.push({ icon: icon('mat_wood'), text: `${short(matN)} materials` });
+    const T = tdLevels(), lv = (T[L] ||= { st: 0, best: 0, wins: 0 }), first = S.won && !lv.wins;
+    const st = starsFor(S.won, S.lives);
+    S.stars = st; S.newStars = st > (lv.st || 0); S.first = first;
+    lv.best = Math.max(lv.best || 0, n); lv.st = Math.max(lv.st || 0, st);
     if (S.won) {
+      lv.wins = (lv.wins || 0) + 1;
       const types = S.picks.map((id) => SPECIES[id].type), stone = STONE_OF[types[Math.floor(Math.random() * types.length)]];
       if (stone) { Box.addItem(stone); got.push({ icon: icon(STONES[stone].icon), text: STONES[stone].name }); }
-      const key = `${S.map}`, wins = (Meta.data.tdWins ||= {});
-      if (!wins[key]) {
-        wins[key] = 1;
+      if (first) {
         const l1 = S.merged.filter((id) => tdLevel(id) === 1);
-        const pool = l1.length ? l1 : Object.values(SPECIES).filter((s) => s.stage === 2 && s.pair?.every((p) => S.picks.includes(p))).map((s) => s.id);
+        const pool = l1.length ? l1 : Object.values(SPECIES).filter((s) => s.stage === 2 && s.pair?.every((q) => S.picks.includes(q))).map((s) => s.id);
         const sp = pool[Math.floor(Math.random() * pool.length)];
-        if (sp) { Box.hatchNow({ species: sp, skills: rollSkills(sp, { odds: Shrine.odds() }) }); got.push({ img: artURL('creature', sp), text: `${SPECIES[sp].name} hatched from an egg` }); }
-        Meta.data.shards = (Meta.data.shards || 0) + R.firstWinShards; got.push({ icon: icon('shard'), text: `${R.firstWinShards} Skyfall Shards` });
-      } else wins[key]++;
+        if (sp) { Box.hatchNow({ species: sp, skills: breedEggSkills(sp, Shrine.odds()) }); got.push({ img: artURL('creature', sp), text: `${SPECIES[sp].name} hatched` }); }
+        const sh = TD_REWARD.firstWinShards + L;
+        D.shards = (D.shards || 0) + sh; got.push({ icon: icon('shard'), text: `${sh} Skyfall Shards` });
+      }
     }
-    const best = (Meta.data.tdBest ||= {});
-    best[S.map] = Math.max(best[S.map] || 0, n);
-    Meta.data.tdRuns = (Meta.data.tdRuns || 0) + 1;
+    // Heirloom Charms: a win gives one for its 30 waves; otherwise the waves go toward the next one
+    const ch = (D.tdCharms ||= [0, 0, 0, 0]), gave = [];
+    if (S.won) { const t = charmTier(L, true); ch[t]++; gave.push(t); }
+    else {
+      D.tdWaveBank = (D.tdWaveBank || 0) + n;
+      while (D.tdWaveBank >= CHARM_WAVES) { D.tdWaveBank -= CHARM_WAVES; const t = charmTier(L, false); ch[t]++; gave.push(t); }
+    }
+    for (const t of gave) got.push({ icon: charmPic(t), text: `Heirloom Charm ${ROMAN[t]}`, charm: t });
+    S.charms = gave;
+    D.tdBest = { ...(D.tdBest || {}), [S.map]: Math.max(D.tdBest?.[S.map] || 0, n) };
+    D.tdRuns = (D.tdRuns || 0) + 1;
     Meta.save(); Box.save();
+    if (gave.length) this.tip('td_charm');
     return got;
   },
   showTDEnd(S, got) {
-    const g = this.g;
+    const g = this.g, L = S.level || 1, top = tdTopLevel(), bank = Meta.data.tdWaveBank || 0;
     g.modal = 'tdend';
-    const merged = [...new Set(S.merged)].slice(0, 10).map((id) => `<img class="px" title="${esc(SPECIES[id].name)}" src="${artURL('creature', id)}" alt="">`).join('');
-    this.openModal(`<div class="modal-box panel td-end-box">
-      <h2 style="color:${S.won ? '#9af08a' : '#ff8a7a'}">${S.won ? 'You held the road!' : S.left ? 'You left the road' : 'The creatures got through...'}</h2>
-      <div class="td-end-tiles"><div class="end-tile"><span>Waves</span><b>${S.cleared} / ${TD_WAVES}</b></div><div class="end-tile"><span>Defeated</span><b>${S.kills}</b></div><div class="end-tile"><span>Summons</span><b>${S.summons}</b></div><div class="end-tile"><span>Lives left</span><b>${S.lives}</b></div></div>
-      ${merged ? `<div class="td-end-merged"><span>Merged</span>${merged}</div>` : ''}
-      <div class="td-end-got">${(got || []).map((r) => `<span>${r.img ? `<img class="px" src="${r.img}" alt="">` : `<img class="px" src="${r.icon}" alt="">`}${esc(r.text)}</span>`).join('')}</div>
-      <div class="loot-actions"><button class="btn" data-mact="td-again">Play again</button><button class="btn secondary" data-mact="td-town">Back to town</button></div>
+    const title = S.won ? `Level ${L} won!` : S.left ? 'You left the road' : 'The creatures got through...';
+    const sub = S.won ? `${esc(levelName(L))} · ${S.lives} lives left${S.stars < 3 ? ` · ${S.stars < 2 ? '10' : '18'} lives left for ${S.stars + 1} stars` : ''}${S.first ? ` · Level ${L + 1} is open` : ''}`
+      : `${esc(levelName(L))} · ${S.cleared} of ${TD_WAVES} waves cleared`;
+    const chips = (got || []).map((r) => `<span class="${r.charm ? 'ch' : ''}">${img(r.img || r.icon)}${esc(r.text)}</span>`).join('');
+    const charm = S.won ? '' : `<div class="tw-cm"><span class="tw-cmi">${img(charmPic(charmTier(L, false)))}</span><span class="tw-cmt"><b>Next Heirloom Charm</b> ${bank} / ${CHARM_WAVES} waves</span><span class="tw-cmb"><i style="width:${(100 * bank) / CHARM_WAVES}%"></i></span><span class="tw-cmh"></span></div>`;
+    const next = S.won && L + 1 <= top ? `<button class="btn" data-mact="td-next">Level ${L + 1}</button>` : '';
+    this.openModal(`<div class="modal-box panel tw-end">
+      <h2 style="color:${S.won ? '#9af08a' : '#ff8a7a'}">${title}</h2>
+      ${S.won ? starRow(S.stars, 34) : ''}
+      <div class="tw-sub">${sub}</div>
+      <div class="tw-rw">${chips}</div>
+      ${charm}
+      <div class="loot-actions">${next}<button class="btn ${next ? 'secondary' : ''}" data-mact="td-again">Play again</button><button class="btn secondary" data-mact="td-town">Back to town</button></div>
     </div>`);
     this.modalKind = 'tdend';
   },

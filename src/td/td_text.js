@@ -73,7 +73,7 @@ export const TD_TEXT = {
   corrodon: "A slam that splashes acid on every foe around it and poisons them.",
   ironclod: "A heavy roll that sends foes far back and hits big foes 50% harder.",
   geodeling: "Rolls down the road and dazzles foes so they stop for a moment.",
-  rockwhelp: "Rushes down the road and knocks foes all the way back to the last bend.",
+  rockwhelp: "Rushes down the road and knocks foes a long way back.",
   runelet: "Rolls down the road, pushing foes back and stunning them.",
   meteorlet: "Rolls down the road, pushing foes back and leaving a trail of stardust.",
   lunamoth: "A wide cloud of dust that hurts foes; beaten foes drop 2 more berries.",

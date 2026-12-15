@@ -11,7 +11,8 @@ import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES } from '../content/bestiary.js'
 import { gateName, gateColor } from '../content/gates.js';
 import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
 import { BUILDINGS, MATERIALS } from '../content/buildings.js';
-import { Box, STARTER_HATCH, NEST_MAX, BRED_HATCH, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT, giveOdds } from '../systems/collection.js';
+import { Box, STARTER_HATCH, NEST_MAX, BRED_HATCH, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT, giveOdds, charmsHeld, charmSplit } from '../systems/collection.js';
+import { charmPic } from './td_ui.js';
 import { Meta, MAT_KEYS } from '../systems/meta.js';
 import { powers, evalTown, teamMonStats } from '../systems/stats.js';
 import { Ranger } from '../systems/ranger.js';
@@ -715,14 +716,16 @@ export const MonsUI = {
     };
     const nests = `<span class="hb-hn" aria-label="Nests: ${Box.eggs.length} of ${slots} in use">${Array.from({ length: Math.max(NEST_MAX, Box.eggs.length) }, (_, i) => nest(i)).join('')}</span>`;
     // a skill: its grade as a dot, its name, the attack's type (or passive), what it does, and a number at the right
-    const skRow = (k, p) => `<div class="hb-sr"><i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i><div class="tx"><div class="n">${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(k))}</div></div><b class="pc">${p}</b></div>`;
+    const held = [1, 2, 3].some((t) => charmsHeld(t)), ROMAN = ['', 'I', 'II', 'III'];
+    const skRow = (k, p, ch) => `<div class="hb-sr ${ch ? 'ch' : ''}"><i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i><div class="tx"><div class="n">${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(k))}</div></div><b class="pc">${p}</b></div>`;
     const side = (m, L, i) => {
       const other = i ? A : B, marks = !m && other;
       const head = `<div class="u5-l">Parent ${L}${marks ? '<span class="u5-sp"></span><span class="hb-mk">the mark = the egg\'s attack type</span>' : ' · gives the egg one of its two'}</div>`;
       const pd = m ? `<div class="hb-pd"><div class="hb-ph"><div class="hb-pp"><img class="px" src="${pic(m.species)}" alt=""><i class="u5-cb tm">${L}</i></div>
           <div class="hb-nb"><b>${esc(monName(m))} <span class="hb-lv">Lv ${m.level}</span></b><span class="u5-mu">${typesTxt(m.species)} ${tag(m.species)}</span></div>
+          ${m.charm || held ? `<button class="hb-chb ${m.charm ? 'on' : ''}" data-mact="hb-charm" data-id="${m.id}" aria-label="Heirloom Charm${m.charm ? ` ${ROMAN[m.charm.t]} on it` : ': put one on'}"><img class="px" src="${charmPic(m.charm?.t || 1)}" alt=""><b>${m.charm ? ROMAN[m.charm.t] : '+'}</b></button>` : ''}
           <button class="u5-ii" data-mact="mon-open" data-id="${m.id}" aria-label="${esc(monName(m))}: its card">i</button></div>
-          ${m.skills.map((k, n) => skRow(k, pc(giveOdds(m)[n] * 100))).join('')}</div>`
+          ${m.skills.map((k, n) => skRow(k, pc(giveOdds(m)[n] * 100), m.charm && m.charm.k === n)).join('')}</div>`
         : `<div class="hb-pd none"><div class="hb-ph0">${L}</div><span class="u5-mu">${ready.length ? `Tap one below to pick parent ${L}` : 'No basic mon can breed yet'}</span></div>`;
       const grid = shown.length ? `<div class="u5-g hb-g">${shown.map((t) => {
         const mk = t.id === A?.id ? 'A' : t.id === B?.id ? 'B' : null, sp = marks && !mk ? breedResult(other.species, t.species) : null;
@@ -761,6 +764,28 @@ export const MonsUI = {
     this.el.select.querySelectorAll('.hb-g').forEach((g, i) => { g.scrollTop = tops[i] || 0; });
     if (first && this.g.mode === 'town' && Meta.guideOn) { if (knew) this.tip('hatch145'); else if (!Meta.tipSeen('hatch145')) Meta.markTip('hatch145'); }
     this.reopen5(); // the Hatchery's upgrade panel or a parent's card stays open over the page
+    if (this.hbCh) this.hbCharmCard();
+    else if (held && this.g.mode === 'town') this.tip('hb_charm');
+  },
+  // (1.48) put an Heirloom Charm on a parent: pick the skill it should pass more often and the charm's tier
+  hbCharmCard() {
+    const C = this.hbCh, m = Box.get(C.id);
+    if (!m || m.skills.length !== 2) { this.hbCh = null; return; }
+    const ROMAN = ['', 'I', 'II', 'III'], cur = m.charm?.t || 0, pct = (v) => `${Math.round(v * 100)}%`;
+    const tiers = [1, 2, 3].filter((t) => t > cur);
+    if (C.t == null || C.t <= cur || !charmsHeld(C.t)) C.t = tiers.find((t) => charmsHeld(t)) ?? null;
+    if (C.k == null && m.charm) C.k = m.charm.k;
+    const after = C.t && C.k != null ? (C.k === 0 ? [charmSplit(C.t), 1 - charmSplit(C.t)] : [1 - charmSplit(C.t), charmSplit(C.t)]) : null, now = giveOdds(m);
+    const sk = m.skills.map((k, n) => `<button class="hb-cs ${C.k === n ? 'on' : ''}" data-mact="hb-chk" data-k="${n}" aria-pressed="${C.k === n}"><b>${esc(skillName(k))}</b><small>now ${pct(now[n])}${after ? ` → <em>${pct(after[n])}</em>` : ''}</small></button>`).join('');
+    const tb = [1, 2, 3].map((t) => { const n = charmsHeld(t), ok = t > cur && n > 0;
+      return `<button class="hb-ct ${C.t === t ? 'on' : ''}" ${ok ? `data-mact="hb-cht" data-t="${t}"` : 'disabled'} aria-pressed="${C.t === t}"><img class="px" src="${charmPic(t)}" alt=""><span><b>${ROMAN[t]} · ${Math.round(charmSplit(t) * 100)} / ${Math.round(100 - charmSplit(t) * 100)}</b><small>${t <= cur ? 'not higher' : `you have ${n}`}</small></span></button>`; }).join('');
+    const pg = this.el.select.querySelector('.pg');
+    pg.insertAdjacentHTML('beforeend', `<div class="tc-dim" data-mact="hb-chx"></div><div class="tc-pop hb-chp" role="dialog">${xBtn('data-mact="hb-chx"', { label: 'Close' }).replace('class="', 'class="tw-x ')}
+      <div class="tc-ph"><img class="px" src="${artURL('creature', m.species)}" alt=""><div><div class="tc-pt"><b class="tc-pn">Heirloom Charm</b><span class="tc-lvn">on ${esc(monName(m))}${m.charm ? ` (has ${ROMAN[cur]})` : ''}</span></div>
+        <div class="tc-skl">Pick the skill it should pass more often in the egg it makes. The charm is used up when it breeds; until then only a higher one can go on it.</div></div></div>
+      <div class="u5-l">The skill</div><div class="hb-css">${sk}</div>
+      <div class="u5-l">The charm</div><div class="hb-cts">${tb}</div>
+      <button class="u5-b y u5-go" data-mact="hb-chgo" ${C.t && C.k != null ? '' : 'disabled'}>${C.t ? `Put charm ${ROMAN[C.t]} on ${esc(monName(m))}` : 'No higher charm to put on'}</button></div>`);
   },
   // (1.45) Once a second (game.js tickEggs): the nests' clocks count down on the Hatchery page, and an egg that just got
   // ready draws the page again for its Hatch! button. Only the numbers change, in boxes that keep their size.
@@ -1161,6 +1186,16 @@ export const MonsUI = {
         this.showHatchery(); break;
       }
       case 'nest-hatch': this.g.hatchInTown(() => this.showHatchery()); break; // (1.45) a ready egg's nest
+      // (1.48) an Heirloom Charm on a parent (hbCharmCard)
+      case 'hb-charm': this.hbCh = { id }; Audio.play('click'); this.showHatchery(); break;
+      case 'hb-chk': if (this.hbCh) this.hbCh.k = +el.dataset.k; this.showHatchery(); break;
+      case 'hb-cht': if (this.hbCh) this.hbCh.t = +el.dataset.t; this.showHatchery(); break;
+      case 'hb-chx': this.hbCh = null; this.showHatchery(); break;
+      case 'hb-chgo': {
+        const C = this.hbCh, m = C && Box.get(C.id);
+        if (m && Box.useCharm(m, C.k, C.t)) { Audio.play('levelup'); this.toast(`${monName(m)} now passes ${skillName(m.skills[C.k])} ${Math.round(charmSplit(C.t) * 100)}% of the time.`); Analytics.track('td_charm_used', { tier: C.t }); }
+        this.hbCh = null; this.showHatchery(); break;
+      }
       case 'breed': {
         if (!this.breedSure) { this.breedSure = true; Audio.play('click'); this.showHatchery(); break; } // the second tap breeds
         this.breedSure = false;

@@ -207,12 +207,22 @@ export const TIPS = {
     { t: 'Ready? Tap Go to send in the first wave.', focus: '.td-go' },
   ],
   td_merge: ['Drop one tower on another to merge them into their breed, if you have unlocked it in the main game. Two of the same breed merge into its next form! Hold a tower over another and time slows down while you see what the merge makes.'],
+  td_helper: ["This tower helps the towers on the 8 spots around it, {name}: faster attacks, or more, as its skill says. The glow shows its spots, so put it in the middle of your damage towers!"],
   td_break: ["A short break before the next wave. Tap Go now for 10 bonus berries."],
   td_evolve: ['A level 2 breed! Merge two of the same level 2 breed for its level 3 form, the strongest tower there is.'],
   watchtower: ['The Watchtower is open! You have 5 basic mons now, enough to defend the road. Follow the arrow.'],
   b_watchtower: ['Pick 5 basic mons to bring. They become towers by the road, and every breed you have unlocked here in town can be made by merging them. The box at the top shows which breeds your 5 can make.'],
+  // (1.48) the new Watchtower (shown once, also to players who saw the old one)
+  b_watchtower2: [
+    { t: 'Pick 5 basic mons on the left to bring, {name}. Your team and every breed they can merge into show big here. Tap the i on any of them to read its skill and its numbers.', focus: '.tc-tm' },
+    { t: 'Tap the level to pick one. There are six maps, each with its own creature, and every level is 25% tougher than the last. Win one to open the next!', focus: '.tw-lv' },
+    { t: "The Lv on each card is its tower level. Tap Upgrades to raise it with that basic mon's coins, from your very first game. A breed's level is its two parents' levels added up.", focus: '.u5-rail button[data-s="up"]' },
+  ],
+  td_upgrades: ["Every basic mon's towers can be upgraded here with that mon's coins: +10% Attack a level. A breed counts both its parents, so a breed of two upgraded mons gets both. Mon coins come from freeing survivalmons at the Ranch."],
+  td_charm: ['An Heirloom Charm! Take it to the Hatchery and put it on a parent: pick one of its two skills, and it passes that skill more often in the egg it makes. 60% with a charm I, 70% with II, 80% with III. Every 30 waves you clear here earns one, and so does every won level.'],
+  hb_charm: [{ t: 'You have an Heirloom Charm, {name}! Pick a parent, then tap the charm by one of its two skills: that parent passes it more often in the egg it makes.', focus: '.hb-chb' }],
   stars: ['Stars! Each one gives that survivalmon +10% damage and HP. At 3 stars its attack goes up a grade, and at 5 it shines gold. Stars are paid with the coins of its kind, which you get by freeing survivalmons.'],
 };
 
 // town pages that have their own tip
-export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', bag: 'b_bag', team: 'b_team', watchtower: 'b_watchtower' };
+export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', bag: 'b_bag', team: 'b_team', watchtower: 'b_watchtower2' };

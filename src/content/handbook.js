@@ -376,6 +376,11 @@ const BREEDING = { id: 'breeding', name: 'Breeding', icon: 'egg_mystery', where:
       '**Its size** leans toward its parents\' height (weight goes with height), so big parents give big children and small parents small ones.',
     ] },
   ] },
+  { h: 'Heirloom Charms', body: [
+    'Heirloom Charms come from [[td|Tower Defense]]. Put one on a parent to change its 50/50: tap the charm by the parent\'s name in the Hatchery, pick the skill it should pass more often, and pick the charm.',
+    { tbl: [['Charm', 'That skill', 'The other'], ['I', '60%', '40%'], ['II', '70%', '30%'], ['III', '80%', '20%']] },
+    'The charm works for the egg that parent makes (breeding uses up both parents). Only a higher charm can go on one that has a charm.',
+  ] },
   { h: 'Then what?', body: ['Level 1 breeds evolve into level 2 and level 3 breeds (see [[evolving]]). Every breed you have also opens a merge in [[td|Tower Defense]].'] },
 ] };
 
@@ -410,6 +415,7 @@ const STARS = { id: 'stars', name: 'Stars and upgrades', icon: 'up_luck', where:
     '**Basic mon upgrades** on the Ranch\'s panel (tap a coin: each basic mon has its own coin, with its face on it) make every survivalmon of that kind stronger, now and later. They go up to Lv 100 and are paid with coins of that kind (each level costs a little more).',
     'Each level gives +8% damage and HP up to Lv 20, then +3% a level: +400% at Lv 100. A mixed breed gets the average of its two basic mons\' upgrades.',
   ] },
+  { h: 'Tower upgrades', body: ['Mon coins also upgrade that basic mon\'s towers in [[td|Tower Defense]]: the Watchtower\'s Upgrades section.'] },
 ] };
 
 const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'Hearthvale. Walk up to a door and use ! (or E) to go in, then talk to the keeper.', sections: [
@@ -833,23 +839,47 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
   { h: 'How it works', body: [
     'The star\'s creatures walk the road toward town. Pick **5 basic mons** and summon them as towers beside the road to stop them.',
     { ul: [
-      'You have **20 lives**. A foe that gets through costs 1, a boss costs 5.',
-      'Summons cost **berries**: you start with 60, a summon costs 20, and each one after costs 5 more.',
-      'Defeated foes give berries: 1 to 6, and a boss 30.',
-      'Drag a tower to move it. Towers can\'t be sold.',
+      'You have **20 lives**. A creature that gets through costs 1, a boss costs 5.',
+      'Summons cost **berries**: you start with 60, a summon costs 15, and each one after costs 2 more. The price is on each mon in the bar.',
+      'Defeated creatures give berries: 3 to 18, and a boss 90. Clearing a wave gives a berry bonus too, bigger every wave.',
+      'Drag a tower to move it. Towers can\'t be sold. Play at 1x, 2x or 3x speed.',
     ] },
+  ] },
+  { h: 'The Watchtower', body: [
+    { ul: [
+      'Pick your 5 basic mons in the small list on the left. A full team? Tap another one to read it, and swap it in for one of yours: it shows how many hatched breeds your team would have after the swap.',
+      'Your team and **every breed it can merge into** show big. Tap the **i** on any of them to read its skill and its numbers. A breed\'s card shows its parents and its level 1, 2 and 3 forms side by side.',
+      'A lock means you haven\'t had that breed yet: breed it in the Hatchery to merge it here.',
+    ] },
+  ] },
+  { h: 'Helper towers', body: [
+    'Some towers help the towers on the **8 spots around them**: they attack faster, root or daze foes now and then, hit big foes harder or win more berries, as each one\'s skill says. A soft glow marks their spots. Put them in the middle of your damage towers.',
+    { ul: ['Faster attacks from several helpers add up, to at most twice as fast.', 'Level 2 and 3 forms help more: 1.3 and 1.6 times.', 'Freezes, roots, stuns and dazes hold a creature, then it shakes free for a moment. Bosses can\'t be held, and a creature can be knocked back only once a second.'] },
+  ] },
+  { h: 'Levels', body: [
+    'Win a level to open the next. The levels go round six maps, the same way as the gates: Level 1 is Leafy Meadow Lv 1, Level 6 Blossom Glades Lv 1, Level 7 Leafy Meadow Lv 2, and so on. Each map has its own road and its own creature that joins the waves.',
+    { ul: ['Level 1: creatures have **3×** their health in a run. Each level after: **25% more**.', 'Tap the level card to pick one from the chart. Each level shows its stars.', 'Stars: a win gives 1, a win with 10 lives left 2, with 18 lives left 3.'] },
   ] },
   { h: 'Merging', body: [
     'Drop one tower on another to merge them. Only breeds you have had in the main game can be made, so every breed you raise helps here too.',
     { tbl: [['Merge', 'Makes', 'Strength'], ['2 basic mons', 'their level 1 breed', '×2.5'], ['2 of the same level 1 breed', 'its level 2 form', '×6.25'], ['2 of the same level 2 breed', 'its level 3 form', '×15.6']] },
     'Hold a tower over another one it can merge with and time almost stops: a card shows what the merge makes and how its numbers change.',
   ] },
+  { h: 'Tower upgrades', body: [
+    'The Watchtower\'s **Upgrades** section makes towers stronger for good, paid with **mon coins** (the same coins as stars, see [[stars]]). It is open from your very first game.',
+    { ul: ['Each level of a basic mon: **+10% Attack** for its towers and every breed with it in it, up to Lv 100.', 'A breed\'s **tower level** is its two parents\' levels added up: Emberpup Lv 7 and Voltowl Lv 4 make a Lv 11 breed tower (+110%). A breed of one basic mon with itself counts it twice.', 'Every card in the Watchtower shows its tower level.', 'The first level costs 5 coins, and each one after 5 more: 5, 10, 15...'] },
+  ] },
   { h: 'Waves', body: [
-    '**30 waves** on Leafy Meadow: a boss at wave 10 and wave 20, and the **Night Lord at wave 30**. The first wave waits for **Go**. Between waves there is a short break: tap Go early for **+10 berries**.',
+    '**30 waves**: a boss at wave 10 and wave 20, and the **Night Lord at wave 30**. The first wave waits for **Go**. Between waves there is a short break: tap Go early for **+10 berries**. The next wave\'s creatures show at the top right.',
     'Your game is saved after every wave, so you can come back to it. Leaving ends it, but you are paid for the waves you cleared.',
   ] },
   { h: 'Rewards', body: [
-    { ul: ['18 {i:coin} coins and 2 Spirit Drops for every wave.', 'Wood, stone and clay at waves 10, 20 and 30.', 'A win: an evolution stone.', 'Your first win: a level 1 breed (it hatches from an egg at once) and 10 {i:shard} Skyfall Shards.'] },
+    { ul: [
+      'A win pays like an **8:00 run at your furthest gate**: coins, Spirit Drops and materials, plus 10% for each level above 1. A loss pays for the waves cleared, the later ones worth the most: wave 15 of 30 pays a quarter of a win.',
+      'A win: an evolution stone.',
+      'Your first win of each level: a level 1 breed (it hatches at once) and Skyfall Shards (10 plus the level).',
+      '**Heirloom Charms** (see [[breeding]]): every 30 waves you clear, all games added up, give one. A won level gives one instead, a tier higher. Levels 1 to 6 give tier I (a win: II); from Level 7 tier II (a win: III).',
+    ] },
   ] },
 ] };
 

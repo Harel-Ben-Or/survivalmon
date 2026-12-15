@@ -11,14 +11,15 @@ import { CREATURE, drawCreature, snap } from '../gfx/art.js';
 import { SPR } from '../gfx/assets.js';
 import { TileGround } from '../world/tileground.js';
 import { T, TILE } from '../world/world.js';
-import { SPECIES, BASE_IDS, breedResult, TYPES } from '../content/species.js';
+import { SPECIES, BASE_IDS, breedResult, TYPES, ATK_TYPE_IDS } from '../content/species.js';
 import { tryFreeze } from '../content/wcore.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { Analytics } from '../systems/analytics.js';
 import {
   TD_COLS, TD_ROWS, TD_LIVES, TD_WAVES, START_BERRIES, summonPrice, BREAK_TIME, EARLY_BONUS, TD_POWER, TD_STEP,
-  TD_MAPS, BASIC_TD, mixTD, tdWave, waveHp, BOSS_HP, waveGap, berriesFor, livesFor, BIG_FOES, NEED_BASICS,
+  TD_MAPS, BASIC_TD, mixTD, tdWave, waveHp, bossHp, waveGap, TUNE, berriesFor, livesFor, BIG_FOES, NEED_BASICS,
+  tuneFor, levelMap, TOWER_UP, towerUpCost, TD_GIFT, TD_ARCH, TD_TUNE,
 } from './td_data.js';
 
 const BW = TD_COLS * TILE, BH = TD_ROWS * TILE; // the board in logical px
@@ -65,6 +66,42 @@ export function mergeResult(itemId, onId) {
   return null;
 }
 
+// (1.48) Your levels: Meta.data.tdLevels = { [level]: { st: best stars, best: most waves cleared, wins } }. You can play
+// every level up to one past your highest win. A save from before 1.48 that won the old Leafy Meadow keeps it as Level 1.
+export function tdLevels() {
+  const D = Meta.data;
+  if (!D.tdLevels) {
+    D.tdLevels = {};
+    const w = D.tdWins?.meadow || 0, b = D.tdBest?.meadow || 0;
+    if (w || b) D.tdLevels[1] = { st: w ? 1 : 0, best: w ? 30 : b, wins: w };
+  }
+  return D.tdLevels;
+}
+export function tdTopLevel() {
+  let top = 1;
+  for (const [L, v] of Object.entries(tdLevels())) if (v.wins) top = Math.max(top, +L + 1);
+  return top;
+}
+
+// (1.48) Tower upgrades, bought with mon coins (td_data.js TOWER_UP): each basic mon's tower level, and what a tower
+// of any survivalmon gets from its parents' levels (a breed of two upgraded mons gets both)
+export const tdUpLevel = (line) => Box.data.tdUps?.[line] || 0;
+export const tdUpCost = (line) => towerUpCost(tdUpLevel(line));
+export const tdUpOf = (id) => (SPECIES[id]?.lines || []).reduce((n, l) => n + tdUpLevel(l), 0);
+export const tdUpMul = (id) => 1 + TOWER_UP.bonus * tdUpOf(id);
+// buy up to `times` levels while the coins last; returns how many were bought
+export function tdBuyUp(line, times = 1) {
+  let n = 0;
+  for (; n < times; n++) {
+    const c = tdUpCost(line);
+    if (c === null || Box.speciesCoins(line) < c) break;
+    Box.data.coins[line] -= c;
+    (Box.data.tdUps ||= {})[line] = tdUpLevel(line) + 1;
+  }
+  if (n) Box.save();
+  return n;
+}
+
 // Ranges on the board are much shorter than in the open world
 export const TD_RANGE = { shooter: 54, zapper: 54, lobber: 70, roller: 64, slam: 40, aura: 40, support: 40 };
 // A tower's numbers for the merge preview: [label, value] rows (what grows from level to level)
@@ -87,11 +124,20 @@ class Tower extends Pet {
     this.hx = tx * TILE + 8; this.hy = ty * TILE + 13;
     this.x = this.hx; this.y = this.hy;
     this.lvl = tdLevel(species);
+    this.up = tdUpMul(species); // its parents' tower upgrades
     this.td = tdFx(species);
+    this.root = this.lvl >= 2 ? rootBreed(species) : species; // its level 1 breed (or the basic mon)
+    this.giftOwn = TD_GIFT[this.root] || null; // what it gives the towers around it (td_data.js)
+    this.gift = {}; this.giftT = 0; this.starT = 2;
+    this.am = (TD_ARCH[SPECIES[species].arch] || 1) * (TD_TUNE[this.root] || 1); // (1.48) its attack kind's (and breed's) damage on the board
+    // (1.48) its freeze chance on every hit (auras already roll it in their own attack)
+    this.frzRoll = ['aura', 'support'].includes(SPECIES[species].arch) ? 0 : this.td.freezeChance || 0;
     const step = TD_STEP[this.lvl];
     for (const a of this.attacks) {
       const q = a.q;
-      q.range = TD_RANGE[a.arch] + step * 6;
+      q.range = q.range0 = TD_RANGE[a.arch] + step * 6;
+      // (1.48) Voltowl's skill in its breeds: their bolts jump to one more foe, their shots zap one
+      if (this.td.chains && this.lvl >= 1) { if (q.chains) q.chains += Math.round(this.td.chains); else if (a.arch === 'shooter') q.zapOnHit = Math.max(q.zapOnHit || 0, 1); }
       delete q.heal; delete q.bless; delete q.magnet; delete q.armor;
       if (q.chains) q.chains += step;
       if (q.radius) q.radius *= Math.pow(1.25, step) * (a.arch === 'lobber' ? 0.8 : 0.85);
@@ -105,26 +151,39 @@ class Tower extends Pet {
     }
     this.face = 1;
   }
-  get power() { return TD_POWER[this.lvl]; }
-  get growth() { return TD_POWER[this.lvl]; }
+  get power() { return TD_POWER[this.lvl] * this.up * this.am; }
+  get growth() { return TD_POWER[this.lvl] * this.up; }
   update(dt) {
     const g = this.g;
     this.flash = Math.max(0, this.flash - dt);
     this.popT = Math.max(0, (this.popT || 0) - dt);
     if (this.atkT >= 0) { this.atkT += dt; if (this.atkT * 12 >= 6) this.atkT = -1; }
     this.hopT = Math.max(0, this.hopT - dt);
-    if (this.state === 'roll') { this.updateRoll(dt); return; }
+    // (1.48) what the supports around it give, looked at twice a second
+    if ((this.giftT -= dt) <= 0) {
+      this.giftT = 0.5; this.gift = g.tdGifts(this);
+      for (const a of this.attacks) a.q.range = (a.q.range0 || a.q.range) + (this.gift.reach || 0);
+    }
+    if (this.giftOwn?.star && (this.starT -= dt) <= 0) {
+      this.starT = this.giftOwn.star;
+      const t = g.tdTarget(this.x, this.y, 70);
+      if (t) g.tdStardust(t.x, t.y, this);
+    }
+    const rolling = () => { for (const a of this.attacks) if (a.arch === 'roller') a.cd -= dt; }; // a roller's cooldown runs while it rolls and walks back
+    if (this.state === 'roll') { rolling(); this.updateRoll(dt); return; }
     // back to its spot after a roll or a leap
     const dx = this.hx - this.x, dy = this.hy - this.y, d = Math.hypot(dx, dy);
     this.moving = d > 1.5;
     if (d > 0.5) { const sp = Math.min(d * 8, 160) * dt; this.x += (dx / d) * Math.min(d, sp); this.y += (dy / d) * Math.min(d, sp); if (Math.abs(dx) > 1) this.face = dx > 0 ? 1 : -1; }
     this.anim += dt * (this.moving ? 8 : 2);
-    if (this.moving) return;
-    const rate = 1 + Math.min(1, g.td.hasteAt(this));
+    if (this.moving) { rolling(); return; }
+    const rate = 1 + Math.min(1, this.gift.haste || 0);
     for (const a of this.attacks) {
       a.cd -= dt * rate;
       if (a.cd > 0) continue;
       const arch = a.arch === 'support' ? 'aura' : a.arch;
+      // (1.48) a slam with nothing in reach waits instead of leaping off its spot (it lost its attacks walking back)
+      if (arch === 'slam' && !g.tdTarget(this.x, this.y, (a.q.radius || 36) * 1.2)) { a.cd = 0.2; continue; }
       // face the foe it attacks
       const t = g.tdTarget(this.x, this.y, a.q.range || 50);
       if (t && Math.abs(t.x - this.x) > 2) this.face = t.x > this.x ? 1 : -1;
@@ -199,8 +258,12 @@ function tdPlayer() {
 }
 
 export const TDMode = {
-  // Start a TD run on a map with 5 basic mons
-  startTD(picks, mapId = 'meadow', saved = null) {
+  // Start a TD run of a level (1.48: its map and numbers come from the level) with 5 basic mons. `tune` (bots and
+  // tests) sets the numbers instead.
+  startTD(picks, level = 1, saved = null, tune = null) {
+    level = Math.max(1, Math.floor(level) || 1);
+    Object.assign(TUNE, tune || tuneFor(level));
+    const mapId = levelMap(level);
     this.resetRunState();
     this.mode = 'td'; this.modal = null; this.scene = null;
     this.player = tdPlayer();
@@ -210,10 +273,11 @@ export const TDMode = {
     const map = TD_MAPS[mapId];
     const board = new Board(map);
     this.td = {
-      map: mapId, board, picks: picks.slice(0, 5), towers: [], berries: START_BERRIES, lives: TD_LIVES, summons: 0,
+      level, map: mapId, board, picks: picks.slice(0, 5), towers: [], berries: START_BERRIES, lives: TD_LIVES, summons: 0,
       wave: 0, state: 'ready', breakT: 0, queue: [], spawnT: 0, speed: 1, cleared: 0, merged: [], drag: null, nextId: 0, kills: 0,
-      hasteAt: (t) => this.tdHaste(t),
     };
+    // (1.48) a run's type cards (and the gear-set type bonus) stayed on after a run and made towers stronger
+    this.typeUp = Object.fromEntries(ATK_TYPE_IDS.map((t) => [t, { dmg: 0, n: 0, jumps: 0, eff: 0 }]));
     const tg = this.tileGround;
     this.tdGround = tg ? new TileGround(tg.cfg, tg.sheets, tg.grass) : null;
     this.tdGround?.attach(board);
@@ -226,7 +290,7 @@ export const TDMode = {
     } else this.tdSave();
     this.cam.x = 0; this.cam.y = 0;
     this.ui.showTD();
-    Analytics.track('td_start', { map: mapId, picks: this.td.picks.join(',') });
+    Analytics.track('td_start', { map: mapId, level, picks: this.td.picks.join(','), ups: this.td.picks.map(tdUpLevel).join(',') });
     this.ui.tip('td_start');
   },
 
@@ -242,7 +306,8 @@ export const TDMode = {
     const S = this.td;
     S.wave = n; S.state = 'wave'; S.spawnT = 0.3;
     S.queue = [];
-    for (const [type, count] of tdWave(n)) for (let i = 0; i < count; i++) S.queue.push(type);
+    for (const [type, count] of tdWave(n, S.map)) for (let i = 0; i < count; i++) S.queue.push(type);
+    for (const t of S.towers) if (t.giftOwn?.wave) { const b = Math.round(t.giftOwn.wave * (1 + 0.3 * TD_STEP[t.lvl])); S.berries += b; this.particles.text(t.x, t.y - 18, `+${b}`, '#ff9ac0'); }
     if (n === 10 || n === 20 || n === 30) { Audio.play('boss'); this.ui.banner(n === 30 ? 'The Night Lord!' : 'A boss is coming!', '#ffd84a', true, `Wave ${n}`); }
     this.ui.tdRefresh();
   },
@@ -250,7 +315,7 @@ export const TDMode = {
     const S = this.td, B = S.board;
     const e = new Enemy(this, type, B.pts[0].x, B.pts[0].y);
     const n = S.wave;
-    e.maxHp = e.hp = e.def.hp * (e.boss ? (BOSS_HP[type] || 0.4) * waveHp(n) / waveHp(10) * 3 : waveHp(n));
+    e.maxHp = e.hp = e.def.hp * (e.boss ? bossHp(type, n) : waveHp(n));
     e.tdPath = true; e.prog = 0; e.lane = rand(-3.5, 3.5);
     e.baseSpeed = e.def.speed * (e.boss ? 0.8 : rand(0.92, 1.08)) * 0.85;
     e.big = BIG_FOES.has(type) || e.boss;
@@ -259,6 +324,13 @@ export const TDMode = {
   },
   tdMoveEnemy(e, dt) {
     const S = this.td, B = S.board;
+    e.holdGuard = Math.max(0, (e.holdGuard || 0) - dt);
+    e.knockT = Math.max(0, (e.knockT || 0) - dt);
+    // (1.48) a creature on the road far longer than its walk takes shakes off knockback and holds, so a wave always
+    // ends (bots: knockback towers kept two Witches, who heal each other, on the road for good)
+    e.tdAge = (e.tdAge || 0) + dt;
+    if (!e.fury && e.tdAge > SHAKE_OFF * (B.total / Math.max(1, e.baseSpeed))) e.fury = true;
+    if (e.fury) { e.back = 0; e.root = 0; e.stun = 0; e.freeze = 0; }
     const disabled = e.freeze > 0 || e.stun > 0;
     let spd = e.baseSpeed;
     if (e.chill > 0) spd *= 0.7;
@@ -301,29 +373,39 @@ export const TDMode = {
   // ------------------------------------------------------------ damage and kills
   tdDamage(e, base, o = {}) {
     if (e.dead) return { crit: false, dmg: 0 };
-    const tw = o.petRef || o.by || null, F = (!o.raw && tw?.td) || {};
+    const tw = o.petRef || o.by || null, F = (!o.raw && tw?.td) || {}, Gf = (!o.raw && tw?.gift) || {};
     let dmg = base;
     if (!o.raw) {
       if (e.soakT > 0) dmg *= 1.1;
       if (F.finish && e.hp < e.maxHp / 2) dmg *= 1 + F.finish;
-      if (F.big && e.big) dmg *= 1 + F.big;
+      if ((F.big || Gf.big) && e.big) dmg *= 1 + (F.big || 0) + (Gf.big || 0);
       dmg *= rand(0.92, 1.08);
     }
     e.hp -= dmg; e.flash = 0.1;
     this.runStats.damage += dmg;
-    if (o.burn) { e.burn = { dps: o.burn * TD_POWER[tw?.lvl || 0], t: 3 }; e.burnBy = tw; }
+    // (1.48) a weaker burn no longer replaces a stronger one (it only keeps it going)
+    if (o.burn) { const d = o.burn * (tw?.power || 1); if (!e.burn || e.burn.t <= 0 || d >= e.burn.dps) { e.burn = { dps: d, t: 3 }; e.burnBy = tw; } else e.burn.t = 3; }
     if (o.chill) e.chill = Math.max(e.chill, o.chill);
-    if (o.freeze && !e.boss) tryFreeze(e, o.freeze);
-    if (o.stun && !e.boss) e.stun = Math.max(e.stun, Math.min(o.stun, 0.8));
-    if (o.root && !e.boss) e.root = Math.max(e.root, Math.min(o.root, 1));
-    if (o.knock && !e.boss) e.back = Math.max(e.back || 0, Math.min(18, o.knock * 0.06) * (1 - (e.knockRes || 0)));
+    // a root, stun or freeze holds a creature; after one it shakes free for a second before the next can (so a wall
+    // of towers can't keep it standing still forever while a witch heals it)
+    // (1.48) the guard after a short hold is short too (a 0.2 s stun no longer blocks a 1 s root for 1.2 s)
+    const guard = (t) => t + HOLD_GUARD * Math.min(1, t / 0.5);
+    const hold = (k, t) => { if (e.boss || e.holdGuard > 0 || e.root > 0 || e.stun > 0 || e.freeze > 0) return; e[k] = t; e.holdGuard = guard(t); };
+    // (1.48) a freeze chance works on every hit (it worked only for auras): shots, bolts, slams and pools
+    const frz = o.freeze || (!o.raw && tw?.frzRoll && Math.random() < tw.frzRoll * (o.small ? 0.4 : 1) ? 1 : 0);
+    if (frz && !e.boss && !(e.holdGuard > 0) && tryFreeze(e, frz)) e.holdGuard = guard(frz);
+    if (o.stun) hold('stun', Math.min(o.stun, 0.8));
+    if (o.root) hold('root', Math.min(o.root, 1));
+    // (1.48) knocked back at most once a second (areas knocked every tick and made a wall)
+    const knock = (px) => { if (e.boss || e.knockT > 0) return; e.back = Math.max(e.back || 0, px * (1 - (e.knockRes || 0))); e.knockT = 1; };
+    if (o.knock) knock(Math.min(18, o.knock * 0.06));
     if (!o.raw && tw) {
       if (F.soak) e.soakT = 2 * Math.min(2, F.soak);
-      if (F.root && !e.boss && Math.random() < F.root) e.root = Math.max(e.root, 0.5);
-      if (F.daze && !e.boss && Math.random() < F.daze) e.stun = Math.max(e.stun, 0.5);
-      if (F.knock && !e.boss) e.back = Math.max(e.back || 0, F.knock * (1 - (e.knockRes || 0)));
-      if (F.poison) e.poison = { dps: F.poison * TD_POWER[tw.lvl] * 0.5, stacks: 1, t: 3 };
-      if (F.berry) e.berryBonus = Math.max(e.berryBonus || 0, Math.round(F.berry));
+      if ((F.root || Gf.root) && Math.random() < (F.root || 0) + (Gf.root || 0)) hold('root', 0.5);
+      if ((F.daze || Gf.daze) && Math.random() < (F.daze || 0) + (Gf.daze || 0)) hold('stun', 0.5);
+      if (F.knock) knock(F.knock);
+      if (F.poison) { const d = F.poison * tw.power * 0.5; if (!e.poison || e.poison.t <= 0 || d >= e.poison.dps) e.poison = { dps: d, stacks: 1, t: 3 }; else e.poison.t = 3; }
+      if (F.berry || Gf.berry) e.berryBonus = Math.max(e.berryBonus || 0, Math.round(F.berry || 0), Gf.berry || 0);
       if (F.star && Math.random() < F.star) this.tdStardust(e.x, e.y, tw);
     }
     if (dmg >= 6 || !o.small) this.particles.number(e.x, e.y - e.hgt * 0.5 + 8, dmg, o.element === 'fire' ? 'burn' : 'white');
@@ -333,7 +415,7 @@ export const TDMode = {
     return { crit: false, dmg };
   },
   tdStardust(x, y, tw) {
-    const dmg = 2 * TD_POWER[tw.lvl];
+    const dmg = 2 * tw.power;
     this.spawnZone({
       kind: 'spores', x, y, r: 14, life: 2, tick: 0.5, seed: Math.random(),
       onTick: (g, z) => g.enemiesInRadius(z.x, z.y, z.r, (e) => g.damageEnemy(e, dmg, { raw: true, small: true, silent: true, chill: 0.6 })),
@@ -347,7 +429,7 @@ export const TDMode = {
     Box.foeKilled(e.type, 0);
     this.particles.burst(e.x, e.y - 8, { n: e.boss ? 50 : 8, colors: e.colors, speed: e.boss ? 120 : 60, life: 0.45 });
     if (e.art?.anim?.faint && this.effects.length < 140) this.addEffect({ type: 'monfaint', x: e.x, y: e.y, art: e.art, left: e.face < 0, life: e.boss ? 1.4 : 0.8, death: true, scale: e.scale || 1 });
-    const n = berriesFor(e.type, e.boss) + (e.berryBonus || 0);
+    const n = berriesFor(e.type, e.boss) + (e.berryBonus || 0) + (S.towers.some((t) => t.giftOwn?.anyBerry) ? 1 : 0);
     S.berries += n;
     this.particles.text(e.x, e.y - 14, `+${n}`, '#ff9ac0');
     // a Bloater bursts into Ink Drops where it fell
@@ -360,10 +442,19 @@ export const TDMode = {
   // ------------------------------------------------------------ towers
   tdTowerAt(tx, ty) { return this.td.towers.find((t) => t.tx === tx && t.ty === ty) || null; },
   tdFree(tx, ty) { return this.td.board.spotSet.has(`${tx},${ty}`) && !this.tdTowerAt(tx, ty); },
-  tdHaste(t) {
-    let h = 0;
-    for (const o of this.td.towers) if (o !== t && o.td.haste && Math.abs(o.tx - t.tx) <= 1 && Math.abs(o.ty - t.ty) <= 1) h += o.td.haste * (1 + 0.3 * TD_STEP[o.lvl]);
-    return h;
+  // (1.48) what the supports on the 8 spots around tower t give it (td_data.js TD_GIFT): haste adds up, the rest the best one
+  tdGifts(t) {
+    const out = {};
+    for (const o of this.td.towers) {
+      const G = o.giftOwn;
+      if (!G || o === t || Math.abs(o.tx - t.tx) > 1 || Math.abs(o.ty - t.ty) > 1) continue;
+      const k = 1 + 0.3 * TD_STEP[o.lvl];
+      if (G.haste) out.haste = (out.haste || 0) + G.haste * k;
+      for (const f of ['root', 'daze', 'big']) if (G[f]) out[f] = Math.max(out[f] || 0, G[f] * k);
+      if (G.reach) out.reach = Math.max(out.reach || 0, G.reach + 4 * TD_STEP[o.lvl]);
+      if (G.berry) out.berry = Math.max(out.berry || 0, G.berry);
+    }
+    return out;
   },
   tdPrice() { return summonPrice(this.td.summons); },
   // Summon a basic mon from the bar onto a free spot
@@ -378,6 +469,7 @@ export const TDMode = {
     Audio.play('open');
     this.ui.tdRefresh();
     this.ui.tip('td_merge');
+    if (t.giftOwn) this.ui.tip('td_helper');
     return true;
   },
   // Drop something onto a tower: a basic mon from the bar (a summon) or another tower from the board
@@ -402,6 +494,7 @@ export const TDMode = {
     this.ui.feed(`${SPECIES[res.id].name}!`, '#ffe07a');
     this.ui.tdRefresh();
     if (nt.lvl >= 2) this.ui.tip('td_evolve');
+    if (nt.giftOwn) this.ui.tip('td_helper');
     return true;
   },
   tdMove(tower, tx, ty) {
@@ -431,6 +524,7 @@ export const TDMode = {
       }
       if (!S.queue.length && !this.enemies.some((e) => !e.dead)) {
         S.cleared = S.wave;
+        if (TUNE.waveBonus) { const b = Math.round(TUNE.waveBonus * (1 + S.wave / 10)); S.berries += b; this.tdBerryPop(b); }
         if (S.wave >= TD_WAVES) { this.tdEnd(true); return; }
         S.state = 'break'; S.breakT = BREAK_TIME;
         this.tdSave();
@@ -462,7 +556,7 @@ export const TDMode = {
     for (const e of this.enemies) e.dead = true;
     this.projectiles = []; this.zones = [];
     const res = this.ui.tdRewards?.(S) || null;
-    Analytics.track('td_end', { map: S.map, won, waves: S.cleared, merged: S.merged.length, summons: S.summons });
+    Analytics.track('td_end', { map: S.map, level: S.level, won, waves: S.cleared, lives: S.lives, merged: S.merged.length, summons: S.summons });
     Audio.play(won ? 'win' : 'lose');
     this.ui.showTDEnd(S, res);
   },
@@ -470,7 +564,7 @@ export const TDMode = {
   tdSave() {
     const S = this.td;
     if (!S || S.state === 'over') return;
-    Meta.data.tdSave = { map: S.map, picks: S.picks, wave: S.cleared, berries: Math.floor(S.berries), lives: S.lives, summons: S.summons, merged: S.merged, kills: S.kills,
+    Meta.data.tdSave = { level: S.level, map: S.map, picks: S.picks, wave: S.cleared, berries: Math.floor(S.berries), lives: S.lives, summons: S.summons, merged: S.merged, kills: S.kills,
       towers: S.towers.map((t) => ({ sp: t.species, tx: t.tx, ty: t.ty })) };
     Meta.save();
   },
@@ -534,7 +628,7 @@ export const TDMode = {
     for (const it of list) {
       if (it.e) { it.e.draw(ctx, cam, this.time); this.tdHpBar(ctx, it.e); continue; }
       const t = it.t;
-      if (t.td.haste) { ctx.globalAlpha = 0.18; ctx.fillStyle = '#ffe9a0'; ctx.fillRect((t.tx - 1) * TILE, (t.ty - 1) * TILE, TILE * 3, TILE * 3); ctx.globalAlpha = 1; }
+      if (t.giftOwn && (t.giftOwn.haste || t.giftOwn.root || t.giftOwn.daze || t.giftOwn.big || t.giftOwn.berry)) { ctx.globalAlpha = 0.18; ctx.fillStyle = '#ffe9a0'; ctx.fillRect((t.tx - 1) * TILE, (t.ty - 1) * TILE, TILE * 3, TILE * 3); ctx.globalAlpha = 1; }
       // bigger forms are drawn a little smaller so they keep to their spot
       const pop = (t.popT > 0 ? 1 + Math.sin((t.popT / 0.5) * Math.PI) * 0.25 : 1) * TOWER_SCALE[t.lvl];
       if (pop !== 1) { ctx.save(); ctx.translate(t.x, t.y); ctx.scale(pop, pop); ctx.translate(-t.x, -t.y); t.draw(ctx, cam); ctx.restore(); }
@@ -570,6 +664,8 @@ export const TDMode = {
   },
 };
 const TOWER_SCALE = [1, 0.95, 0.85, 0.75];
+const HOLD_GUARD = 1; // seconds a creature can't be held again after a root, stun or freeze
+const SHAKE_OFF = 2.5; // (1.48) times its walk time a creature can be kept on the road before it shakes off knockback and holds
 const ENEMY_BOSSES = new Set(['king_slime', 'treant', 'night_lord']);
 
 // a tower's level as little gold pips under it (a basic mon has none)
