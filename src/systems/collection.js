@@ -69,7 +69,8 @@ export const bredLevel = (a, b) => Math.max(1, Math.min(BRED_LV_MAX, Math.round(
 // first skill) says otherwise; nothing sets m.give yet (an item may, later)
 // (1.48) Heirloom Charms, earned in Tower Defense (td_data.js): Meta.data.tdCharms[tier] = how many you hold. One on a
 // parent makes it pass the skill you pick 60% (I), 70% (II) or 80% (III) of the time instead of 50%. It stays on that
-// survivalmon (m.charm = { t, k }: tier, which skill) and sets m.give; only a higher tier can go on one that has one.
+// survivalmon (m.charm = { t, k }: tier, which skill) and sets m.give; only a higher tier can go on one that has one,
+// and (1.50) Box.takeCharm takes it off again, back to your charms.
 export const charmsHeld = (t) => Meta.data.tdCharms?.[t] || 0;
 export const charmSplit = (t) => 0.5 + 0.1 * t;
 export function giveOdds(m) {
@@ -92,12 +93,15 @@ const empty = () => ({
 
 // Skills a newly caught or hatched survivalmon of this species rolls.
 // (1.45) A breed's egg bought or won (not bred): its own skill and one from each of its two parents, like one bred at
-// the Hatchery from fresh parents of the two basic mons it comes from. The same skill twice: one, a tier higher.
+// the Hatchery from fresh parents of the two basic mons it comes from. The same skill twice: one, a tier higher, and
+// (1.50, like the Hatchery since 1.45) the other skill of one of the two parents, so it always has 3 skills.
 export function breedEggSkills(sp, odds = BASE_ODDS) {
-  const any = (list) => list[Math.floor(Math.random() * list.length)];
-  const [ia, ib] = SPECIES[sp].pair.map((ps) => ({ ...any(rollSkills(ps, { odds })) }));
-  const same = ia.k === ib.k && (ia.k === 'u' ? ia.sp === ib.sp : ia.id === ib.id);
-  return [{ k: 'u', sp, t: rollSkills(sp, { odds })[0].t }, ...(same ? [{ ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1) }] : [ia, ib])];
+  const r2 = () => (Math.random() < 0.5 ? 0 : 1);
+  const [pa, pb] = SPECIES[sp].pair.map((ps) => rollSkills(ps, { odds })), i = r2(), j = r2();
+  const ia = { ...pa[i] }, ib = { ...pb[j] };
+  const own = { k: 'u', sp, t: rollSkills(sp, { odds })[0].t };
+  if (!sameSkill(ia, ib)) return [own, ia, ib];
+  return [own, { ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1) }, { ...(r2() ? pa[1 - i] : pb[1 - j]) }];
 }
 export function rollSkills(species, { minTier = 0, maxTier = 4, odds = BASE_ODDS } = {}) {
   const t = () => Math.max(minTier, Math.min(maxTier, rollTier(odds)));
@@ -398,11 +402,16 @@ export const Box = {
   // a parent toward one skill later). When both pass the same skill, it merges into one a grade above the better (top S),
   // and the egg also gets the other skill of one of the two parents (50/50), so a breed always has 3 skills: its own
   // attack and two from its parents. Every way it can go, with its chance (0-1); a merged skill has up: true.
+  // (1.50, the user's find) The same skills at the same grades are ONE outcome, however they came (which parent, in
+  // which order, or both giving one): their chances add up. Each line lists attacks first. ▲ only when a merged skill
+  // really went a grade higher (a merge at S stays S: no ▲, and it joins the line that gives the same).
   breedCombos(a, b, species) {
     const wa = giveOdds(a), wb = giveOdds(b), out = new Map();
+    const id = (s) => `${s.k}:${s.sp || s.id}:${s.t}`;
     const add = (skills, p) => {
-      skills = skills.filter((s) => !(s.k === 'u' && s.sp === species)); // a parent passing the breed's own attack (never for basic mons)
-      const key = skills.map((s) => `${s.k}:${s.sp || s.id}:${s.t}:${s.up ? 1 : 0}`).sort().join('|');
+      skills = skills.filter((s) => !(s.k === 'u' && s.sp === species)) // a parent passing the breed's own attack (never for basic mons)
+        .sort((x, y) => (x.k === 'u' ? 0 : 1) - (y.k === 'u' ? 0 : 1) || id(x).localeCompare(id(y)));
+      const key = skills.map(id).join('|');
       const c = out.get(key);
       if (c) c.p += p; else out.set(key, { skills, p });
     };
@@ -410,7 +419,8 @@ export const Box = {
       const p = wa[i] * wb[j];
       if (!p) return;
       if (!sameSkill(ia, ib)) { add([ia, ib], p); return; }
-      const merged = { ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1), up: true };
+      const top = Math.max(ia.t, ib.t), t = Math.min(4, top + 1);
+      const merged = { ...ia, t, ...(t > top ? { up: true } : {}) };
       // the other skill of one parent fills the third place: each parent 50/50 (by its own odds if it has more than one left)
       const sides = [[a.skills, wa, i], [b.skills, wb, j]].map(([sk, w, n]) => ({ sk: sk.filter((_, k) => k !== n), w: w.filter((_, k) => k !== n) })).filter((x) => x.sk.length);
       if (!sides.length) { add([merged], p); return; }
@@ -543,10 +553,20 @@ export const Box = {
   useCharm(mon, k, t) {
     if (!mon || mon.skills?.length !== 2 || !(k === 0 || k === 1) || !charmsHeld(t) || (mon.charm?.t || 0) >= t) return false;
     Meta.data.tdCharms[t]--;
+    if (mon.charm?.t) Meta.data.tdCharms[mon.charm.t] = charmsHeld(mon.charm.t) + 1; // (1.50) a higher one on top: the old one comes back
     mon.charm = { t, k };
     mon.give = k === 0 ? charmSplit(t) : 1 - charmSplit(t);
     this.save(); Meta.save();
     return true;
+  },
+  // (1.50, the user's ask) take a charm off again before it breeds: it goes back to your charms, the parent passes 50/50
+  takeCharm(mon) {
+    const t = mon?.charm?.t;
+    if (!t) return 0;
+    (Meta.data.tdCharms ||= [0, 0, 0, 0])[t] = charmsHeld(t) + 1;
+    delete mon.charm; delete mon.give;
+    this.save(); Meta.save();
+    return t;
   },
 
   // ---------------------------------------------------------- Ranch training (offline)

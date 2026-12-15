@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.50', date: '15 Dec 2026',
+    notes: [
+      { h: '📿 Take a charm off', t: 'An Heirloom Charm can now come off again before that survivalmon breeds: tap its charm in the Hatchery, then Take it off, and it goes back to your charms. You can also move it to its other skill in one tap. And when you put a higher charm on top, the old one now comes back to you instead of being lost.' },
+      'Fixed: in the Hatchery, two lines of the egg that give the same skills are now one line, their chances added together',
+      'Fixed: a breed egg from the Merchant or Tower Defense now always gets 3 skills, like a bred one',
+    ],
+  },
+  {
     v: '1.49', date: '15 Dec 2026',
     notes: [
       { h: '❓ No spoilers in the Watchtower', t: 'Breeds you haven\'t hatched yet now show as a ? in the Watchtower, with no picture, name or skill, the same way the Survilection keeps them a secret. A breed you have hatched shows, but its level 2 and 3 forms stay a ? until you evolve one. Basic mons you haven\'t caught are a ? too. Its i card still tells you which two basic mons to breed.' },

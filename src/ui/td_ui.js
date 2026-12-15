@@ -232,7 +232,7 @@ export const TDUI = {
   tdCharmCard() {
     const bank = Meta.data.tdWaveBank || 0, top = tdTopLevel();
     return `<div class="tc-ph">${img(charmPic(1))}<div><div class="tc-pt"><b class="tc-pn">Heirloom Charm</b><span class="tc-lvn">for the Hatchery</span></div>
-      <div class="tc-skl">Put one on a parent in the Hatchery and pick one of its two skills: it passes that skill more often in the egg it makes. Only a higher charm can go on a survivalmon that has one.</div></div></div>
+      <div class="tc-skl">Put one on a parent in the Hatchery and pick one of its two skills: it passes that skill more often in the egg it makes. You can take it off again before it breeds.</div></div></div>
       <div class="tc-chs">${[1, 2, 3].map((t) => `<div class="tc-ch">${charmTag(t)}<span><b>${Math.round(CHARM_SPLIT[t] * 100)} / ${Math.round(100 - CHARM_SPLIT[t] * 100)}</b><small>you have ${charmsHeld(t)}</small></span></div>`).join('')}</div>
       <div class="u5-l">How you get them</div>
       <div class="tc-how"><span>Every <b>${CHARM_WAVES} waves</b> you clear, all games added up: <b>${ROMAN[charmTier(1, false)]}</b> on Levels 1 to 6, <b>${ROMAN[charmTier(7, false)]}</b> from Level 7.</span>

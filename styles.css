@@ -3539,3 +3539,6 @@ img.tdq { filter: none !important; opacity: .8; }
 .hb-cs.on, .hb-ct.on { border-color: #c58af0; background: rgba(197,138,240,.16); }
 .hb-ct img { width: 24px; height: 24px; } .hb-ct span { display: flex; flex-direction: column; min-width: 0; } .hb-ct:disabled { opacity: .45; cursor: default; }
 .hb-chp .u5-go { margin-top: 2px; }
+/* (1.50) Take it off beside the main button */
+.hb-chbt { display: flex; gap: 6px; align-items: stretch; position: sticky; bottom: -7px; padding-bottom: 7px; margin-bottom: -7px; background: var(--p1); } .hb-chbt .u5-go { flex: 1; width: auto; min-width: 0; }
+.hb-chbt .hb-off { flex: none; height: auto; margin-top: 2px; padding: 0 14px; font-size: 13px !important; white-space: nowrap; }

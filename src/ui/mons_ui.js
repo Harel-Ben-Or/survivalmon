@@ -779,13 +779,18 @@ export const MonsUI = {
     const sk = m.skills.map((k, n) => `<button class="hb-cs ${C.k === n ? 'on' : ''}" data-mact="hb-chk" data-k="${n}" aria-pressed="${C.k === n}"><b>${esc(skillName(k))}</b><small>now ${pct(now[n])}${after ? ` → <em>${pct(after[n])}</em>` : ''}</small></button>`).join('');
     const tb = [1, 2, 3].map((t) => { const n = charmsHeld(t), ok = t > cur && n > 0;
       return `<button class="hb-ct ${C.t === t ? 'on' : ''}" ${ok ? `data-mact="hb-cht" data-t="${t}"` : 'disabled'} aria-pressed="${C.t === t}"><img class="px" src="${charmPic(t)}" alt=""><span><b>${ROMAN[t]} · ${Math.round(charmSplit(t) * 100)} / ${Math.round(100 - charmSplit(t) * 100)}</b><small>${t <= cur ? 'not higher' : `you have ${n}`}</small></span></button>`; }).join('');
+    // the main button: put a (higher) charm on; or, with no higher one picked, move the one it has to the other skill (1.50)
+    const move = m.charm && !C.t && C.k != null && C.k !== m.charm.k;
+    const go = C.t && C.k != null ? `<button class="u5-b y u5-go" data-mact="hb-chgo">Put charm ${ROMAN[C.t]} on ${esc(monName(m))}</button>`
+      : move ? `<button class="u5-b y u5-go" data-mact="hb-chmv">Move charm ${ROMAN[cur]} to ${esc(skillName(m.skills[C.k]))}</button>`
+      : `<button class="u5-b y u5-go" disabled>${C.t ? 'Pick a skill' : m.charm ? 'No higher charm to put on' : 'You have no charm yet'}</button>`;
     const pg = this.el.select.querySelector('.pg');
     pg.insertAdjacentHTML('beforeend', `<div class="tc-dim" data-mact="hb-chx"></div><div class="tc-pop hb-chp" role="dialog">${xBtn('data-mact="hb-chx"', { label: 'Close' }).replace('class="', 'class="tw-x ')}
       <div class="tc-ph"><img class="px" src="${artURL('creature', m.species)}" alt=""><div><div class="tc-pt"><b class="tc-pn">Heirloom Charm</b><span class="tc-lvn">on ${esc(monName(m))}${m.charm ? ` (has ${ROMAN[cur]})` : ''}</span></div>
-        <div class="tc-skl">Pick the skill it should pass more often in the egg it makes. The charm is used up when it breeds; until then only a higher one can go on it.</div></div></div>
+        <div class="tc-skl">Pick the skill it should pass more often in the egg it makes. The charm is used up when it breeds; until then you can take it off again.</div></div></div>
       <div class="u5-l">The skill</div><div class="hb-css">${sk}</div>
       <div class="u5-l">The charm</div><div class="hb-cts">${tb}</div>
-      <button class="u5-b y u5-go" data-mact="hb-chgo" ${C.t && C.k != null ? '' : 'disabled'}>${C.t ? `Put charm ${ROMAN[C.t]} on ${esc(monName(m))}` : 'No higher charm to put on'}</button></div>`);
+      <div class="hb-chbt">${m.charm ? `<button class="u5-b gh hb-off" data-mact="hb-choff">Take it off</button>` : ''}${go}</div></div>`);
   },
   // (1.45) Once a second (game.js tickEggs): the nests' clocks count down on the Hatchery page, and an egg that just got
   // ready draws the page again for its Hatch! button. Only the numbers change, in boxes that keep their size.
@@ -1194,6 +1199,17 @@ export const MonsUI = {
       case 'hb-chgo': {
         const C = this.hbCh, m = C && Box.get(C.id);
         if (m && Box.useCharm(m, C.k, C.t)) { Audio.play('levelup'); this.toast(`${monName(m)} now passes ${skillName(m.skills[C.k])} ${Math.round(charmSplit(C.t) * 100)}% of the time.`); Analytics.track('td_charm_used', { tier: C.t }); }
+        this.hbCh = null; this.showHatchery(); break;
+      }
+      // (1.50) take the charm off (back to your charms), or move it to the parent's other skill
+      case 'hb-choff': {
+        const m = this.hbCh && Box.get(this.hbCh.id), t = Box.takeCharm(m);
+        if (t) { Audio.play('click'); this.toast(`Charm ${['', 'I', 'II', 'III'][t]} is back with your charms.`); }
+        this.hbCh = { id: this.hbCh?.id }; this.showHatchery(); break;
+      }
+      case 'hb-chmv': {
+        const C = this.hbCh, m = C && Box.get(C.id), t = Box.takeCharm(m);
+        if (t && Box.useCharm(m, C.k, t)) { Audio.play('levelup'); this.toast(`${monName(m)} now passes ${skillName(m.skills[C.k])} ${Math.round(charmSplit(t) * 100)}% of the time.`); }
         this.hbCh = null; this.showHatchery(); break;
       }
       case 'breed': {

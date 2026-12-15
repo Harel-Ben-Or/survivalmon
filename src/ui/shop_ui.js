@@ -10,7 +10,7 @@ import { BUILDINGS, buildingCost, buildMins, fmtMins, MATERIALS } from '../conte
 import { SLOTS, SLOT_NAME, SLOT_STAT, MILESTONES, HERO_BOOST, HERO_SETS, GEAR_SETS, SET_PIECES, STARS, pieceName, pieceStat, setTier, gearIcon, TOOLS } from '../content/gear.js';
 import { ITEMS, GRADES, SHOP_CAP, STACK_MAX, itemPrice, itemName, itemText, itemKey, EXCHANGE, EGG_OFFERS, eggOfferSpecies, dayKey, BREED_IDS, GEAR_OFFERS, gearOfferSlot } from '../content/shop.js';
 import { Meta, MAT_KEYS } from '../systems/meta.js';
-import { Box, rollSkills } from '../systems/collection.js';
+import { Box, rollSkills, breedEggSkills } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { PACKS, PACK_KINDS, FREE_KINDS, SERIES, TIERS, TIER_IDS, freePackReady, anyFreePack, packOpen, packOwnedCount, packsHeld, packsHeldTotal, buyPacks, takeFreePack, packPicHTML, wildOpen } from '../systems/cardpacks.js';
 import { coinURL } from '../systems/monweapons.js';
@@ -304,10 +304,8 @@ export const ShopUI = {
     let skills;
     if (o.breed) {
       // a breed hatches with its own skill and one from each of its two parents, like one bred at the
-      // Hatchery (the parents here are fresh ones of the two species it comes from)
-      const [ia, ib] = SPECIES[sp].pair.map((ps) => ({ ...any(rollSkills(ps, { odds })) }));
-      const same = ia.k === ib.k && (ia.k === 'u' ? ia.sp === ib.sp : ia.id === ib.id);
-      skills = [{ k: 'u', sp, t: rollSkills(sp, { odds })[0].t }, ...(same ? [{ ...ia, t: Math.min(4, Math.max(ia.t, ib.t) + 1) }] : [ia, ib])];
+      // Hatchery (the parents here are fresh ones of the two species it comes from); (1.50) one rule, always 3 skills
+      skills = breedEggSkills(sp, odds);
     } else skills = rollSkills(sp, { odds });
     if (o.minTier) for (const k of skills) k.t = Math.max(k.t, o.minTier);
     if (o.oneTier && !skills.some((k) => k.t >= o.oneTier)) any(skills).t = o.oneTier;

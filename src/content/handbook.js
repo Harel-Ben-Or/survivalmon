@@ -379,7 +379,7 @@ const BREEDING = { id: 'breeding', name: 'Breeding', icon: 'egg_mystery', where:
   { h: 'Heirloom Charms', body: [
     'Heirloom Charms come from [[td|Tower Defense]]. Put one on a parent to change its 50/50: tap the charm by the parent\'s name in the Hatchery, pick the skill it should pass more often, and pick the charm.',
     { tbl: [['Charm', 'That skill', 'The other'], ['I', '60%', '40%'], ['II', '70%', '30%'], ['III', '80%', '20%']] },
-    'The charm works for the egg that parent makes (breeding uses up both parents). Only a higher charm can go on one that has a charm.',
+    'The charm works for the egg that parent makes (breeding uses up both parents). Until then you can **take it off** again (it goes back to your charms), **move** it to the other skill, or put a higher one on top (the old one comes back to you).',
   ] },
   { h: 'Then what?', body: ['Level 1 breeds evolve into level 2 and level 3 breeds (see [[evolving]]). Every breed you have also opens a merge in [[td|Tower Defense]].'] },
 ] };
