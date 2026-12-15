@@ -849,7 +849,7 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
     { ul: [
       'Pick your 5 basic mons in the small list on the left. A full team? Tap another one to read it, and swap it in for one of yours: it shows how many hatched breeds your team would have after the swap.',
       'Your team and **every breed it can merge into** show big. Tap the **i** on any of them to read its skill and its numbers. A breed\'s card shows its parents and its level 1, 2 and 3 forms side by side.',
-      'A lock means you haven\'t had that breed yet: breed it in the Hatchery to merge it here.',
+      'A **?** is a breed you haven\'t had yet: its picture, name and skill stay a surprise until you hatch one in the Hatchery (or evolve one, for a level 2 or 3 breed). Then you can merge it here too. Basic mons you haven\'t caught are a ? as well.',
     ] },
   ] },
   { h: 'Helper towers', body: [

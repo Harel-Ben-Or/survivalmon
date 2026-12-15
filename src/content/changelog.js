@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.49', date: '15 Dec 2026',
+    notes: [
+      { h: '❓ No spoilers in the Watchtower', t: 'Breeds you haven\'t hatched yet now show as a ? in the Watchtower, with no picture, name or skill, the same way the Survilection keeps them a secret. A breed you have hatched shows, but its level 2 and 3 forms stay a ? until you evolve one. Basic mons you haven\'t caught are a ? too. Its i card still tells you which two basic mons to breed.' },
+    ],
+  },
+  {
     v: '1.48', date: '15 Dec 2026',
     notes: [
       { h: '🏰 Tower Defense: endless levels', t: 'Tower Defense now has levels that go on and on, round six maps like the gates: Leafy Meadow, Lakelands, Stony Quarry, Ember Fields, Windy Highlands and Blossom Glades, each with its own road and its own creature in the waves. Win a level to open the next. Level 1 is much tougher than before, and every level after is 25% tougher. A win gives 1 to 3 stars, by the lives you have left.' },

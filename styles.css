@@ -3443,6 +3443,9 @@ button.hb-ns { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .tw-ut { position: relative; height: 84px; border-radius: 12px; background: rgba(255,255,255,.05); border: 2px solid transparent; border-bottom: 3px solid var(--c); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 2px 4px; cursor: pointer; color: inherit; }
 .tw-ut > img { width: 46px; image-rendering: pixelated; }
 .tw-ut.on { border-color: var(--gold); background: rgba(255,216,74,.12); }
+/* (1.49) a survivalmon you've never had: a "?" (td_ui Q_PIC), never greyed further so it stays readable */
+.tw-ut.off { cursor: default; border-bottom-color: rgba(255,255,255,.12); } .tw-ut.off span { color: var(--mu); }
+img.tdq { filter: none !important; opacity: .8; }
 .tw-ut span { display: inline-flex; align-items: center; gap: 2px; font: 800 11px/1 var(--font-title); color: #eef4f0; } .tw-ut span img { width: 15px; height: 15px; }
 .tw-ul { position: absolute; top: 3px; right: 4px; font: 800 9.5px/1 var(--font); font-style: normal; color: var(--gold); }
 .tw-uc { position: absolute; top: 5px; left: 5px; width: 7px; height: 7px; border-radius: 50%; background: #6cdf7a; box-shadow: 0 0 6px #6cdf7a; }
