@@ -135,6 +135,7 @@ export const Combat = {
         const res = p.hit ? p.hit(this, p, e) : this.damageEnemy(e, p.dmg, {
           element: p.element, knock: p.knock, kx, ky, fromX: P.x, fromY: P.y,
           burn: p.burn, chill: p.chill, freeze: p.freeze, stun: p.stun, pet: p.pet, petRef: p.petRef, src: p.src,
+          critAdd: p.critAdd, critTopAdd: p.critTopAdd, critMultAdd: p.critMultAdd, // ((1.56) the Spirit tree's Deadeye and Sniper)
         });
         const keep = p.onHit ? p.onHit(this, p, e, res.crit) : false;
         if (!keep && !p.dead) {
@@ -435,7 +436,7 @@ export const Combat = {
     const key = who ? `m${who.mon?.id}` : 'hero';
     const c = C[key] || (C[key] = { dealt: 0, taken: 0, healed: 0 });
     if (who) { c.species = who.species; c.name = who.name; }
-    c[k] += n;
+    c[k] = (c[k] || 0) + n; // ((1.56) also shots fired and foes hit by zaps: the Spirit tree's feats)
   },
 
   // ------------------------------------------------------------ damage
@@ -453,7 +454,7 @@ export const Combat = {
       // rolls ±15% of itself, and crit chance past 100% raises the low end (systems/power.js rollCrit)
       const pr = o.pet ? o.petRef : null;
       const critChance = (pr ? pr.crit : o.pet ? S.crit : S.crit) + (o.critAdd || 0) + (o.pet ? (pr?.pass.claw || 0) + (this.team?.crit || 0) : 0) + (F?.critAdd ? F.critAdd(e, o) : 0);
-      const top = e.critAll > this.time ? 9 : pr ? pr.critTop + (pr.pass.claw || 0) : o.pet ? 1 : S.critTop + (o.critAdd || 0);
+      const top = e.critAll > this.time ? 9 : pr ? pr.critTop + (pr.pass.claw || 0) + (o.critTopAdd || 0) : o.pet ? 1 : S.critTop + (o.critAdd || 0);
       const cm = o.noCrit ? 0 : rollCrit(e.critAll > this.time ? Math.max(1, critChance) : critChance, top, (pr ? pr.critMult : S.critMult) + (o.critMultAdd || 0));
       if (cm) { crit = true; dmg *= cm; }
       // a glowing foe (the Light element) takes more from your survivalmons
@@ -477,6 +478,7 @@ export const Combat = {
     if (o.freeze) tryFreeze(e, o.freeze); // a boss is only chilled; no freeze again right after a thaw
     if (o.stun && !e.boss) e.stun = Math.max(e.stun, o.stun);
     if (o.root) e.root = Math.max(e.root, o.root);
+    if (o.slowK) { e.slowK = Math.max(e.slowT > 0 ? e.slowK || 0 : 0, Math.min(0.8, o.slowK)); e.slowT = Math.max(e.slowT || 0, 1); } // (1.56) the Spirit tree's area slows
     if (o.knock) {
       let kx = o.kx, ky = o.ky;
       if (kx === undefined) {

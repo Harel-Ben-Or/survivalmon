@@ -45,6 +45,7 @@ import { SPECIES, BASE_IDS, STONES, BERRY_XP, ATK_TYPES, ATK_TYPE_IDS, TYPES } f
 import { BASE_ODDS, TIERS, PASSIVES } from '../content/skills.js';
 import { rollSkills, FOUND_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
+import { Spirit } from '../systems/spirit.js';
 import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
 import { Infini, depthMult, INF_TIER } from '../systems/infini.js';
 import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, mythicChance, MYTHIC_PER_RUN, pieceName, SALVAGE } from '../content/gear.js';
@@ -434,6 +435,8 @@ export class Game {
     if (won && !Meta.data.allGates && Meta.allGatesWon()) { Meta.data.allGates = true; this.allGates = true; }
     // (1.34) the hero levels reached become Ranger EXP (systems/ranger.js)
     if (!this.storyRun) { const r0 = Ranger.rank(P.hero.id); this.rankUp = { from: r0, got: Math.max(0, P.level - 1), gained: Ranger.addRun(P.hero.id, P.level), xp: Ranger.xp(P.hero.id), need: rankNeed(Ranger.rank(P.hero.id)) }; } else this.rankUp = null;
+    // (1.56) what each style's survivalmons did adds to that style's feat: the Spirit tree's points (systems/spirit.js)
+    this.spiritUp = this.storyRun ? [] : Spirit.addRun(this.runStats);
     const earned = Math.floor(P.coins);
     Meta.bank(earned);
     this.spiritEarned = Math.floor(P.spirit);

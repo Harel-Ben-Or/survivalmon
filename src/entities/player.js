@@ -185,7 +185,9 @@ export class Player {
     if (this.iframes > 0 || this.dashT > 0 || this.g.mode !== 'world') return false;
     const F = this.g.fx; // gear sets: a shield that blocks the hit, or one that softens it
     if (F?.block?.(dmg)) { this.iframes = 0.6; return false; }
-    const d = Math.max(1, Math.round(dmg * (1 - armorBlock(this.stats.armor)) * (1 - this.g.blessed().def) * (F?.hurtK ? F.hurtK() : 1)));
+    let d = Math.max(1, Math.round(dmg * (1 - armorBlock(this.stats.armor)) * (1 - this.g.blessed().def) * (F?.hurtK ? F.hurtK() : 1)));
+    // (1.56) Guardian (the Spirit tree): a blessing's shield takes the hit first
+    if (this.spShield > 0 && this.spShieldEnd > this.g.time) { const a = Math.min(this.spShield, d); this.spShield -= a; d -= a; if (d <= 0) { this.iframes = 0.3; return false; } }
     this.g.noteChar?.(null, 'taken', Math.min(d, Math.max(0, this.hp)));
     this.hp -= d;
     this.iframes = 0.6; this.flash = 0.15;

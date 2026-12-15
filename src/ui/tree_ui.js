@@ -16,6 +16,8 @@ import { treeOf, GATE, MAXPTS, ROWS, EL_ROW, nodeText } from '../content/skilltr
 import { SKILL_ART, SKILL_COLS } from '../content/skill_art.js';
 import { treeCards } from '../systems/treefx.js';
 import { Audio } from '../core/audio.js';
+import { Spirit, SP_STYLES, SP_TREE, SP_GATES, SP_FEATS, SP_INFO, SP_PER_TIER, SP_ART, SP_COLS, spNodes, spKeys } from '../systems/spirit.js';
+import { ATK_TYPES } from '../content/species.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sumMax = (list) => list.reduce((s, n) => s + n.max, 0);
@@ -232,4 +234,128 @@ export const TreeUI = {
     this.refreshTownBadges?.();
     return true;
   },
+};
+
+// ---------------------------------------------------------------- (1.56) the Spirit tree
+// The Spirit Shrine's tab (ui/mons_ui.js showShrine draws it with spiritPage). The owner's pick B with the owner's style
+// feats and a pool per style (Dec 15). The left side: the five styles as tabs (each with its points left), the style's
+// board in the hero tree's look (rows open with points in the rows above: the lock on the left), then its keystone
+// (pick 1 of 2). The panel: that style's feat (its tier and how far to the next) and the picked upgrade with − Take
+// back and + Spend 1 (taking back is free in town). Tap an upgrade to read it, tap it again to spend a point. The tree,
+// its rules and what it does in a run: systems/spirit.js.
+const an = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
+const big = (n) => (n >= 1e9 ? `${+(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(n >= 1e5 ? 0 : 1)}K` : Math.round(n).toLocaleString('en-US'));
+// an upgrade's, keystone's or feat's picture (assets/sprites/skills/spirit.png)
+export function spIcon(id, cls = '') {
+  const c = SP_ART[id];
+  return c == null ? '' : `<i class="sk spk ${cls}" style="--x:${c % SP_COLS};--y:${Math.floor(c / SP_COLS)}" aria-hidden="true"></i>`;
+}
+const NM = (t) => ATK_TYPES[t].name;
+
+export const SpiritUI = {
+  // the style a page opens on: the one you were on, else one with points to spend, else Projectile
+  spFirst() { return SP_STYLES.find((t) => Spirit.left(t) > 0) || 'shot'; },
+  spiritPage(rail) {
+    const back = Spirit.settle();
+    if (back) this.spMsg = `The tree changed: ${back} point${back === 1 ? '' : 's'} came back to spend again.`;
+    if (!SP_STYLES.includes(this.spStyle)) this.spStyle = this.spFirst();
+    const t = this.spStyle, c = ATK_TYPES[t].color, name = NM(t), earned = Spirit.earned(t), spent = Spirit.spent(t);
+    const nodes = spNodes(t), H = 3 * ROW_H, y = (r) => r * ROW_H + ROW_H / 2;
+    const sel = (id) => (this.spSel === id ? ' sel' : '');
+    // the board: rows of upgrades, a line from each to the nearest one above, the row locks on the left
+    let lines = '';
+    for (const n of nodes.filter((x) => x.r > 0)) {
+      const up = nodes.filter((x) => x.r === n.r - 1).sort((a, b) => Math.abs(a.c - n.c) - Math.abs(b.c - n.c))[0];
+      const on = Spirit.level(up.id) && Spirit.level(n.id), open = !Spirit.need(n.id);
+      lines += `<line x1="${(up.c + 0.5) * 100}" y1="${y(up.r)}" x2="${(n.c + 0.5) * 100}" y2="${y(n.r)}" class="${on ? 'on' : open ? 'open' : ''}"/>`;
+    }
+    const tile = (n) => {
+      const k = Spirit.level(n.id), st = Spirit.need(n.id) ? 'lock' : k >= n.max ? 'full' : k ? 'some' : 'open';
+      return `<button class="tr-node ${st}${n.max === 1 ? ' big' : ''}${sel(n.id)}" style="left:${((n.c + 0.5) / 5) * 100}%;top:${y(n.r)}px" data-mact="sp-node" data-id="${n.id}" aria-label="${esc(n.name)}, ${k} of ${n.max}">${spIcon(n.id)}${n.max > 1 ? `<span class="r">${k}/${n.max}</span>` : ''}</button>`;
+    };
+    const locks = [1, 2].map((r) => { const ok = Spirit.above(t, r) >= SP_GATES[r]; return `<span class="tr-gate${ok ? ' ok' : ''}" style="top:${y(r)}px" title="${SP_GATES[r]} points in the rows above">${ok ? '✓' : '🔒'}<b>${SP_GATES[r]}</b></span>`; }).join('');
+    const board = `<div class="tr-board" style="--c:${c};height:${H}px"><div class="tr-rail">${locks}</div><div class="tr-field"><svg class="tr-lines" viewBox="0 0 500 ${H}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes.map(tile).join('')}</div></div>`;
+    const keyOpen = !Spirit.need(spKeys(t)[0].id), taken = Spirit.key(t);
+    const keys = `<div class="tr-keys">${spKeys(t).map((k) => {
+      const mine = taken === k.id, q = Spirit.need(k.id);
+      const st = mine ? 'Taken' : q ? `Needs ${q[1]} points above (${q[0]})` : taken ? 'Swap to this one' : 'Take for 1 point';
+      return `<button class="tr-key${mine ? ' taken' : ''}${q && !mine ? ' lock' : ''}${sel(k.id)}" style="--c:${c}" data-mact="sp-node" data-id="${k.id}">${spIcon(k.id)}<b>${esc(k.name)}</b><small>${esc(st)}</small></button>`;
+    }).join('')}</div>`;
+    const tabs = `<div class="sp-tabs" role="tablist" aria-label="Attack styles">${SP_STYLES.map((s) => {
+      const l = Math.max(0, Spirit.left(s));
+      return `<button class="${s === t ? 'on' : ''}" style="--c:${ATK_TYPES[s].color}" data-mact="sp-style" data-t="${s}" role="tab" aria-selected="${s === t}"><img class="px" src="${iconURL('icon', ATK_TYPES[s].icon, 2)}" alt=""><span>${esc(NM(s))}</span><b>${Spirit.spent(s)}</b>${l ? `<i class="u5-dot">${l}</i>` : ''}</button>`;
+    }).join('')}</div>`;
+    const sec = (title, note, inner) => `<section class="tr-sec" style="--c:${c}"><div class="tr-sh"><b>${title}</b><span class="small">${note}</span></div>${inner}</section>`;
+    const tree = `${tabs}
+      ${sec(`${esc(name)} attacks`, `<b>${spent}</b> of ${earned} points<span class="sp-wide"> · every survivalmon with ${an(name)} ${esc(name.toLowerCase())} attack</span>`, board)}
+      <div class="tr-link${keyOpen ? ' ok' : ''}"><span>${keyOpen ? '✓' : '🔒'} ${SP_GATES[3]} points in the rows above open the keystone</span></div>
+      ${sec('Keystone', 'Pick one: it changes how the style plays. Swap any time in town.', keys)}
+      <div class="tr-foot"><button class="u5-b gh sm" data-mact="sp-reset" ${spent ? '' : 'disabled'}>Take back all ${esc(name)} points</button></div>`;
+    this.page5('shrine', {
+      title: 'Spirit tree', mid: '<span class="u5-mu">one tree for your whole team · each style earns its own points</span>', rail,
+      grid: `<div class="u5-g th5-tree"><div class="tr-box tr-pg"><div class="tr-in">${tree}</div></div></div>`, panel: this.spPanel(),
+    });
+    this.el.select.querySelector('.pg-shrine .u5-pn')?.classList.add('u5-mp', 'th5-pn');
+  },
+  // a feat's line: its medal, tier and how far to the next one (all: the short form for the five-feat list)
+  spFeat(t, all, cls = '') {
+    const F = SP_FEATS[t], have = Spirit.feat(t), k = Spirit.tier(t), nx = F.tiers[k], prev = k ? F.tiers[k - 1] : 0;
+    const w = nx ? Math.max(0, Math.min(100, ((have - prev) / (nx - prev)) * 100)) : 100;
+    const tag = all ? `<button class="sp-ft${t === this.spStyle ? ' on' : ''}" style="--c:${ATK_TYPES[t].color}" data-mact="sp-style" data-t="${t}">` : `<div class="sp-ft ${cls}" style="--c:${ATK_TYPES[t].color}">`;
+    return `${tag}${spIcon(`ft_${t}`)}<div><b>${esc(NM(t))}${all ? '' : ' feat'}</b><span>${k}/10 · ${k * SP_PER_TIER} pts</span></div><small>${nx ? `${big(have)} / ${big(nx)} ${esc(F.what)}` : `${big(have)} ${esc(F.what)} · every tier done`}</small><i class="sp-fb"><i style="width:${w.toFixed(1)}%"></i></i>${all ? '</button>' : '</div>'}`;
+  },
+  spPanel() {
+    const t = this.spStyle, name = NM(t), left = Math.max(0, Spirit.left(t)), c = ATK_TYPES[t].color;
+    const who = `<div class="th5-who sp-who">${spIcon('sp_tree', 'th5-hp')}<div><b>${esc(name)} page</b><span>${Spirit.spent(t)} of ${Spirit.earned(t)} points spent</span></div>
+      <div class="th5-pts"><small>Points left</small><b class="${left ? 'go' : ''}">${left}</b></div></div><div class="th5-line"></div>`;
+    const msg = this.spMsg ? `<p class="th5-msg">${esc(this.spMsg)}</p>` : '';
+    const n = this.spSel && SP_INFO[this.spSel], picked = n && n.t === t;
+    const feat = this.spFeat(t, false, picked ? 'sp-ftsel' : ''); // (a short screen hides it while an upgrade is picked)
+    if (!picked) {
+      return `${who}${feat}${msg}<p class="u5-mt">Tap an upgrade to read it here. Tap it again to spend a point.</p>
+        <p class="u5-mt sp-how">Each style's points come from its feat, 2 a tier: only that style's survivalmons count, in every run. They only go into that style's page.</p>
+        <div class="th5-st">All five feats</div><div class="sp-fts">${SP_STYLES.map((s) => this.spFeat(s, true)).join('')}</div>`;
+    }
+    const k = Spirit.level(n.id), q = Spirit.need(n.id);
+    const kv = (l, v, cl = '') => `<div class="u5-kv"><span>${l}</span><b class="${cl}">${esc(v)}</b></div>`;
+    const sub = n.key ? 'Keystone · pick 1 of 2' : `row ${n.r + 1} · ${k} of ${n.max}`;
+    const cap = (s) => s[0].toUpperCase() + s.slice(1);
+    const body = n.key ? `<p class="sp-big">${esc(n.text)}</p>` : n.max === 1 ? `<p class="sp-big">${esc(cap(n.each))}.</p>` : `${kv('Each point', n.each)}${kv(`At ${n.max}`, n.top, 'th5-up')}`;
+    const lock = q && !k ? `<p class="th5-req">🔒 Needs ${q[1]} points in the rows above (you have ${q[0]})</p>` : '';
+    const plus = n.key ? (k ? 'Taken' : Spirit.key(t) ? 'Swap to this' : '+ Take it') : '+ Spend 1';
+    return `${who}${feat}<div class="u5-mh"><span class="u5-big" style="--c:${c}">${spIcon(n.id, 'th5-sk')}</span><div><div class="u5-mn">${esc(n.name)}</div><span class="u5-mu">${esc(name)} · ${sub}</span></div></div>
+      ${body}${lock}${msg}<span class="u5-sp"></span>
+      <div class="th5-pm"><button class="u5-b gh" data-mact="sp-minus" ${Spirit.canRemove(n.id) ? '' : 'disabled'}>− Take back</button><button class="u5-b y" data-mact="sp-plus" ${Spirit.canAdd(n.id) ? '' : 'disabled'}>${plus}</button></div>`;
+  },
+  spAct(act, el) {
+    switch (act) {
+      case 'sp-style': {
+        if (el.dataset.t === this.spStyle) return true;
+        this.spStyle = el.dataset.t; this.spSel = null; this.spMsg = ''; Audio.play('click');
+        this.showShrine('tree');
+        const g = this.el.select.querySelector('.pg-shrine .u5-g'); if (g) g.scrollTop = 0;
+        return true;
+      }
+      case 'sp-node': {
+        const id = el.dataset.id;
+        if (!SP_INFO[id]) return true;
+        if (this.spSel === id) { this.spMsg = Spirit.add(id); Audio.play(this.spMsg && !/Switched/.test(this.spMsg) ? 'click' : 'buy'); }
+        else { this.spSel = id; this.spMsg = ''; Audio.play('click'); }
+        break;
+      }
+      case 'sp-plus': this.spMsg = Spirit.add(this.spSel); Audio.play(this.spMsg && !/Switched/.test(this.spMsg) ? 'click' : 'buy'); break;
+      case 'sp-minus': this.spMsg = Spirit.remove(this.spSel); Audio.play('click'); break;
+      case 'sp-reset': {
+        if (!this.spResetAsk) { this.spResetAsk = true; el.textContent = 'Tap again: every point comes back'; return true; }
+        const n = Spirit.resetStyle(this.spStyle); this.spSel = null; this.spMsg = ''; this.toast?.(`${n} point${n === 1 ? '' : 's'} came back.`); Audio.play('click');
+        break;
+      }
+      default: return false;
+    }
+    this.spResetAsk = false;
+    this.showShrine('tree');
+    return true;
+  },
+  // the Shrine's rail and the town: points waiting in any style
+  spLeft() { return Spirit.leftAll(); },
 };

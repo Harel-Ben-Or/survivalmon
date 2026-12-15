@@ -7,7 +7,7 @@ import { artURL } from '../gfx/art.js';
 import { Meta } from '../systems/meta.js';
 import { Box, monName } from '../systems/collection.js';
 import { MATERIALS } from '../content/buildings.js';
-import { SPECIES, STONES, petXpFor, MAX_PET_LEVEL } from '../content/species.js';
+import { SPECIES, STONES, petXpFor, MAX_PET_LEVEL, ATK_TYPES } from '../content/species.js';
 import { pieceName, setTier, gearIcon } from '../content/gear.js';
 import { TIERS, PASSIVES } from '../content/skills.js';
 import { formatTime } from '../core/util.js';
@@ -70,6 +70,8 @@ export function statsHTML(g, { time, level, kills, zone, ended } = {}) {
     // (1.34) the mon weapons' share, and the Ranger Rank EXP the run gave (Game.endRun: g.rankUp)
     R.mw ? ['Mon weapons', short(Object.values(R.mw).reduce((a, b) => a + b, 0))] : null,
     ended && g.rankUp ? ['Ranger Rank', g.rankUp.gained ? `<span style="color:var(--gold)">${g.rankUp.from} → ${g.rankUp.from + g.rankUp.gained}</span>` : `${g.rankUp.from} <small>+${g.rankUp.got} EXP (${g.rankUp.xp}/${g.rankUp.need})</small>`] : null,
+    // (1.56) a style feat's new tier: points for that style's page of the Spirit tree (Game.endRun: g.spiritUp)
+    ended && g.spiritUp?.length ? ['Spirit tree', `<span style="color:var(--gold)">+${g.spiritUp.reduce((a, u) => a + (u.to - u.from) * 2, 0)} points</span>`, g.spiritUp.map((u) => `${ATK_TYPES[u.t].name} feat ${u.from} → ${u.to}`).join(', ')] : null,
     zone ? ['Zone', `<span style="color:${zone.color}">${esc(zone.name)}</span>`] : null,
   ].filter(Boolean);
   return `<div class="rr-stats">${list.map(([k, v, full]) => `<span>${k}</span><b${full ? ` title="${full}"` : ''}>${v}</b>`).join('')}</div>`;

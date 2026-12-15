@@ -51,6 +51,32 @@ def atlas():
     print(f'{len(ids)} icons -> {OUT} ({os.path.getsize(OUT) // 1024} KB), {JS}')
 
 
+# (1.56) the Spirit tree's icons (mockups/set7/art/icons, PixelLab Dec 15) -> assets/sprites/skills/spirit.png, 11 to a
+# row, in the order src/systems/spirit.js counts them (SP_ART): every node and keystone as written in SP_TREE, then the
+# five feats' medals, then the tab's tree. SP_PICK: the take used when it isn't the first.
+SP_SRC = os.path.join(ROOT, 'mockups', 'set7', 'art', 'icons')
+SP_OUT = os.path.join(ROOT, 'assets', 'sprites', 'skills', 'spirit.png')
+SP_SYS = os.path.join(ROOT, 'src', 'systems', 'spirit.js')
+SP_PICK = {'sh_a': 'sh_a_c', 'ch_c': 'ch_c_c', 'sp_tree': 'sp_tree_b'}
+SP_COLS = 11
+
+
+def spirit():
+    import re
+    txt = open(SP_SYS, encoding='utf-8').read()
+    tree = txt[txt.index('export const SP_TREE'):txt.index('export const SP_FEATS')]
+    ids = re.findall(r"\['([a-z]{2}_[a-z0-9]+)', '", tree) + ['ft_' + t for t in ['shot', 'chain', 'area', 'charge', 'support']] + ['sp_tree']
+    rows = (len(ids) + SP_COLS - 1) // SP_COLS
+    sheet = Image.new('RGBA', (CELL * SP_COLS, CELL * rows), (0, 0, 0, 0))
+    for n, nid in enumerate(ids):
+        im = Image.open(os.path.join(SP_SRC, SP_PICK.get(nid, nid) + '.png')).convert('RGBA')
+        if im.size != (CELL, CELL):
+            im = im.resize((CELL, CELL), Image.NEAREST)
+        sheet.paste(im, ((n % SP_COLS) * CELL, (n // SP_COLS) * CELL))
+    sheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(SP_OUT, optimize=True)
+    print(f'{len(ids)} icons -> {SP_OUT} ({os.path.getsize(SP_OUT) // 1024} KB)')
+
+
 def missing():
     have = {f[:-4] for f in os.listdir(SRC)} if os.path.isdir(SRC) else set()
     js = "import('file:///' + process.argv[1]).then(m => { for (const id of m.iconIds()) console.log(id); })"
@@ -67,6 +93,8 @@ if __name__ == '__main__':
         get(sys.argv[2], sys.argv[3].split(','))
     elif cmd == 'atlas':
         atlas()
+    elif cmd == 'spirit':
+        spirit()
     elif cmd == 'missing':
         missing()
     else:

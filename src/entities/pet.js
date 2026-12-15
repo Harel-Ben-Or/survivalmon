@@ -9,6 +9,7 @@ import { Box, statShape } from '../systems/collection.js';
 import { rand, TAU } from '../core/util.js';
 import { Audio } from '../core/audio.js';
 import { armorBlock, monSheet, monHpK, GROW } from '../systems/power.js';
+import { spiritAttack, spiritMon } from '../systems/spirit.js';
 
 // Shot sprites that turn as they fly (the rest point where they go or stay upright)
 const SPINNING = new Set(['p_blade']);
@@ -87,7 +88,7 @@ export class Pet {
     const old = new Map((this.attacks || []).map((a) => [a.s, a]));
     this.attacks = this.mon.skills.filter((s) => s.k === 'u' && SPECIES[s.sp]).map((s) => {
       const arch = SPECIES[s.sp].arch, type = archType(arch), o = old.get(s);
-      return { s, arch, type, q: typedUp(tiered(SPECIES[s.sp], this.tierOf(s)), arch, type, this.g.typeUp), fx: attackFx(s.sp), cd: o ? o.cd : rand(0.5, 1.5), healT: o ? o.healT : rand(2, 5) };
+      return { s, arch, type, q: spiritAttack(typedUp(tiered(SPECIES[s.sp], this.tierOf(s)), arch, type, this.g.typeUp), arch, type), fx: attackFx(s.sp), cd: o ? o.cd : rand(0.5, 1.5), healT: o ? o.healT : rand(2, 5) };
     });
     this.q = this.attacks[0]?.q || {};
     this.guard = this.attacks.some((a) => a.arch === 'aura');
@@ -96,8 +97,10 @@ export class Pet {
     const prev = this.maxHp;
     // (1.34) its own sheet (systems/power.js: a basic mon's, or the average of a breed's two parents) and its level:
     // HP and Regen +12% a level up to Lv 30 then +4%, Attack speed +0.2, Crit chance +0.3, Crit damage +0.5, Armor its own
-    const L = this.mon.level, n = L - 1, sh = this.sheet = monSheet(sp.lines), star = Box.starMul(this.mon), T = this.team;
-    const hpK = monHpK(L) * (1 + (this.pass.heart || 0)) * Box.speciesMul(sp.id) * star * (1 + T.hp);
+    // (1.56) and the Spirit tree of its own style: Max HP, Armor, Taunt, Unstoppable, Juggernaut (systems/spirit.js)
+    const L = this.mon.level, n = L - 1, sh = this.sheet = monSheet(sp.lines), star = Box.starMul(this.mon), T = this.team, spm = this.spm = spiritMon(sp.id);
+    this.tauntK = spm.tauntK;
+    const hpK = monHpK(L) * (1 + (this.pass.heart || 0)) * Box.speciesMul(sp.id) * star * (1 + T.hp) * (1 + spm.hp);
     this.maxHp = Math.round(sp.hp * this.shape.hp * hpK);
     const hp0 = sp.lines.reduce((a, l) => a + (SPECIES[l]?.hp || sp.hp), 0) / sp.lines.length; // its parents' HP: Regen grows with each evolution too
     this.regen = sh.rg * hpK * (sp.hp / hp0);
@@ -105,7 +108,7 @@ export class Pet {
     this.crit = (sh.cc + GROW.mon.cc * n) / 100;
     this.critTop = sh.cap / 100;
     this.critMult = (sh.cd + GROW.mon.cd * n) / 100;
-    this.armor = (sh.ar + sh.arG * n) * star * (1 + (T.arm || 0));
+    this.armor = (sh.ar + sh.arG * n) * star * (1 + (T.arm || 0)) * (1 + spm.arm);
     void LEVEL_HP;
     if (prev && this.hp > 0) this.hp = Math.min(this.maxHp, this.hp * (this.maxHp / prev));
   }
@@ -141,9 +144,12 @@ export class Pet {
 
   hurt(dmg) {
     if (this.fainted || this.g.mode !== 'world') return;
+    if (this.spm?.still && this.state === 'roll' && this.rollPhase === 'roll' && !this.rollQ?.leap) return; // (1.56) Unstoppable: not while rolling
     // (1.34) its own Armor (systems/power.js armorBlock), Thick Hide, this run's Team defense cards and blessings
-    const d = dmg * (1 - (this.pass.hide || 0)) * (1 - this.team.def) * (1 - this.g.blessed().def) * (1 - armorBlock(this.armor))
-      * (this.g.fx?.petHurtK ? this.g.fx.petHurtK(this) : 1); // (gear sets that shield the team)
+    let d = dmg * (1 - (this.pass.hide || 0)) * (1 - this.team.def) * (1 - this.g.blessed().def) * (1 - armorBlock(this.armor))
+      * (this.g.fx?.petHurtK ? this.g.fx.petHurtK(this) : 1) * (this.spm?.hurtK || 1); // (gear sets that shield the team; (1.56) Juggernaut)
+    // (1.56) a blessing's shield (the Spirit tree's Shield and Guardian) takes the hit first
+    if (this.shield > 0 && this.shieldEnd > this.g.time) { const a = Math.min(this.shield, d); this.shield -= a; d -= a; if (d <= 0) { this.flash = 0.06; return; } }
     this.g.noteChar?.(this, 'taken', Math.min(d, Math.max(0, this.hp)));
     this.hp -= d;
     this.flash = 0.12;
@@ -236,6 +242,15 @@ export class Pet {
     }
     this.anim += dt * (this.moving ? 8 : 2);
     if (inRoom || this.fainted) return;
+    // (1.56) Juggernaut: pulls the monsters near it in (not bosses)
+    if (this.spm?.pull && (this.pullT = (this.pullT || 0) - dt) <= 0) {
+      this.pullT = 0.4;
+      g.enemiesInRadius(this.x, this.y, 70, (e) => {
+        if (e.boss || e.dead) return;
+        const dx = this.x - e.x, dy = this.y - e.y, d = Math.hypot(dx, dy) || 1, k = 45 * (1 - (e.knockRes || 0));
+        if (d > 14) { e.kbx = (e.kbx || 0) + (dx / d) * k; e.kby = (e.kby || 0) + (dy / d) * k; }
+      });
+    }
     const rate = (g.combo('bestfriends') ? 1.5 : 1) * this.attackRate() / (1 - g.blessed().haste); // (capped: short team boosts from gear sets stack on top)
     for (const a of this.attacks) {
       a.cd -= dt * rate;
@@ -245,7 +260,7 @@ export class Pet {
         if (a.healT <= 0) {
           a.healT = a.q.healCd || 9;
           const amt = (a.q.heal * this.power) / MON_DMG; // (the damage boost isn't a healing boost)
-          P.heal(amt + P.stats.maxHp * 0.03, this);
+          P.heal(amt + P.stats.maxHp * (0.03 + (a.q.mend || 0)), this);
           for (const o of P.pets) o.heal(amt * 2, this);
           g.particles.burst(P.x, P.y - 10, { n: 10, color: '#9af08a', speed: 30, life: 0.6, up: 20 });
         }
@@ -285,6 +300,13 @@ export class Pet {
       this.spinA += (Math.hypot(this.vx, this.vy) * dt) / Math.max(4, this.art.ch / 2);
       if (Math.random() < 30 * dt) g.particles.add({ x: this.x - this.face * 5 + rand(-2, 2), y: this.y - rand(0, 3), vx: -this.vx * 0.15 + rand(-8, 8), vy: rand(-14, -4), life: 0.35, color: Math.random() < 0.5 ? '#d8c8a0' : '#b8a888', size: Math.random() < 0.3 ? 2 : 1 });
     }
+    // (1.56) Blaze trail: fire on the ground behind the roll for 2 s
+    if (q.blaze && !q.leap && (this.blazeT = (this.blazeT || 0) - dt) <= 0) {
+      this.blazeT = 0.12;
+      const dps = q.dmg * this.power * 0.25, me = this;
+      g.spawnZone({ kind: 'fire', x: this.x, y: this.y, r: 10, life: 2, tick: 0.35, glow: true, seed: (Math.random() * 1000) | 0,
+        onTick: (g2, z) => g2.enemiesInRadius(z.x, z.y, z.r, (e) => g2.damageEnemy(e, dps * 0.35, { pet: true, petRef: me, element: 'fire', noCrit: true, small: true, silent: true })) });
+    }
     if (!q.leap) g.enemiesInRadius(this.x, this.y, 12, (e) => {
       if (this.hits.has(e.id)) return;
       this.hits.add(e.id);
@@ -295,6 +317,7 @@ export class Pet {
         stun: Math.max(q.stun || 0, rockslide ? 0.6 : 0), chill: q.chill, burn: q.burn,
       });
       if (q.leech) g.player.heal(q.leech, this);
+      if (q.rally) this.heal(this.maxHp * q.rally, this); // (1.56) Rally
       // an evolution's charge ends in a big crash on the first foe it smashes into
       if (this.rollFx?.sig && !this.crashed) {
         this.crashed = true;
@@ -302,6 +325,8 @@ export class Pet {
       }
     });
     if (this.rollT <= 0) {
+      // (1.56) Round trip: it rolls back the way it came, hitting again
+      if (q.trip && !q.leap && !this.back && this.rollPhase === 'roll') { this.back = true; this.vx = -this.vx; this.vy = -this.vy; this.face = -this.face; this.rollT = q.time || 0.6; this.hits.clear(); return; }
       if (this.rollPhase === 'roll' && this.spinA != null && q.spin && this.art?.anim?.curl) { this.rollPhase = 'uncurl'; this.phaseT = UNCURL_T; }
       else { this.state = 'follow'; this.rollPhase = null; }
       if (q.splash) {
@@ -393,12 +418,15 @@ export const ARCH = {
         ...(!fx.proj && SPINNING.has(q.proj) ? { rot: Math.random() * TAU, spin: 16 } : {}), // a blade turns as it flies
         element: q.element || 'phys', burn: q.burn, chill: q.chill, freeze, stun: q.stun,
         homing: q.homing, target: t, pierce: q.pierce || 0, knock: q.knock || 30, pet: true, petRef: pet, z: 6, glow: q.glow,
-        onHit: boom || zap ? (g2, p, e) => {
+        critAdd: q.critAdd, critTopAdd: q.critAdd, critMultAdd: q.critMultAdd,
+        onHit: boom || zap || q.split ? (g2, p, e) => {
           if (boom) g2.explode(p.x, p.y, 16, q.dmg * pet.power * 0.5, { element: q.element, pet: true, petRef: pet, small: true, exclude: e });
           if (zap) chain(g2, pet, e, zap, q.dmg * pet.power * 0.4, {}, BOLT_FX);
+          if (q.split && !p.splitDone) { p.splitDone = true; splitShot(g2, pet, q, p, e); }
         } : undefined,
       });
     }
+    g.noteChar?.(pet, 'shots', n); // (1.56) the Projectile feat
     if (q.element === 'fire') Audio.play('fire'); else Audio.play('shoot');
     pet.swing();
     return q.cd;
@@ -410,24 +438,37 @@ export const ARCH = {
     const extra = { burn: q.burn, chill: q.chill, stun: q.stun };
     pet.swing();
     Audio.play('zap');
+    // (1.56) the Spirit tree: Overcharge (every 5th zap twice as hard) and Thunderhead (no jumps: one blast, 3x)
+    const over = q.over && (pet.zapN = (pet.zapN || 0) + 1) % 5 === 0 ? 2 : 1;
+    if (q.thunder) {
+      const x = first.x, y = first.y, R = 26;
+      g.zap([[pet.x, pet.y - 4], [x, y]], 0.25, fx.bolt);
+      g.enemiesInRadius(x, y, R, (e) => {
+        g.damageEnemy(e, q.dmg * pet.power * CHAIN_K * 3 * over, { pet: true, petRef: pet, element: 'light', small: true, silent: true, ...extra, stun: q.stunChance && Math.random() < q.stunChance ? Math.max(q.stun || 0, 0.3) : q.stun, fromX: x, fromY: y, knock: 40 });
+        g.noteChar?.(pet, 'zhits', 1);
+      });
+      g.addEffect({ type: 'explosion', x, y, R, life: 0.25, color: '#ffe680', glow: true });
+      if (fx.hit) g.playFx(fx.hit, x, y - 6);
+      return q.cd * (fx.sig ? 1.25 : 1);
+    }
     if (fx.sig) {
       // the strike lands on the first foe, then the lightning jumps on from there
       const x = first.x, y = first.y;
       landSig(pet, g, fx.sig, x, y, 34, q.dmg * pet.power * 1.6, { ...q, element: 'light' }, (g2) => {
         const seen = new Set([first.id]);
         const next = g2.nearestEnemy(x, y, 80, (o) => !seen.has(o.id));
-        if (next) chain(g2, pet, next, n, q.dmg * pet.power, extra, fx, [[x, y]], seen);
+        if (next) chain(g2, pet, next, n, q.dmg * pet.power * over, extra, fx, [[x, y]], seen, q);
       });
       return q.cd * 1.25;
     }
-    chain(g, pet, first, n, q.dmg * pet.power, extra, fx, [[pet.x, pet.y - 4]]);
+    chain(g, pet, first, n, q.dmg * pet.power * over, extra, fx, [[pet.x, pet.y - 4]], undefined, q);
     return q.cd;
   },
   roller(pet, g, q, fx) {
     const t = g.petTarget(pet.x, pet.y, q.range || 140);
     if (!t) return 0.3;
     const a = Math.atan2(t.y - pet.y, t.x - pet.x);
-    pet.state = 'roll'; pet.rollT = q.time || 0.6; pet.hits.clear(); pet.rollQ = q; pet.rollFx = fx; pet.crashed = false;
+    pet.state = 'roll'; pet.rollT = q.time || 0.6; pet.hits.clear(); pet.rollQ = q; pet.rollFx = fx; pet.crashed = false; pet.back = false;
     pet.vx = Math.cos(a) * (q.speed || 220); pet.vy = Math.sin(a) * (q.speed || 220);
     pet.face = pet.vx >= 0 ? 1 : -1;
     // one with drawn curl-up frames tucks into a ball first, then sets off at its foe
@@ -441,7 +482,7 @@ export const ARCH = {
     g.enemiesInRadius(pet.x, pet.y, R, (e) => {
       hit = true;
       const frz = q.freezeChance && Math.random() < q.freezeChance ? 1.2 : 0;
-      g.damageEnemy(e, q.dmg * pet.power, { pet: true, petRef: pet, small: true, silent: true, chill: q.chill, burn: q.burn, freeze: frz });
+      g.damageEnemy(e, q.dmg * pet.power, { pet: true, petRef: pet, small: true, silent: true, chill: q.chill, burn: q.burn, freeze: frz, slowK: q.slowK });
     });
     for (let i = 0; i < 3; i++) {
       const ang = rand(0, TAU), d = rand(0, R);
@@ -466,8 +507,8 @@ export const ARCH = {
     const b = q.bless, P = g.player, tick = q.tick || 0.5;
     if (!b) return tick;
     pet.blessT = (pet.blessT ?? b.cd * 0.4) - tick;
-    const needed = g.nearestEnemy(P.x, P.y, 220) || P.hp < P.stats.maxHp || P.pets.some((o) => !o.fainted && o.hp < o.maxHp);
-    if (pet.blessT <= 0 && needed) { pet.blessT = b.cd; bless(pet, g, b, q.color); }
+    const needed = g.nearestEnemy(P.x, P.y, 220 * (q.reachK || 1)) || P.hp < P.stats.maxHp || P.pets.some((o) => !o.fainted && o.hp < o.maxHp);
+    if (pet.blessT <= 0 && needed) { pet.blessT = b.cd; bless(pet, g, b, q.color, q.mend); }
     return tick;
   },
   slam(pet, g, q, fx) {
@@ -483,13 +524,17 @@ export const ARCH = {
       return 0.15;
     }
     if (pet.art?.anim?.attack) pet.swing(); else pet.hopT = 0.3;
+    // (1.56) the Spirit tree: Earthquake (every 3rd slam covers twice the area) and Aftershock (a 40% hit 0.5 s later)
+    const Rq = q.quake && (pet.quakeN = (pet.quakeN || 0) + 1) % 3 === 0 ? R * Math.SQRT2 : R, x0 = pet.x, y0 = pet.y;
+    if (q.after) g.after(0.5, (g2) => { g2.explode(x0, y0, Rq, q.dmg * pet.power * 0.4, { pet: true, petRef: pet, knock: 60, small: true, noFx: true, slowK: q.slowK }); g2.addEffect({ type: 'ring', x: x0, y: y0, R: Rq, life: 0.3, color: '#c4beb4' }); });
     if (fx.sig) {
-      landSig(pet, g, fx.sig, pet.x, pet.y, R * 1.2, q.dmg * pet.power * 1.1, { ...q, knock: q.knock || 200 });
+      landSig(pet, g, fx.sig, pet.x, pet.y, Rq * 1.2, q.dmg * pet.power * 1.1, { ...q, knock: q.knock || 200 });
       return q.cd;
     }
-    g.explode(pet.x, pet.y, R, q.dmg * pet.power, { pet: true, petRef: pet, knock: q.knock || 200, stun: q.stun, root: q.root, chill: q.chill, burn: q.burn, small: true, noFx: !!fx.slam });
+    g.explode(pet.x, pet.y, Rq, q.dmg * pet.power, { pet: true, petRef: pet, knock: q.knock || 200, stun: q.stun, root: q.root, chill: q.chill, burn: q.burn, small: true, noFx: !!fx.slam, slowK: q.slowK });
     if (fx.slam) g.playFx(fx.slam, pet.x, pet.y);
-    else g.addEffect({ type: 'ring', x: pet.x, y: pet.y, R, life: 0.35, color: q.root ? '#6cc24e' : q.chill ? '#8fe0ff' : '#c4beb4' });
+    else g.addEffect({ type: 'ring', x: pet.x, y: pet.y, R: Rq, life: 0.35, color: q.root ? '#6cc24e' : q.chill ? '#8fe0ff' : '#c4beb4' });
+    if (Rq > R && fx.slam) g.addEffect({ type: 'ring', x: pet.x, y: pet.y, R: Rq, life: 0.35, color: '#c4beb4' });
     g.shake(1.5, 0.12);
     return q.cd;
   },
@@ -499,9 +544,11 @@ export const ARCH = {
     const targets = g.randomEnemies(pet.x, pet.y, q.range || 140, n);
     if (!targets.length) return 0.3;
     pet.swing();
+    // (1.56) Earthquake (the Spirit tree): every 3rd lob's pools cover twice the area
+    const big2 = q.quake && (pet.quakeN = (pet.quakeN || 0) + 1) % 3 === 0 ? Math.SQRT2 : 1;
     const pool = (g3, x, y) => g3.spawnZone({
-      kind: 'spores', fx: fx.zone, seed: Math.random(), x, y, r: q.radius || 22, life: q.dur || 3, tick: q.tick || 0.5,
-      onTick: (g4, z) => g4.enemiesInRadius(z.x, z.y, z.r, (e) => g4.damageEnemy(e, q.dmg * pet.power, { pet: true, petRef: pet, small: true, silent: true, stun: q.stun, burn: q.burn, chill: q.chill })),
+      kind: 'spores', fx: fx.zone, seed: Math.random(), x, y, r: (q.radius || 22) * big2, life: q.dur || 3, tick: q.tick || 0.5,
+      onTick: (g4, z) => g4.enemiesInRadius(z.x, z.y, z.r, (e) => g4.damageEnemy(e, q.dmg * pet.power, { pet: true, petRef: pet, small: true, silent: true, stun: q.stun, burn: q.burn, chill: q.chill, slowK: q.slowK })),
     });
     targets.forEach((t, i) => {
       const sx = pet.x, sy = pet.y, tx = t.x, ty = t.y, T = 0.5;
@@ -523,10 +570,15 @@ const BOLT_FX = { bolt: ['#ffe680', '#ffffff'] };
 
 // A blessing: heals the hero and the team, then boosts everyone for a few seconds (damage, attack
 // speed or defense; several supports keep the best of each)
-function bless(pet, g, b, color = '#9af0c8') {
+// (1.56) mend: the Spirit tree's Mend (more of the hero's HP back); b.shield: its Shield (the team) or Guardian (the hero too)
+function bless(pet, g, b, color = '#9af0c8', mend = 0) {
   const P = g.player, amt = b.heal * pet.growth;
-  P.heal(amt + P.stats.maxHp * 0.02, pet);
+  P.heal(amt + P.stats.maxHp * (0.02 + mend), pet);
   for (const o of P.pets) o.heal(amt * 1.5, pet);
+  if (b.shield) {
+    for (const o of P.pets) if (!o.fainted) { o.shield = Math.max(o.shieldEnd > g.time ? o.shield : 0, o.maxHp * b.shield); o.shieldEnd = g.time + 6; }
+    if (b.shieldHero) { P.spShield = Math.max(P.spShieldEnd > g.time ? P.spShield : 0, P.stats.maxHp * b.shield); P.spShieldEnd = g.time + 6; }
+  }
   g.bless(b);
   pet.swing();
   g.addEffect({ type: 'ring', x: P.x, y: P.y, R: 28, life: 0.5, color });
@@ -545,12 +597,30 @@ function sigShot(pet, g, q, fx, t) {
       x: pet.x, y: pet.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 7, dmg: dmg * 0.45, life: (q.range || 150) / sp + 0.25,
       fx: fx.missile, spr: fx.missile ? undefined : q.proj, scale: fx.missile ? undefined : 2, seed: Math.random(),
       element: q.element || 'phys', homing: Math.max(q.homing || 0, 6), target: t, pierce: 0, knock: 40, pet: true, petRef: pet, z: 8, glow: q.glow,
-      onExpire: (g2, p) => landSig(pet, g2, fx.sig, p.x, p.y, 34, dmg * 0.45, { ...q, knock: 35 }),
+      critAdd: q.critAdd, critTopAdd: q.critAdd, critMultAdd: q.critMultAdd,
+      onExpire: (g2, p) => { landSig(pet, g2, fx.sig, p.x, p.y, 34, dmg * 0.45, { ...q, knock: 35 }); if (q.split) splitShot(g2, pet, q, p, null); },
     });
   }
+  g.noteChar?.(pet, 'shots', count); // (1.56) the Projectile feat (a missile carries its shots' worth)
   if (q.element === 'fire') Audio.play('fire'); else Audio.play('shoot');
   pet.swing();
   return q.cd * 1.15;
+}
+
+// (1.56) Split shot (the Spirit tree): a shot's first hit (or a missile's landing, e = null) sends 2 small shots on,
+// each 40% of the shot's damage
+function splitShot(g, pet, q, p, e) {
+  const a0 = Math.atan2(p.vy || 0, p.vx || 1), sp = Math.max(120, Math.hypot(p.vx || 0, p.vy || 0) || q.speed || 150), missile = !e;
+  for (const da of [-0.6, 0.6]) {
+    const a = a0 + da;
+    const c = g.spawnProjectile({
+      x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 3, dmg: q.dmg * pet.power * 0.4, life: 0.6,
+      spr: missile ? q.proj || 'p_bubble' : p.spr, fx: missile ? undefined : p.fx, fxSpin: p.fxSpin, scale: missile ? 1 : (p.scale || 1) * 0.7, seed: Math.random(),
+      element: q.element || 'phys', pierce: 0, knock: 15, pet: true, petRef: pet, z: 6, glow: q.glow, splitDone: true,
+      critAdd: q.critAdd, critTopAdd: q.critAdd, critMultAdd: q.critMultAdd,
+    });
+    if (e) c.hitSet.add(e.id);
+  }
 }
 
 // An evolution's big move: plays its animation at (x, y) and deals the damage the moment it lands
@@ -573,16 +643,28 @@ export function landSig(pet, g, id, x, y, R, dmg, q, then) {
 // (1.34, round 8 bots: chain teams fell far behind deep in Infiniwild) 20% more damage, and each jump hits
 // 10% softer than the one before (was 15%). (Dec 12 bench, the user's OK: still the weakest damage type, +15% more)
 export const CHAIN_K = 1.2 * 1.15, CHAIN_FALL = 0.9;
-function chain(g, pet, first, n, dmg, extra, fx = {}, pts = [[first.x, first.y]], seen = new Set()) {
-  let cur = first;
+// (1.56) sq: a Chain attack's numbers with the Spirit tree (reach, stun chance, less loss a jump, Fork); its hits
+// count for the Chain feat
+function chain(g, pet, first, n, dmg, extra, fx = {}, pts = [[first.x, first.y]], seen = new Set(), sq = null) {
+  let cur = first, fork = !!sq?.fork;
   dmg *= CHAIN_K;
+  const reach = 80 * (sq?.reach || 1), fall = Math.min(0.99, CHAIN_FALL + (sq?.fall || 0));
   while (cur && n-- > 0) {
     seen.add(cur.id); pts.push([cur.x, cur.y]);
-    g.damageEnemy(cur, dmg, { pet: true, petRef: pet, element: 'light', ...extra });
-    dmg *= CHAIN_FALL;
+    const stun = sq?.stunChance && Math.random() < sq.stunChance ? Math.max(extra.stun || 0, 0.3) : extra.stun;
+    g.damageEnemy(cur, dmg, { pet: true, petRef: pet, element: 'light', ...extra, stun });
+    if (sq) g.noteChar?.(pet, 'zhits', 1);
+    dmg *= fall;
     if (fx.hit) g.playFx(fx.hit, cur.x, cur.y - 6);
     const from = cur;
-    cur = g.nearestEnemy(from.x, from.y, 80, (o) => !seen.has(o.id));
+    cur = g.nearestEnemy(from.x, from.y, reach, (o) => !seen.has(o.id));
+    // Fork: the first jump splits in 2, the second branch jumping on as far as the first
+    if (fork && cur && n > 0) {
+      fork = false;
+      seen.add(cur.id);
+      const other = g.nearestEnemy(from.x, from.y, reach, (o) => !seen.has(o.id));
+      if (other) chain(g, pet, other, n, dmg / CHAIN_K, extra, fx, [[from.x, from.y]], seen, { ...sq, fork: false });
+    }
   }
   if (pts.length > 1) g.zap(pts, 0.2, fx.bolt);
 }

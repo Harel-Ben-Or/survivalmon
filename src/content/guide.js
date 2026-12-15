@@ -207,6 +207,12 @@ export const TIPS = {
     { t: "Every hero has a tree, {name}: tap a hero on the left. Each hero's Ranger Rank and points are their own, earned by playing with that hero. Tap a skill to read it on the right, then + Spend 1.", focus: '.th5-rail' },
     { t: 'It grows like a tree: a row opens with the points spent in its part (the 🔒 and number on its left), and a skill joined by a line needs the one above it first. The round skills are the big ones.', focus: '.tr-board' },
   ],
+  // (1.56) the Spirit tree: the Shrine's new tab
+  spirittree: [
+    { t: "The Spirit tree, {name}! One page for each attack style: Projectile, Chain, Area, Charge and Support. What it gives works for every survivalmon of that style.", focus: '.sp-tabs' },
+    { t: "Each style earns its own points from its feat, 2 a tier: shots fired, foes hit by lightning, area damage, damage a charger takes and HP a support heals. Only that style's survivalmons count, and the points only go into that style's page.", focus: '.sp-who' },
+    { t: 'A row opens with the points in the rows above it (the 🔒 and number on its left). Tap an upgrade to read it, tap it again to spend a point. Taking points back is free here in town.', focus: '.tr-board' },
+  ],
   treerows: [{ t: 'It grows like a tree, {name}: a row opens with the points spent in its part (the 🔒 and number on its left), and a skill joined by a line needs the one above it first. The round skills are the big ones.', focus: '.tr-board' }],
   // (Dec 12) rerolls: free, 3 + 3 a run
   rerolls: ["Rerolls are free now, {name}, but each run has only 3 for hero cards and 3 for team cards. Then they're gone, so keep them for when the cards really don't fit."],

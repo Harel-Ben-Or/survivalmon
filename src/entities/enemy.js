@@ -164,7 +164,7 @@ export class Enemy {
     if (!this.boss && !this.wild && TAUNTED.has(this.def.behavior || 'chase')) {
       let t = this.tauntBy;
       if (t && (t.fainted || t.carriedBy || (this.tauntT -= dt) <= 0)) t = this.tauntBy = null;
-      if (!t) for (const p of P.pets) if (p.tank && !p.fainted && !p.carriedBy && dist2(this.x, this.y, p.x, p.y) < TAUNT_R * TAUNT_R) { t = this.tauntBy = p; this.tauntT = TAUNT_T; break; }
+      if (!t) for (const p of P.pets) if (p.tank && !p.fainted && !p.carriedBy && dist2(this.x, this.y, p.x, p.y) < (TAUNT_R * (p.tauntK || 1)) ** 2) { t = this.tauntBy = p; this.tauntT = TAUNT_T; break; }
       if (t) { tx = t.x; ty = t.y; }
     }
     const dx = tx - this.x, dy = ty - this.y;

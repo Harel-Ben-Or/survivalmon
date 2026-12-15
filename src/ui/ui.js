@@ -33,7 +33,7 @@ import { RewardsUI } from './rewards_ui.js';
 import { OfflineUI } from './offline_ui.js'; // (1.46)
 import { StatsUI } from './stats_ui.js';
 import { SettingsUI } from './settings_ui.js'; // (1.53)
-import { TreeUI } from './tree_ui.js';
+import { TreeUI, SpiritUI } from './tree_ui.js';
 import { MW, mwText, mwDps, mwIconURL } from '../systems/monweapons.js';
 import { NPCS } from '../content/npcs.js';
 
@@ -1228,6 +1228,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, StatsUI, TreeUI, MerchantUI, SettingsUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI);
 
 export { iconOf };

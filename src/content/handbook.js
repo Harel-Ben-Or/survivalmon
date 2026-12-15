@@ -493,9 +493,15 @@ const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', wh
 
 const SHRINE = { id: 'shrine', name: 'Spirit Shrine', icon: 'team_power', where: "Keeper Sol's **Spirit Shrine**. Opens when you have 3 survivalmons.", sections: [
   { h: 'Upgrades for every survivalmon', body: [
-    'The Shrine\'s page has **Attack**, **Guard**, **Wild** and **Research** on the left. Tap an upgrade\'s price to buy it (×5 or ×10 at the top buys more at once); the right side adds up everything the Shrine gives you.',
+    'The Shrine\'s page has **Attack**, **Guard**, **Wild**, the **Spirit tree** and **Research** on the left. Tap an upgrade\'s price to buy it (×5 or ×10 at the top buys more at once); the right side adds up everything the Shrine gives you.',
     'The Shrine spends **Spirit Drops** on upgrades that help all your survivalmons at once. Up to Lv 15 each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25), and at **Shrine Lv 5** Team damage and Team HP have **no top level**: past Lv 15 each of their levels adds a little less and costs only a little more.',
     { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team Attack', '+6% Attack', 'None at Shrine Lv 5'], ['Team Attack speed', '+1 Attack speed', '25'], ['Team crits', '+0.5% Crit chance', '20'], ['Team HP', '+2% Max HP and Regen', 'None at Shrine Lv 5'], ['Team Armor', '+1% Armor', '20']] },
+  ] },
+  { h: 'The Spirit tree', body: [
+    'The **Spirit tree** tab has a page for each attack style: **Projectile**, **Chain**, **Area**, **Charge** and **Support**. An upgrade there works for every survivalmon with an attack of that style (Max HP for the survivalmons of that style).',
+    'Each style earns its own points from its **feat**: 2 points a tier, 10 tiers, so 20 a style. Only survivalmons of that style count, in every run, and the points only go into that style\'s page. The page holds 27, so you pick.',
+    { tbl: [['Style', 'Its feat counts'], ['Projectile', 'Shots fired'], ['Chain', 'Foes its lightning hits'], ['Area', 'Damage done'], ['Charge', 'Damage taken'], ['Support', 'HP healed']] },
+    'Row 1 is open. Row 2 opens with **6** points in row 1, row 3 with **12** in rows 1 and 2, and the **keystone** with **16** in rows 1 to 3. A keystone costs 1 point, you take 1 of 2, and swapping is free. Taking points back is free any time in town. The run summary says when a feat gives new points.',
   ] },
   { h: 'Research', body: [
     'Research makes better skill grades more likely for every new survivalmon you free, hatch or breed. It takes real time. The Shrine\'s level sets how far it goes. The Research page shows each grade\'s chance as a bar, with a dashed line for what the next level gives.',

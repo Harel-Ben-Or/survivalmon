@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.56', date: '16 Dec 2026',
+    notes: [
+      { h: '🌳 The Spirit tree', t: "The Spirit Shrine has a new tab: one tree for your whole team, with a page for each attack style. Each style earns its own points from its feat: shots fired, foes hit by lightning, area damage, damage a charger takes and HP a support heals. Spend them on that style's upgrades and pick one of two keystones that change how it plays. Taking points back is free in town." },
+    ],
+  },
+  {
     v: '1.55', date: '15 Dec 2026',
     notes: [
       { h: '🏋️ Train a team member', t: "At the Ranch you can now tap Train on a survivalmon that's on your team. It leaves the team while it trains, since it can't train and fight at once. Put it back on the team any time: it keeps what it trained." },

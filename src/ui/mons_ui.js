@@ -29,6 +29,7 @@ import { eggURL } from '../gfx/eggs.js';
 import { cardsNew } from './cards_ui.js';
 import { xBtn } from './xbtn.js';
 import { Infini } from '../systems/infini.js';
+import { spIcon } from './tree_ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
@@ -253,7 +254,7 @@ const DX5_GROUPS = () => [['Basic mons', BASE_IDS], ['Level 1 breeds · same-mon
 const DX5_CARD = '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1.6" fill="#f6e7b0" stroke="#c79a3c"/><rect x="4.6" y="3.2" width="6.8" height="5.6" rx=".8" fill="#6fb0d8"/><path d="M5 10.4h6M5 12.2h4" stroke="#c79a3c" stroke-width="1"/></svg>';
 const DX5_CUP = 'M4 1.8h8v1.6h2.4v2.2a3.3 3.3 0 0 1-3.2 3.3A3.6 3.6 0 0 1 8.8 11v1.4h2.4v2H4.8v-2h2.4V11a3.6 3.6 0 0 1-2.4-2.1 3.3 3.3 0 0 1-3.2-3.3V3.4H4zM3 4.8v.8a1.9 1.9 0 0 0 1 1.6V4.8zm10 0h-1v2.4a1.9 1.9 0 0 0 1-1.6z';
 // (1.54) the Spirit Shrine's rail, and an upgrade row's "now → next" in few words (like the Training Hall's)
-const SH5_SECS = ['Attack', 'Guard', 'Wild', 'research'];
+const SH5_SECS = ['Attack', 'Guard', 'Wild', 'tree', 'research']; // ((1.56) tree: the Spirit tree, ui/tree_ui.js SpiritUI)
 const SV_UP = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 2 14 9H10v5H6V9H2z"/></svg>';
 const STEP_N = /[+−-]?\d[\d,.]*%?/;
 function stepLine(a, b) {
@@ -1061,9 +1062,11 @@ export const MonsUI = {
     const r = Shrine.data.researching, next = Shrine.nextResearch(), now = Shrine.odds();
     const canResearch = !r && next && Meta.spirit >= next.spirit;
     const rail = `<nav class="u5-rail th5-rail" aria-label="Spirit Shrine">${SH5_SECS.map((k) => {
-      const ic = { Attack: 'team_power', Guard: 'team_guard', Wild: 'up_wild', research: 'monocle' }[k];
-      return `<button class="${k === S ? 'on' : ''}" data-mact="sh5-sec" data-s="${k}" aria-pressed="${k === S}"><img class="px" src="${icon(ic, 3)}" alt=""><span>${k === 'research' ? 'Research' : k}</span>${k === 'research' && (canResearch || (r && r.done <= Date.now())) ? '<i class="u5-dot">!</i>' : ''}</button>`;
+      const ic = { Attack: 'team_power', Guard: 'team_guard', Wild: 'up_wild', research: 'monocle' }[k], tl = k === 'tree' ? this.spLeft() : 0;
+      const pic = k === 'tree' ? spIcon('sp_tree') : `<img class="px" src="${icon(ic, 3)}" alt="">`;
+      return `<button class="${k === S ? 'on' : ''}" data-mact="sh5-sec" data-s="${k}" aria-pressed="${k === S}">${pic}<span>${{ research: 'Research', tree: 'Spirit tree' }[k] || k}</span>${k === 'research' && (canResearch || (r && r.done <= Date.now())) ? '<i class="u5-dot">!</i>' : tl ? `<i class="u5-dot">${tl}</i>` : ''}</button>`;
     }).join('')}</nav>`;
+    if (S === 'tree') { this.spiritPage(rail); look('shrine154'); this.tip('spirittree'); return; } // (1.56) the Spirit tree (ui/tree_ui.js SpiritUI)
     const hall = `<button class="th5-hall" data-mact="bld5" data-b="shrine"><b>${SV_UP}Spirit Shrine · Lv ${lv}</b><span>${lv >= 5 ? 'Team Attack and Team HP have no top level' : `Lv ${lv + 1} raises the top levels and research`}</span></button>`;
     const spirit = (n, short) => `<span class="u5-pc ${short ? 'short' : ''}"><img class="px" src="${icon('spirit', 2)}" alt="">${bigNum(n)}</span>`;
     const bar = (o) => `<div class="sh5-odds">${o.map((v, i) => `<i style="width:${v}%;background:${G5[i]}"></i>`).join('')}</div><div class="sh5-ol">${o.map((v, i) => `<span><b style="color:${G5[i]}">${TIERS[i]}</b> ${v}%</span>`).join('')}</div>`;
@@ -1117,6 +1120,7 @@ export const MonsUI = {
     if (act.startsWith('m6-') && this.merchAct(act, el)) return; // (1.42) the Merchant and the Bag (shop_ui.js MerchantUI)
     if (act.startsWith('set-') && this.setAct(act, el)) return; // (1.53) Settings (settings_ui.js)
     if (act.startsWith('rw5-') && this.rw5Act(act, el)) return; // (1.53) the Rewards page (rewards_ui.js)
+    if (act.startsWith('sp-') && this.spAct(act, el)) return; // (1.56) the Spirit tree (tree_ui.js SpiritUI)
     if (act === 'pw-stats') { this.powerStats(); return; } // (1.53) ⚡ Power in the top bar: Stats
     if (this.packAct(act, el)) return;
     const id = +el.dataset.id;
