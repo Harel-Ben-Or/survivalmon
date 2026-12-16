@@ -124,13 +124,16 @@ export const SP_TREE = {
     ],
   },
 };
-// the five feats: what counts (only survivalmons of that style), and the 10 tiers (my first numbers, to tune with bots)
+// the five feats: what counts (only survivalmons of that style), and the 10 tiers. (1.57, Dec 16, the owner: "much harder to
+// get") Set from the all-round bots of Dec 16 (mockups/balance/out7): a team built round that style reaches tier 1 in about an
+// hour of play, tier 3 (row 2 opens) in 5, tier 6 (row 3) in 16, tier 8 (the keystone) in 30 and tier 10 in about 50.
+// (1.56 had them all by 7 to 10 hours.) Chain had no bot data: 0.8 of the shots, as before.
 export const SP_FEATS = {
-  shot: { what: 'shots fired', tiers: [500, 2000, 5000, 12000, 25000, 50000, 90000, 150000, 250000, 400000] },
-  chain: { what: 'foes hit', tiers: [400, 1500, 4000, 10000, 20000, 40000, 75000, 125000, 200000, 320000] },
-  area: { what: 'damage done', tiers: [5e4, 5e5, 5e6, 2.5e7, 1e8, 5e8, 2.5e9, 1e10, 5e10, 2e11] },
-  charge: { what: 'damage taken', tiers: [2e3, 1e4, 3e4, 7e4, 1.5e5, 3e5, 6e5, 1.2e6, 2.5e6, 5e6] },
-  support: { what: 'HP healed', tiers: [2e3, 1e4, 3e4, 7e4, 1.5e5, 3e5, 6e5, 1.2e6, 2.5e6, 5e6] },
+  shot: { what: 'shots fired', tiers: [7e3, 3.5e4, 1.5e5, 3.7e5, 7e5, 1.05e6, 1.55e6, 2.2e6, 3e6, 4e6] },
+  chain: { what: 'foes hit', tiers: [6e3, 3e4, 1.2e5, 3e5, 5.6e5, 8.4e5, 1.25e6, 1.75e6, 2.4e6, 3.2e6] },
+  area: { what: 'damage done', tiers: [5e5, 1e8, 5e9, 4e11, 3e12, 6e12, 1.2e13, 2e13, 3.3e13, 5e13] },
+  charge: { what: 'damage taken', tiers: [7e3, 4.5e4, 8e5, 1.4e7, 1.1e8, 2.5e8, 5e8, 8.5e8, 1.3e9, 1.9e9] },
+  support: { what: 'HP healed', tiers: [1.5e4, 1.5e5, 4e5, 3e6, 1e7, 2e7, 3.5e7, 5.5e7, 8e7, 1.2e8] },
 };
 // every node of a style with its row (0, 1, 2) and its column on the board (5 columns: rows of 3 at 1-3, of 2 at 1 and 3)
 export const spNodes = (t) => [SP_TREE[t].r1, SP_TREE[t].r2, SP_TREE[t].r3].flatMap((row, r) => row.map((n, i) => ({

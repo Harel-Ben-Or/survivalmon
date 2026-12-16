@@ -9,7 +9,7 @@ import { ECON, SHRINE_FROM, ladder } from '../content/economy.js';
 const KEY = Profiles.key('shrine'); // this player's save
 // (a share as a percent: whole, or with one decimal when a level adds less than 1%)
 const pct = (v) => { const p = v * 100; return `${Math.abs(p - Math.round(p)) < 0.05 ? Math.round(p) : Math.round(p * 10) / 10}%`; };
-// ladder: no top level once the Shrine is at Lv 5, each level adding a little less past Lv 15 (content/economy.js)
+// ladder: no top level once the Shrine is at Lv 5 (1.57: Team Armor too; every level adds the same, content/economy.js)
 // Team attack speed: each level takes 0.02 off the time between attacks, so Lv 25 attacks twice as often
 export const SHRINE_NODES = [
   // (1.34) the new stats: Attack +6% a level, Attack speed +1 point, Crit chance +0.5 points, Max HP and Regen +2%,
@@ -18,7 +18,7 @@ export const SHRINE_NODES = [
   { id: 'haste', branch: 'Attack', name: 'Team Attack speed', icon: 'team_haste', per: 0.01, max: 25, base: 25, desc: (v) => `+${Math.round(v * 100)} Attack speed for every survivalmon` },
   { id: 'crit', branch: 'Attack', name: 'Team crits', icon: 'team_focus', per: 0.005, max: 20, base: 30, desc: (v) => `+${pct(v)} Crit chance for every survivalmon` },
   { id: 'hp', branch: 'Guard', name: 'Team HP', icon: 'team_vigor', per: 0.02, max: 25, base: 20, ladder: true, desc: (v) => `+${pct(v)} Max HP and Regen for every survivalmon` },
-  { id: 'def', branch: 'Guard', name: 'Team Armor', icon: 'team_guard', per: 0.01, max: 20, base: 25, desc: (v) => `+${pct(v)} Armor for every survivalmon` },
+  { id: 'def', branch: 'Guard', name: 'Team Armor', icon: 'team_guard', per: 0.01, max: 20, base: 25, ladder: true, desc: (v) => `+${pct(v)} Armor for every survivalmon` },
   { id: 'rest', branch: 'Guard', name: 'Restful Ranch', icon: 'berry', per: 0.05, max: 10, base: 30, desc: (v) => `Resting survivalmons heal ${pct(v)} more per run` },
   { id: 'wild', branch: 'Wild', name: 'Call of the wild', icon: 'up_wild', per: 0.05, max: 20, base: 30, desc: (v) => `Wild survivalmons appear ${pct(v)} more often` },
   { id: 'hatch', branch: 'Wild', name: 'Warm nests', icon: 'egg', per: 0.05, max: 20, base: 25, desc: (v) => `Eggs hatch ${pct(v)} faster` },

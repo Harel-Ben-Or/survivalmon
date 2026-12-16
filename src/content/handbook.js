@@ -485,8 +485,8 @@ const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', wh
     'The Training Hall\'s own level sets how high the upgrades can go: Lv 10, 15, 20 or 25. At **Training Hall Lv 5**, Max HP, Attack, Armor and Regen have **no top level**.',
   ] },
   { h: 'Levels with no top', body: [
-    'Past **Lv 20**, each level of Max HP and Attack adds a little less than the one before, and costs only a little more, so your coins always have a use, however many a run pays.',
-    'Armor past Lv 10 gets closer and closer to 60 Armor (three quarters less damage) but never past it.',
+    'Past **Lv 20**, every level of Max HP, Attack, Regen and Armor still adds the same (+3%, +5%, +3% and +1%) and costs 2% more than the one before, so your coins always have a use, however many a run pays.',
+    'Armor blocks a share of each hit: the more you have, the bigger the share, but never the whole hit.',
     'The other upgrades stop where they do because more would break the game (a hero who runs too fast, or fires all the time).',
   ] },
 ] };
@@ -494,8 +494,8 @@ const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', wh
 const SHRINE = { id: 'shrine', name: 'Spirit Shrine', icon: 'team_power', where: "Keeper Sol's **Spirit Shrine**. Opens when you have 3 survivalmons.", sections: [
   { h: 'Upgrades for every survivalmon', body: [
     'The Shrine\'s page has **Attack**, **Guard**, **Wild**, the **Spirit tree** and **Research** on the left. Tap an upgrade\'s price to buy it (×5 or ×10 at the top buys more at once); the right side adds up everything the Shrine gives you.',
-    'The Shrine spends **Spirit Drops** on upgrades that help all your survivalmons at once. Up to Lv 15 each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25), and at **Shrine Lv 5** Team damage and Team HP have **no top level**: past Lv 15 each of their levels adds a little less and costs only a little more.',
-    { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team Attack', '+6% Attack', 'None at Shrine Lv 5'], ['Team Attack speed', '+1 Attack speed', '25'], ['Team crits', '+0.5% Crit chance', '20'], ['Team HP', '+2% Max HP and Regen', 'None at Shrine Lv 5'], ['Team Armor', '+1% Armor', '20']] },
+    'The Shrine spends **Spirit Drops** on upgrades that help all your survivalmons at once. Up to Lv 15 each level costs 1.35× the last. The Shrine\'s level sets how high they go (Lv 5 up to 25), and at **Shrine Lv 5** Team Attack, Team HP and Team Armor have **no top level**: past Lv 15 every level still adds the same and costs 2% more than the one before.',
+    { tbl: [['Upgrade', 'Each level', 'Top level'], ['Team Attack', '+6% Attack', 'None at Shrine Lv 5'], ['Team Attack speed', '+1 Attack speed', '25'], ['Team crits', '+0.5% Crit chance', '20'], ['Team HP', '+2% Max HP and Regen', 'None at Shrine Lv 5'], ['Team Armor', '+1% Armor', 'None at Shrine Lv 5']] },
   ] },
   { h: 'The Spirit tree', body: [
     'The **Spirit tree** tab has a page for each attack style: **Projectile**, **Chain**, **Area**, **Charge** and **Support**. An upgrade there works for every survivalmon with an attack of that style (Max HP for the survivalmons of that style).',
@@ -721,7 +721,7 @@ const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The
     { ul: [
       'Every Depth is a full **8:00 run**, like a gate: bosses at 2, 4 and 6 minutes, and the **Night Lord** at the end.',
       'Beat the Night Lord and you **win the Depth**: the next one opens.',
-      'Depth 1 is one step harder than the West Gate Lv 4. Each Depth after it, monsters have 36% more health, hit 22% harder, come 20% more often and move 8% faster (up to 40% faster). Rewards grow 40% of the West Gate Lv 4\'s a Depth.',
+      'Depth 1 is one step harder than the West Gate Lv 4. Up to Depth 10, each Depth after it, monsters have 36% more health, hit 22% harder, come 20% more often and move 8% faster (up to 40% faster). Past Depth 10 each Depth adds only 12% more health and 6% more damage, with no more monsters. Rewards grow 40% of the West Gate Lv 4\'s every Depth.',
       'It is always night in the Scar.',
     ] },
   ] },

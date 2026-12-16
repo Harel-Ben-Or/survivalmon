@@ -18,6 +18,9 @@ export const DEPTH_STEPS = 4; // (1.36) how many of the old 2-minute Depths one 
 const STEP = { hp: ECON.inf?.hp || 1.15, dmg: ECON.inf?.dmg || 1.08 };
 export const PER = { hp: STEP.hp ** DEPTH_STEPS, dmg: STEP.dmg ** DEPTH_STEPS, speed: 0.02 * DEPTH_STEPS, spawns: 0.05 * DEPTH_STEPS, pay: 0.1 * DEPTH_STEPS };
 const SPEED_MAX = 0.4;
+// (1.57) Past Depth `from` (10) each Depth grows by `deep`'s own numbers (+12% health, +6% damage) and brings no more
+// monsters. Test tools may set SURVIVALMON_DEEP = { hp, dmg }.
+export const DEEP = { from: 10, ...(ECON.deep || {}), ...(globalThis.SURVIVALMON_DEEP || {}) };
 // Starseeds a boss leaves in Infiniwild (only bosses drop them): the three bosses 1 plus half the Depth, the
 // Night Lord 4 plus two a Depth (Depth 1: 3 x 1 + 6 = 9 a won run; Depth 5: 3 x 3 + 14 = 23; Depth 10: 42)
 export const seedDrop = (d, nightLord) => (nightLord ? 4 + 2 * d : 1 + Math.floor(d / 2));
@@ -25,10 +28,11 @@ export const seedDrop = (d, nightLord) => (nightLord ? 4 + 2 * d : 1 + Math.floo
 // What a Depth does to the run: West Gate Lv 4's numbers, then the Depth's own on top (Depth 1 is one step past it)
 export function depthMult(d) {
   const m = tierMult(INF_TIER), k = Math.max(0, d), pay = 1 + PER.pay * k;
-  m.hp *= Math.pow(PER.hp, k);
-  m.dmg *= Math.pow(PER.dmg, k);
+  const k1 = DEEP.hp ? Math.min(k, DEEP.from) : k, k2 = k - k1; // (1.57) Depths up to 10, and the ones past it
+  m.hp *= Math.pow(PER.hp, k1) * Math.pow(DEEP.hp || 1, k2);
+  m.dmg *= Math.pow(PER.dmg, k1) * Math.pow(DEEP.dmg || 1, k2);
   m.speed = 1 + Math.min(SPEED_MAX, PER.speed * k);
-  m.spawns = 1 + PER.spawns * k;
+  m.spawns = 1 + PER.spawns * k1;
   m.coins *= pay; m.mats *= pay; m.spirit *= pay; m.petXp *= pay;
   m.haze = 0.6;
   return m;

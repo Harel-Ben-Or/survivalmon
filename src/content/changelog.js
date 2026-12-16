@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.57', date: '16 Dec 2026',
+    notes: [
+      { h: '🌌 Deeper Infiniwild', t: "Past Depth 10, every Depth is a smaller step: monsters have 12% more health and hit 6% harder than the Depth before (it was 36% and 22%), and no more of them come. Depths 1 to 10 stay as they were, and rewards still grow every Depth." },
+      { h: '♾️ Endless levels that keep growing', t: "Training Hall: past Lv 20, every level of Attack, Max HP, Regen and Armor now adds the full +5%, +3%, +3% and +1%, forever. Before, each level added a little less than the one before. Spirit Shrine: the same for Team Attack and Team HP past Lv 15, and Team Armor has no top level at Shrine Lv 5 either. The levels you already have count the new way at once." },
+      { h: '🌳 Spirit tree points take longer', t: "Each style's feat needs much more for every tier now, so a page fills over many hours of Infiniwild instead of in its first hour. If you had spent more points on a page than it earns now, they go back to you to spend again." },
+    ],
+  },
+  {
     v: '1.56', date: '16 Dec 2026',
     notes: [
       { h: '🌳 The Spirit tree', t: "The Spirit Shrine has a new tab: one tree for your whole team, with a page for each attack style. Each style earns its own points from its feat: shots fired, foes hit by lightning, area damage, damage a charger takes and HP a support heals. Spend them on that style's upgrades and pick one of two keystones that change how it plays. Taking points back is free in town." },

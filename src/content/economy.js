@@ -29,8 +29,12 @@ export const ECON_OPTIONS = {
   // (1.34, Dec 11 2026) the new stat system: softer monsters, as the bots tested it (mockups/calculator): the late gates
   // +10% health and +5% damage a gate, Infiniwild +8% and +5% a Depth. The danger bonus is gone (HERO_ZONE 0).
   M: { name: 'New stats: softer late gates and Infiniwild', train: { rate: 1.02, K: 100 }, shrine: { rate: 1.02, K: 100 }, late: { hp: 0.10, dmg: 0.05 }, inf: { hp: 1.08, dmg: 1.05 } },
+  // (1.57, Dec 16 2026, the owner after the all-round bots: deep Infiniwild was a wall, and the endless levels hardly grew)
+  // M, and: every endless level adds as much as Lv 20 did, forever (K Infinity: ladder() adds `per` a level); past
+  // Depth 10 (`deep`) each Depth adds +12% health and +6% damage instead of +36% and +22%, and no more monsters.
+  N: { name: 'M, steady endless levels, gentler deep Infiniwild', train: { rate: 1.02, K: Infinity }, shrine: { rate: 1.02, K: Infinity }, late: { hp: 0.10, dmg: 0.05 }, inf: { hp: 1.08, dmg: 1.05 }, deep: { from: 10, hp: 1.12, dmg: 1.06 } },
 };
-export const ECON_DEFAULT = 'M'; // (Dec 8 evening: the owner picked F with a bit tougher Infiniwild)
+export const ECON_DEFAULT = 'N'; // (Dec 8 evening: the owner picked F with a bit tougher Infiniwild)
 export const ECON_ID = ECON_OPTIONS[globalThis.SURVIVALMON_ECON] ? globalThis.SURVIVALMON_ECON : ECON_DEFAULT;
 export const ECON = ECON_OPTIONS[ECON_ID];
 // (1.32) The danger bonus (Game.heroZoneK): the hero's weapons hit HERO_ZONE times the monsters' health
@@ -42,9 +46,9 @@ export const HERO_ZONE = +globalThis.SURVIVALMON_HERO_ZONE || 0; // (1.34) gone:
 export const TRAIN_FROM = 20;  // Training Hall: levels up to here work and cost as before
 export const SHRINE_FROM = 15; // Spirit Shrine: the same
 
-// The total a ladder upgrade gives at level L: `per` a level up to `from`, then less and less
+// The total a ladder upgrade gives at level L: `per` a level up to `from`, then less and less (with K Infinity, `per` a level forever)
 export function ladder(L, per, from, K) {
-  if (L <= from) return per * L;
+  if (L <= from || !(K < Infinity)) return per * L; // (1.57: K Infinity, every level adds the same)
   return per * from + per * K * Math.log(1 + (L - from) / K);
 }
 // Armor saturates instead: 2 a level up to Lv 10 (20 armor, half of each hit), then closer and closer

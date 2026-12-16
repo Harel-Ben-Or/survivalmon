@@ -173,6 +173,7 @@ export class Game {
     setHeroLook(Meta.gender); // your look: the boy or the girl ranger trainee
     this.dressHeroes();
     Shrine.load();
+    Spirit.settle(); // (1.57) feats need more for each tier now: a page with more spent than it earns gives its points back
     Box.load();
     if (Tester.fillIfAsked()) { setHeroLook(Meta.gender); this.dressHeroes(); } // a just-made test player (test link only)
     upgradeFrames(); // (1.30) card frames need more copies now; a save keeps the frames it had
