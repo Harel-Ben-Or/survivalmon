@@ -30,6 +30,7 @@ import { cardsNew } from './cards_ui.js';
 import { xBtn } from './xbtn.js';
 import { Infini } from '../systems/infini.js';
 import { spIcon } from './tree_ui.js';
+import { SKILL_ART, SKILL_COLS } from '../content/skill_art.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
@@ -50,8 +51,22 @@ export const atkTag = (t, short = false) => {
 // Star levels: five stars, the earned ones gold (stars(m)); or, on a small tile, a gold "★3" (starBadge)
 export const stars = (m) => `<span class="stars ${(m.stars || 0) >= STAR_MAX ? 'max' : ''}" title="${m.stars || 0} of ${STAR_MAX} stars">${'★'.repeat(m.stars || 0)}<i>${'★'.repeat(STAR_MAX - (m.stars || 0))}</i></span>`;
 export const starBadge = (m) => (m.stars ? `<b class="star-badge ${m.stars >= STAR_MAX ? 'max' : ''}">★${m.stars}</b>` : '');
-// Skill chips: grade, name and, for attack skills, the attack type
-export const skillChips = (mon) => mon.skills.map((k) => `<span class="sk" title="${esc(skillDesc(k))}"><b class="tier t${k.t}">${TIERS[k.t]}</b>${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp)) : ''}</span>`).join('');
+// (1.58) every skill's own picture (PixelLab, in the skill tree's sheet as ms_u_<species> / ms_p_<passive>). A level 2
+// or 3 breed's "Great"/"Supreme" attack shows the picture of the attack it grew from (the first mon that has it).
+const MS_BASE = {};
+for (const id of Object.keys(SPECIES)) {
+  const b = SPECIES[id].unique?.name.replace(/^(Great|Supreme) /, '');
+  if (b && !MS_BASE[b]) MS_BASE[b] = id;
+}
+export function msIcon(k, cls = '') {
+  const key = k.k === 'u' ? `ms_u_${MS_BASE[SPECIES[k.sp]?.unique?.name.replace(/^(Great|Supreme) /, '')]}` : `ms_p_${k.id}`;
+  const cell = SKILL_ART[key];
+  return cell == null ? '' : `<i class="sk ms ${cls}" style="--x:${cell % SKILL_COLS};--y:${Math.floor(cell / SKILL_COLS)}" aria-hidden="true"></i>`;
+}
+// Skill chips: grade, picture, name and, for attack skills, the attack type
+export const skillChips = (mon) => mon.skills.map((k) => `<span class="sk-chip" title="${esc(skillDesc(k))}"><b class="tier t${k.t}">${TIERS[k.t]}</b>${msIcon(k)}${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp)) : ''}</span>`).join('');
+// (1.58) a skill's picture with its grade as a dot on the corner (the card's skill list, the Hatchery's parents)
+const msGrade = (k) => `<span class="ms-g">${msIcon(k)}<i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}" title="Grade ${TIERS[k.t]}"></i></span>`;
 // A small tile for picking survivalmons: the picture with its level and attack type, the name, and
 // every skill as a grade badge and its name. The i button opens its sheet (stats and skills).
 export const pickTile = (m, cls = '', attrs = '') => `<div class="pick-tile ${cls} ${m.hp <= 0 ? 'fainted' : ''}" ${attrs} title="${esc(monName(m))}">
@@ -345,6 +360,7 @@ export const MonsUI = {
     this.g.modal = 'hatched';
     this.modalKind = 'hatching';
     this.hatchQueue = mons.slice(1); this.hatchDone = done;
+    loadSheet(); // (1.58) the skill pictures, ready by the time the egg opens
     const isNew = Box.hatchedNew?.has(mon.id);
     this.openModal(`
       <div class="modal-box panel cut-box">
@@ -566,7 +582,7 @@ export const MonsUI = {
     const hurt = m.hp < 1 ? `<span class="u5-hpl ${m.hp <= 0 ? 'z' : ''}" title="HP ${Math.round(m.hp * 100)}%"><i style="width:${Math.round(m.hp * 100)}%"></i></span>${m.hp <= 0 ? '<span class="u5-mu">Fainted</span>' : ''}` : ''; // (1.41) no Heal here: healing is the Clinic's
     const AT = ATK_TYPES[atkType(m.species)];
     const cell = ([key, label, col]) => `<div>${sv5(key, col)}<b>${key === 'def' || key === 'crit' ? `${s[key]}%` : fmt5(s[key])}</b><span>${label}</span></div>`;
-    const skills = m.skills.map((x) => `<div class="u5-sf"><i class="dot ${x.t === 4 ? 's' : ''}" style="background:${G5[x.t]}" title="Grade ${TIERS[x.t]}"></i><div><div class="n">${esc(skillName(x))}${x.k === 'u' ? atkTag(atkType(x.sp)) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(x))}</div></div></div>`).join('');
+    const skills = m.skills.map((x) => `<div class="u5-sf">${msGrade(x)}<div><div class="n">${esc(skillName(x))}${x.k === 'u' ? atkTag(atkType(x.sp)) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(x))}</div></div></div>`).join('');
     const teach = Object.entries(monPoints(m)).map(([l, p]) => `<span class="w"><img class="px" src="${mwIconURL(l)}" alt="">${esc(MW[l].n)} <b>+${pts5(p)}</b></span>`).join('');
     let tail;
     if (wild && !k) {
@@ -736,7 +752,7 @@ export const MonsUI = {
     const nests = `<span class="hb-hn" aria-label="Nests: ${Box.eggs.length} of ${slots} in use">${Array.from({ length: Math.max(NEST_MAX, Box.eggs.length) }, (_, i) => nest(i)).join('')}</span>`;
     // a skill: its grade as a dot, its name, the attack's type (or passive), what it does, and a number at the right
     const held = [1, 2, 3].some((t) => charmsHeld(t)), ROMAN = ['', 'I', 'II', 'III'];
-    const skRow = (k, p, ch) => `<div class="hb-sr ${ch ? 'ch' : ''}"><i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i><div class="tx"><div class="n">${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(k))}</div></div><b class="pc">${p}</b></div>`;
+    const skRow = (k, p, ch) => `<div class="hb-sr ${ch ? 'ch' : ''}">${msGrade(k)}<div class="tx"><div class="n">${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(k))}</div></div><b class="pc">${p}</b></div>`;
     const side = (m, L, i) => {
       const other = i ? A : B, marks = !m && other;
       const head = `<div class="u5-l">Parent ${L}${marks ? '<span class="u5-sp"></span><span class="hb-mk">the mark = the egg\'s attack type</span>' : ' · gives the egg one of its two'}</div>`;
@@ -757,12 +773,12 @@ export const MonsUI = {
     let egg;
     if (pv) {
       const sp = pv.species, S = SPECIES[sp], known = Box.known(sp), up = pv.combos.some((c) => c.skills.some((k) => k.up));
-      const chip = (k) => `<span class="hb-c"><i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i>${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : ''}${k.up ? '<b class="hb-up">▲</b>' : ''}</span>`;
+      const chip = (k) => `<span class="hb-c"><i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i>${msIcon(k)}${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : ''}${k.up ? '<b class="hb-up">▲</b>' : ''}</span>`;
       egg = `<div class="hb-msc">
         <div class="hb-eh"><div class="hb-rs"><img class="px ${known ? '' : 'sil'}" src="${pic(sp)}" alt="">${known ? '' : '<i class="hb-q">?</i>'}</div>
           <div class="hb-nb"><b>${known ? esc(S.name) : 'A new breed <i class="hb-new">NEW</i>'}</b><span class="u5-mu">${known ? typesTxt(sp) : 'you haven\'t found it yet'}</span><span class="u5-mu">hatches at <b class="w">Lv ${pv.level}</b></span></div></div>
         <div class="hb-r"><div class="u5-l">Its own attack<span class="u5-sp"></span><b class="ok">always</b></div>
-          <div class="hb-an"><b>${known ? esc(S.unique.name) : '???'}</b>${atkTag(atkType(sp))}</div><div class="hb-d">${known ? esc(S.unique.desc) : 'Hatch it to see what it does.'}</div>
+          <div class="hb-an">${known ? msIcon({ k: 'u', sp }) : ''}<b>${known ? esc(S.unique.name) : '???'}</b>${atkTag(atkType(sp))}</div><div class="hb-d">${known ? esc(S.unique.desc) : 'Hatch it to see what it does.'}</div>
           <div class="hb-gr"><span class="u5-mu">grade</span>${pv.own.map((v, n) => (v >= 0.5 ? `<span><i style="background:${G5[n]}"></i>${Math.round(v)}%</span>` : '')).join('')}</div></div>
         <div class="hb-r"><div class="u5-l">And one from each parent${up ? '<span class="u5-sp"></span><span class="hb-uk"><b>▲</b> both gave it</span>' : ''}</div>
           ${pv.combos.map((c) => `<div class="hb-cb"><span class="cs">${c.skills.map(chip).join('<span class="am">&amp;</span>')}</span><b class="pc">${pc(c.p)}</b></div>`).join('')}</div>

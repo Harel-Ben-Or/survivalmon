@@ -750,16 +750,16 @@ body.in-town .pause-btn { top: calc(10px + env(safe-area-inset-top)); }
 .atk-tag { --c: #e8e0d0; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px 0 2px; font-weight: 800; font-size: max(8px, calc(10px * var(--ts))); line-height: 1.5; letter-spacing: .3px; text-transform: uppercase; color: var(--c); background: #2b1d24; border: 1px solid var(--c); border-radius: 7px; white-space: nowrap; vertical-align: middle; }
 .atk-tag img { width: 14px !important; height: 14px !important; margin: 0 !important; flex: none; image-rendering: pixelated; } /* beats the picture sizes of cards and lists */
 .atk-tag.all { --c: #f4e6b8; padding-left: 5px; }
-.sk .atk-tag { margin-left: 2px; }
+.sk-chip .atk-tag { margin-left: 2px; }
 .card .tags { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: -4px; }
 .card .tags .atk-tag { font-size: calc(11px * var(--ts)); }
 /* Choose your team: every card lists its skills with their grades */
 .team-screen .mon-pool { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
 .pm-skills { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; margin-top: 3px; }
-.pool-mon .pm-skills .sk, .team-slot.filled .sk { padding: 1px 5px 1px 1px; font-size: calc(11px * var(--ts)); line-height: 1.15; color: var(--text); text-align: left; border-radius: 8px; }
-.pool-mon .pm-skills .sk { flex-wrap: wrap; row-gap: 1px; }
+.pool-mon .pm-skills .sk-chip, .team-slot.filled .sk-chip { padding: 1px 5px 1px 1px; font-size: calc(11px * var(--ts)); line-height: 1.15; color: var(--text); text-align: left; border-radius: 8px; }
+.pool-mon .pm-skills .sk-chip { flex-wrap: wrap; row-gap: 1px; }
 .pool-mon .atk-tag, .team-slot .atk-tag { font-size: max(8px, calc(9px * var(--ts))); }
-.pool-mon .sk .tier, .team-slot .sk .tier { display: inline-grid; flex: none; min-width: 16px; height: 16px; font-size: calc(11px * var(--ts)); line-height: 1; }
+.pool-mon .sk-chip .tier, .team-slot .sk-chip .tier { display: inline-grid; flex: none; min-width: 16px; height: 16px; font-size: calc(11px * var(--ts)); line-height: 1; }
 .team-slot .sk-row { margin-top: 3px; gap: 3px; }
 .drag-ghost { position: fixed; z-index: 50; width: 64px; height: 64px; margin: -32px 0 0 -32px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
 .team-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; flex-shrink: 0; position: sticky; bottom: -16px; z-index: 3; margin: 0 -16px -16px; padding: 8px 16px 12px;
@@ -811,8 +811,8 @@ body.in-town .pause-btn { top: calc(10px + env(safe-area-inset-top)); }
   .mon-pool { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
   .pool-mon img { width: 38px; height: 38px; }
   .team-screen .mon-pool { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); }
-  .pool-mon .pm-skills .sk, .team-slot.filled .sk { font-size: max(8px, calc(10px * var(--ts))); }
-  .pool-mon .sk .tier, .team-slot .sk .tier { min-width: 14px; height: 14px; font-size: max(8px, calc(10px * var(--ts))); }
+  .pool-mon .pm-skills .sk-chip, .team-slot.filled .sk-chip { font-size: max(8px, calc(10px * var(--ts))); }
+  .pool-mon .sk-chip .tier, .team-slot .sk-chip .tier { min-width: 14px; height: 14px; font-size: max(8px, calc(10px * var(--ts))); }
   .train-row { gap: 8px; padding: 4px 8px; }
   .train-row > img { width: 28px; height: 28px; }
   .train-info { font-size: calc(12px * var(--ts)); }
@@ -823,7 +823,7 @@ body.in-town .pause-btn { top: calc(10px + env(safe-area-inset-top)); }
 /* ---------- survivalmon screens: skills, HP, Ranch, Hatchery, Clinic, Survilection, Shrine */
 .mons-page { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(1100px, 100%); }
 .sk-row { display: flex; flex-wrap: wrap; gap: 4px; }
-.sk { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 1px; font-size: calc(12px * var(--ts)); background: rgba(0,0,0,.25); border: 1px solid var(--ink); border-radius: 10px; }
+.sk-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 1px; font-size: calc(12px * var(--ts)); background: rgba(0,0,0,.25); border: 1px solid var(--ink); border-radius: 10px; }
 /* skill grade badges: a little gem with a light top and a shaded bottom; the letter sits dead centre */
 .tier { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 3px; font: 700 calc(12px * var(--ts))/1 var(--font-title); color: var(--ink); text-shadow: none; border-radius: 9px; border: 1.5px solid var(--ink); box-shadow: inset 0 -2px 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.55); vertical-align: middle; }
 .tier.t0 { background: #c4bcb2; } .tier.t1 { background: #7ad27a; } .tier.t2 { background: #6aaaf0; } .tier.t3 { background: #c58af0; } .tier.t4 { background: #ffd84a; box-shadow: inset 0 -2px 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.7), 0 0 6px rgba(255,216,74,.85); }
@@ -882,7 +882,7 @@ body.in-town .pause-btn { top: calc(10px + env(safe-area-inset-top)); }
 @media (max-height: 520px), (max-width: 640px) {
   .nest { width: 150px; padding: 6px; } .nest img { width: 32px; height: 32px; }
   .egg-pick { width: 48px; height: 48px; }
-  .sk { font-size: max(8px, calc(10px * var(--ts))); } .tier { min-width: 15px; height: 15px; font-size: max(8px, calc(10px * var(--ts))); }
+  .sk-chip { font-size: max(8px, calc(10px * var(--ts))); } .tier { min-width: 15px; height: 15px; font-size: max(8px, calc(10px * var(--ts))); }
   .sp-up img { width: 26px; height: 26px; }
 }
 
@@ -4026,3 +4026,15 @@ button.u5-gp:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .cl5-page .prof-grid { width: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 8px; }
 @media (max-width: 720px) { .pg-profiles .u5-pn, .pg-cloud .u5-pn { width: 180px; } }
 @media (max-width: 600px) { .pg-profiles .u5-pn, .pg-cloud .u5-pn { width: 160px; } .pg-profiles .u5-h > .u5-mu, .pg-cloud .u5-h > .u5-mu { display: none; } }
+
+/* (1.58) every skill's own picture (in the skill tree's sheet): in a skill chip, and with its grade dot on the corner in
+   the card's skill list and the Hatchery's parents */
+.sk-chip .sk.ms { --s: 20px; flex: none; }
+.hb-c .sk.ms { --s: 16px; flex: none; }
+.ms-g { position: relative; flex: none; width: 28px; height: 28px; }
+.ms-g .sk.ms { --s: 28px; }
+.ms-g .dot { position: absolute; right: -2px; bottom: -2px; margin: 0 !important; }
+.hb-sr .ms-g { width: 24px; height: 24px; } .hb-sr .ms-g .sk.ms { --s: 24px; }
+.pet-reveal .sk-chip { padding: 2px 8px 2px 2px; gap: 5px; }
+.pet-reveal .sk-chip .sk.ms { --s: 30px; }
+.hb-an .sk.ms { --s: 24px; flex: none; }

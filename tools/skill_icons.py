@@ -29,7 +29,16 @@ def get(obj, ids):
 
 
 def atlas():
-    ids = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith('.png'))
+    # (1.58) append-only: icons already in skill_art.js keep their cell, new ones go after them (sorted), so a phone
+    # with the old sheet still cached never shows one icon in another's place
+    have = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith('.png'))
+    old = {}
+    if os.path.exists(JS):
+        import re
+        m = re.search(r'SKILL_ART = (\{.*\});', open(JS, encoding='utf-8').read())
+        old = json.loads(m.group(1)) if m else {}
+    ids = [i for i, _ in sorted(old.items(), key=lambda kv: kv[1]) if i in have]
+    ids += [i for i in have if i not in old]
     rows = (len(ids) + COLS - 1) // COLS
     sheet = Image.new('RGBA', (CELL * COLS, CELL * rows), (0, 0, 0, 0))
     cells = {}

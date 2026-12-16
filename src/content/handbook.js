@@ -249,7 +249,7 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
     'Leafkit\'s Razor Leaf also heals you and the team every 9 seconds.',
   ] },
   { h: 'Skills and grades', body: [
-    'Every survivalmon has **its own attack** and **one more skill**. Each has a grade: **D, C, B, A or S**. A better grade is stronger:',
+    'Every survivalmon has **its own attack** and **one more skill**. Each skill has its own picture (a Great or Supreme attack shows the one it grew from) and a grade: **D, C, B, A or S**, the coloured dot on its corner. A better grade is stronger:',
     { tbl: [['Grade', 'D', 'C', 'B', 'A', 'S'], ['How strong', '70%', '85%', '100%', '120%', '150%'], ['Chance on a new one', '65%', '20%', '10%', '4%', '1%']] },
     'An **S** attack also gets a twist: one more shot, two more jumps, a faster charge or a bigger area. The [[shrine|Spirit Shrine]]\'s research makes better grades more likely.',
     { tbl: [['Skill', 'What it does (D → S)'],

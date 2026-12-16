@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.58', date: '16 Dec 2026',
+    notes: [
+      { h: '🎨 A picture for every skill', t: "Every attack and every passive skill now has a picture of its own: on the \"Your egg hatched!\" card, on a survivalmon's card, in the Hatchery and in the Hall of Fame. A Great or Supreme attack shows the picture of the attack it grew from." },
+      "Fixed the skills on the \"Your egg hatched!\" card and on a survivalmon's card in the Hall of Fame: they show their grade, name and attack style again instead of a broken picture",
+    ],
+  },
+  {
     v: '1.57', date: '16 Dec 2026',
     notes: [
       { h: '🌌 Deeper Infiniwild', t: "Past Depth 10, every Depth is a smaller step: monsters have 12% more health and hit 6% harder than the Depth before (it was 36% and 22%), and no more of them come. Depths 1 to 10 stay as they were, and rewards still grow every Depth." },
