@@ -8,7 +8,7 @@ import { HEROES } from '../content/heroes.js';
 import { SPECIES, BASE_IDS, ATK_TYPES } from '../content/species.js';
 import { BUILDINGS, buildingCost, buildMins, fmtMins, MATERIALS } from '../content/buildings.js';
 import { SLOTS, SLOT_NAME, SLOT_STAT, MILESTONES, HERO_BOOST, HERO_SETS, GEAR_SETS, SET_PIECES, STARS, pieceName, pieceStat, setTier, gearIcon, TOOLS } from '../content/gear.js';
-import { ITEMS, GRADES, SHOP_CAP, STACK_MAX, itemPrice, itemName, itemText, itemKey, EXCHANGE, EGG_OFFERS, eggOfferSpecies, dayKey, BREED_IDS, GEAR_OFFERS, gearOfferSlot } from '../content/shop.js';
+import { ITEMS, GRADES, SHOP_CAP, STACK_MAX, itemPrice, itemName, itemText, itemKey, EXCHANGE, EGG_OFFERS, eggOfferSpecies, dayKey, BREED_IDS, GEAR_OFFERS, gearOfferSlot, SET_OFFERS } from '../content/shop.js';
 import { Meta, MAT_KEYS } from '../systems/meta.js';
 import { Box, rollSkills, breedEggSkills } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
@@ -304,11 +304,11 @@ export const ShopUI = {
     if (b.day !== dayKey()) { b.day = dayKey(); b.n = {}; }
     return b.n;
   },
-  // Buys gear at the Skyfall counter for the hero you play: a random piece of the offer's tier, or the
-  // day's Legendary piece. It lands like a drop (a new piece, a blueprint of one you have, or materials).
+  // Buys gear at the Skyfall counter: a random piece of the offer's tier, or the day's Legendary piece. (1.59) For any hero you
+  // have, not only the one you play. It lands like a drop (a new piece, a blueprint of one you have, or materials).
   // Returns the line that says which (or null).
-  buyGear(id) {
-    const o = GEAR_OFFERS.find((x) => x.id === id), hero = Meta.hero;
+  buyGear(id, hero = Meta.hero) {
+    const o = GEAR_OFFERS.find((x) => x.id === id);
     if (!o || Meta.shards < o.shards) return null;
     const set = HERO_SETS[hero].find((s) => GEAR_SETS[s].tier === o.tier), slot = o.pick ? SLOTS[gearOfferSlot()] : undefined;
     if (o.pick && Meta.pieceStars(hero, slot, set) >= STARS.max) return null;
@@ -316,6 +316,17 @@ export const ShopUI = {
     const line = o.pick ? Meta.grantGear(hero, o.tier, slot, set) : Meta.grantGear(hero, o.tier);
     this.g.dressHeroes?.();
     return line;
+  },
+  // (1.59) a whole set: its 6 pieces at once, each landing like a drop. Returns a line that says what came (or null).
+  buySet(set, hero) {
+    const S = GEAR_SETS[set], cost = SET_OFFERS[S?.tier];
+    if (!cost || S.hero !== hero || Meta.shards < cost || SLOTS.every((s) => Meta.pieceStars(hero, s, set) >= STARS.max)) return null;
+    Meta.spendShards(cost);
+    const n = { fresh: 0, bp: 0, mats: 0 };
+    for (const s of SLOTS) { n[!Meta.ownsPiece(hero, s, set) ? 'fresh' : Meta.pieceStars(hero, s, set) >= STARS.max ? 'mats' : 'bp']++; Meta.grantGear(hero, S.tier, s, set); }
+    this.g.dressHeroes?.();
+    const say = (k, one, many) => (n[k] ? `${n[k]} ${n[k] > 1 ? many : one}` : '');
+    return `${S.name}: ${[say('fresh', 'new piece', 'new pieces'), say('bp', 'blueprint', 'blueprints'), n.mats ? 'materials for the rest' : ''].filter(Boolean).join(', ')}`;
   },
   // Buys a Skyfall egg: (1.31) it hatches at once, no nest needed. Returns the new survivalmon.
   buyEgg(id) {
@@ -435,16 +446,23 @@ function eggOffers(bought) {
       text: o.text, cost: { shards: o.shards }, limit: o.daily ? Math.max(0, o.daily - (bought[o.id] || 0)) : 99, daily: o.daily, note: 'It hatches at once' };
   });
 }
-function gearOffers() {
-  const hero = Meta.hero;
-  return GEAR_OFFERS.map((o) => {
+// (1.59) the Merchant's Gear is for any hero you have (the picker above the offers; the hero you play first)
+function gearOffers(hero) {
+  const sets = HERO_SETS[hero].filter((id) => SET_OFFERS[GEAR_SETS[id].tier]).sort((a, b) => 'rel'.indexOf(GEAR_SETS[a].tier) - 'rel'.indexOf(GEAR_SETS[b].tier));
+  const bundles = sets.map((set) => {
+    const S = GEAR_SETS[set], T = setTier(set), found = SLOTS.filter((s) => Meta.ownsPiece(hero, s, set)).length, maxed = SLOTS.every((s) => Meta.pieceStars(hero, s, set) >= STARS.max);
+    return { key: `b:${set}`, kind: 'set', id: set, hero, pic: icon(gearIcon(set, 'armor'), 3), tc: T.color, name: `${S.name} (${T.name})`, short: S.name.replace(/ set$/, ''), tag: found ? `${found}/6` : '', bundle: true,
+      text: maxed ? 'You have every piece with all 5 stars.' : `All 6 pieces of the ${S.name} for ${Meta.heroName(hero)} at once: ${SLOTS.map((s) => S.pieces[s]).join(', ')}.${found ? ` You have ${found} of them: each of those comes as a blueprint.` : ''}`,
+      cost: { shards: SET_OFFERS[S.tier] }, limit: maxed ? 0 : 99, note: 'Equip it in the Workshop' };
+  });
+  return [...GEAR_OFFERS.map((o) => {
     const set = HERO_SETS[hero].find((id) => GEAR_SETS[id].tier === o.tier), T = setTier(set), slot = o.pick ? SLOTS[gearOfferSlot()] : 'main';
     const has = o.pick && Meta.ownsPiece(hero, slot, set), st = has ? Meta.pieceStars(hero, slot, set) : 0, maxed = st >= STARS.max;
     return { key: `r:${o.id}`, kind: 'gear', id: o.id, pic: icon(gearIcon(set, slot), 3), tc: T.color, mystery: !o.pick, name: o.pick ? pieceName(hero, set, slot) : `${T.name} gear`, short: o.pick ? null : T.name,
       text: !o.pick ? `A random ${T.name} piece for ${Meta.heroName(hero)}. A piece you have comes as a blueprint.` : maxed ? 'You have it with all 5 stars.'
         : has ? `Today's Legendary piece. You have it, so this one is a blueprint (${Meta.pieceBlueprints(hero, slot, set)}/${STARS.need[st]}).` : 'Today\'s Legendary piece. Another one tomorrow.',
-      cost: { shards: o.shards }, limit: maxed ? 0 : 99 };
-  });
+      cost: { shards: o.shards }, limit: maxed ? 0 : 99, hero };
+  }), ...bundles];
 }
 const swapOffers = () => EXCHANGE.map((x) => ({ key: `s:${x.mat}`, kind: 'swap', id: x.mat, pic: icon(MATERIALS[x.mat].icon, 3), name: `${x.n} ${MATERIALS[x.mat].name}`,
   text: `${x.n} ${MATERIALS[x.mat].name} for ${x.shards} Skyfall Shards.`, cost: { shards: x.shards }, limit: 999, held: have(x.mat), heldLabel: 'You have' }));
@@ -460,7 +478,10 @@ export const MerchantUI = {
   showMerchant() {
     const st = (this.m6 ||= { sec: 'packs', pick: {}, n: 1 });
     if (!M6_SECS.includes(st.sec)) st.sec = 'packs';
-    const lists = { packs: packOffers(), gear: gearOffers(), goods: goodsOffers(), eggs: eggOffers(this.boughtToday()), mats: swapOffers() };
+    // (1.59) the Gear section's hero: the one you play, until you pick another here
+    if (st.ghFor !== Meta.hero || !Meta.isHeroUnlocked(st.gh)) { st.gh = Meta.hero; st.ghFor = Meta.hero; }
+    const gh = st.gh;
+    const lists = { packs: packOffers(), gear: gearOffers(gh), goods: goodsOffers(), eggs: eggOffers(this.boughtToday()), mats: swapOffers() };
     const list = lists[st.sec], o = list.find((x) => x.key === st.pick[st.sec]) || list.find((x) => x.kind === 'free') || list[0];
     st.pick[st.sec] = o?.key;
     this.m6list = list;
@@ -483,9 +504,15 @@ export const MerchantUI = {
       grid = `<div class="u5-g u5-og pk">${row(1)}${row(2)}</div>`;
     } else {
       title = { gear: 'Gear', goods: 'Goods', eggs: 'Eggs', mats: 'Materials' }[st.sec];
-      mid = { gear: `<span class="u5-mu">for ${esc(Meta.heroName(Meta.hero))}</span>${clock}`, goods: `<span class="u5-mu">Grade ${GRADES[lv - 1]} · for your bag, up to ${SHOP_CAP} of each a run</span>`,
+      mid = { gear: `<span class="u5-mu">for ${esc(Meta.heroName(gh))}</span>`, goods: `<span class="u5-mu">Grade ${GRADES[lv - 1]} · for your bag, up to ${SHOP_CAP} of each a run</span>`,
         eggs: `<span class="u5-mu">they hatch at once</span>${clock}`, mats: '<span class="u5-mu">for Skyfall Shards</span>' }[st.sec];
-      grid = `<div class="u5-g u5-og">${list.map(tile).join('')}</div>`;
+      if (st.sec === 'gear') {
+        // (1.59) a hero picker, then single pieces and whole sets
+        const heroes = HEROES.filter((h) => Meta.isHeroUnlocked(h.id));
+        const pick = heroes.length > 1 ? `<div class="u5-sh m6-hs">${heroes.map((h) => `<button class="${h.id === gh ? 'on' : ''}" data-mact="m6-hero" data-h="${h.id}" aria-label="Gear for ${esc(Meta.heroName(h.id))}" aria-pressed="${h.id === gh}"><img class="px" src="${artURL('hero', h.id) || iconURL('hero', h.id, 2)}" alt=""><span>${esc(Meta.heroName(h.id))}</span></button>`).join('')}</div>` : '';
+        grid = `<div class="u5-g u5-og">${pick}<div class="u5-sh">Pieces ${clock}</div>${list.filter((x) => !x.bundle).map(tile).join('')}
+          <div class="u5-sh">Whole sets <span class="u5-mu">all 6 pieces at once</span></div>${list.filter((x) => x.bundle).map(tile).join('')}</div>`;
+      } else grid = `<div class="u5-g u5-og">${list.map(tile).join('')}</div>`;
     }
     this.page5('merchant', { title, mid, tools, grid, panel: o ? this.m6Panel(o) : '', rail });
     this.el.select.querySelector('.u5-pn')?.classList.add('u5-mp');
@@ -557,10 +584,10 @@ export const MerchantUI = {
         this.m6hatch = mons;
         return mons.length;
       }
-      case 'gear': {
+      case 'gear': case 'set': {
         const lines = [];
-        while (lines.length < n) { const l = this.buyGear(o.id); if (!l) break; lines.push(l); }
-        if (lines.length) this.toast(`${Meta.heroName(Meta.hero)}: ${lines.slice(0, 3).join(' · ')}${lines.length > 3 ? ` · and ${lines.length - 3} more` : ''}`);
+        while (lines.length < n) { const l = o.kind === 'set' ? this.buySet(o.id, o.hero) : this.buyGear(o.id, o.hero); if (!l) break; lines.push(l); }
+        if (lines.length) this.toast(`${Meta.heroName(o.hero)}: ${lines.slice(0, 3).join(' · ')}${lines.length > 3 ? ` · and ${lines.length - 3} more` : ''}`);
         return lines.length;
       }
       case 'swap': {
@@ -673,12 +700,13 @@ export const MerchantUI = {
       case 'm6-sec': this.m6.sec = el.dataset.s; this.m6.n = 1; Audio.play('click'); this.showMerchant(); return true;
       case 'm6-pick': if (this.m6.pick[this.m6.sec] !== el.dataset.k) { this.m6.pick[this.m6.sec] = el.dataset.k; this.m6.n = 1; } this.showMerchant(); return true;
       case 'm6-n': this.step6(+el.dataset.d); return true;
+      case 'm6-hero': if (this.m6.gh !== el.dataset.h) { this.m6.gh = el.dataset.h; this.m6.n = 1; Audio.play('click'); } this.showMerchant(); return true;
       case 'm6-buy': {
         const st = this.m6, o = this.m6list?.find((x) => x.key === st.pick[st.sec]);
         if (!o) return true;
         const got = this.buy6(o, Math.min(st.n, this.m6Max(o)));
         if (!got) { this.toast('Not enough to pay for that.'); return true; }
-        Audio.play(o.kind === 'egg' || o.kind === 'gear' || o.kind === 'free' ? 'chest' : 'coin');
+        Audio.play(o.kind === 'egg' || o.kind === 'gear' || o.kind === 'set' || o.kind === 'free' ? 'chest' : 'coin');
         st.gain = { key: o.kind === 'free' ? `p:${o.id}` : o.key, n: got, at: performance.now() };
         if (o.kind === 'free') st.pick.packs = `p:${o.id}`;
         this.showMerchant();

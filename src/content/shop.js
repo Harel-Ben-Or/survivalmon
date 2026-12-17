@@ -94,6 +94,9 @@ export const GEAR_OFFERS = [
   { id: 'gear_l', tier: 'l', shards: 400 },
   { id: 'gear_day', tier: 'l', pick: true, shards: 800 },
 ];
+// (1.59, the owner's ask) a whole set at once, all 6 pieces of one set: Regular sets cost little, Legendary a lot (no Mythic: those
+// only come from Infiniwild). A piece you already have comes as a blueprint, like a drop. The prices are mine.
+export const SET_OFFERS = { r: 300, e: 1000, l: 5000 };
 // Which slot the day's Legendary piece is for (0-5: counts up one a day)
 export const gearOfferSlot = (d = new Date()) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000) % 6;
 // Today's species for each offer, picked from the date so it's the same all day and changes at midnight

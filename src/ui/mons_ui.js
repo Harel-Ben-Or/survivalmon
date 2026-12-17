@@ -236,25 +236,35 @@ function weapons5(team) {
   const pts = teamPoints(team);
   return { n: Object.keys(pts).length, html: MW_IDS.map((l) => `<div class="${pts[l] ? '' : 'z'}" title="${esc(MW[l].n)}${pts[l] ? `: ${pts5(pts[l])}` : ''}"><img class="px" src="${mwIconURL(l)}" alt=""><b>${pts[l] ? +pts[l].toFixed(1) : ''}</b></div>`).join('') };
 }
-// how many of the team are each attack type: 5 fixed cells, a type the team doesn't have is faded
+// how many attacks of each type the team has: 5 fixed cells, a type the team doesn't have is faded.
+// (1.59) every attack counts, not only each survivalmon's own: in a run a survivalmon fires all of them (pet.js attacks)
+// and the Attack type cards come for every attack's type (loot.js teamTypes)
 const types5 = (team) => ATK_TYPE_IDS.map((id) => {
-  const n = team.filter((m) => atkType(m.species) === id).length, T = ATK_TYPES[id];
+  const n = team.reduce((s, m) => s + m.skills.filter((k) => k.k === 'u' && SPECIES[k.sp] && atkType(k.sp) === id).length, 0), T = ATK_TYPES[id];
   return `<div class="${n ? '' : 'z'}" title="${esc(`${T.name}: ${T.desc}`)}"><div class="t"><img class="px" src="${icon(T.icon, 1)}" alt="">${n}</div><span>${esc(T.name)}</span></div>`;
 }).join('');
 // The team's passives, one row per slot in slot order. The ones that work for the whole team add up in a run (game.js
 // applyTeamPassives), so a second one says the total; the others are the survivalmon's own.
 const TEAMWIDE5 = { cry: (v) => `+${v} team damage`, star: (v) => `+${v} wild survivalmons`, nose: (v) => `+${v} coins, materials` };
 const OWN5 = { swift: (v) => `attacks ${v} faster`, hide: (v) => `takes ${v} less damage`, vamp: (v) => `heals ${v} of its damage`, wind: (v) => `back up once a run, ${v} HP`, heart: (v) => `${v} more max HP`, claw: (v) => `${v} chance of double damage` };
+// (1.59) every passive of every team member (a survivalmon can have two), a row each in slot order; its picture on its first row.
+// Like a run (pet.js refresh): the same passive twice on one survivalmon counts once, its best grade.
+const ownPassives5 = (m) => {
+  const best = {};
+  for (const k of m.skills) if (k.k === 'p' && PASSIVES[k.id] && (!best[k.id] || k.t > best[k.id].t)) best[k.id] = k;
+  return Object.values(best);
+};
+const passiveRows5 = (team) => team.reduce((s, m) => s + ownPassives5(m).length, 0);
 function passives5(team) {
+  const own = team.map(ownPassives5);
   const tot = {}, cnt = {};
-  for (const m of team) for (const k of m.skills) if (k.k === 'p' && TEAMWIDE5[k.id]) { tot[k.id] = (tot[k.id] || 0) + PASSIVES[k.id].vals[k.t]; cnt[k.id] = (cnt[k.id] || 0) + 1; }
-  return Array.from({ length: 5 }, (_, i) => {
-    const m = team[i], k = m?.skills.find((x) => x.k === 'p');
-    if (!k) return '<div></div>';
+  for (const ks of own) for (const k of ks) if (TEAMWIDE5[k.id]) { tot[k.id] = (tot[k.id] || 0) + PASSIVES[k.id].vals[k.t]; cnt[k.id] = (cnt[k.id] || 0) + 1; }
+  const rows = team.flatMap((m, i) => own[i].map((k, j) => {
     const P = PASSIVES[k.id], v = pct5(P.vals[k.t]);
     const eff = TEAMWIDE5[k.id] ? `${TEAMWIDE5[k.id](v)}${cnt[k.id] > 1 ? ` (+${pct5(tot[k.id])} in all)` : ''}` : (OWN5[k.id] ? OWN5[k.id](v) : skillDesc(k));
-    return `<div title="${esc(skillDesc(k))}"><img class="px" src="${pic(m.species)}" alt=""><span class="n">${esc(P.name)}</span><span class="e">${esc(eff)}</span></div>`;
-  }).join('');
+    return `<div title="${esc(`${monName(m)}: ${skillDesc(k)}`)}">${j ? '<i class="ps-in"></i>' : `<img class="px" src="${pic(m.species)}" alt="">`}<span class="n">${esc(P.name)}</span><span class="e">${esc(eff)}</span></div>`;
+  }));
+  return rows.join('') || `<div class="ps-no">${team.length ? 'No passives in this team' : ''}</div>`;
 }
 // short answers for the panels' i buttons (a toast, near where you tapped)
 const INFO5 = {
@@ -475,7 +485,7 @@ export const MonsUI = {
       <div class="u5-at">${types5(team)}</div>
       <div class="u5-l">Mon weapons <b>${W.n}</b><span class="u5-sp"></span>weapon points · up to ${MW_SLOTS} a run <button class="u5-ii" data-mact="info5" data-k="mw" aria-label="About mon weapons">i</button></div>
       <div class="u5-wp">${W.html}</div>
-      <div class="u5-l">Passives</div><div class="u5-ps">${passives5(team)}</div>
+      <div class="u5-l">Passives</div><div class="u5-ps" style="--n:${Math.max(5, passiveRows5(team))}">${passives5(team)}</div>
       <span class="u5-sp"></span>${inf ? `<div class="u5-dn">${this.depthNote()}</div>` : ''}
       <button class="u5-b y u5-go" data-act="go">${sv5('play')}${inf ? `Depth ${depth}` : 'Go'}</button>`;
     const knewTeam = Meta.tipSeen('b_team');

@@ -228,7 +228,7 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
   { h: 'Your team', body: [
     'Survivalmons fight beside you on runs. Your team holds **3** at first, and up to **5** as the **Enter the Wild** building levels up (3, 4, 4, 5, 5).',
     'Pick your team on the screen that opens when you head out of a gate or into Infiniwild. Tap a survivalmon for its card and tap **Add to the team**. If the team is full, your team glows on the card: tap the one that leaves and the new one takes its slot. The card stays open, so you see it join. In the team, its card can move it to another slot or **Take out**. A new survivalmon joins the team by itself if there is room. A fainted one can\'t go until it is healed.',
-    'Your team stays where it is in the list, with a **gold ring** and its slot number, so nothing jumps when you change it. The panel on the right shows what the team brings: how many of each attack type, the **mon weapons** it teaches your hero (with their points) and every passive. The ⚡ number at the top is your Power (hero and team): when it changes, the change shows beside it for a moment.',
+    'Your team stays where it is in the list, with a **gold ring** and its slot number, so nothing jumps when you change it. The panel on the right shows what the team brings: how many attacks of each attack type (every attack counts, not only each one\'s own), the **mon weapons** it teaches your hero (with their points) and every passive. The ⚡ number at the top is your Power (hero and team): when it changes, the change shows beside it for a moment.',
     'Sort and filter the list with the buttons above it (by Power, level, stars, type, attack type or **Basic mon**). A survivalmon\'s card shows the ones before and after it: ‹ › or a swipe steps through the list in that same order, so with a filter on you only see those.',
   ] },
   { h: 'The berry bar', body: [
@@ -602,7 +602,7 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
   ] },
   { h: 'Gear, eggs and materials', body: [
     'These cost {i:shard} Skyfall Shards (purple buttons). The day\'s eggs and the day\'s Legendary piece change every day at midnight.',
-    { ul: ['**Gear** for the hero you play: Regular 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Eggs** from 20 to 1,000 shards (see [[eggs]]). They hatch at once.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
+    { ul: ['**Gear** for any of your heroes (pick one at the top, the hero you play first): a random Regular piece 40, Epic 100, Legendary 400, and the day\'s Legendary piece 800.', '**Whole sets:** all 6 pieces of one set at once: a Regular set 300, an Epic set 1,000, the Legendary set 5,000. A piece you already have comes as a blueprint.', '**Eggs** from 20 to 1,000 shards (see [[eggs]]). They hatch at once.', '**Materials:** 5 shards for 40 wood, 40 stone, 25 clay or 12 iron.'] },
   ] },
   { h: 'Card packs', body: ['The Merchant\'s Packs sell four packs for each series, as many as you like: the **Pack** (50,000 coins), the **Great Pack** (150,000 coins), the **Royal Pack** (300,000 coins) and the **Premium Pack** (100 shards). The Hearthvale ones are there from the start, the Wild ones once you win North Gate Lv 1. The dearer the pack, the better its odds (see [[cards]]). They wait in **📋 Menu → 👤 Player** until you open them there. Your first Hearthvale Pack and your first Wild Pack are free: take them at the Merchant. See [[cards]].'] },
 ] };
@@ -676,7 +676,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
       'Elite monsters sometimes do (8%), and so does a wild survivalmon you free (12%).',
       'Chests and altars in the wild: gold chests most often, then silver, then plain ones. Luck helps.',
       '**7 in 10** pieces are for the hero you play, and 3 in 10 for one of your other heroes. Until a friend joins you, every piece is for the hero you play.',
-      'The **Merchant\'s Gear** sells gear for the hero you play: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, and the day\'s Legendary piece for 800.',
+      'The **Merchant\'s Gear** sells gear for any of your heroes: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, the day\'s Legendary piece for 800, and whole sets (all 6 pieces) for 300, 1,000 or 5,000.',
     ] },
     '**Epic:** none at North Gate Lv 1, 8% of drops at East Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
     '**Legendary:** a Night Lord can leave one from the South Gate Lv 1 (10%), and from the **North Gate Lv 2** on he always does. From North Gate Lv 2 the other bosses have a 3% chance too. It is always a piece for the hero you play.',

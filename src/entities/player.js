@@ -291,16 +291,19 @@ export class Player {
     }
   }
 
-  draw(ctx, cam) {
+  // top: (1.59) the second time in a frame, over the attacks and effects (game.js renderWorld): the hero alone, no shadow or after-images
+  draw(ctx, cam, top = false) {
     const s = this.spr, art = HERO_ART[this.hero.id];
     const frame = this.moving ? Math.floor(this.anim) % 4 : 0;
     const x = snap(this.x) - cam.x, y = snap(this.y) - cam.y;
-    ctx.globalAlpha = 0.3; ctx.fillStyle = '#1a2a10';
-    ctx.beginPath(); ctx.ellipse(x, y, art ? 8 : 6, art ? 3 : 2.5, 0, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 1;
+    if (!top) {
+      ctx.globalAlpha = 0.3; ctx.fillStyle = '#1a2a10';
+      ctx.beginPath(); ctx.ellipse(x, y, art ? 8 : 6, art ? 3 : 2.5, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     const dashing = art && this.dashA != null && art.dash[this.d8 || dir8(this.faceAngle)];
     // after-images trail the dash, fading out
-    if (art) for (const gh of this.ghosts) {
+    if (art && !top) for (const gh of this.ghosts) {
       if (!art.dash[gh.d8]) continue;
       ctx.globalAlpha = 0.55 * (1 - gh.t / GHOST_LIFE);
       drawHero(ctx, art, snap(gh.x) - cam.x, snap(gh.y) - cam.y, gh.d8, { dash: (gh.a / DASH_ANIM) * art.dash[gh.d8].length });

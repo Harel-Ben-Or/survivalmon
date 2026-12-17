@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.59', date: '17 Dec 2026',
+    notes: [
+      { h: '🛡️ Gear for every hero, and whole sets', t: "The Merchant's Gear now sells gear for any of your heroes, not only the one you play: pick the hero at the top. And new: whole sets, all 6 pieces of one set at once, for Skyfall Shards: a Regular set for 300, an Epic set for 1,000 and the Legendary set for 5,000. A piece you already have comes as a blueprint." },
+      "Your hero is always drawn over attacks, effects and mines now, so you never lose sight of them in a fight. Trees still go see-through when you walk behind them, and when you stand at a mine its badge floats above your head",
+      "Fixed the team panel when you pick your team: the attack types now count every attack of every team member, not only each one's own attack, and Passives shows every passive (a survivalmon with two shows both). In a run they always all worked; only the panel left them out",
+    ],
+  },
+  {
     v: '1.58', date: '16 Dec 2026',
     notes: [
       { h: '🎨 A picture for every skill', t: "Every attack and every passive skill now has a picture of its own: on the \"Your egg hatched!\" card, on a survivalmon's card, in the Hatchery and in the Hall of Fame. A Great or Supreme attack shows the picture of the attack it grew from." },

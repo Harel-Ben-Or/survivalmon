@@ -1362,6 +1362,10 @@ export class Game {
       if (this.storyRun && this.world.story) this.drawStoryRoad(ctx, cam, list);
     }
     list.sort((a, b) => a.y - b.y);
+    // (1.59, the owner's ask) the hero stays on top of attacks, effects and mines: drawn once more after them, unless a tree,
+    // house or other thing stands in front of them (then they stay behind it, and a tree still goes see-through)
+    const hb = P && { l: P.x - 9, r: P.x + 9, t: P.y - 28, b: P.y + 1 };
+    let heroDrawn = false, heroBehind = false;
     for (const it of list) {
       if (it.actor) { this.drawSceneActor(ctx, it.actor, cam, this.realTime || 0); continue; }
       if (it.draw) { it.draw(); continue; }
@@ -1372,15 +1376,17 @@ export class Game {
         ctx.drawImage(it.s.frames[0], snap(it.left - cam.x), snap(it.top - cam.y), it.s.w, it.s.h);
         ctx.globalAlpha = 1;
         if (it.o.house && !it.o.house.looted && playing) this.drawHouseMarker(ctx, it.o.house, cam);
+        if (heroDrawn && !it.o.node && it.left < hb.r && it.left + it.s.w > hb.l && it.top < hb.b && it.top + it.s.h > hb.t) heroBehind = true;
       } else if (it.e) it.e.draw(ctx, cam, this.time);
       else if (it.pet) it.pet.draw(ctx, cam);
-      else if (it.player) it.player.draw(ctx, cam);
+      else if (it.player) { it.player.draw(ctx, cam); heroDrawn = true; }
     }
     if (playing) {
       this.drawProjectiles(ctx, cam);
       for (const w of this.player.weapons) if (WEAPONS[w.id].draw && w.id !== 'thornaura') WEAPONS[w.id].draw(ctx, this, w, cam);
       this.drawEffects(ctx, cam);
       this.particles.draw(ctx, cam);
+      if (heroDrawn && !heroBehind) P.draw(ctx, cam, true);
       P.drawHpBar(ctx, cam);
       this.renderLighting(cam);
       this.drawNodeBadges(ctx, cam);
@@ -1407,14 +1413,22 @@ export class Game {
     ctx.globalAlpha = 1;
   }
   drawNodeBadges(ctx, cam) {
-    const V = this.view, r = 10;
+    const V = this.view, r = 10, P = this.player;
     for (const o of this.world.nodes) {
-      const s = SPR[o.spr], x = snap(o.x - cam.x), y = Math.round(o.y - (s ? s.h : 24) - r - 3 + Math.sin(this.time * 3 + o.x) * 1.5) - cam.y;
+      // (1.59) with the hero standing at the mine, its badge floats up above the hero's head instead of over it
+      const s = SPR[o.spr], base = o.y - (s ? s.h : 24) - r - 3, heroTop = P ? P.y - 29 : 0;
+      const want = P && dist2(P.x, P.y, o.x, o.y - 2) < 26 * 26 ? Math.max(0, base + r + 5 - heroTop) : 0;
+      o.lift = (o.lift || 0) + (want - (o.lift || 0)) * 0.25;
+      const x = snap(o.x - cam.x), y = Math.round(base - o.lift + Math.sin(this.time * 3 + o.x) * 1.5) - cam.y;
       if (x < -r || x > V.w + r || y < -r || y > V.h + r) continue;
+      // and see-through while it would cover the hero (or their health bar) from another side
+      const hx = P ? P.x - cam.x : -999, hy = P ? P.y - cam.y : -999, over = Math.abs(hx - x) < r + 10 && y + r + 4 > hy - 29 && y - r - 1 < hy + 7;
+      const a = over ? 0.35 : 1;
+      ctx.globalAlpha = a;
       const M = MATERIALS[o.node.kind], art = ICON_ART[M.icon];
       ctx.fillStyle = '#2b1d24'; // a little point down to the mine
       ctx.beginPath(); ctx.moveTo(x - 4, y + r - 1); ctx.lineTo(x + 4, y + r - 1); ctx.lineTo(x, y + r + 4); ctx.fill();
-      ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.92 * a; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, TAU); ctx.fill(); ctx.globalAlpha = a;
       ctx.strokeStyle = M.col; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
       if (art) ctx.drawImage(art.img, Math.round(x - art.w / 2), Math.round(y - art.h / 2), art.w, art.h);
@@ -1422,6 +1436,7 @@ export class Game {
         ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(x, y, r + 0.5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, o.node.t / (GATHER_TIME * this.gatherTime()))); ctx.stroke();
       }
+      ctx.globalAlpha = 1;
     }
   }
   drawHouseMarker(ctx, h, cam) {

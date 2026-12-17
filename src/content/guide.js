@@ -128,7 +128,7 @@ export const TIPS = {
     'Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on, and all 6 to take the set\'s look. Tap a set\'s name to read them. With nothing tapped, the right side adds up your Active bonuses.',
   ],
   b_merchant: [
-    { t: 'Mags sells card packs, gear for your hero, goods for your bag in runs, eggs that hatch at once, and materials. Pick one here.', focus: '.u5-rail' },
+    { t: 'Mags sells card packs, gear for any of your heroes (whole sets too), goods for your bag in runs, eggs that hatch at once, and materials. Pick one here.', focus: '.u5-rail' },
     { t: 'Tap an offer, choose how many with − and + (hold to count fast), then Buy. A gold button costs coins, a purple one Skyfall Shards, and a green one is free.', focus: '.u5-mp .u5-step, .u5-mp .u5-go' },
     'Goods wait in your bag: use them in a run with {bag}. A bigger stall sells stronger goods.',
   ],
