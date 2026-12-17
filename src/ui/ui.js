@@ -36,6 +36,7 @@ import { SettingsUI } from './settings_ui.js'; // (1.53)
 import { TreeUI, SpiritUI } from './tree_ui.js';
 import { MW, mwText, mwDps, mwIconURL } from '../systems/monweapons.js';
 import { NPCS } from '../content/npcs.js';
+import { attackInfoPet, toHTML } from './attack_info.js';
 
 const NPCS_ACT = (id) => !!NPCS[id]?.act;
 import { Profiles } from '../systems/profiles.js';
@@ -861,7 +862,10 @@ export class UI {
       const need = petXpFor(p.mon.level);
       const ready = Box.canEvolve(p.mon);
       const skills = p.mon.skills.map((k) => { const t = p.tierOf(k); return `${esc(k.k === 'u' ? SPECIES[k.sp].unique.name : PASSIVES[k.id].name)} <b style="color:${TIER_COLOR[t]}">${TIERS[t]}</b>${k.k === 'u' ? ` <small style="color:${ATK_TYPES[atkType(k.sp)].color}">${ATK_TYPES[atkType(k.sp)].name}</small>` : ''}`; }).join(' · ');
-      return `<div class="inv-item pet-item ${p.fainted ? 'fainted' : ''}"><img class="px" src="${artURL('creature', p.species)}"><div><div class="pet-name"><b>${esc(p.name)}</b><span>Lv ${p.mon.level}${p.fainted ? ' · fainted' : ''}</span></div><div class="pet-skills">${skills}</div><div class="xp"><div style="width:${Math.min(100, (p.mon.xp / need) * 100).toFixed(0)}%"></div></div></div>${ready ? `<button class="btn small" data-evolve="${p.mon.id}">Evolve</button>` : ''}</div>`;
+      // (1.61) every attack's and passive's numbers right now (this run's cards and boosts included)
+      const det = [...p.attacks.map((a) => `<div class="pet-det"><b>${esc(SPECIES[a.s.sp].unique.name)}:</b> ${toHTML(attackInfoPet(p, a), p.tierOf(a.s))}</div>`),
+        ...Object.entries(p.pass).map(([id, v]) => `<div class="pet-det"><b>${esc(PASSIVES[id].name)}:</b> ${esc(PASSIVES[id].desc(v))}</div>`)].join('');
+      return `<div class="inv-item pet-item ${p.fainted ? 'fainted' : ''}"><img class="px" src="${artURL('creature', p.species)}"><div><div class="pet-name"><b>${esc(p.name)}</b><span>Lv ${p.mon.level}${p.fainted ? ' · fainted' : ''}</span></div><div class="pet-skills">${skills}</div>${det}<div class="xp"><div style="width:${Math.min(100, (p.mon.xp / need) * 100).toFixed(0)}%"></div></div></div>${ready ? `<button class="btn small" data-evolve="${p.mon.id}">Evolve</button>` : ''}</div>`;
     }).join('') : '<span style="color:var(--muted);font-size:calc(14px * var(--ts))">— hatch your egg or catch wild survivalmons —</span>';
     const pct = (v) => `${Math.round(v * 100)}%`;
     // the same names and numbers as the level-up cards (HERO_STATS in card_preview.js)

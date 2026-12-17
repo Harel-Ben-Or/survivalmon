@@ -26,7 +26,8 @@ game.boot().then(() => {
   Analytics.track('$pageview');
   Ranking.sync(game.best); // bring this save's ranking row up to date
   Cloud.start(game); // (1.37) cloud save: finish a Google sign-in, or bring the save up to date
-  Analytics.track('app_open', { returning, runs: Meta.data.runs || 0, mons: Box.mons.length, gates: Meta.gates || 0 });
+  // (1.60) vw/vh: the page's size, to see on which phones the app loses a strip of the screen (screen size is sent with every event)
+  Analytics.track('app_open', { returning, runs: Meta.data.runs || 0, mons: Box.mons.length, gates: Meta.gates || 0, vw: innerWidth, vh: innerHeight });
   Analytics.person({ runs: Meta.data.runs || 0, mons: Box.mons.length, gates: Meta.gates || 0, version: globalThis.SURVIVALMON_VERSION || '' },
     { first_source: Analytics.source, first_version: globalThis.SURVIVALMON_VERSION || '', first_seen: new Date().toISOString() });
 }).catch((err) => {

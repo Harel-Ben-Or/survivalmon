@@ -92,6 +92,7 @@ export class Game {
     this.mode = 'boot'; this.modal = null;
     this.settings = load(SETTINGS_KEY, { autoCast: false, shake: true, music: true, controls: 'auto' });
     Audio.setSfx(this.settings.sfx); // (1.53) Settings → Sounds
+    this.applyTextSize();
     this.sawTouch = false;
     this.touchMode = false;
     this.best = load(BEST_KEY, { time: 0, kills: 0, level: 0, wins: 0 });
@@ -112,6 +113,14 @@ export class Game {
     }, { passive: true });
     window.addEventListener('contextmenu', (e) => e.preventDefault());
     this.applyControls();
+  }
+
+  // (1.60) Settings → Text size: menus, dialogs and Moss's tips are zoomed (styles.css: #select, #modal, #guide),
+  // never so far that a page has less than 560x250 to fit in (a small phone gets less than it asked for)
+  applyTextSize() {
+    const want = { large: 1.15, larger: 1.3 }[this.settings.textSize] || 1;
+    const z = Math.max(1, Math.min(want, innerWidth / 560, innerHeight / 250));
+    document.documentElement.style.setProperty('--uizoom', String(Math.round(z * 100) / 100));
   }
 
   // Decide between keyboard and on-screen touch controls.
@@ -206,6 +215,7 @@ export class Game {
   }
 
   resize() {
+    this.applyTextSize();
     const W = window.innerWidth, H = window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
     // Phones get chunkier pixels so the hero and monsters stay readable on a small screen. (230, not

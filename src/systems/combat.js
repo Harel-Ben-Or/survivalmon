@@ -472,7 +472,9 @@ export const Combat = {
     e.hp -= dmg;
     e.flash = 0.1;
     if (o.petRef?.pass.vamp) o.petRef.heal(dmg * o.petRef.pass.vamp, o.petRef);
-    if (o.burn) { e.burn = { dps: o.burn * S.burnMult * S.might, t: 3 * S.duration }; e.burnBy = o.petRef || null; } // whose burn it is (enemy.js passes it back as o.by)
+    // (1.61, the owner: "burns grow also") a survivalmon's burn grows with its own Attack, like its hits (its level,
+    // stars, grade, the team's bonuses), not with the hero's Attack
+    if (o.burn) { e.burn = { dps: o.burn * S.burnMult * (o.petRef ? (o.petRef.power || 1) * S.petPower : S.might), t: 3 * S.duration }; e.burnBy = o.petRef || null; } // whose burn it is (enemy.js passes it back as o.by)
     if (o.chill) e.chill = Math.max(e.chill, o.chill * S.duration);
     if (S.chillChance && Math.random() < S.chillChance) e.chill = Math.max(e.chill, 1.5);
     if (o.freeze) tryFreeze(e, o.freeze); // a boss is only chilled; no freeze again right after a thaw

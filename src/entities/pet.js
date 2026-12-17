@@ -19,10 +19,11 @@ const TEAM0 = { dmg: 0, hp: 0, haste: 0, def: 0, crit: 0, as: 0, arm: 0 };
 const CURL_T = 0.16, UNCURL_T = 0.16;
 
 // A skill's numbers at its tier. S tier also gets a small twist that depends on how it attacks.
-function tiered(sp, t) {
+export function tiered(sp, t) {
   const q = { ...sp.q }, k = TIER_POWER[t];
   q.dmg *= k;
   if (q.heal) q.heal *= k;
+  if (q.burn) q.burn *= k; // (1.61) its burn too, with its grade
   if (q.bless) { const b = q.bless; q.bless = { ...b, heal: b.heal * k, dmg: (b.dmg || 0) * k, haste: (b.haste || 0) * k, def: (b.def || 0) * k }; }
   if (t === 4) {
     if (sp.arch === 'shooter' || sp.arch === 'lobber') q.count = (q.count || 1) + 1;

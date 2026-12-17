@@ -31,6 +31,7 @@ import { xBtn } from './xbtn.js';
 import { Infini } from '../systems/infini.js';
 import { spIcon } from './tree_ui.js';
 import { SKILL_ART, SKILL_COLS } from '../content/skill_art.js';
+import { attackInfoMon, attackGrades, gradeHTML, toHTML } from './attack_info.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
@@ -592,7 +593,13 @@ export const MonsUI = {
     const hurt = m.hp < 1 ? `<span class="u5-hpl ${m.hp <= 0 ? 'z' : ''}" title="HP ${Math.round(m.hp * 100)}%"><i style="width:${Math.round(m.hp * 100)}%"></i></span>${m.hp <= 0 ? '<span class="u5-mu">Fainted</span>' : ''}` : ''; // (1.41) no Heal here: healing is the Clinic's
     const AT = ATK_TYPES[atkType(m.species)];
     const cell = ([key, label, col]) => `<div>${sv5(key, col)}<b>${key === 'def' || key === 'crit' ? `${s[key]}%` : fmt5(s[key])}</b><span>${label}</span></div>`;
-    const skills = m.skills.map((x) => `<div class="u5-sf">${msGrade(x)}<div><div class="n">${esc(skillName(x))}${x.k === 'u' ? atkTag(atkType(x.sp)) : '<span class="u5-mu">passive</span>'}</div><div class="d">${esc(skillDesc(x))}</div></div></div>`).join('');
+    // (1.61) an attack's real numbers, the ones that change with its grade in the grade's colour; D–S opens them at
+    // every grade under it (this.atkGr: which one is open, 'mon id:skill index')
+    const skills = m.skills.map((x, i) => {
+      const u = x.k === 'u' && !!SPECIES[x.sp]?.q, open = u && this.atkGr === `${m.id}:${i}`;
+      const gr = u ? `<button class="u5-grb ${open ? 'on' : ''}" data-mact="atk-grades" data-id="${m.id}" data-i="${i}" aria-expanded="${open}" title="Its numbers at every grade">D–S</button>` : '';
+      return `<div class="u5-sf">${msGrade(x)}<div><div class="n">${esc(skillName(x))}${x.k === 'u' ? atkTag(atkType(x.sp)) : '<span class="u5-mu">passive</span>'}${gr}</div><div class="d">${u ? toHTML(attackInfoMon(m, x, s, ev), x.t) : esc(skillDesc(x))}</div>${open ? gradeHTML(attackGrades(m, x, s, ev), x.t) : ''}</div></div>`;
+    }).join('');
     const teach = Object.entries(monPoints(m)).map(([l, p]) => `<span class="w"><img class="px" src="${mwIconURL(l)}" alt="">${esc(MW[l].n)} <b>+${pts5(p)}</b></span>`).join('');
     let tail;
     if (wild && !k) {
@@ -1266,6 +1273,13 @@ export const MonsUI = {
         this.monsRefresh(); break;
       }
       case 'mon-open': this.limPick = null; this.showMonSheet(id); break;
+      case 'atk-grades': { // (1.61) an attack's numbers at every grade, open or shut; the card keeps its scroll
+        const key = `${id}:${el.dataset.i}`, y = document.querySelector('.u5-mid')?.scrollTop || 0;
+        this.atkGr = this.atkGr === key ? null : key;
+        this.showMonSheet(id);
+        const mid = document.querySelector('.u5-mid'); if (mid) mid.scrollTop = y;
+        break;
+      }
       case 'lim-open': case 'lim-n': case 'lim-go': case 'lim-cancel': this.limitAct(act, el); break;
       case 'mon-close': this.closeMonSheet(); break;
       case 'mon-team': {

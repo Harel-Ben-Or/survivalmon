@@ -252,6 +252,8 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
     'Every survivalmon has **its own attack** and **one more skill**. Each skill has its own picture (a Great or Supreme attack shows the one it grew from) and a grade: **D, C, B, A or S**, the coloured dot on its corner. A better grade is stronger:',
     { tbl: [['Grade', 'D', 'C', 'B', 'A', 'S'], ['How strong', '70%', '85%', '100%', '120%', '150%'], ['Chance on a new one', '65%', '20%', '10%', '4%', '1%']] },
     'An **S** attack also gets a twist: one more shot, two more jumps, a faster charge or a bigger area. The [[shrine|Spirit Shrine]]\'s research makes better grades more likely.',
+    'A survivalmon\'s card spells out its attack in **numbers**: the damage of a hit, how often it attacks, how far it reaches, and what its burns, slows, stuns, knockback and heals do. The card counts your hero\'s bonuses for the team, as a run starts. In a run, ⏸ Pause → **Hero & team** shows the numbers as they are right now, with that run\'s cards and levels. Crits and monsters\' Armor change from hit to hit, so they aren\'t in the numbers.',
+    'The numbers a better grade raises are drawn in the **grade\'s colour**. Tap **D–S** next to an attack to see them at every grade. A survivalmon\'s **burn** grows with its own Attack and grade, like its hits.',
     { tbl: [['Skill', 'What it does (D → S)'],
       ['Swift Strike', 'Attacks 8% → 28% faster'],
       ['Thick Hide', 'Takes 10% → 35% less damage'],
@@ -646,7 +648,7 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
   ] },
   { h: '⚙️ Settings', body: [
     'Every setting on one page, in four parts. Each one shows whether it is on or off, and a tap changes it.',
-    { ul: ['**Sound and screen:** Music, Sounds (every sound effect), Screen shake, and ⛶ Fullscreen (on iPhone, **Full screen** shows how to add the game to your Home Screen).', '**Play:** Controls (Auto, Touch or Keys), Moss\'s tips, and your hero\'s ultimate firing on its own.', '**You:** 👤 Players, ☁️ Cloud save, the Hall of Fame (show or hide your name), and Share play stats: anonymous numbers (no names, nothing from your save) that help make the game better.', '**Help:** Watch the opening, 💬 Community (the Discord server), 🐞 Copy bug info for a bug report, and the title screen.'] },
+    { ul: ['**Sound and screen:** Music, Sounds (every sound effect), Screen shake, and ⛶ Fullscreen (on iPhone, **Full screen** shows how to add the game to your Home Screen).', '**Play:** Controls (Auto, Touch or Keys), **Text size** (three sizes of A: menus, dialogs, Moss\'s tips and their buttons grow; the fights stay as they are), Moss\'s tips, and your hero\'s ultimate firing on its own.', '**You:** 👤 Players, ☁️ Cloud save, the Hall of Fame (show or hide your name), and Share play stats: anonymous numbers (no names, nothing from your save) that help make the game better.', '**Help:** Watch the opening, 💬 Community (the Discord server), 🐞 Copy bug info for a bug report, and the title screen.'] },
     'On the right: your player and hero, and the game\'s version.',
   ] },
   { h: 'The pause menu', body: ['In a run, II (or Esc) pauses. **This run** shows what the run has brought so far (as on the run summary), and **Hero & team** your weapons, team and stats. **⚙️ Settings** opens the same page as in town (Players, Cloud save and the title screen wait until you are home), and ✕ brings you back to the pause. It also has this Guide and **End run**.'] },

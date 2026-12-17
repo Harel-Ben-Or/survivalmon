@@ -8,6 +8,20 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.61', date: '17 Dec 2026',
+    notes: [
+      { h: '🔢 Attacks in numbers', t: "A survivalmon's card now spells out its attack in numbers: how much damage a hit does, how often it attacks, how far it reaches, and how long and how hard its burns, slows, stuns, knockback and heals are. The card counts your hero's bonuses for the team, as a run starts. In a run, ⏸ Pause → Hero & team shows every attack and skill as it is right now, with that run's cards." },
+      { h: '🎨 Numbers by grade', t: "The numbers that a better grade raises are drawn in the grade's colour. Tap D–S next to an attack to see its numbers at every grade, from D to S." },
+      "A survivalmon's burn now grows with its own Attack and its grade, like its hits. It used to follow your hero's Attack",
+    ],
+  },
+  {
+    v: '1.60', date: '17 Dec 2026',
+    notes: [
+      { h: '🔠 Text size', t: "New in ⚙️ Settings: Text size, with three sizes of A. Large and Larger draw the menus, the dialogs and Moss's tips bigger, with bigger buttons, and they still fit the screen. Your fights stay as they are. Thanks to a tester for the idea!" },
+    ],
+  },
+  {
     v: '1.59', date: '17 Dec 2026',
     notes: [
       { h: '🛡️ Gear for every hero, and whole sets', t: "The Merchant's Gear now sells gear for any of your heroes, not only the one you play: pick the hero at the top. And new: whole sets, all 6 pieces of one set at once, for Skyfall Shards: a Regular set for 300, an Epic set for 1,000 and the Legendary set for 5,000. A piece you already have comes as a blueprint." },

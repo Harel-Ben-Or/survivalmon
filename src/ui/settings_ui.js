@@ -37,6 +37,7 @@ const P = {
   cog: 'M6.9 1h2.2l.4 1.9 1.3.6 1.7-1.1 1.6 1.6-1.1 1.7.6 1.3 1.9.4v2.2l-1.9.4-.6 1.3 1.1 1.7-1.6 1.6-1.7-1.1-1.3.6-.4 1.9H6.9l-.4-1.9-1.3-.6-1.7 1.1-1.6-1.6 1.1-1.7-.6-1.3L.5 9.1V6.9l1.9-.4.6-1.3-1.1-1.7 1.6-1.6 1.7 1.1 1.3-.6zM8 5.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z',
   back: 'M7 2.5 1.5 8 7 13.5V9.7h7.5V6.3H7z',
   fwd: 'M9 2.5 14.5 8 9 13.5V9.7H1.5V6.3H9z',
+  text: 'M.8 14 4.6 2h2.2l3.8 12H8.5l-.8-2.6H3.7L2.9 14zM4.2 9.6h3L5.7 4.6zM10.4 14l2.1-6.5h1.5L16 14h-1.5l-.4-1.4h-2l-.4 1.4zM12.5 11.2h1.3l-.65-2.2z',
 };
 export const svS = (k, s = 14) => `<svg viewBox="0 0 16 16" width="${s}" height="${s}" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 const heroPic = (h) => artURL('hero', h) || iconURL('hero', h, 2);
@@ -94,6 +95,8 @@ export const SettingsUI = {
     else if (ios) sound.push({ icon: 'full', name: 'Full screen', line: 'Add the game to your Home Screen', btn: 'How', act: 'set-ios' });
     const play = [
       { icon: 'pad', name: 'Controls', line: ctl === 'auto' ? `Auto picks ${g.touchMode ? 'touch' : 'keyboard'} here` : ctl === 'touch' ? 'The stick and buttons on screen' : 'Keyboard: WASD or arrows', seg: [['auto', 'Auto'], ['touch', 'Touch'], ['keys', 'Keys']], on: ctl },
+      // (1.60) a tester asked for bigger words and buttons: menus, dialogs and tips grow (Game.applyTextSize)
+      { icon: 'text', name: 'Text size', line: 'Menus, tips and their buttons', seg: [['normal', '<i class="st5-a" style="font-size:9px">A</i>', 'Normal'], ['large', '<i class="st5-a" style="font-size:11.5px">A</i>', 'Large'], ['larger', '<i class="st5-a" style="font-size:14px">A</i>', 'Larger']], on: st.textSize || 'normal', act: 'set-ts' },
       { icon: 'bulb', name: "Moss's tips", line: 'A tip the first time you open something', sw: 'guide', on: Meta.guideOn },
       { icon: 'star', name: 'Ultimate on its own', line: 'Your ★ fires as soon as its meter is full', sw: 'ultAuto', on: !!st.ultAuto },
     ];
@@ -117,7 +120,7 @@ export const SettingsUI = {
   setRowHTML(r) {
     let c;
     if (r.sw) c = `<button class="st5-sw ${r.on ? 'on' : ''}" role="switch" aria-checked="${r.on}" aria-label="${esc(r.name)}" data-mact="set-sw" data-k="${r.sw}"><i></i><b>${r.on ? 'On' : 'Off'}</b></button>`;
-    else if (r.seg) c = `<span class="st5-seg" role="radiogroup" aria-label="${esc(r.name)}">${r.seg.map(([v, n]) => `<button class="${v === r.on ? 'on' : ''}" role="radio" aria-checked="${v === r.on}" data-mact="set-ctl" data-v="${v}">${n}</button>`).join('')}</span>`;
+    else if (r.seg) c = `<span class="st5-seg" role="radiogroup" aria-label="${esc(r.name)}">${r.seg.map(([v, n, lab]) => `<button class="${v === r.on ? 'on' : ''}" role="radio" aria-checked="${v === r.on}"${lab ? ` aria-label="${lab}" title="${lab}"` : ''} data-mact="${r.act || 'set-ctl'}" data-v="${v}">${n}</button>`).join('')}</span>`;
     else if (r.link) c = `<a class="u5-b sm st5-bt" href="${r.link}" target="_blank" rel="noopener" data-act="community">${r.btn}</a>`;
     else c = `<button class="u5-b sm st5-bt" data-mact="${r.act}">${r.btn}</button>`;
     return `<div class="st5-row"><span class="st5-ic">${svS(r.icon)}</span><div class="st5-ri"><div><b>${r.name}</b>${r.isNew ? '<em class="st5-new">NEW</em>' : ''}</div><small>${r.line}</small></div>${c}</div>`;
@@ -177,6 +180,11 @@ export const SettingsUI = {
         if ((st.controls || 'auto') !== el.dataset.v) { st.controls = el.dataset.v; g.saveSettings(); g.applyControls(); }
         this.showSettings(this.setView);
         if (this.setRun) this.touch?.setVisible(false); // (the page is up: the stick comes back with the pause)
+        return true;
+      }
+      case 'set-ts': {
+        if ((st.textSize || 'normal') !== el.dataset.v) { st.textSize = el.dataset.v; g.saveSettings(); g.applyTextSize(); }
+        this.showSettings(this.setView);
         return true;
       }
       case 'set-view': this.toSettings = false; this.showSettings(el.dataset.v === 'news' ? 'news' : 'all'); this.el.select.querySelector('.u5-g')?.scrollTo?.(0, 0); return true;
