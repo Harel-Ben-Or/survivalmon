@@ -665,8 +665,9 @@ export const MerchantUI = {
     this.page5('bag', { title: 'Stats', mid: `<span class="u5-mu">${esc(Meta.heroName(hero))}</span>`, tools: pick + seg, rail: this.bagRail('stats'),
       grid: `<div class="u5-g bs5-g">${this.stxBodyHTML(ev, { hero, since, tab, town: true })}</div>`, panel });
   },
-  // (1.53) a page drawn again as it was (✕ on Stats opened from ⚡ Power goes back there)
-  reopen5(screen) {
+  // (1.53) a page drawn again as it was (✕ on Stats opened from ⚡ Power goes back there). (1.62 fix: it was called
+  // reopen5 too, and as it is mixed in after MonsUI it replaced MonsUI.reopen5, so a card closed after Lock, Train, Add...)
+  reopenPage5(screen) {
     const f = { training: () => this.renderTraining(), workshop: () => this.renderWorkshop(), merchant: () => this.showMerchant(), hatchery: () => this.showHatchery(), ranch: () => this.showRanch(), team: () => this.renderWild5(), watchtower: () => this.showWatchtower(), settings: () => this.showSettings(), rewards: () => this.showRewards() }[screen];
     this.statsBack = null;
     if (!f) return false;

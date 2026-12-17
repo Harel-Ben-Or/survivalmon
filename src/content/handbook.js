@@ -284,7 +284,8 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
   ] },
   { h: 'Training at the Ranch', body: [
     'Survivalmons you leave home can train at the Ranch\'s dummies and earn **6 EXP every minute**, even while the game is closed. Ranch levels add spots (2 up to 6) and make training up to twice as fast.',
-    'Every 2 hours of training there is a small chance (about 1%) that one of its skills goes up a grade for good. A Lv 70 survivalmon gets no more EXP, but it can still train for that chance.',
+    'Every 2 hours of training it gets one try: **1%** for a basic mon, **0.7%** for a breed, that one of its skills that isn\'t S yet goes up a grade for good (picked at random). That\'s about 11% a day (a breed: about 8%), or one grade every 8 days on average (a breed: about 12). The Ranch\'s level makes EXP faster, not grades. A Lv 70 survivalmon gets no more EXP, but it can still train for grades.',
+    'A survivalmon\'s card shows the numbers: its EXP next to the bar, and above Train how much EXP a minute it gets, when it reaches its next level and when its next grade try comes. On the Ranch, the time under each one training is the time to its next level. The **i** opens How training works, with what each level takes and everyone training now.',
     'To train one, tap it at the Ranch and tap **Train** on its card. A survivalmon can\'t train and fight at once: one on your team leaves the team to train, and one that joins the team stops training (what it trained so far is kept). One still out on a run you left open trains after that run.',
   ] },
 ] };

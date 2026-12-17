@@ -8,6 +8,16 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.62', date: '17 Dec 2026',
+    notes: [
+      { h: '🏋️ Training in numbers', t: "The Ranch now shows exactly what training gives. A survivalmon's card shows its EXP next to the bar, and above Train how much EXP a minute it gets, when it reaches its next level and its chance of a grade with the time of its next try. Under each one training, the Ranch shows the time to its next level. Tap i for How training works: what each level takes, the grade odds a day, and everyone training now." },
+      "Training's grade chance, every 2 hours: 1% for a basic mon as before, and 0.7% for a breed (it was 1.3%)",
+      "Fixed a survivalmon's card jumping to another survivalmon when you tapped D–S, ✕ or another button right after scrolling the card",
+      "A survivalmon's card stays open again after Lock, Train, Star up, Add or Take out, and a card you closed no longer pops up again later on another page",
+      "The ✕ on the hero picker works again, and the attack numbers on a card now count your hero's fire and lightning boosts",
+    ],
+  },
+  {
     v: '1.61', date: '17 Dec 2026',
     notes: [
       { h: '🔢 Attacks in numbers', t: "A survivalmon's card now spells out its attack in numbers: how much damage a hit does, how often it attacks, how far it reaches, and how long and how hard its burns, slows, stuns, knockback and heals are. The card counts your hero's bonuses for the team, as a run starts. In a run, ⏸ Pause → Hero & team shows every attack and skill as it is right now, with that run's cards." },

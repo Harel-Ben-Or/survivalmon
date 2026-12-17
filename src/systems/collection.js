@@ -80,7 +80,7 @@ export function giveOdds(m) {
 }
 export const TRAIN_XP_PER_MIN = 6;   // Ranch training, offline
 export const TRAIN_SKILL_EVERY = 2 * 3600 * 1000;           // a skill roll every 2 hours trained
-export const TRAIN_SKILL_CHANCE = { basic: 0.01, other: 0.013 }; // ...for a basic species, and the rest
+export const TRAIN_SKILL_CHANCE = { basic: 0.01, other: 0.007 }; // ...for a basic mon, and a breed (1.62: 0.7%, was 1.3%, the user's call)
 export const SPECIES_UP_MAX = 100;   // species upgrade levels
 // Spirit for what your survivalmons do outside a run (a catch pays 10 and their kills 0.2 each, in the run)
 export const SPIRIT_FOR = { hatch: 10, evolve: 25, medal: 25 };
@@ -590,7 +590,7 @@ export const Box = {
       const m = this.get(id), why = m ? this.trainCheck(m) : 'gone';
       if (why !== 'ok') return why;
       const t = this.data.team.indexOf(id); if (t >= 0) this.data.team.splice(t, 1); // (1.55) off the team while it trains
-      this.data.training.push({ id, since: Date.now(), rollAt: Date.now() + TRAIN_SKILL_EVERY });
+      this.data.training.push({ id, since: Date.now(), rollAt: Date.now() + TRAIN_SKILL_EVERY, got: 0, ups: 0 }); // (1.62) got/ups: EXP and grades from this stay
     }
     this.save();
     return true;
@@ -608,7 +608,7 @@ export const Box = {
     return true;
   },
   trainRate() { return TRAIN_XP_PER_MIN * (1 + Meta.buildingBonus('ranch', 'rate')); },
-  // Every 2 hours in a training spot, a small chance (1% for the 10 basic species, 1.3% for breeds
+  // Every 2 hours in a training spot, a small chance (1% for the basic mons, 0.7% for breeds
   // and evolutions) that one of its skills goes up a grade: a random one that isn't S yet.
   // Each one is put in Box.news for the game to announce. Returns them too.
   trainSkillChance(mon) { return BASE_IDS.includes(mon.species) ? TRAIN_SKILL_CHANCE.basic : TRAIN_SKILL_CHANCE.other; },
@@ -624,7 +624,7 @@ export const Box = {
         const open = mon.skills.filter((k) => k.t < 4);
         if (!open.length || rnd() >= this.trainSkillChance(mon)) continue;
         const k = open[Math.floor(rnd() * open.length)];
-        k.t++;
+        k.t++; if ('ups' in t) t.ups++;
         const up = { kind: 'trainSkill', monId: mon.id, skill: k, to: k.t };
         this.news.push(up); out.push(up);
         this.noteSize(this.dexRec(mon.species), mon); // an S attack can win the Star medal
@@ -632,6 +632,22 @@ export const Box = {
     }
     if (changed) this.save();
     return out;
+  },
+  // (1.62) the numbers training shows (the card, the Ranch's spots, How training works): EXP a minute, minutes to the next
+  // level and to Lv 70 (counting EXP earned but not paid yet), ms to the next grade try and its chance (0 with every skill
+  // at S), and what this stay gave so far. For one that isn't training: what it would get (the first try 2 hours away).
+  trainInfo(mon, now = Date.now()) {
+    const t = this.data.training.find((x) => x.id === mon.id), rate = this.trainRate();
+    const xp = mon.xp + (t ? Math.max(0, (now - t.since) / 60000) * rate : 0);
+    let toNext = null, toMax = null;
+    if (mon.level < MAX_PET_LEVEL) {
+      let need = -xp;
+      for (let L = mon.level; L < MAX_PET_LEVEL; L++) need += petXpFor(L);
+      toNext = Math.max(0, petXpFor(mon.level) - xp) / rate; toMax = Math.max(0, need) / rate;
+    }
+    const open = mon.skills.filter((k) => k.t < 4).length;
+    return { on: !!t, rate, toNext, toMax, open, chance: open ? this.trainSkillChance(mon) : 0,
+      nextTry: t ? Math.max(0, (t.rollAt || now) - now) : TRAIN_SKILL_EVERY, got: t && 'got' in t ? Math.floor(t.got) : null, ups: t?.ups || 0 };
   },
   // Pays out the EXP trained since last time. Returns [{ mon, xp, levels }].
   settleTraining(now = Date.now()) {
@@ -643,6 +659,7 @@ export const Box = {
       const xp = Math.floor(mins * rate);
       if (!mon || xp < 1) continue;
       t.since += (xp / rate) * 60000;
+      if ('got' in t && mon.level < MAX_PET_LEVEL) t.got += xp; // (1.62) shown on How training works (stays started before 1.62 have none)
       out.push({ mon, xp, levels: this.addXp(mon, xp) });
     }
     if (out.length) this.save();

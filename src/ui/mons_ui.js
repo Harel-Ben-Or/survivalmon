@@ -11,7 +11,7 @@ import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES } from '../content/bestiary.js'
 import { gateName, gateColor } from '../content/gates.js';
 import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
 import { BUILDINGS, MATERIALS } from '../content/buildings.js';
-import { Box, STARTER_HATCH, NEST_MAX, BRED_HATCH, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT, giveOdds, charmsHeld, charmSplit } from '../systems/collection.js';
+import { Box, STARTER_HATCH, NEST_MAX, BRED_HATCH, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT, giveOdds, charmsHeld, charmSplit, TRAIN_XP_PER_MIN, TRAIN_SKILL_EVERY, TRAIN_SKILL_CHANCE } from '../systems/collection.js';
 import { charmPic } from './td_ui.js';
 import { Meta, MAT_KEYS } from '../systems/meta.js';
 import { powers, evalTown, teamMonStats } from '../systems/stats.js';
@@ -270,9 +270,22 @@ function passives5(team) {
 // short answers for the panels' i buttons (a toast, near where you tapped)
 const INFO5 = {
   mw: 'Each basic mon in your team teaches your hero its own weapon for the run (a breed teaches both of its basic mons\'). Points from level 2 and 3 breeds and stars make them stronger. They come on level-up cards, up to 4 a run.',
-  train: 'Survivalmons train here: EXP every minute, even with the game closed, up to Lv 70. And every 2 hours a small chance (about 1%) that one of their skills goes up a grade, at any level. One on your team leaves the team to train, and one that joins the team stops training.',
   coins: 'Freeing a survivalmon gives coins of its basic mon. Spend them here to make that basic mon and all its breeds stronger, or on stars in a survivalmon\'s card.',
 };
+
+// (1.62) training's numbers in words: a time from minutes ('2 h 50 min', short: '2h 50m'), a chance ('1.3%'), the
+// chance of at least one grade in a day of tries, and the average wait for one (in minutes)
+const dur5 = (min, short = false) => {
+  min = Math.ceil(min);
+  if (min < 1) return short ? '<1m' : 'under a minute';
+  const h = Math.floor(min / 60), d = Math.floor(h / 24), m = min % 60, hh = h % 24;
+  if (short) return d ? `${d}d${hh ? ` ${hh}h` : ''}` : h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`;
+  return d ? `${d} d${hh ? ` ${hh} h` : ''}` : h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
+};
+const pc5 = (p) => `${+(p * 100).toFixed(1)}%`;
+const TRIES_DAY = (24 * 3600000) / TRAIN_SKILL_EVERY, TRY_H = TRAIN_SKILL_EVERY / 3600000;
+const perDay5 = (p) => 1 - Math.pow(1 - p, TRIES_DAY);
+const avgWait5 = (p) => (TRAIN_SKILL_EVERY / p) / 60000;
 
 // (1.54) the Survilection's rail and its groups (in the order ‹ › steps through them)
 const DX5_TABS = ['mons', 'foes', 'cards', 'achv'];
@@ -429,6 +442,8 @@ export const MonsUI = {
     if (screen !== 'ranch') this.freeSel = null; // leaving the Ranch ends Select
     if (this.lvOpen && this.lvOpen !== screen) this.lvOpen = null;
     const same = this.screen === screen, top = same ? this.el.select.querySelector('.u5-g')?.scrollTop || 0 : 0;
+    // (1.62 fix) a new page starts with no card or panel left from the last one (reopen5 opens them again on the same page)
+    if (!same) { this.sheetId = null; this.pick5 = false; this.swapOut5 = null; this.limPick = null; this.bld5 = null; this.up5 = null; this.trBack = null; }
     this.hideScreens();
     if (this.g.mode === 'town') this.g.modal = 'screen';
     this.screen = screen;
@@ -497,7 +512,7 @@ export const MonsUI = {
   // the hero picker: a small window of the heroes (a locked one says how to unlock it)
   showHero5() {
     const hero = Meta.hero;
-    this.openModal(`<div class="modal-box panel u5-heroes">${xBtn('data-mact="mon-close"')}<div class="u5-bldt">Your hero</div>
+    this.openModal(`<div class="modal-box panel u5-heroes">${xBtn('data-mact="m5-close"')}<div class="u5-bldt">Your hero</div>
       <div class="hero-pick">${HEROES.map((h) => `<button class="hero-chip ${h.id === hero ? 'sel' : ''} ${Meta.isHeroUnlocked(h.id) ? '' : 'locked'}" data-pickhero="${h.id}">
         ${heroPic5(h.id, 44)}<span>${Meta.isHeroUnlocked(h.id) ? esc(Meta.heroName(h.id)) : '🔒'}</span><small>${esc(HERO_BOOST[h.id]?.text || '')}</small></button>`).join('')}</div></div>`);
     this.modalKind = 'hero5';
@@ -508,8 +523,7 @@ export const MonsUI = {
   // training spots, who is ready to evolve, the coins of each basic mon and their upgrades, and Free several (Select).
   showRanch() {
     for (const id of Box.data.team) Box.leaveTraining(id); // (1.45) team members don't train (old saves could)
-    const trained = Box.settleTraining();
-    for (const t of trained) if (t.levels.length) this.toast(`${monName(t.mon)} trained up to Lv ${t.mon.level}!`);
+    this.settleTrain5();
     const list = viewMons('ranch', Box.mons, listView('ranch').sort === 'power' ? this.pw5map() : null);
     this.sheetList = list.map((m) => m.id); // ‹ › on a card step through this order
     const selecting = !!this.freeSel, sel = this.freeSel || new Set();
@@ -537,12 +551,14 @@ export const MonsUI = {
       const spots = Box.trainSpots(), most = 2 + BUILDINGS.ranch.bonus.spots[BUILDINGS.ranch.bonus.spots.length - 1];
       const inTr = Box.trainingMons(), evo = list.filter((m) => Box.canEvolve(m)); // (1.45 fix: the spots were read as plain ids and always looked empty)
       const allEvo = Box.mons.filter((m) => Box.canEvolve(m)).length;
-      const trCells = Array.from({ length: most }, (_, i) => (inTr[i] ? tile5(inTr[i], { act: 'mon-open', cls: 's36', badge: ['tr', 'T'] })
+      // (1.62) under each one training: the time to its next level (max: Lv 70, it trains for grades only)
+      const trCap = (m) => { const ti = Box.trainInfo(m); return ti.toNext !== null ? dur5(ti.toNext, true) : 'max'; };
+      const trCells = Array.from({ length: most }, (_, i) => (inTr[i] ? `<div class="u5-trc">${tile5(inTr[i], { act: 'mon-open', cls: 's36', badge: ['tr', 'T'] })}<span>${trCap(inTr[i])}</span></div>`
         : i < spots ? `<button class="u5-es" data-mact="info5" data-k="trspot" aria-label="An empty training spot">${sv5('plus', '#5b7c82')}</button>`
           : `<button class="u5-es lock" data-mact="bld5" data-b="ranch" aria-label="More spots: upgrade the Ranch">${sv5('lock')}</button>`)).join('');
       const coins = BASE_IDS.map((l) => { const L = Box.upLevel(l);
         return `<button class="u5-cn" data-mact="up5" data-line="${l}" aria-label="${esc(SPECIES[l].name)} coins and upgrade"><span class="cp"><img class="px" src="${coinURL(l)}" alt="">${L ? `<i>${L}</i>` : ''}</span><b>${short5(Box.speciesCoins(l))}</b></button>`; }).join('');
-      panel = `<div class="u5-l">Training <b>${inTr.length} of ${spots}</b><span class="u5-sp"></span>tap one, then Train on its card <button class="u5-ii" data-mact="info5" data-k="train" aria-label="About training">i</button></div>
+      panel = `<div class="u5-l">Training <b>${inTr.length} of ${spots}</b><span class="u5-sp"></span>${inTr.length ? `+${Box.trainRate()} EXP a min · next level in` : 'tap one, then Train on its card'} <button class="u5-ii" data-mact="tr-info" aria-label="How training works">i</button></div>
         <div class="u5-row u5-tr">${trCells}</div>
         <div class="u5-l">Ready to evolve <b>${allEvo}</b></div>
         <div class="u5-row u5-ev">${evo.slice(0, 6).map((m) => tile5(m, { act: 'mon-open', cls: 's36', badge: ['ev', '!'] })).join('')}${evo.length > 6 ? `<span class="u5-mu">+${evo.length - 6}</span>` : ''}${allEvo ? '' : '<span class="u5-mu">none yet: they evolve at a level with the right stone</span>'}</div>
@@ -555,6 +571,39 @@ export const MonsUI = {
       tools: Box.isEmpty ? '' : listTools('ranch'), grid, panel, drawer: lvDrawer('ranch', this.lvOpen === 'ranch') });
     if (knewRanch) this.tip('ranch140'); else Meta.markTip('ranch140'); // (1.42 fix: not for new players)
     if (!selecting) this.reopen5();
+  },
+  // EXP trained so far is paid (the Ranch and a training card show it), and a level reached says so
+  settleTrain5() {
+    for (const t of Box.settleTraining()) if (t.levels.length) this.toast(`${monName(t.mon)} trained up to Lv ${t.mon.level}!`);
+  },
+  // (1.62) How training works: the rules in numbers (EXP a minute and what a level takes, the grade tries and their odds)
+  // and each one training now. From the Ranch's i, or the card's (closing goes back to that card: this.trBack).
+  showTrainInfo() {
+    this.settleTrain5();
+    const rate = Box.trainRate(), RL = Meta.buildingLevel('ranch'), up = BUILDINGS.ranch.bonus.rate[RL - 1] || 0;
+    const C = TRAIN_SKILL_CHANCE, lvRow = (a, b) => { let x = 0; for (let L = a; L < b; L++) x += petXpFor(L);
+      return `<tr><td>Lv ${a} → ${b}</td><td>${fmt5(x)} EXP</td><td>${dur5(x / rate)}</td></tr>`; };
+    const inTr = Box.trainingMons();
+    const rows = inTr.map((m) => { const ti = Box.trainInfo(m);
+      return `<div class="u5-tir"><img class="px" src="${pic(m.species)}" alt=""><div><b>${esc(monName(m))} <span class="u5-mu">Lv ${m.level}</span></b>
+        <span>${ti.toNext === null ? `No more EXP at Lv ${MAX_PET_LEVEL}` : `Lv ${m.level + 1} in <b>${dur5(ti.toNext)}</b>${m.level + 1 < MAX_PET_LEVEL ? ` · Lv ${MAX_PET_LEVEL} in ${dur5(ti.toMax)}` : ''}`}</span>
+        <span>${ti.chance ? `<b>${pc5(ti.chance)}</b> chance of a grade in <b>${dur5(ti.nextTry / 60000)}</b>` : 'Every skill is S: no more grades'}</span>
+        ${ti.got === null ? '' : `<span class="u5-mu">Since it started: +${fmt5(ti.got)} EXP, ${ti.ups} grade${ti.ups === 1 ? '' : 's'}</span>`}</div></div>`; }).join('')
+      || '<p class="u5-mu">None training. Tap a survivalmon, then Train on its card.</p>';
+    this.openModal(`<div class="modal-box panel u5-trbox">${xBtn('data-mact="tr-close"')}
+      <div class="u5-bldt">How training works</div>
+      <div class="u5-tig"><div class="u5-tic">
+        <div class="u5-tih">EXP</div>
+        <p><b>+${rate} EXP a minute</b> for each one training. It's ${TRAIN_XP_PER_MIN} at Ranch Lv 1 and +25% for each level after${RL > 1 ? ` (yours is Lv ${RL}: +${Math.round(up * 100)}%)` : ''}. It keeps going with the game closed, up to Lv ${MAX_PET_LEVEL}.</p>
+        <table class="ag-t u5-tit"><tr><th>Level</th><th>Takes</th><th>At ${rate} a min</th></tr>${lvRow(10, 11)}${lvRow(30, 31)}${lvRow(50, 51)}${lvRow(69, 70)}${lvRow(1, 70)}</table>
+        <div class="u5-tih">Grades</div>
+        <p>Every ${TRY_H} hours in a spot it gets one try: <b>${pc5(C.basic)}</b> for a basic mon, <b>${pc5(C.other)}</b> for a breed. A hit raises one of its skills that isn't S yet by one grade (D → C → B → A → S), picked at random.</p>
+        <p>That's about <b>${pc5(Math.round(perDay5(C.basic) * 100) / 100)}</b> a day for a basic mon and <b>${pc5(Math.round(perDay5(C.other) * 100) / 100)}</b> for a breed: one grade every ${dur5(avgWait5(C.basic))} on average (a breed: ${dur5(avgWait5(C.other))}). The Ranch's level speeds up EXP, not grades.</p>
+      </div><div class="u5-tic">
+        <div class="u5-tih">Training now <span class="u5-mu">${inTr.length} of ${Box.trainSpots()}</span></div>
+        ${rows}
+      </div></div></div>`);
+    this.modalKind = 'trinfo';
   },
   // one basic mon's coins and its upgrade (a coin on the Ranch's panel)
   showUp5(l) {
@@ -576,7 +625,9 @@ export const MonsUI = {
     if (!m) return;
     if (this.sheetId !== id) { this.swapOut5 = null; this.pick5 = false; }
     this.sheetId = id;
-    const wild = this.screen === 'team', sp = SPECIES[m.species], s = monStats(m), t = sp.types[0];
+    const wild = this.screen === 'team';
+    if (!wild && Box.isTraining(id)) this.settleTrain5(); // (1.62) its EXP so far is paid first: the bar, level and numbers
+    const sp = SPECIES[m.species], s = monStats(m), t = sp.types[0];
     const ev = evalTown(Meta.hero), pwOf = (x) => teamMonStats(x, ev.stats, ev.team).power;
     const order = (this.sheetList || []).filter((i) => Box.get(i)), at = order.indexOf(id), n = order.length;
     const prev = at >= 0 && n > 1 ? Box.get(order[(at - 1 + n) % n]) : null, next = at >= 0 && n > 2 ? Box.get(order[(at + 1) % n]) : at >= 0 && n === 2 ? prev : null;
@@ -589,7 +640,7 @@ export const MonsUI = {
     const lvBits = wild ? (m.stars ? `<span class="u5-st">${'★'.repeat(m.stars)}</span>` : '')
       : m.level >= LIMIT_LEVEL ? '<span class="u5-lim">The limit is broken</span>'
         : m.level >= MAX_PET_LEVEL ? `<button class="u5-b sm" data-mact="lim-open" data-id="${m.id}">Break the limit</button>`
-          : `<span class="u5-xp" title="EXP ${Math.floor(m.xp)} of ${need}"><i style="width:${Math.min(100, (m.xp / need) * 100).toFixed(0)}%"></i></span>`;
+          : `<span class="u5-xp" title="EXP ${Math.floor(m.xp)} of ${need}"><i style="width:${Math.min(100, (m.xp / need) * 100).toFixed(0)}%"></i></span><span class="u5-xpn">${fmt5(Math.floor(m.xp))} / ${fmt5(need)} EXP</span>`;
     const hurt = m.hp < 1 ? `<span class="u5-hpl ${m.hp <= 0 ? 'z' : ''}" title="HP ${Math.round(m.hp * 100)}%"><i style="width:${Math.round(m.hp * 100)}%"></i></span>${m.hp <= 0 ? '<span class="u5-mu">Fainted</span>' : ''}` : ''; // (1.41) no Heal here: healing is the Clinic's
     const AT = ATK_TYPES[atkType(m.species)];
     const cell = ([key, label, col]) => `<div>${sv5(key, col)}<b>${key === 'def' || key === 'crit' ? `${s[key]}%` : fmt5(s[key])}</b><span>${label}</span></div>`;
@@ -626,7 +677,13 @@ export const MonsUI = {
       const trainBtn = why === 'on' ? `<button class="u5-b" data-mact="train" data-id="${m.id}" style="width:112px">Stop training</button>`
         : why === 'ok' ? `<button class="u5-b tr" data-mact="train" data-id="${m.id}" style="width:112px"${Box.inTeam(m.id) ? ' title="It leaves the team while it trains"' : ''}>Train</button>`
           : `<button class="u5-b" disabled style="width:112px" title="${why === 'run' ? 'It\'s in the run you left open: finish that run first' : why === 'full' ? 'Every training spot is taken: stop one, or upgrade the Ranch' : 'Lv 70 and every skill at S: nothing left to train'}">${why === 'run' ? 'In a run' : why === 'full' ? 'Spots full' : 'Fully trained'}</button>`;
-      tail = `<div class="u5-up">${evoBox}${starBox}</div>
+      // (1.62) training in numbers: EXP a minute and when the next level comes, the grade chance and when it's tried.
+      // One not training shows what it would get. Its i opens How training works.
+      const ti = Box.trainInfo(m);
+      const expTx = ti.toNext === null ? `No more EXP at Lv ${MAX_PET_LEVEL}` : `<b>+${ti.rate} EXP</b> a min · Lv ${m.level + 1} in <b>${dur5(ti.toNext)}</b>`;
+      const grTx = !ti.chance ? 'every skill is S' : ti.on ? `<b>${pc5(ti.chance)}</b> chance of a grade in <b>${dur5(ti.nextTry / 60000)}</b>` : `<b>${pc5(ti.chance)}</b> chance of a grade every ${TRY_H} h`;
+      const trLine = why === 'done' ? '' : `<div class="u5-trn">${ti.on ? '<i class="u5-cb tr in" title="Training">T</i>' : '<span class="lb">If it trains</span>'}<span class="tx">${expTx} · ${grTx}</span><button class="u5-ii" data-mact="tr-info" aria-label="How training works">i</button></div>`;
+      tail = `${trLine}<div class="u5-up">${evoBox}${starBox}</div>
         <div class="u5-ac">${trainBtn}<button class="u5-b gh" data-mact="mon-lock" data-id="${m.id}" style="width:84px">${sv5('lock')}${m.locked ? 'Unlock' : 'Lock'}</button><span class="u5-sp"></span>
           <button class="u5-b gh fr" data-mact="${k ? 'free-locked' : 'free'}" data-id="${m.id}" ${m.locked ? 'disabled title="Locked: unlock it first"' : ''}>Free · ${fv.map(([l, v]) => `<img class="px" src="${coinURL(l)}" alt="">+${v}`).join(' ')}</button></div>`;
     }
@@ -647,6 +704,10 @@ export const MonsUI = {
         <div class="u5-tl">${tail}</div></div></div></div>`);
     this.modalKind = 'monsheet';
     this.el.modal.classList.add('u5m');
+    // (1.62) a short screen (a small phone with a big Text size): the training line goes to the top of the middle, which
+    // scrolls, so the skills keep their room
+    const trn = this.el.modal.querySelector('.u5-tl .u5-trn'), mid = this.el.modal.querySelector('.u5-mid');
+    if (trn && mid && mid.clientHeight < 60) mid.prepend(trn);
     this.bindSwipe5();
     if (renaming) { const inp = this.el.modal.querySelector('.mon-name-input'); setTimeout(() => { inp?.focus(); inp?.select(); }, 60); }
     if (!wild && m.level >= MAX_PET_LEVEL && m.level < LIMIT_LEVEL && Meta.starseeds) this.tip('limit');
@@ -655,10 +716,13 @@ export const MonsUI = {
   bindSwipe5(act = 'sheet-step') {
     const cd = this.el.modal.querySelector('.u5-cd');
     if (!cd) return;
-    let x0 = null, y0 = 0;
-    cd.addEventListener('pointerdown', (e) => { if (e.target.closest('input,button')) return; x0 = e.clientX; y0 = e.clientY; });
+    // (1.62 fix) every touch starts clean: a scroll in the card's middle ends in pointercancel (no pointerup), and its start
+    // was kept, so the next tap on a button (D–S, ✕, Train...) read as a swipe and stepped to another survivalmon
+    let x0 = null, y0 = 0, pid = null;
+    cd.addEventListener('pointerdown', (e) => { x0 = null; if (!e.isPrimary || e.target.closest('input,button')) return; x0 = e.clientX; y0 = e.clientY; pid = e.pointerId; });
+    cd.addEventListener('pointercancel', () => { x0 = null; });
     cd.addEventListener('pointerup', (e) => {
-      if (x0 == null) return;
+      if (x0 == null || e.pointerId !== pid) return;
       const dx = e.clientX - x0, dy = e.clientY - y0;
       x0 = null;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { this.swiped5 = performance.now(); this.monsAct(act, { dataset: { d: dx < 0 ? '1' : '-1' } }); }
@@ -1211,6 +1275,8 @@ export const MonsUI = {
       case 'bld5': this.showBld5(el.dataset.b); break;
       case 'up5': this.showUp5(el.dataset.line); break;
       case 'm5-close': case 'bld5-close': case 'up5-close': this.bld5 = null; this.up5 = null; this.closeModal(); break;
+      case 'tr-info': { const back = this.modalKind === 'monsheet' ? this.sheetId : null; if (back) this.closeMonSheet(); this.trBack = back; Audio.play('click'); this.showTrainInfo(); break; }
+      case 'tr-close': { const back = this.trBack; this.trBack = null; this.closeModal(); if (back && Box.get(back)) this.showMonSheet(back); break; }
       case 'info5': this.toast(el.dataset.k === 'trspot' ? 'An empty training spot: tap a survivalmon, then Train on its card.' : INFO5[el.dataset.k] || ''); break;
       case 'mon-lock': { const m = Box.get(id); if (m) { m.locked = !m.locked; Box.save(); } this.monsRefresh(); break; }
       case 'sel-lock': {

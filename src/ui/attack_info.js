@@ -55,7 +55,10 @@ const knock = (q, out, base) => { const kn = q.knock || base; if (kn >= 100) out
 // (1 = normal), grow: a blessing's heal per 1 of b.heal, burnK, durK }
 export function attackParts(q, arch, spId, c, vals = []) {
   const fx = attackFx(spId) || {}, sig = !!fx.sig, out = [], mk = marker(vals);
-  const dmg = q.dmg * c.dmg, every = (cd) => S(cd / c.rate);
+  // (1.62) the hero's element boosts (systems/combat.js damageEnemy): fire hits x burnMult (a fire shooter's shots, a
+  // lobber's fire burst, a roller's fire trail), light hits x lightning (every zap)
+  const fireK = c.fireK || 1, fireShot = q.element === 'fire' ? fireK : 1;
+  const dmg = q.dmg * c.dmg * (arch === 'zapper' ? c.lightK || 1 : arch === 'shooter' ? fireShot : 1), every = (cd) => S(cd / c.rate);
   if (arch === 'shooter') {
     const n = q.count || 1, [one, many] = NOUN[q.proj] || ['shot', 'shots'];
     if (sig) {
@@ -87,7 +90,7 @@ export function attackParts(q, arch, spId, c, vals = []) {
     out.push(`Rolls at a foe every ${mk(every(q.cd), 'Every')}: ${mk(D(dmg), 'Hit')} damage to each foe it rolls through (about ${PX(dist)} of road)`);
     if (sig) out.push(`ends in a crash: ${mk(D(dmg * 0.5), 'Crash')} to foes within 40 px`);
     if (q.trip) out.push('rolls back the same way, hitting again');
-    if (q.blaze) out.push(`leaves fire behind for 2 s (${mk(D(dmg * 0.25 * 0.35))} every 0.35 s)`);
+    if (q.blaze) out.push(`leaves fire behind for 2 s (${mk(D(dmg * 0.25 * 0.35 * fireK))} every 0.35 s)`);
     if (q.splash) out.push(`a splash at the end: ${mk(D(dmg * 0.5))} within ${PX(q.splash)}`);
     if (q.leech) out.push(`heals you ${D(q.leech)} for each foe it hits`);
     if (q.rally) out.push(`heals itself ${P(q.rally)} of its max HP for each foe it hits`);
@@ -121,7 +124,7 @@ export function attackParts(q, arch, spId, c, vals = []) {
   } else if (arch === 'lobber') {
     const n = q.count || 1, R = q.radius || 22, dur = q.dur || 3, tick = q.tick || 0.5, big = Math.ceil(n / 2);
     out.push(`Every ${every(q.cd * (sig ? 1.2 : 1))}: lobs ${mk(`${n} ${n === 1 ? 'blob' : 'blobs'}`, 'Blobs', String(n))} at foes up to ${PX(q.range || 140)} away`);
-    if (sig) out.push(`${n === 1 ? 'it bursts' : big === 1 ? '1 of them bursts' : `${big} of them burst`} first: ${mk(D(dmg * 2.5), 'Burst')} damage within ${PX(R * 1.5)}`);
+    if (sig) out.push(`${n === 1 ? 'it bursts' : big === 1 ? '1 of them bursts' : `${big} of them burst`} first: ${mk(D(dmg * 2.5 * fireShot), 'Burst')} damage within ${PX(R * 1.5)}`);
     out.push(`each leaves a pool for ${S(dur)}: ${mk(D(dmg), 'Hit')} damage every ${S(tick)} to every foe within ${PX(R)} (${mk(D(dmg * Math.floor(dur / tick)), 'In all')} in all)`);
     if (q.quake) out.push('every 3rd lob makes pools twice the size');
     effects(q, c, out, mk);
@@ -143,7 +146,7 @@ function monCtx(m, s, ev) {
   const team = 1 + (T.dmg || 0) + cry, petP = St.petPower || 1, dmg = own * team * petP;
   return {
     dmg, healP: own * team, rate: ev ? teamMonStats(m, St, T).spd / 100 : s.spd / 100, grow: own / (MON_DMG * statShape(m).atk),
-    burnK: (St.burnMult || 1) * dmg, durK: St.duration || 1,
+    burnK: (St.burnMult || 1) * dmg, durK: St.duration || 1, fireK: St.burnMult || 1, lightK: St.lightning || 1,
   };
 }
 const monQ = (k, t) => { const sp = SPECIES[k.sp], arch = sp.arch; return spiritAttack(tiered(sp, t), arch, archType(arch)); };
@@ -176,12 +179,12 @@ export function attackInfoPet(pet, a) {
   const St = pet.g.player?.stats || {}, combo = (id) => !!pet.g.combo?.(id);
   // the team combos that change one basic mon's attack (entities/pet.js ARCH)
   let q = a.q;
-  if (pet.id === 'emberpup' && combo('kindred') && a.arch === 'shooter') q = { ...q, count: (q.count || 1) + 2 };
+  if (pet.id === 'emberpup' && combo('kindred') && a.arch === 'shooter' && !attackFx(a.s.sp)?.sig) q = { ...q, count: (q.count || 1) + 2 }; // (1.62 fix: not on missiles)
   if (pet.id === 'voltowl' && combo('stormwings') && a.arch === 'zapper') q = { ...q, chains: (q.chains || 3) + 4 };
   if (pet.id === 'puddlit' && combo('tidepool') && a.arch === 'shooter') q = { ...q, freeze: Math.max(q.freeze || 0, 1.2) };
   if (pet.id === 'pebblet' && combo('rockslide') && a.arch === 'roller') q = { ...q, cd: q.cd / 2, stun: Math.max(q.stun || 0, 0.6) };
   const rate = pet.attackRate() * (combo('bestfriends') ? 1.5 : 1), dmg = pet.power * (St.petPower || 1);
-  return attackParts(q, a.arch, a.s.sp, { dmg, healP: pet.power, rate, grow: pet.growth, burnK: (St.burnMult || 1) * dmg, durK: St.duration || 1 }).join(' · ');
+  return attackParts(q, a.arch, a.s.sp, { dmg, healP: pet.power, rate, grow: pet.growth, burnK: (St.burnMult || 1) * dmg, durK: St.duration || 1, fireK: St.burnMult || 1, lightK: St.lightning || 1 }).join(' · ');
 }
 
 // The grade table under an attack on the card (G: attackGrades), its grade now (cur) lit

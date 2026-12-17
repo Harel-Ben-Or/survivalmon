@@ -4065,3 +4065,27 @@ button.u5-gp:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .ag-t td:first-child b { color: var(--gc); }
 .ag-t tr.cur td { background: rgba(255,255,255,.08); color: #fff; }
 .ag-t tr.cur td:first-child { box-shadow: inset 3px 0 0 var(--gc); }
+
+/* (1.62) training in numbers: EXP by the card's bar, a training line over the card's boxes, the time to the next level
+   under each one training on the Ranch, and How training works */
+.u5-xpn { font: 800 9.5px/1 var(--font); color: #9fb6b0; }
+.u5-trn { flex: none; display: flex; align-items: center; gap: 5px; min-height: 18px; padding: 2px 4px 2px 6px; border-radius: 8px; background: rgba(122,210,122,.08); font: 700 10px/1.2 var(--font); color: #c5d6d1; }
+.u5-trn .tx { flex: 1; min-width: 0; }
+.u5-trn b { color: #fff; font-weight: 800; }
+.u5-trn .lb { flex: none; color: #7ad27a; font-weight: 800; }
+.u5-trn .u5-cb.in { width: 15px; height: 15px; font-size: 9.5px; }
+.u5-pn .u5-tr { align-items: flex-start; }
+.u5-trc { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+.u5-trc > span { font: 800 9px/1 var(--font); color: #9fd89f; white-space: nowrap; }
+.u5-trbox { max-width: 640px; width: calc(100% - 24px); max-height: calc(100% - 16px); padding: 10px 14px 12px; gap: 6px; text-align: left; align-items: stretch; overflow: hidden; }
+.u5-tig { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.u5-tic { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.u5-tic p { margin: 0; font: 700 calc(11px * var(--ts, 1))/1.35 var(--font); color: #c5d6d1; }
+.u5-tic p b { color: #fff; }
+.u5-tih { font: 600 12px/1 var(--font-title); color: var(--gold); margin-top: 3px; display: flex; gap: 6px; align-items: baseline; }
+.u5-tit { align-self: flex-start; }
+.u5-tir { display: flex; gap: 8px; align-items: flex-start; padding: 5px 6px; border-radius: 9px; background: rgba(0,0,0,.18); }
+.u5-tir > img { width: 34px; height: 34px; flex: none; image-rendering: pixelated; }
+.u5-tir > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: 700 10.5px/1.25 var(--font); color: #c5d6d1; }
+.u5-tir b { color: #fff; }
+@media (max-width: 560px) { .u5-tig { grid-template-columns: minmax(0, 1fr); } }

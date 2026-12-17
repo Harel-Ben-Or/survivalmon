@@ -105,7 +105,7 @@ export class UI {
   back() {
     if (this.setRun && this.screen === 'settings') { this.setBackRun(); return; } // (1.53) Settings from a run's pause
     this.toSettings = false; // (1.54) Players and Cloud save are Settings' own pages now: their ← Settings goes back there, ✕ to town
-    if (this.statsBack && this.screen === 'bag' && this.g.mode === 'town' && this.reopen5(this.statsBack)) return; // (1.53) Stats from ⚡ Power: back to that page
+    if (this.statsBack && this.screen === 'bag' && this.g.mode === 'town' && this.reopenPage5(this.statsBack)) return; // (1.53) Stats from ⚡ Power: back to that page
     if (this.g.mode === 'town') this.showTown();
     else { this.selIdx = 0; this.showTitle(); }
   }
@@ -1153,6 +1153,7 @@ export class UI {
       return;
     }
     if (['bld5', 'up5', 'hero5'].includes(this.modalKind)) { if (k === 'Escape') this.monsAct('m5-close', { dataset: {} }); return; } // (1.40)
+    if (this.modalKind === 'trinfo') { if (k === 'Escape') this.monsAct('tr-close', { dataset: {} }); return; } // (1.62) back to the card or the Ranch
     if (this.modalKind === 'bag') return; // Esc and B close it (Game.update)
     if (this.modalKind === 'help') { if (k === 'Escape' || k === 'Enter') { this.closeModal(); if (this.g.mode === 'town') this.g.modal = null; } return; }
     if (this.modalKind === 'handbook') { this.handbookKey(e); return; }
