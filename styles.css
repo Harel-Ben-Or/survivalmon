@@ -3602,6 +3602,21 @@ img.tdq { filter: none !important; opacity: .8; }
 .td-pr { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); height: 16px; display: inline-flex; align-items: center; gap: 1px; padding: 0 6px 0 2px; border-radius: 99px; background: #2b1d24; font: 800 10px/1 var(--font-title); color: #ffb3cf; white-space: nowrap; pointer-events: none; }
 .td-slot .td-pr img { width: 12px; height: 12px; }
 .td-slot.off .td-pr { filter: none; }
+/* (1.63) a wide phone: the bar of 5 split into two side columns so the board can be bigger (td_ui.js tdMeasure) */
+#hud.td-side .td-bar { top: calc(env(safe-area-inset-top) + 28px); bottom: 0; height: auto; display: block; padding: 0; background: none; pointer-events: none; }
+#hud.td-side .td-slots { position: absolute; left: max(6px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); flex-direction: column; gap: 11px; pointer-events: auto; }
+#hud.td-side .td-btns { position: absolute; right: max(6px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); width: 64px; flex-direction: column; gap: 8px; pointer-events: auto; }
+#hud.td-side .td-speed { flex-direction: column; }
+#hud.td-side .td-btns .td-go { min-width: 0; width: 64px; padding: 7px 2px; font-size: calc(14px * var(--ts)); line-height: 1.1; white-space: normal; }
+#hud.td-side .td-next { right: max(6px, env(safe-area-inset-right)); width: 64px; flex-direction: column; gap: 2px; padding: 6px 0; border-radius: 14px; }
+#hud.td-side .td-next b { margin: 0 0 2px; }
+#hud.td-side .td-merge.low { bottom: 10px; }
+@media (max-height: 380px) {
+  #hud.td-side .td-slots { gap: 9px; }
+  #hud.td-side .td-slot { width: 48px; height: 48px; }
+  #hud.td-side .td-slot > img { width: 40px; height: 40px; }
+  #hud.td-side .td-next img { width: 18px; height: 18px; }
+}
 /* the end */
 .tw-end { width: min(560px, calc(92vw / var(--uiz, 1))); text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .tw-end h2 { margin: 0; } .tw-end .tw-st svg { width: 34px; height: 34px; }

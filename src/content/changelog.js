@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.63', date: '18 Dec 2026',
+    notes: [
+      { h: '🔍 A bigger Tower Defense board', t: "On a wide phone your 5 mons now sit in a column on the left, and the speed and Go buttons on the right, so the board takes up most of the screen. Pinch with two fingers to zoom in on the board, up to 3 times, and see the spots up close. Drag the grass to look around, and double-tap it to zoom in there or back out to the whole board. On a computer, the mouse wheel zooms." },
+      { h: '🍓 Fewer berries in Tower Defense', t: "Creatures now pay a little less: 8 berries instead of 9, a big one 16 instead of 18, and a boss 80 instead of 90. Ink Drops still pay 3. Each tower you summon now costs 3 berries more than the last, instead of 2." },
+      "Touching the screen with a second finger while you carry a tower no longer drops the tower under that finger",
+    ],
+  },
+  {
     v: '1.62', date: '17 Dec 2026',
     notes: [
       { h: '🏋️ Training in numbers', t: "The Ranch now shows exactly what training gives. A survivalmon's card shows its EXP next to the bar, and above Train how much EXP a minute it gets, when it reaches its next level and its chance of a grade with the time of its next try. Under each one training, the Ranch shows the time to its next level. Tap i for How training works: what each level takes, the grade odds a day, and everyone training now." },

@@ -860,9 +860,11 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
     'The star\'s creatures walk the road toward town. Pick **5 basic mons** and summon them as towers beside the road to stop them.',
     { ul: [
       'You have **20 lives**. A creature that gets through costs 1, a boss costs 5.',
-      'Summons cost **berries**: you start with 60, a summon costs 15, and each one after costs 2 more. The price is on each mon in the bar.',
-      'Defeated creatures give berries: 3 to 18, and a boss 90. Clearing a wave gives a berry bonus too, bigger every wave.',
+      'Summons cost **berries**: you start with 60, a summon costs 15, and each one after costs 3 more. The price is on each mon in the bar.',
+      'Defeated creatures give berries: **8** for most, 16 for a big one (Shell Beetle, Pebble Golem, Shard Ooze), 3 for an Ink Drop and 80 for a boss. Clearing a wave gives a berry bonus too, bigger every wave.',
       'Drag a tower to move it. Towers can\'t be sold. Play at 1x, 2x or 3x speed.',
+      'Pinch with two fingers (or roll the mouse wheel) to **zoom in** on the board, up to 3 times, and drag the grass to look around. Double-tap the grass to zoom in there, or back out to the whole board.',
+      'On a wide phone your 5 mons sit in a column on the left, and the speed and Go buttons on the right, so the board takes up most of the screen.',
     ] },
   ] },
   { h: 'The Watchtower', body: [

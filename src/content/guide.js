@@ -224,9 +224,10 @@ export const TIPS = {
   // ---------------------------------------------------------------- Tower Defense (td/td.js)
   td_start: [
     "The star's creatures walk this road toward town, {name}. Don't let 20 of them get through!",
-    { t: 'Drag one of your 5 basic mons from the bar onto a green spot to summon it. Every summon costs a few more berries than the last.', focus: '.td-bar' },
+    { t: 'Drag one of your 5 basic mons onto a green spot to summon it. Every summon costs a few more berries than the last.', focus: '.td-slots' },
     { t: 'Ready? Tap Go to send in the first wave.', focus: '.td-go' },
   ],
+  td_zoom: ["You can zoom in on the board, {name}! Pinch with two fingers (or roll the mouse wheel) to see the spots up close, and drag the grass to look around. Double-tap the grass to zoom in there, or back out to the whole board."], // (1.63)
   td_merge: ['Drop one tower on another to merge them into their breed, if you have unlocked it in the main game. Two of the same breed merge into its next form! Hold a tower over another and time slows down while you see what the merge makes.'],
   td_helper: ["This tower helps the towers on the 8 spots around it, {name}: faster attacks, or more, as its skill says. The glow shows its spots, so put it in the middle of your damage towers!"],
   td_break: ["A short break before the next wave. Tap Go now for 10 bonus berries."],

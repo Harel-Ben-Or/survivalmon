@@ -93,6 +93,7 @@ export class UI {
   hideScreens() {
     for (const k of ['title', 'select', 'hud']) this.el[k].classList.add('hidden');
     this.el.select.classList.remove('as-page');
+    this.el.hud.classList.remove('td-side');
     document.body.classList.remove('in-town');
     this.touch?.setVisible(false);
     this.closeModal();

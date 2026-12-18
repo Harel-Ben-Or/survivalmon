@@ -289,9 +289,11 @@ export const TDMode = {
       for (const t of saved.towers || []) if (SPECIES[t.sp] && board.spotSet.has(`${t.tx},${t.ty}`)) T.towers.push(new Tower(this, t.sp, t.tx, t.ty));
     } else this.tdSave();
     this.cam.x = 0; this.cam.y = 0;
+    this.tdCam = { z: 1, x: BW / 2, y: BH / 2 }; // every game starts with the whole board in view
     this.ui.showTD();
     Analytics.track('td_start', { map: mapId, level, picks: this.td.picks.join(','), ups: this.td.picks.map(tdUpLevel).join(',') });
     this.ui.tip('td_start');
+    this.ui.tip('td_zoom');
   },
 
   // ------------------------------------------------------------ the waves
@@ -574,11 +576,35 @@ export const TDMode = {
   },
 
   // ------------------------------------------------------------ drawing
-  // How the board sits on the screen: scaled to fit between the top strip and the bar of 5
+  // How the board sits on the screen. The clear area is what the HUD leaves free (td_ui.js measures it:
+  // between the top strip and the bar of 5, or between the side columns on a wide phone). Zoom 1 fits
+  // the whole board in it; two fingers (or the wheel) zoom in up to TD_ZMAX and the board can be moved
+  // around, kept so it never leaves the clear area empty.
   tdLayout() {
-    const V = this.view, top = 26 / V.scale, bot = 70 / V.scale;
-    const s = Math.min(V.w / BW, (V.h - top - bot) / BH);
-    return { s, ox: (V.w - BW * s) / 2, oy: top + (V.h - top - bot - BH * s) / 2 };
+    const V = this.view, k = V.scale, B = this.tdBox || { l: 0, t: 26, r: V.w * k, b: V.h * k - 70 };
+    const ax = B.l / k, ay = B.t / k, aw = Math.max(40, (B.r - B.l) / k), ah = Math.max(40, (B.b - B.t) / k);
+    const s0 = Math.min(aw / BW, ah / BH);
+    const C = this.tdCam || (this.tdCam = { z: 1, x: BW / 2, y: BH / 2 });
+    C.z = Math.max(1, Math.min(TD_ZMAX, C.z || 1));
+    const s = s0 * C.z;
+    const keep = (c, len, view) => (len * s <= view ? len / 2 : Math.max(view / 2 / s, Math.min(len - view / 2 / s, c)));
+    C.x = keep(C.x, BW, aw); C.y = keep(C.y, BH, ah);
+    return { s, ox: ax + aw / 2 - C.x * s, oy: ay + ah / 2 - C.y * s, ax, ay, aw, ah };
+  },
+  // zoom to z with the board point (bx, by) under the screen point (sx, sy) (CSS px)
+  tdZoomAt(z, bx, by, sx, sy) {
+    const C = this.tdCam || (this.tdCam = { z: 1, x: BW / 2, y: BH / 2 }), k = this.view.scale;
+    C.z = Math.max(1, Math.min(TD_ZMAX, z));
+    const L = this.tdLayout();
+    C.x = bx + (L.ax + L.aw / 2 - sx / k) / L.s;
+    C.y = by + (L.ay + L.ah / 2 - sy / k) / L.s;
+    this.tdLayout();
+  },
+  // move the board by (dx, dy) CSS px
+  tdPanBy(dx, dy) {
+    const L = this.tdLayout(), C = this.tdCam, k = this.view.scale;
+    C.x -= dx / k / L.s; C.y -= dy / k / L.s;
+    this.tdLayout();
   },
   // a point on the screen (CSS px) to the board (logical px)
   tdFromScreen(cx, cy) {
@@ -664,6 +690,7 @@ export const TDMode = {
   },
 };
 const TOWER_SCALE = [1, 0.95, 0.85, 0.75];
+const TD_ZMAX = 3; // (1.63) how far two fingers can zoom in on the board
 const HOLD_GUARD = 1; // seconds a creature can't be held again after a root, stun or freeze
 const SHAKE_OFF = 2.5; // (1.48) times its walk time a creature can be kept on the road before it shakes off knockback and holds
 const ENEMY_BOSSES = new Set(['king_slime', 'treant', 'night_lord']);

@@ -368,6 +368,7 @@ export const TDUI = {
     this.tdH = {
       lives: q('.td-lives .v'), berries: q('.td-berries .v'), wave: q('.td-wave .v'), prices: [...this.el.hud.querySelectorAll('.td-pr b')], next: q('.td-next'),
       slots: [...this.el.hud.querySelectorAll('.td-slot')], go: q('.td-go'), speed: [...this.el.hud.querySelectorAll('.td-speed button')], info: q('.td-info'), merge: q('.td-merge'),
+      strip: q('.td-strip'), bar: q('.td-bar'), slotsBox: q('.td-slots'), btnsBox: q('.td-btns'),
     };
     this.h = { feed: q('.td-feed'), paused: { classList: { add() {}, remove() {} } } };
     q('.td-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.openTDPause(); });
@@ -376,6 +377,7 @@ export const TDUI = {
     if (Meta.data.tdSpeed) S.speed = Meta.data.tdSpeed; // the speed you played at last
     for (const el of this.tdH.slots) el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); this.tdDragStart({ species: el.dataset.id }, e); });
     this.tdBindBoard();
+    this.tdMeasure();
     this.tdRefresh();
   },
   tdRefresh() {
@@ -403,36 +405,87 @@ export const TDUI = {
   tdFlashBerries() { const el = this.tdH?.berries?.parentElement; if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); },
 
   // ------------------------------------------------------------ dragging
-  // pointer → board tile; a tower on the board can be picked up, a quick tap shows its skill
+  // pointer → board tile; a tower on the board can be picked up, a quick tap shows its skill.
+  // (1.63) Two fingers zoom in and move the board; one finger on the ground moves it when zoomed in;
+  // a double tap on the ground zooms in there, or back out to the whole board. The wheel zooms too.
   tdBindBoard() {
     if (this.tdBound) return;
     this.tdBound = true;
-    const cv = this.g.canvas;
+    const cv = this.g.canvas, pts = new Map();
+    let pinch = null, pan = null, lastTap = null;
+    const live = () => { const g = this.g, S = g.td; return g.mode === 'td' && S && S.state !== 'over' && !g.modal && !this.guide ? S : null; };
+    const two = () => { const [a, b] = [...pts.values()]; return { a, b, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
     cv.addEventListener('pointerdown', (e) => {
-      const g = this.g, S = g.td;
-      if (g.mode !== 'td' || !S || S.state === 'over' || g.modal || this.guide) return;
+      const g = this.g, S = live();
+      if (!S) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size >= 2) {
+        // a second finger: zoom (a tap on a tower turns into a zoom; a mon being carried stays carried)
+        if (S.drag && !S.drag.tap) return;
+        S.drag = null; pan = null; lastTap = null;
+        this.tdInfo(null); this.tdMergePreview(null);
+        const P = two(), p = g.tdFromScreen(P.mx, P.my);
+        pinch = { d0: P.d, z0: g.tdCam.z, bx: p.x, by: p.y };
+        return;
+      }
       const p = g.tdFromScreen(e.clientX, e.clientY), tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
       const t = g.tdTowerAt(tx, ty) || g.tdTowerAt(tx, Math.floor((p.y + 6) / TILE));
       this.tdInfo(null);
-      if (t) this.tdDragStart({ tower: t, tap: true, sx: e.clientX, sy: e.clientY }, e);
+      if (t) { this.tdDragStart({ tower: t, tap: true, sx: e.clientX, sy: e.clientY }, e); return; }
+      pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
     });
+    cv.addEventListener('wheel', (e) => {
+      const g = this.g;
+      if (!live()) return;
+      e.preventDefault();
+      const p = g.tdFromScreen(e.clientX, e.clientY);
+      g.tdZoomAt(g.tdCam.z * Math.exp(-e.deltaY * 0.0015), p.x, p.y, e.clientX, e.clientY);
+      this.tdInfo(null);
+    }, { passive: false });
     window.addEventListener('pointermove', (e) => {
-      const D = this.g.td?.drag;
-      if (!D) return;
+      const g = this.g;
+      if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch) {
+        if (pts.size >= 2 && live()) { const P = two(); g.tdZoomAt(pinch.z0 * (P.d / pinch.d0), pinch.bx, pinch.by, P.mx, P.my); }
+        return;
+      }
+      if (pan && e.pointerId === pan.id && live()) { g.tdPanBy(e.clientX - pan.x, e.clientY - pan.y); pan.x = e.clientX; pan.y = e.clientY; }
+      const D = g.td?.drag;
+      if (!D || (D.pid != null && e.pointerId !== D.pid)) return;
       if (D.tap && Math.hypot(e.clientX - D.sx, e.clientY - D.sy) > 8) D.tap = false;
-      const p = this.g.tdFromScreen(e.clientX, e.clientY);
+      const p = g.tdFromScreen(e.clientX, e.clientY);
       D.x = p.x; D.y = p.y;
       // over a tower it can merge with: show what the merge makes (and the game slows to 5%)
       let hover = null;
       if (!D.tap) {
-        const on = this.g.tdTowerAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
+        const on = g.tdTowerAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
         if (on && on !== D.tower && mergeResult(D.tower ? D.tower.species : D.species, on.species)) hover = on;
       }
       if (hover !== D.hover) { D.hover = hover; this.tdMergePreview(D); }
     });
+    const lift = (e) => {
+      pts.delete(e.pointerId);
+      if (pinch) { if (pts.size < 2) { pinch = null; pan = null; } return true; }
+      if (pan && e.pointerId === pan.id) {
+        // a tap on the ground (it didn't move): two quick ones zoom in there, or back out
+        const g = this.g, moved = Math.hypot(e.clientX - pan.sx, e.clientY - pan.sy) > 10, now = performance.now();
+        pan = null;
+        if (!moved && e.type === 'pointerup' && live()) {
+          if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+            const p = g.tdFromScreen(e.clientX, e.clientY);
+            if (g.tdCam.z > 1.05) g.tdZoomAt(1, p.x, p.y, e.clientX, e.clientY);
+            else g.tdZoomAt(2, p.x, p.y, e.clientX, e.clientY);
+            lastTap = null;
+          } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+        }
+        return true;
+      }
+      return false;
+    };
     const end = (e) => {
       const g = this.g, S = g.td, D = S?.drag;
-      if (!D) return;
+      if (lift(e) && !D) return;
+      if (!D || (D.pid != null && e.pointerId !== D.pid)) return;
       S.drag = null;
       this.tdMergePreview(null);
       if (D.tap) { this.tdInfo(D.tower); return; }
@@ -443,15 +496,32 @@ export const TDUI = {
       this.tdRefresh();
     };
     window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', () => { if (this.g.td) this.g.td.drag = null; this.tdMergePreview(null); });
+    window.addEventListener('pointercancel', (e) => {
+      lift(e);
+      const D = this.g.td?.drag;
+      if (D && (D.pid == null || e.pointerId === D.pid)) this.g.td.drag = null;
+      this.tdMergePreview(null);
+    });
+    window.addEventListener('resize', () => this.tdMeasure());
   },
   tdDragStart(item, e) {
     const g = this.g, S = g.td;
     if (!S || S.state === 'over' || g.modal || this.guide) return;
     if (!item.tower && S.berries < g.tdPrice()) { this.feed('Not enough berries', '#ff9ac0'); return; }
     const p = g.tdFromScreen(e.clientX, e.clientY);
-    S.drag = { ...item, x: item.tap ? null : p.x, y: item.tap ? null : p.y };
+    S.drag = { ...item, pid: e.pointerId, x: item.tap ? null : p.x, y: item.tap ? null : p.y };
     if (item.tap) { S.drag.x = p.x; S.drag.y = p.y; }
+  },
+  // (1.63) Where the board may sit: the screen minus the HUD. On a wide phone the bar of 5 is split into
+  // two side columns (the 5 mons on the left, speed and Go on the right) when that gives a bigger board.
+  tdMeasure() {
+    const H = this.tdH;
+    if (!H || this.screen !== 'td') return;
+    const W = window.innerWidth, Ht = window.innerHeight;
+    const side = Math.min((W - 150) / 448, (Ht - 30) / 224) > Math.min(W / 448, (Ht - 100) / 224);
+    this.el.hud.classList.toggle('td-side', side);
+    const st = H.strip.getBoundingClientRect(), sl = H.slotsBox.getBoundingClientRect(), bt = H.btnsBox.getBoundingClientRect(), br = H.bar.getBoundingClientRect();
+    this.g.tdBox = side ? { l: sl.right + 6, t: st.bottom + 2, r: bt.left - 6, b: Ht - 6 } : { l: 0, t: st.bottom, r: W, b: br.top };
   },
   tdNoMerge(D, on) {
     const id = D.tower ? D.tower.species : D.species, r = mergeResult(id, on.species);
@@ -501,7 +571,8 @@ export const TDUI = {
     const sp = SPECIES[t.species], g = this.g, L = g.tdLayout(), V = g.view;
     el.innerHTML = `<b>${esc(sp.name)}</b> <small>${LEVEL_NAME[tdLevel(t.species)]}</small><div><b>${esc(sp.unique?.name || '')}:</b> ${esc(tdSkillLine(t.species))}</div>`;
     const x = (L.ox + t.hx * L.s) * V.scale, y = (L.oy + (t.hy - 22) * L.s) * V.scale;
-    el.style.left = `${Math.max(8, Math.min(window.innerWidth - 248, x - 120))}px`;
+    const B = g.tdBox || { l: 0, r: window.innerWidth };
+    el.style.left = `${Math.max(B.l + 4, Math.min(B.r - 244, x - 120))}px`;
     el.style.top = `${Math.max(30, y - 70)}px`;
     el.classList.remove('hidden');
     clearTimeout(this.tdInfoT);

@@ -14,7 +14,9 @@ export const START_BERRIES = 60;
 // cleared, creature health (x, and its rise per wave) and how many come (x). startTD sets them from the level.
 // (1.48, the user: 'too easy, enemies more powerful, more money so you can put a lot more mons'): summons 15 +2
 // (were 20 +5), 3x berries a creature, a berry bonus for each wave, 1.5x creatures, Level 1 3x health, +25% a level.
-export const LEVEL_TUNE = { base: 15, step: 2, kill: 3, waveBonus: 15, hpGrow: 1.16, count: 1.5 };
+// (1.63, the user: 'too much berries... lets go from 9 to 8', 'and towers +3 each'): a creature pays 8/3 of its base
+// (was 3x): 9 -> 8, a big one 18 -> 16, a boss 90 -> 80, an Ink Drop still 3; each summon costs 3 more (was 2).
+export const LEVEL_TUNE = { base: 15, step: 3, kill: 8 / 3, waveBonus: 15, hpGrow: 1.16, count: 1.5 };
 export const TUNE = { ...LEVEL_TUNE, hpMul: 3 };
 export const levelHp = (L) => 3 * Math.pow(1.25, L - 1);
 export const tuneFor = (L) => ({ ...LEVEL_TUNE, hpMul: levelHp(L) });
