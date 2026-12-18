@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-murmurshell 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 1.png",
+   "frame": {
+    "x": 196,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 2.png",
+   "frame": {
+    "x": 392,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 3.png",
+   "frame": {
+    "x": 588,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 4.png",
+   "frame": {
+    "x": 0,
+    "y": 250,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 5.png",
+   "frame": {
+    "x": 196,
+    "y": 250,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 6.png",
+   "frame": {
+    "x": 392,
+    "y": 250,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 7.png",
+   "frame": {
+    "x": 588,
+    "y": 250,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 8.png",
+   "frame": {
+    "x": 0,
+    "y": 500,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 9.png",
+   "frame": {
+    "x": 196,
+    "y": 500,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 10.png",
+   "frame": {
+    "x": 392,
+    "y": 500,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 11.png",
+   "frame": {
+    "x": 588,
+    "y": 500,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 12.png",
+   "frame": {
+    "x": 0,
+    "y": 750,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 13.png",
+   "frame": {
+    "x": 196,
+    "y": 750,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-murmurshell 14.png",
+   "frame": {
+    "x": 392,
+    "y": 750,
+    "w": 196,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 250
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.728
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-murmurshell.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 784,
+   "h": 1000
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 98,
+   "y": 182
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-murmurshell",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

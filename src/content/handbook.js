@@ -71,7 +71,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     { ul: [
       '**Chests** come in wood, silver and gold. Better chests hold more, and can hold gear, evolution stones and eggs.',
       'Only chests and altars inside buildings give the **Move speed, Pickup range and EXP gain** cards.',
-      'Shrines in the Blossom Glades have **altars**: gear, a stone or an egg.',
+      'Shrines have **altars**: gear, a stone or an egg. Every land has its own shrines, and the Blossom Glades the most.',
       'Now and then a building has a trapdoor to a basement full of gold and a gold chest.',
     ] },
   ] },
@@ -81,14 +81,16 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
     'The Workshop\'s tools make you gather more, and faster (see [[gear]]).',
   ] },
   { h: 'Zones', body: [
-    'Every run makes a new map with all six zones. You always start in the Leafy Meadow.',
+    'Every run makes a new map with all eight zones. You always start in the Leafy Meadow.',
     { tbl: [['Zone', 'Basic mons that live there', 'Materials'],
       ['Leafy Meadow', '{m:leafkit} Leafkit, {m:lumilamb} Lumilamb', 'wood, stone'],
-      ['Lakelands', '{m:puddlit} Puddlit, {m:venewt} Venewt', 'clay, wood'],
+      ['Lakelands', '{m:venewt} Venewt, {m:lilybug} Lilybug', 'clay, wood'],
       ['Stony Quarry', '{m:pebblet} Pebblet, {m:ferrit} Ferrit', 'stone, iron'],
-      ['Ember Fields', '{m:emberpup} Emberpup, {m:duskit} Duskit, {m:drakling} Drakling', 'iron, stone, wood'],
-      ['Windy Highlands', '{m:voltowl} Voltowl, {m:snowpip} Snowpip, {m:cometail} Cometail', 'iron, stone, wood'],
-      ['Blossom Glades', '{m:glimmoth} Glimmoth, {m:psylotl} Psylotl', 'wood, clay']] },
+      ['Ember Fields', '{m:emberpup} Emberpup, {m:drakling} Drakling', 'iron, stone, wood'],
+      ['Windy Highlands', '{m:voltowl} Voltowl, {m:snowpip} Snowpip', 'iron, stone, wood'],
+      ['Blossom Glades', '{m:glimmoth} Glimmoth, {m:psylotl} Psylotl', 'wood, clay'],
+      ['Twilight Hollow', '{m:duskit} Duskit, {m:cometail} Cometail', 'stone, iron, wood'],
+      ['Seashell Shore', '{m:puddlit} Puddlit, {m:conchling} Conchling', 'wood, stone, clay']] },
   ] },
   { h: 'Wild survivalmons', body: [
     'Wild survivalmons start turning up once your first egg has hatched. The star has turned them strange: **beat one to free it**. It joins your team if there is room, or waits for you at the Ranch. They never run away, so take your time.',
@@ -267,13 +269,14 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
     '**Raising a grade:** a boss\'s skill pick (for that run only), 3 stars (its own attack, for good), evolving (its own attack, for good), and a small chance while training at the Ranch (for good). Breeding passes grades on (see [[breeding]]).',
   ] },
   { h: 'Types', body: [
-    'There are 14 types: Fire, Water, Grass, Storm, Rock, Fairy, Shadow, Ice, Toxic, Metal, Light, Dragon, Mind and Cosmic. A survivalmon\'s type says which evolution stone it needs (see [[evolving]]). Fairy-type attacks hurt night creatures more.',
+    'There are 16 types: Fire, Water, Grass, Storm, Rock, Fairy, Shadow, Ice, Toxic, Metal, Light, Dragon, Mind, Cosmic, Sand and Bug. A survivalmon\'s type says which evolution stone it needs (see [[evolving]]). Fairy-type attacks hurt night creatures more.',
   ] },
-  { h: 'The 14 basic mons', body: [
+  { h: 'The 16 basic mons', body: [
     { tbl: [['', 'Basic mon', 'Type', 'Attack'],
       ['{m:emberpup}', 'Emberpup', 'Fire', 'Projectile'], ['{m:leafkit}', 'Leafkit', 'Grass', 'Projectile, heals'], ['{m:voltowl}', 'Voltowl', 'Storm', 'Chain'], ['{m:puddlit}', 'Puddlit', 'Water', 'Projectile'], ['{m:pebblet}', 'Pebblet', 'Rock', 'Charge'],
       ['{m:glimmoth}', 'Glimmoth', 'Fairy', 'Area'], ['{m:duskit}', 'Duskit', 'Shadow', 'Projectile'], ['{m:snowpip}', 'Snowpip', 'Ice', 'Projectile'], ['{m:venewt}', 'Venewt', 'Toxic', 'Area'], ['{m:ferrit}', 'Ferrit', 'Metal', 'Projectile'],
-      ['{m:lumilamb}', 'Lumilamb', 'Light', 'Support'], ['{m:drakling}', 'Drakling', 'Dragon', 'Area'], ['{m:psylotl}', 'Psylotl', 'Mind', 'Chain'], ['{m:cometail}', 'Cometail', 'Cosmic', 'Area']] },
+      ['{m:lumilamb}', 'Lumilamb', 'Light', 'Support'], ['{m:drakling}', 'Drakling', 'Dragon', 'Area'], ['{m:psylotl}', 'Psylotl', 'Mind', 'Chain'], ['{m:cometail}', 'Cometail', 'Cosmic', 'Area'],
+      ['{m:conchling}', 'Conchling', 'Sand', 'Area, slows'], ['{m:lilybug}', 'Lilybug', 'Bug', 'Area, knocks foes back']] },
     'Where each one lives is in [[runs|Runs › Zones]]. Two basic mons make a **level 1 breed**, which evolves into a **level 2** and a **level 3 breed**: see [[breeding]] and [[evolving]].',
   ] },
   { h: 'Fainting and healing', body: [
@@ -394,7 +397,7 @@ const EVOLVING = { id: 'evolving', name: 'Evolving', icon: 'stone_fire', where: 
     'Each evolve uses **1 evolution stone of its type**. A mixed breed can use a stone of either parent\'s type. **Basic mons don\'t evolve:** breed them first (see [[breeding]]).',
   ] },
   { h: 'Evolution stones', body: [
-    { tbl: [['Stone', 'Type', 'Stone', 'Type'], ['Ember Stone', 'Fire', 'Dusk Stone', 'Shadow'], ['Tide Stone', 'Water', 'Frost Stone', 'Ice'], ['Leaf Stone', 'Grass', 'Venom Stone', 'Toxic'], ['Thunder Stone', 'Storm', 'Steel Stone', 'Metal'], ['Earth Stone', 'Rock', 'Sun Stone', 'Light'], ['Moon Stone', 'Fairy', 'Dragon Stone', 'Dragon'], ['Dream Stone', 'Mind', 'Comet Stone', 'Cosmic']] },
+    { tbl: [['Stone', 'Type', 'Stone', 'Type'], ['Ember Stone', 'Fire', 'Dusk Stone', 'Shadow'], ['Tide Stone', 'Water', 'Frost Stone', 'Ice'], ['Leaf Stone', 'Grass', 'Venom Stone', 'Toxic'], ['Thunder Stone', 'Storm', 'Steel Stone', 'Metal'], ['Earth Stone', 'Rock', 'Sun Stone', 'Light'], ['Moon Stone', 'Fairy', 'Dragon Stone', 'Dragon'], ['Dream Stone', 'Mind', 'Comet Stone', 'Cosmic'], ['Dune Stone', 'Sand', 'Beetle Stone', 'Bug']] },
     'Stones drop from **bosses** (40% at North Gate Lv 1, more past each gate, always from South Gate Lv 2 on), gold and silver chests, altars, elites and freed wild survivalmons, and come from goals and Tower Defense wins. Harder gates drop them more often. Most stones that drop are ones your team needs. They wait at your Ranch.',
   ] },
   { h: 'Evolve now or later', body: [
@@ -612,7 +615,7 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
 
 const SURVILECTION = { id: 'survilection', name: 'Survilection and goals', icon: 'monocle', where: "Quill's **Survilection** opens after your first wild catch. **Goals** are in **📋 Menu → 🎁 Rewards** at the top right in town.", sections: [
   { h: 'The Survilection', body: [
-    'Every survivalmon there is: **329** in all. That is 14 basic mons, 105 level 1 breeds, 105 level 2 breeds and 105 level 3 breeds. A survivalmon fills in once you have had one (freed, hatched, bred or evolved), and ones you have only seen show as a shadow.',
+    'Every survivalmon there is: **424** in all. That is 16 basic mons, 136 level 1 breeds, 136 level 2 breeds and 136 level 3 breeds. A survivalmon fills in once you have had one (freed, hatched, bred or evolved), and ones you have only seen show as a shadow.',
     'It also has every **monster**: beat one to learn how to fight it.',
     'Tap any entry for its card: how many you have now and had in all, how many you caught, your best level, its medals with their cards, size records, its attack, where it comes from and its line. Swipe the card or tap ‹ › to look through them.',
   ] },
@@ -751,11 +754,11 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
   ] },
   { h: 'What cards give you', body: [
     'Every card makes your hero **and your whole team** a little stronger, for good: more **Attack** and **Max HP**.',
-    { tbl: [['Card', 'Bonus', 'All of them'], ['Each Achievement card', '+0.15%', '+12.6% (84 cards)'], ['Each Collection card frame', '+0.03% (Bronze 1 frame, Rainbow 5)', '+30% (all 200 at Rainbow)']] },
+    { tbl: [['Card', 'Bonus', 'All of them'], ['Each Achievement card', '+0.15%', '+14.4% (96 cards)'], ['Each Collection card frame', '+0.03% (Bronze 1 frame, Rainbow 5)', '+30% (all 200 at Rainbow)']] },
     'The binder shows what your cards give now, and the **📊 Stats** screen lists it as **Cards**.',
   ] },
   { h: 'Achievement cards', body: [
-    'There are **84**: 6 for each of the 14 basic mons. A card is won the first time you have one of that basic mon that is:',
+    'There are **96**: 6 for each of the 16 basic mons. A card is won the first time you have one of that basic mon that is:',
     { tbl: [['Card', 'Won by', 'Rarity'], ['Giant', 'among the tallest 5%', 'Rare'], ['Mini', 'among the shortest 5%', 'Rare'], ['Heavyweight', 'among the heaviest 5%', 'Rare'], ['Featherweight', 'among the lightest 5%', 'Rare'], ['Star', 'an S grade on its own attack', 'Epic'], ['Master', 'Lv 70', 'Legendary']] },
     'Each one also pays 25 Spirit Drops. A Master card turns gold when that survivalmon reaches Lv 100.',
   ] },

@@ -216,7 +216,7 @@ export const NPCS = {
     name: 'Old Fen', role: 'Fisherman', home: 'roam',
     lines: [
       { text: 'Fish will not bite since the Starfall. The water tastes of ink.' },
-      { text: 'The Lakelands are full of Puddlits. And bogcrabs. Mind your toes.' },
+      { text: 'The Seashell Shore is full of Puddlits. And sand sharks. Mind your toes.' },
       { text: 'Back in my day, stars stayed in the sky.' },
     ],
   },

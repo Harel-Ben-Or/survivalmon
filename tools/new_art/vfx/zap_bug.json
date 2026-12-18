@@ -1,0 +1,235 @@
+{
+ "frames": [
+  {
+   "filename": "sm-zap-bug 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.4782608695652174,
+    "y": 0.4864864864864865
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-zap-bug 1.png",
+   "frame": {
+    "x": 46,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.4782608695652174,
+    "y": 0.4864864864864865
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-zap-bug 2.png",
+   "frame": {
+    "x": 92,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.4782608695652174,
+    "y": 0.4864864864864865
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-zap-bug 3.png",
+   "frame": {
+    "x": 0,
+    "y": 37,
+    "w": 46,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.4782608695652174,
+    "y": 0.4864864864864865
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-zap-bug 4.png",
+   "frame": {
+    "x": 46,
+    "y": 37,
+    "w": 46,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.4782608695652174,
+    "y": 0.4864864864864865
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-zap-bug 5.png",
+   "frame": {
+    "x": 92,
+    "y": 37,
+    "w": 46,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.4782608695652174,
+    "y": 0.4864864864864865
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-zap-bug 6.png",
+   "frame": {
+    "x": 0,
+    "y": 74,
+    "w": 46,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.4782608695652174,
+    "y": 0.4864864864864865
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-zap-bug 7.png",
+   "frame": {
+    "x": 46,
+    "y": 74,
+    "w": 46,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.4782608695652174,
+    "y": 0.4864864864864865
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-zap-bug.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 138,
+   "h": 111
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 22,
+   "y": 18
+  },
+  "frameTags": [
+   {
+    "name": "sm-zap-bug",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}

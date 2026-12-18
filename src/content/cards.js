@@ -3,8 +3,10 @@
 // from our sprites, one sheet per mon: assets/cards/<mon>.jpg, the 6 cards side by side in MEDAL_IDS order).
 // The game draws the frame, the name and your real numbers on top.
 import { MEDAL_IDS } from '../systems/achievements.js';
+import { SPECIES } from './species.js';
 
-export const CARD_MONS = ['emberpup', 'leafkit', 'voltowl', 'puddlit', 'pebblet', 'glimmoth', 'duskit', 'snowpip', 'venewt', 'ferrit', 'lumilamb', 'drakling', 'psylotl', 'cometail'];
+export const CARD_MONS = ['emberpup', 'leafkit', 'voltowl', 'puddlit', 'pebblet', 'glimmoth', 'duskit', 'snowpip', 'venewt', 'ferrit', 'lumilamb', 'drakling', 'psylotl', 'cometail',
+  ...['conchling', 'lilybug'].filter((id) => SPECIES[id])]; // (1.65) the second wave's, once released (species.js RELEASED)
 export const hasCards = (sp) => CARD_MONS.includes(sp);
 export const cardSheet = (sp) => `assets/cards/${sp}.jpg`;
 export const cardIndex = (k) => MEDAL_IDS.indexOf(k);
@@ -35,6 +37,9 @@ export const CARD_STYLE = {
   drakling: ['Fantasy book cover', 'Chibi', 'Renaissance oil', 'Paper-cut', 'Holo foil', 'Rune stone'],
   psylotl: ['Deep-sea glow', 'Tarot card', '70s psychedelic', 'Magic library', 'Holo foil', 'Surreal dream'],
   cometail: ['Star-chart engraving', 'Lullaby book', '60s space cartoon', 'Long exposure', 'Holo foil', 'Nebula painting'],
+  // (1.65) the second wave
+  conchling: ['Seaside travel poster', 'Ship in a bottle', '50s seaside postcard', 'Pastel chalk', 'Holo foil', 'Golden Age oil'],
+  lilybug: ['Water lilies', 'Field-guide plate', 'Mosaic', 'Ink landscape', 'Holo foil', 'Art Deco poster'],
 };
 
 // the line at the bottom of each card (n = the mon's name, atk = its attack)

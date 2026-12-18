@@ -1104,7 +1104,7 @@ export const MonsUI = {
     if (def.splits) tags.push('Splits');
     if (def.behavior === 'tank' || (def.knockRes || 0) >= 0.7) tags.push('Hard to push back');
     const speed = def.speed >= 45 ? 'fast' : def.speed >= 28 ? 'steady' : 'slow';
-    const zoneOf = gr.id === 'zone' ? Object.values(ZONES).find((z) => z.native === id) : null;
+    const zoneOf = gr.id === 'zone' ? Object.values(ZONES).find((z) => [].concat(z.native).includes(id)) : null;
     const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     const sec = (t, body) => `<div class="dx5-s"><b>${t}</b>${body}</div>`;
     const cells = [[met ? r.seen.toLocaleString() : '–', 'Met'], [met ? r.kills.toLocaleString() : '–', 'Defeated'], [beaten ? Math.round(def.hp).toLocaleString() : '?', 'Health'], [beaten ? Math.round(def.dmg) : '?', 'Hits for'], [beaten ? speed : '?', 'Speed']];

@@ -1,0 +1,391 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-kilnshell 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 1.png",
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 2.png",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 3.png",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 4.png",
+   "frame": {
+    "x": 0,
+    "y": 219,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 5.png",
+   "frame": {
+    "x": 160,
+    "y": 219,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 6.png",
+   "frame": {
+    "x": 320,
+    "y": 219,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 7.png",
+   "frame": {
+    "x": 480,
+    "y": 219,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 8.png",
+   "frame": {
+    "x": 0,
+    "y": 438,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 9.png",
+   "frame": {
+    "x": 160,
+    "y": 438,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 10.png",
+   "frame": {
+    "x": 320,
+    "y": 438,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 11.png",
+   "frame": {
+    "x": 480,
+    "y": 438,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 12.png",
+   "frame": {
+    "x": 0,
+    "y": 657,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-kilnshell 13.png",
+   "frame": {
+    "x": 160,
+    "y": 657,
+    "w": 160,
+    "h": 219
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 219
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4625,
+    "y": 0.5981735159817352
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-kilnshell.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 640,
+   "h": 876
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 74,
+   "y": 131
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-kilnshell",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ]
+ }
+}

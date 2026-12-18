@@ -1,5 +1,6 @@
 // PixelLab sprite art: loads the PNGs and prepares flipped, hit-flash and outlined variants.
 // World art is drawn at 2x the logical resolution (WS), so a 64px sprite is 32 logical px.
+import { W2_MOTION } from '../content/species_wave2.js';
 import { SPECIES, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, DEX_IDS, LIVE_NEW } from '../content/species.js';
 import { NEW_MOTION } from '../content/species_new.js';
 
@@ -38,14 +39,20 @@ export const MOTION = {
   slushling: 'walk', frostbite: 'walk', steelpeng: 'walk', ironberg: 'walk', rustail: 'walk', scrapdrake: 'walk',
   // monsters: the Blight, the zone monsters, the Snare gang and the bosses
   blob: 'hop', inkwing: 'fly', hound: 'walk', spitter: 'hop', shardooze: 'hop', bloater: 'walk',
-  thornling: 'walk', bogcrab: 'walk', sawbeetle: 'walk', cinderimp: 'fly', snowgolem: 'walk', wiltsprite: 'fly',
+  thornling: 'walk', bogcrab: 'walk', sawbeetle: 'walk', cinderimp: 'fly', snowgolem: 'walk', magmaslug: 'walk', ashboar: 'walk', frostwing: 'fly', icequill: 'walk', wiltsprite: 'fly', duskwisp: 'fly',
+  miretoad: 'hop', gloomfly: 'fly', cragback: 'walk', blastmite: 'walk',
+  burrhare: 'hop', seedspitter: 'walk', thornviper: 'walk', pollenpuff: 'hop', glowcap: 'walk', starlurker: 'walk', sandshark: 'walk', inksquid: 'hop', clampjaw: 'walk',
   poacher: 'walk', slinger: 'walk', drone: 'fly', inkking: 'hop', elder: 'walk', snareboss: 'walk',
 };
 Object.assign(MOTION, NEW_MOTION); // the new families (only the live ones are ever looked up)
 // Monsters that have drawn animation sheets (creatures/anim/<id>.png) like the survivalmons
 export const ENEMY_ANIM = ['blob', 'inkwing', 'hound', 'spitter', 'shardooze', 'bloater', 'thornling', 'bogcrab', 'sawbeetle',
-  'cinderimp', 'snowgolem', 'wiltsprite', 'poacher', 'slinger', 'drone', 'inkking', 'elder', 'snareboss', 'night_lord', 'moonfang', 'witch'];
+  'cinderimp', 'snowgolem', 'wiltsprite', 'duskwisp', 'magmaslug', 'ashboar', 'frostwing', 'icequill', 'miretoad', 'gloomfly', 'cragback', 'blastmite',
+  'burrhare', 'seedspitter', 'thornviper', 'pollenpuff', 'glowcap', 'starlurker', 'sandshark', 'inksquid', 'clampjaw', 'poacher', 'slinger', 'drone', 'inkking', 'elder', 'snareboss', 'night_lord', 'moonfang', 'witch'];
 const HAS_SHEET = new Set(ENEMY_ANIM);
+// (1.65) the second wave (Conchling, Lilybug and their families) shows still pictures (creatures/<id>.png, on the size
+// of their future animation cell) until the user OKs the art and they are animated
+const STILL_MONS = new Set(Object.keys(W2_MOTION));
 
 const CREATURE_IDS = [
   ...BASE_IDS, ...PURE_IDS,
@@ -362,7 +369,7 @@ export async function loadArt(base = 'assets/sprites') {
       CREATURE[id] = deferredCreature(id, still, later(id));
       return;
     }
-    const sheet = SPECIES[id] || HAS_SHEET.has(id) ? packed(id) || await loadImage(`${base}/creatures/anim/${id}.png`) : null;
+    const sheet = (SPECIES[id] && !STILL_MONS.has(id)) || HAS_SHEET.has(id) ? packed(id) || await loadImage(`${base}/creatures/anim/${id}.png`) : null;
     if (sheet) { CREATURE[id] = animatedCreature(id, sheet); return; }
     const img = await loadImage(`${base}/creatures/${id}.png`);
     if (img) CREATURE[id] = makeCreature(id, fromImage(img));
@@ -608,6 +615,7 @@ const WORLD_ART = {
   tree_dark_0: ['world/tree_dark_0'], tree_dark_1: ['world/tree_dark_0', true], tree_dark_2: ['world/tree_big_0'], tree_dark_3: ['world/tree_big_0', true],
   tree_autumn_0: ['world/tree_autumn_0'], tree_autumn_1: ['world/tree_autumn_0', true],
   tree_pink_0: ['world/tree_pink_0'], tree_pink_1: ['world/tree_pink_0', true],
+  tree_night_0: ['world/tree_night_0'], tree_night_1: ['world/tree_night_0', true],
   tree_big_0: ['world/tree_big_0'], tree_big_1: ['world/tree_big_0', true],
   pine_0: ['world/pine_0'], pine_1: ['world/pine_0', true],
   bush_0: ['world/bush_0'], bush_1: ['world/bush_1'],
@@ -632,6 +640,33 @@ const CELLAR = ['trapdoor', 'hatch', 'ladder', 'gold_heap', 'gold_gems', 'gold_s
   'gold_bars', 'gold_goblet', 'barrel_side', 'cobweb', 'candles', 'pillar', 'wine_rack'];
 // (1.42) The mines, the gathering spots in runs (world/mines.png, 64px cells): also the Workshop's woodpile and ore in town
 const MINES = ['node_wood', 'node_stone', 'node_clay', 'node_iron'];
+// (1.64) each redrawn land's own art (world/land_<zone>.png, 704x384 native px):
+//   y 0:   the trees, 96px cells: two pictures of each (tree i, picture j at (i*2+j)*96)
+//   y 96:  the small things, 48px cells, the same way; from x 384 its berry bush full (two pictures), then picked (two)
+//   y 144: its mines, 64px cells: wood, stone, clay, iron
+//   y 208: its houses, 176px cells: three houses, then its shrine
+// Trees, small things and berry bushes come mirrored too (<name>_0, _1, then _2, _3 mirrored; a picked bush keeps
+// the number of its full one), houses as <name>_0.._2 and mirrored _3.._5; mines node_<kind>_<land>; the shrine <shrine>.
+export const LAND_ART = {
+  fire: { trees: ['tree_ember', 'tree_burnt'], small: ['bush_ember', 'rock_lava', 'stump_ember'], berry: 'berry_ember', house: 'house_ember', shrine: 'shrine_ember' },
+  storm: { trees: ['pine_snow', 'tree_frost'], small: ['bush_snow', 'rock_snow', 'ice', 'stump_snow'], berry: 'berry_snow', house: 'house_snow', shrine: 'shrine_snow' },
+  water: { trees: ['tree_willow', 'tree_cypress'], small: ['reeds', 'rock_wet', 'stump_moss'], berry: 'berry_lake', house: 'house_lake', shrine: 'shrine_lake' },
+  rock: { trees: ['pine_crag', 'tree_birch'], small: ['bush_sage', 'rock_block', 'crystal_rock', 'stump_grey'], berry: 'berry_quarry', house: 'house_quarry', shrine: 'shrine_quarry' },
+  grass: { trees: ['tree_oak', 'tree_poplar'], small: ['fern', 'rock_field', 'haybale', 'stump_oak'], berry: 'berry_meadow', house: 'house_meadow', shrine: 'shrine_meadow' },
+  fairy: { trees: ['tree_sakura', 'tree_wisteria'], small: ['rosebush', 'rock_fairy', 'toadstool', 'stump_bloom'], berry: 'berry_glade', house: 'house_glade', shrine: 'shrine_glade' },
+  hollow: { trees: ['tree_starlit', 'shroom_giant'], small: ['glowshrooms', 'moonstone', 'star_shard', 'stump_dusk'], berry: 'berry_moon', house: 'house_dusk', shrine: 'shrine_dusk' },
+  shore: { trees: ['tree_palm', 'tree_pandan'], small: ['dunegrass', 'rock_beach', 'seashell', 'driftwood'], berry: 'berry_shore', house: 'house_shore', shrine: 'shrine_shore' },
+};
+const LAND_STANDIN = { tree_ember: 'tree_autumn_0', tree_burnt: 'tree_dark_0', pine_snow: 'pine_0', tree_frost: 'tree_dark_0', bush_ember: 'bush_1',
+  bush_snow: 'bush_0', rock_lava: 'rock_big', rock_snow: 'rock_big', ice: 'rock_big', stump_ember: 'stump', stump_snow: 'stump',
+  berry_ember: 'bush_1', berry_snow: 'bush_1', berry_ember_picked: 'bush_0', berry_snow_picked: 'bush_0', house_ember: 'house_0', house_snow: 'house_0',
+  tree_willow: 'tree_green_0', tree_cypress: 'tree_dark_0', pine_crag: 'pine_0', tree_birch: 'tree_autumn_0', reeds: 'bush_0', rock_wet: 'rock_big',
+  stump_moss: 'stump', bush_sage: 'bush_0', rock_block: 'rock_big', crystal_rock: 'rock_big', stump_grey: 'stump', berry_lake: 'bush_1', berry_quarry: 'bush_1',
+  berry_lake_picked: 'bush_0', berry_quarry_picked: 'bush_0', house_lake: 'house_0', house_quarry: 'house_0',
+  tree_oak: 'tree_green_0', tree_poplar: 'pine_0', fern: 'bush_0', rock_field: 'rock_big', haybale: 'rock_big', stump_oak: 'stump', berry_meadow: 'bush_1', berry_meadow_picked: 'bush_0', house_meadow: 'house_0',
+  tree_sakura: 'tree_pink_0', tree_wisteria: 'tree_green_0', rosebush: 'bush_0', rock_fairy: 'rock_big', toadstool: 'rock_big', stump_bloom: 'stump', berry_glade: 'bush_1', berry_glade_picked: 'bush_0', house_glade: 'house_0',
+  tree_starlit: 'tree_dark_0', shroom_giant: 'tree_dark_0', glowshrooms: 'bush_0', moonstone: 'rock_big', star_shard: 'rock_big', stump_dusk: 'stump', berry_moon: 'bush_1', berry_moon_picked: 'bush_0', house_dusk: 'house_0',
+  tree_palm: 'tree_green_0', tree_pandan: 'tree_green_0', dunegrass: 'bush_0', rock_beach: 'rock_big', seashell: 'rock_big', driftwood: 'stump', berry_shore: 'bush_1', berry_shore_picked: 'bush_0', house_shore: 'house_0' };
 // Furniture for the rooms of the town's buildings (interior/town_props.png)
 const TOWN_PROPS = ['tp_forge', 'tp_anvil', 'tp_rack', 'tp_workbench', 'tp_bag', 'tp_bench', 'tp_lantern', 'tp_offering',
   'tp_medshelf', 'tp_desk', 'tp_case', 'tp_incubator', 'tp_nest', 'tp_trough', 'tp_saddle', 'tp_herbs'];
@@ -713,6 +748,25 @@ export async function loadWorldArt(SPR, base = 'assets/sprites') {
     SPR[name] = { w: c.width / WS, h: c.height / WS, ax: c.width / WS / 2, ay: c.height / WS, frames: [c], png: true };
   });
   else MINES.forEach((name) => { SPR[name] ||= SPR.rock_big; }); // never a mine without a picture
+  for (const [land, L] of Object.entries(LAND_ART)) {
+    const sheet = await get(`world/land_${land}`);
+    const sprOf = (c) => ({ w: c.width / WS, h: c.height / WS, ax: c.width / WS / 2, ay: c.height / WS, frames: [c], png: true });
+    const pic = (x, y, w, h) => { const cell = sheet && cut(sheet, x, y, w, h); return cell && !blank(cell) ? cropped(cell) : null; };
+    // a picture as <name>_<n>, and mirrored as <name>_<n + m>
+    const put = (name, x, y, w, h, n, m) => {
+      const c = pic(x, y, w, h);
+      if (c) { SPR[`${name}_${n}`] = sprOf(c); SPR[`${name}_${n + m}`] = sprOf(flip(c)); }
+    };
+    L.trees.forEach((name, i) => { for (let j = 0; j < 2; j++) put(name, (i * 2 + j) * 96, 0, 96, 96, j, 2); });
+    L.small.forEach((name, i) => { for (let j = 0; j < 2; j++) put(name, (i * 2 + j) * 48, 96, 48, 48, j, 2); });
+    for (let j = 0; j < 2; j++) { put(L.berry, 384 + j * 48, 96, 48, 48, j, 2); put(`${L.berry}_picked`, 480 + j * 48, 96, 48, 48, j, 2); }
+    MINES.forEach((mine, i) => { const c = pic(i * 64, 144, 64, 64); SPR[`${mine}_${land}`] = c ? sprOf(c) : SPR[mine]; });
+    for (let i = 0; i < 3; i++) put(L.house, i * 176, 208, 176, 176, i, 3);
+    const sh = pic(528, 208, 176, 176); SPR[L.shrine] = sh ? sprOf(sh) : SPR.shrine;
+    // a missing sheet or picture: the old pictures stand in, so the map never asks for one it hasn't got
+    for (const name of [...L.trees, ...L.small, L.berry, `${L.berry}_picked`]) for (let k = 0; k < 4; k++) SPR[`${name}_${k}`] ||= SPR[`${name}_${k & 1}`] || SPR[LAND_STANDIN[name]];
+    for (let k = 0; k < 6; k++) SPR[`${L.house}_${k}`] ||= SPR[`${L.house}_${k % 3}`] || SPR[`${L.house}_0`] || SPR[LAND_STANDIN[L.house]];
+  }
   // the town buildings' furniture (interior/town_props.png): 64px cells in TOWN_PROPS order
   const props = await get('interior/town_props');
   if (props) TOWN_PROPS.forEach((name, i) => {

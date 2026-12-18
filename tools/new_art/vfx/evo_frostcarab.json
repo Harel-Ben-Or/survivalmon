@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-frostcarab 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 1.png",
+   "frame": {
+    "x": 180,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 2.png",
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 3.png",
+   "frame": {
+    "x": 540,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 4.png",
+   "frame": {
+    "x": 0,
+    "y": 146,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 5.png",
+   "frame": {
+    "x": 180,
+    "y": 146,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 6.png",
+   "frame": {
+    "x": 360,
+    "y": 146,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 7.png",
+   "frame": {
+    "x": 540,
+    "y": 146,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 8.png",
+   "frame": {
+    "x": 0,
+    "y": 292,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 9.png",
+   "frame": {
+    "x": 180,
+    "y": 292,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 10.png",
+   "frame": {
+    "x": 360,
+    "y": 292,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 11.png",
+   "frame": {
+    "x": 540,
+    "y": 292,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 12.png",
+   "frame": {
+    "x": 0,
+    "y": 438,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 13.png",
+   "frame": {
+    "x": 180,
+    "y": 438,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-frostcarab 14.png",
+   "frame": {
+    "x": 360,
+    "y": 438,
+    "w": 180,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.547945205479452
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-frostcarab.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 720,
+   "h": 584
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 90,
+   "y": 80
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-frostcarab",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

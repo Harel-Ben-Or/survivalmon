@@ -1,0 +1,391 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-venomcone 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 1.png",
+   "frame": {
+    "x": 200,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 2.png",
+   "frame": {
+    "x": 400,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 3.png",
+   "frame": {
+    "x": 600,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 4.png",
+   "frame": {
+    "x": 0,
+    "y": 213,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 5.png",
+   "frame": {
+    "x": 200,
+    "y": 213,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 6.png",
+   "frame": {
+    "x": 400,
+    "y": 213,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 7.png",
+   "frame": {
+    "x": 600,
+    "y": 213,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 8.png",
+   "frame": {
+    "x": 0,
+    "y": 426,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 9.png",
+   "frame": {
+    "x": 200,
+    "y": 426,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 10.png",
+   "frame": {
+    "x": 400,
+    "y": 426,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 11.png",
+   "frame": {
+    "x": 600,
+    "y": 426,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 12.png",
+   "frame": {
+    "x": 0,
+    "y": 639,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-venomcone 13.png",
+   "frame": {
+    "x": 200,
+    "y": 639,
+    "w": 200,
+    "h": 213
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 213
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 213
+   },
+   "pivot": {
+    "x": 0.495,
+    "y": 0.5774647887323944
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-venomcone.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 800,
+   "h": 852
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 99,
+   "y": 123
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-venomcone",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-marramhare 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 1.png",
+   "frame": {
+    "x": 244,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 2.png",
+   "frame": {
+    "x": 488,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 3.png",
+   "frame": {
+    "x": 732,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 4.png",
+   "frame": {
+    "x": 0,
+    "y": 184,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 5.png",
+   "frame": {
+    "x": 244,
+    "y": 184,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 6.png",
+   "frame": {
+    "x": 488,
+    "y": 184,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 7.png",
+   "frame": {
+    "x": 732,
+    "y": 184,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 8.png",
+   "frame": {
+    "x": 0,
+    "y": 368,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 9.png",
+   "frame": {
+    "x": 244,
+    "y": 368,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 10.png",
+   "frame": {
+    "x": 488,
+    "y": 368,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 11.png",
+   "frame": {
+    "x": 732,
+    "y": 368,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 12.png",
+   "frame": {
+    "x": 0,
+    "y": 552,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 13.png",
+   "frame": {
+    "x": 244,
+    "y": 552,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-marramhare 14.png",
+   "frame": {
+    "x": 488,
+    "y": 552,
+    "w": 244,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-marramhare.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 976,
+   "h": 736
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 122,
+   "y": 92
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-marramhare",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

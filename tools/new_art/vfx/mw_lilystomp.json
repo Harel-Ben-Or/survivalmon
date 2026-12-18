@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "sm-mw-lilystomp 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 1.png",
+   "frame": {
+    "x": 156,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 2.png",
+   "frame": {
+    "x": 312,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 3.png",
+   "frame": {
+    "x": 468,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 4.png",
+   "frame": {
+    "x": 0,
+    "y": 123,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 5.png",
+   "frame": {
+    "x": 156,
+    "y": 123,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 6.png",
+   "frame": {
+    "x": 312,
+    "y": 123,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 7.png",
+   "frame": {
+    "x": 468,
+    "y": 123,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 8.png",
+   "frame": {
+    "x": 0,
+    "y": 246,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 9.png",
+   "frame": {
+    "x": 156,
+    "y": 246,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 10.png",
+   "frame": {
+    "x": 312,
+    "y": 246,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-mw-lilystomp 11.png",
+   "frame": {
+    "x": 468,
+    "y": 246,
+    "w": 156,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.4935897435897436,
+    "y": 0.4959349593495935
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-mw-lilystomp.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 624,
+   "h": 369
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 77,
+   "y": 61
+  },
+  "frameTags": [
+   {
+    "name": "sm-mw-lilystomp",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

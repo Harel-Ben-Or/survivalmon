@@ -1,0 +1,391 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-dunecrusher 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 1.png",
+   "frame": {
+    "x": 186,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 2.png",
+   "frame": {
+    "x": 372,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 3.png",
+   "frame": {
+    "x": 558,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 4.png",
+   "frame": {
+    "x": 0,
+    "y": 138,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 5.png",
+   "frame": {
+    "x": 186,
+    "y": 138,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 6.png",
+   "frame": {
+    "x": 372,
+    "y": 138,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 7.png",
+   "frame": {
+    "x": 558,
+    "y": 138,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 8.png",
+   "frame": {
+    "x": 0,
+    "y": 276,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 9.png",
+   "frame": {
+    "x": 186,
+    "y": 276,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 10.png",
+   "frame": {
+    "x": 372,
+    "y": 276,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 11.png",
+   "frame": {
+    "x": 558,
+    "y": 276,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 12.png",
+   "frame": {
+    "x": 0,
+    "y": 414,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-dunecrusher 13.png",
+   "frame": {
+    "x": 186,
+    "y": 414,
+    "w": 186,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.4731182795698925,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-dunecrusher.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 744,
+   "h": 552
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 88,
+   "y": 69
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-dunecrusher",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ]
+ }
+}

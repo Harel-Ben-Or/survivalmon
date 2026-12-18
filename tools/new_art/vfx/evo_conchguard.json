@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-conchguard 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 1.png",
+   "frame": {
+    "x": 239,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 2.png",
+   "frame": {
+    "x": 478,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 3.png",
+   "frame": {
+    "x": 717,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 4.png",
+   "frame": {
+    "x": 0,
+    "y": 182,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 5.png",
+   "frame": {
+    "x": 239,
+    "y": 182,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 6.png",
+   "frame": {
+    "x": 478,
+    "y": 182,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 7.png",
+   "frame": {
+    "x": 717,
+    "y": 182,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 8.png",
+   "frame": {
+    "x": 0,
+    "y": 364,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 9.png",
+   "frame": {
+    "x": 239,
+    "y": 364,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 10.png",
+   "frame": {
+    "x": 478,
+    "y": 364,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 11.png",
+   "frame": {
+    "x": 717,
+    "y": 364,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 12.png",
+   "frame": {
+    "x": 0,
+    "y": 546,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 13.png",
+   "frame": {
+    "x": 239,
+    "y": 546,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-conchguard 14.png",
+   "frame": {
+    "x": 478,
+    "y": 546,
+    "w": 239,
+    "h": 182
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 182
+   },
+   "sourceSize": {
+    "w": 239,
+    "h": 182
+   },
+   "pivot": {
+    "x": 0.497907949790795,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-conchguard.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 956,
+   "h": 728
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 119,
+   "y": 91
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-conchguard",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -98,7 +98,11 @@ export class Director {
     return null;
   }
   // 'native' in a pool or event means the monster of the zone you're standing in
-  native() { const g = this.g; return ZONES[g.world.zoneAtPx(g.player.x, g.player.y)]?.native || 'blob'; }
+  // (1.64) a redrawn land has a few of its own: one of them, picked at random
+  native() {
+    const g = this.g, n = ZONES[g.world.zoneAtPx(g.player.x, g.player.y)]?.native || 'blob';
+    return Array.isArray(n) ? n[(Math.random() * n.length) | 0] : n;
+  }
   spawn(type, opts) {
     if (type === 'native') type = this.native();
     const def = ENEMIES[type];

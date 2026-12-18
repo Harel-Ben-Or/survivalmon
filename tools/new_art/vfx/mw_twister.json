@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "sm-mw-twister 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 1.png",
+   "frame": {
+    "x": 100,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 2.png",
+   "frame": {
+    "x": 200,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 3.png",
+   "frame": {
+    "x": 300,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 4.png",
+   "frame": {
+    "x": 0,
+    "y": 141,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 5.png",
+   "frame": {
+    "x": 100,
+    "y": 141,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 6.png",
+   "frame": {
+    "x": 200,
+    "y": 141,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 7.png",
+   "frame": {
+    "x": 300,
+    "y": 141,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 8.png",
+   "frame": {
+    "x": 0,
+    "y": 282,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 9.png",
+   "frame": {
+    "x": 100,
+    "y": 282,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 10.png",
+   "frame": {
+    "x": 200,
+    "y": 282,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  },
+  {
+   "filename": "sm-mw-twister 11.png",
+   "frame": {
+    "x": 300,
+    "y": 282,
+    "w": 100,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 141
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9290780141843972
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-mw-twister.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 400,
+   "h": 423
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 48,
+   "y": 131
+  },
+  "frameTags": [
+   {
+    "name": "sm-mw-twister",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

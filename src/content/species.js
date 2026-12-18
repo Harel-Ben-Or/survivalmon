@@ -9,7 +9,7 @@ import { NEW_TYPES, NEW_STONES, NEW_SIZE, NEW_BASE, NEW_PURE, NEW_MIXED, NEW_LIN
 // its basic mon is listed here: nothing about an unlisted one is loaded, shown, found or hatched.
 // On a dev machine, ?mons=all in the address (or localStorage survivelmon.dev.mons = 'all') switches every
 // family on, and ?mons=lumilamb,drakling switches on just those, in that order, to test a release before it is live.
-export const RELEASED = ['lumilamb', 'drakling', 'psylotl', 'cometail']; // all four went live together in 1.10 (22 Nov 2026)
+export const RELEASED = ['lumilamb', 'drakling', 'psylotl', 'cometail', 'conchling', 'lilybug']; // the four went live in 1.10 (22 Nov 2026), Conchling and Lilybug in 1.64 (18 Dec 2026)
 const DEV_MONS = (() => {
   try {
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;

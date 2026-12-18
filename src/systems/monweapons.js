@@ -89,6 +89,15 @@ export const MW = {
     up: ['+1 star', 'Hits harder', 'Bigger circle', 'Stars leave stardust that slows foes for 2 s', '+1 star', 'Every 3.5 s', 'Hits harder', '+1 star', 'Max: every 20 s a giant comet lands on the biggest group'],
     p: (L) => ({ n: cnt(L, 1, [2, 6, 9]), cd: L >= 7 ? 3.5 : 4, R: L >= 4 ? 32 : 24, dust: L >= 5, comet: L >= 10 }),
     rate: (p) => 1 / p.cd },
+  // (1.65) the second wave
+  conchling: { n: 'Sand Twister', c: '#d8aa66', kind: 'Roaming twister', d: 'Every 6 s a sand twister spins out and wanders among foes for 3 s, hurting every foe it touches and slowing them 20%.',
+    up: ['Twister 20% bigger', 'Hits harder', 'Twisters last 4 s', '+1 twister', 'Every 5 s', 'Slows 35%', 'Hits harder', 'Twister 20% bigger', 'Max: 3 twisters, and they pull foes in toward their middle'],
+    p: (L) => ({ n: L >= 10 ? 3 : cnt(L, 1, [5]), cd: L >= 6 ? 5 : 6, dur: L >= 4 ? 4 : 3, R: 22 * (L >= 2 ? 1.2 : 1) * (L >= 9 ? 1.2 : 1), slow: L >= 7 ? 0.35 : 0.2, pull: L >= 10 }),
+    rate: (p) => 2 * Math.min(2, (p.n * p.dur) / p.cd) }, // (Dec 18 test: as strong as the other area weapons)
+  lilybug: { n: 'Lily Pads', c: '#5cc0a0', kind: 'Mines', d: 'Every 4 s a lily pad lands between you and the foes and lies there like a mine. When a foe steps on it, it bursts: it hurts every foe around it and throws them back.',
+    up: ['Every 3.5 s', 'Burst 20% bigger', 'Hits harder', 'Every 3 s', 'Every 2.5 s', 'Hits harder', 'Burst 20% bigger', 'Every 2 s', 'Max: a pad every 1.5 s, and the burst stuns foes for 1 s'],
+    p: (L) => ({ cd: [4, 4, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2, 1.5][L] || 4, R: 34 * (L >= 3 ? 1.2 : 1) * (L >= 8 ? 1.2 : 1), stun: L >= 10 ? 1 : 0, max: 8 }),
+    rate: (p) => 0.24 * (4 / p.cd) ** 0.6 }, // (Dec 18: mines, the owner's idea) more pads = more damage, but stunned foes bunch up (test: L1 1.2k, L10 ~ the other area weapons)
 };
 export const MW_IDS = Object.keys(MW);
 // (Dec 12, the owner's ask) each weapon's own icon: PixelLab, kept in the skill tree's sheet
@@ -432,7 +441,70 @@ const TICK = {
     o.t = p.cd;
     list.forEach((e, i) => g.after(i * 0.15, (g2) => mwStar(g2, o, e.x + rand(-8, 8), e.y + rand(-6, 6), p.R, hit, p, false)));
   },
+  // (1.65) sand twisters that wander among the foes, hitting what they touch 3 times a second
+  conchling(g, o, p, hit, dt) {
+    const P = g.player;
+    o.tw ||= [];
+    for (const w of o.tw) {
+      w.age += dt;
+      if (!w.e || !live(w.e) || (w.re -= dt) <= 0) { w.e = g.nearestEnemy(w.x, w.y, 170) || null; w.re = 0.8; }
+      const tx = w.e ? w.e.x : P.x + Math.cos(w.age * 2 + w.k) * 50, ty = w.e ? w.e.y : P.y + Math.sin(w.age * 2 + w.k) * 40;
+      const a = Math.atan2(ty - w.y, tx - w.x) + Math.sin(w.age * 5 + w.k) * 0.7;
+      w.x += Math.cos(a) * 70 * dt; w.y += Math.sin(a) * 60 * dt;
+      if (w.fx) { w.fx.x = w.x; w.fx.y = w.y; w.fx.scale = p.R / across('mw_twister'); }
+      else if (Math.random() < dt * 40) { const b = Math.random() * TAU; g.particles.add({ x: w.x + Math.cos(b) * p.R * 0.6, y: w.y - Math.random() * 20, vx: -Math.sin(b) * 60, vy: -20, life: 0.4, color: Math.random() < 0.5 ? '#d8aa66' : '#f4dca0' }); }
+      if ((w.t -= dt) > 0) continue;
+      w.t = 1 / 3;
+      g.enemiesInRadius(w.x, w.y, p.R, (e) => {
+        if (!live(e)) return;
+        o.H(g, e, hit);
+        slowFoe(e, p.slow, 0.6);
+        if (p.pull) { const d = Math.hypot(e.x - w.x, e.y - w.y) || 1, k = Math.min(d, 5) / d; e.x -= (e.x - w.x) * k; e.y -= (e.y - w.y) * k; }
+      });
+    }
+    o.tw = o.tw.filter((w) => w.age < p.dur);
+    if ((o.t -= dt) > 0) return;
+    if (!g.nearestEnemy(P.x, P.y, 200)) { o.t = 0.3; return; }
+    o.t = p.cd;
+    for (let i = 0; i < p.n; i++) {
+      const a = (i / p.n) * TAU + Math.random();
+      const w = { x: P.x + Math.cos(a) * 18, y: P.y + Math.sin(a) * 14, age: 0, t: 0.1, re: 0, k: Math.random() * TAU };
+      w.fx = g.playFx('mw_twister', w.x, w.y, { life: p.dur, scale: p.R / across('mw_twister') });
+      o.tw.push(w);
+    }
+    Audio.play('swing');
+  },
+  // (1.65) lily pads laid like mines, one every few seconds: each waits until a foe steps on it, then bursts
+  lilybug(g, o, p, hit, dt) {
+    const P = g.player;
+    o.pads ||= [];
+    for (const d of o.pads) {
+      d.age += dt;
+      if (d.pop || d.age < 0.3) continue;
+      if (Math.hypot(d.x - P.x, d.y - P.y) > 420) { lilySink(d); continue; } // left far behind
+      g.enemiesInRadius(d.x, d.y, 13, (e) => { if (live(e)) d.pop = true; });
+    }
+    for (const d of o.pads) if (d.pop && !d.done) lilyBurst(g, o, d, p, hit);
+    o.pads = o.pads.filter((d) => !d.done);
+    if ((o.t -= dt) > 0) return;
+    o.t = p.cd;
+    const e = g.randomEnemies(P.x, P.y, 170, 1)[0];
+    const a = e ? Math.atan2(e.y - P.y, e.x - P.x) + rand(-0.5, 0.5) : Math.random() * TAU;
+    const r = e ? Math.min(Math.hypot(e.x - P.x, e.y - P.y) * 0.6, 90) : rand(30, 70);
+    const d = { x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r * 0.8, age: 0 };
+    d.fx = g.playFx('mw_lilypad', d.x, d.y, { life: 600, scale: 14 / across('mw_lilypad') }) || g.addEffect({ type: 'target', x: d.x, y: d.y, R: 12, life: 600 });
+    o.pads.push(d);
+    while (o.pads.filter((q) => !q.done).length > p.max) lilySink(o.pads.find((q) => !q.done)); // the oldest pad sinks
+    o.pads = o.pads.filter((q) => !q.done);
+  },
 };
+function lilySink(d) { d.done = true; if (d.fx) d.fx.age = d.fx.maxLife; }
+function lilyBurst(g, o, d, p, hit) {
+  lilySink(d);
+  if (!g.playFx('mw_lilystomp', d.x, d.y, { scale: p.R / across('mw_lilystomp') })) g.addEffect({ type: 'flashring', x: d.x, y: d.y, R: p.R, life: 0.3, color: '#5cc0a0' });
+  g.enemiesInRadius(d.x, d.y, p.R, (e) => { if (live(e)) o.H(g, e, hit, { knock: 160, fromX: d.x, fromY: d.y, stun: p.stun }); });
+  Audio.play('block');
+}
 // the way the hero faces, or (no foe that way) the nearest foe in reach
 function aimAt(g, R, arc) {
   const P = g.player, a = P.faceAngle;

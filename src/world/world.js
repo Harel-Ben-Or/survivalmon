@@ -7,14 +7,22 @@ import { PC } from '../gfx/assets.js';
 import { SPECIES, LIVE_NEW } from '../content/species.js';
 
 export const TILE = 16;
-export const T = { GRASS: 0, DIRT: 1, FARM: 2, WATER: 3, DARK: 4, STONE: 5, SAND: 6, ASH: 7, GRAVEL: 8, FROST: 9, BLOSSOM: 10 };
+export const T = { GRASS: 0, DIRT: 1, FARM: 2, WATER: 3, DARK: 4, STONE: 5, SAND: 6, ASH: 7, GRAVEL: 8, FROST: 9, BLOSSOM: 10, HOLLOW: 11 };
 // each zone's own ground, laid in patches over the grass
-const ZONE_GROUND = { water: T.SAND, fire: T.ASH, rock: T.GRAVEL, storm: T.FROST, fairy: T.BLOSSOM };
+const ZONE_GROUND = { grass: T.GRASS, water: T.SAND, fire: T.ASH, rock: T.GRAVEL, storm: T.FROST, fairy: T.BLOSSOM, hollow: T.HOLLOW, shore: T.SAND };
+// (1.64, the user: 'each terrain much much more distinct') lands with their own look: their ground covers all
+// of it (green only frays in at the edges), and a skin per tile tells the ground drawing to use the land's own
+// forest floor and ponds (Ember Fields: fallen ember leaves and lava; Windy Highlands: shaded snow and ice).
+// The trees, bushes, rocks, stumps and cottages there are the land's own too (gfx/art.js LAND_ART).
+export const SKIN = { fire: 1, storm: 2, water: 3, rock: 4, grass: 6, fairy: 7, hollow: 8, shore: 9 }; // (1.64) every land now (5 is SKIN_SHORE)
+// (1.64) a beach round a Lakelands pond: plain sand, with the marsh drawn under its corners
+export const SKIN_SHORE = 5;
+const SKIN_IDS = new Set(Object.keys(SKIN));
 export const SOLID = { NONE: 0, WALL: 1, WATER: 2, BORDER: 3 };
 export const CHUNK = 32;            // tiles per chunk side
 const ACTIVE_R = 2;                // chunks kept live around the hero (5 x 5)
 const FLOW = 128;                  // flow field window, tiles per side
-const ZONE_CELL = 44;              // zone cells, tiles
+const ZONE_CELL = 80;              // zone cells, tiles ((1.64) was 44: a straight walk through a land is ~70 tiles, was ~40)
 
 export const BUILDINGS = {
   cottage: { solid: [0, 4, 2, 4], door: [44, 88], sortY: 80, tw: 6, th: 6, sw: 88, sh: 86 },
@@ -22,19 +30,25 @@ export const BUILDINGS = {
   shrine: { solid: [0, 3, 2, 4], door: [36, 88], sortY: 80, tw: 5, th: 6, sw: 72, sh: 80 },
 };
 
-// Six zones. `mons` are the species that mostly live there (a zone can hold more than one, and a
+// Seven zones, two basic mons each. `mons` are the species that mostly live there (a zone can hold more than one, and a
 // species doesn't have to belong to any zone: those turn up anywhere, just more rarely).
 // `native` is the zone's own monster, which joins the Blight everywhere else spawns.
 export const ZONES = {
-  grass: { name: 'Leafy Meadow', mons: ['leafkit'], native: 'thornling', color: '#74c44c', note: 'Leafkit lives here' },
-  water: { name: 'Lakelands', mons: ['puddlit', 'venewt'], native: 'bogcrab', color: '#4aa3df', note: 'Puddlit and Venewt live here' },
-  rock: { name: 'Stony Quarry', mons: ['pebblet', 'ferrit'], native: 'sawbeetle', color: '#b8b0a0', note: 'Pebblet and Ferrit live here' },
-  fire: { name: 'Ember Fields', mons: ['emberpup', 'duskit'], native: 'cinderimp', color: '#e0a060', note: 'Emberpup and Duskit live here' },
-  storm: { name: 'Windy Highlands', mons: ['voltowl', 'snowpip'], native: 'snowgolem', color: '#9ac0d8', note: 'Voltowl and Snowpip live here' },
-  fairy: { name: 'Blossom Glades', mons: ['glimmoth'], native: 'wiltsprite', color: '#f0a8d8', note: 'Glimmoth lives here' },
+  grass: { name: 'Leafy Meadow', mons: ['leafkit'], native: ['thornling', 'burrhare', 'seedspitter'], color: '#74c44c', note: 'Leafkit lives here' },
+  water: { name: 'Lakelands', mons: ['venewt'], native: ['bogcrab', 'miretoad', 'gloomfly'], color: '#4aa3df', note: 'Venewt lives here' }, // (1.64) Puddlit moved to the Seashell Shore
+  rock: { name: 'Stony Quarry', mons: ['pebblet', 'ferrit'], native: ['sawbeetle', 'cragback', 'blastmite'], color: '#b8b0a0', note: 'Pebblet and Ferrit live here' },
+  fire: { name: 'Ember Fields', mons: ['emberpup'], native: ['cinderimp', 'magmaslug', 'ashboar'], color: '#e0a060', note: 'Emberpup lives here' },
+  storm: { name: 'Windy Highlands', mons: ['voltowl', 'snowpip'], native: ['snowgolem', 'frostwing', 'icequill'], color: '#9ac0d8', note: 'Voltowl and Snowpip live here' },
+  fairy: { name: 'Blossom Glades', mons: ['glimmoth'], native: ['wiltsprite', 'thornviper', 'pollenpuff'], color: '#f0a8d8', note: 'Glimmoth lives here' },
+  // (1.64, the user: 'each terrain has 2 dedicated mons... add a terrain if needed') a night-touched land
+  // where the star fell hardest; Duskit moved here from the Ember Fields, Cometail from the Windy Highlands.
+  hollow: { name: 'Twilight Hollow', mons: ['duskit'], native: ['duskwisp', 'glowcap', 'starlurker'], color: '#8a78c8', note: 'Duskit lives here' },
+  // (1.64, the user: 'create another terrain, which is water or sand and water... move the water frog, Puddlit') sand,
+  // turquoise lagoons and palm groves; Puddlit moved here from the Lakelands
+  shore: { name: 'Seashell Shore', mons: ['puddlit'], native: ['sandshark', 'inksquid', 'clampjaw'], color: '#e8c47c', note: 'Puddlit lives here' },
 };
 // where the new basic survivalmons live, once they are live
-const NEW_HOME = { lumilamb: 'grass', drakling: 'fire', psylotl: 'fairy', cometail: 'storm' };
+const NEW_HOME = { lumilamb: 'grass', drakling: 'fire', psylotl: 'fairy', cometail: 'hollow', conchling: 'shore', lilybug: 'water' }; // (1.65) the second wave
 for (const id of LIVE_NEW) {
   const z = ZONES[NEW_HOME[id]]; if (!z) continue;
   z.mons.push(id);
@@ -47,10 +61,12 @@ const ZONE_IDS = Object.keys(ZONES);
 const LOOK = {
   grass: { forest: 0.6, trees: 0.03, ponds: 0.25, house: 0.45, flowers: 14, rocks: 8, nodes: { wood: 2, stone: 1 } },
   water: { forest: 0.68, trees: 0.02, ponds: 1, house: 0.3, flowers: 6, rocks: 6, nodes: { clay: 2, wood: 1 } },
-  rock: { forest: 0.72, trees: 0.008, ponds: 0.05, house: 0.25, flowers: 2, rocks: 34, nodes: { stone: 2, iron: 1 } },
-  fire: { forest: 0.74, trees: 0.015, ponds: 0.05, house: 0.3, flowers: 3, rocks: 16, nodes: { iron: 1, stone: 1, wood: 1 } },
-  storm: { forest: 0.58, trees: 0.02, ponds: 0.15, house: 0.25, flowers: 4, rocks: 14, nodes: { stone: 1, iron: 1, wood: 1 } },
+  rock: { forest: 0.72, trees: 0.008, ponds: 0.05, house: 0.25, flowers: 2, rocks: 10, nodes: { stone: 2, iron: 1 } }, // ((1.64) was 34 pebbles: it has its own blocks and crystals now)
+  fire: { forest: 0.74, trees: 0.03, ponds: 0.35, house: 0.3, flowers: 3, rocks: 16, nodes: { iron: 1, stone: 1, wood: 1 } },
+  storm: { forest: 0.58, trees: 0.03, ponds: 0.3, house: 0.25, flowers: 4, rocks: 14, nodes: { stone: 1, iron: 1, wood: 1 } },
   fairy: { forest: 0.66, trees: 0.04, ponds: 0.3, house: 0.4, flowers: 34, rocks: 4, nodes: { wood: 1, clay: 1 } },
+  hollow: { forest: 0.66, trees: 0.03, ponds: 0.2, house: 0.25, flowers: 10, rocks: 10, nodes: { stone: 1, iron: 1, wood: 1 } },
+  shore: { forest: 0.7, trees: 0.035, ponds: 0.7, house: 0.35, flowers: 0, rocks: 8, nodes: { wood: 1, stone: 1, clay: 1 } },
 };
 
 // The story's first run: the road from the ruins of Brightnest south to Hearthvale's North Gate, a
@@ -144,6 +160,7 @@ export class World {
 
   tileAt(tx, ty) { const c = this.chunkOfTile(tx, ty); return c.tiles[(ty - c.ty0) * CHUNK + (tx - c.tx0)]; }
   solidAt(tx, ty) { const c = this.chunkOfTile(tx, ty); return c.solid[(ty - c.ty0) * CHUNK + (tx - c.tx0)]; }
+  skinAt(tx, ty) { const c = this.chunkOfTile(tx, ty); return c.skin[(ty - c.ty0) * CHUNK + (tx - c.tx0)]; }
 
   // ------------------------------------------------------------ zones
   zoneAt(tx, ty) {
@@ -160,6 +177,23 @@ export class World {
     return zone;
   }
   zoneAtPx(x, y) { return this.zoneAt(Math.floor(x / TILE), Math.floor(y / TILE)); }
+  // (1.64) [about how many tiles (tx, ty) lies inside its zone (0 at the edge, up to 99), the zone on the other side]
+  zoneEdge(tx, ty) {
+    if (this.story) return [99, 'grass'];
+    const dv = Math.hypot(tx - this.center.tx, ty - this.center.ty) - 22; // the village's green ring
+    if (dv < 0) return [0, 'grass'];
+    const ci = Math.floor(tx / ZONE_CELL), cj = Math.floor(ty / ZONE_CELL), cells = [];
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+      const h = ihash(this.seed, i, j);
+      const px = (i + 0.15 + 0.7 * ((h & 1023) / 1023)) * ZONE_CELL, py = (j + 0.15 + 0.7 * (((h >>> 10) & 1023) / 1023)) * ZONE_CELL;
+      cells.push([(tx - px) ** 2 + (ty - py) ** 2, i === 0 && j === 0 ? 'grass' : ZONE_IDS[(h >>> 20) % ZONE_IDS.length]]);
+    }
+    cells.sort((a, b) => a[0] - b[0]);
+    const other = cells.find((c) => c[1] !== cells[0][1]);
+    const e = other ? (Math.sqrt(other[0]) - Math.sqrt(cells[0][0])) / 2 : 99;
+    if (cells[0][1] !== 'grass' && dv < e) return [dv, 'grass'];
+    return [e, other ? other[1] : cells[0][1]];
+  }
 
   // ------------------------------------------------------------ collision
   blocks(tx, ty, flyer) {
@@ -263,7 +297,8 @@ class Chunk {
     this.world = world; this.cx = cx; this.cy = cy;
     this.tx0 = cx * CHUNK; this.ty0 = cy * CHUNK;
     const n = CHUNK * CHUNK;
-    this.tiles = new Uint8Array(n); this.solid = new Uint8Array(n); this.reserved = new Uint8Array(n);
+    this.tiles = new Uint8Array(n); this.solid = new Uint8Array(n); this.reserved = new Uint8Array(n); this.skin = new Uint8Array(n);
+    this.lz = new Uint8Array(n); // (1.64) which zone's look each tile has (its zone, with a wavy line where a land with its own look meets another)
     this.objects = []; this.baked = []; this.shadows = []; this.bakedTall = [];
     this.houses = []; this.nodes = []; this.lights = [];
     this.seed = world.seed;
@@ -300,6 +335,7 @@ class Chunk {
   // a random tile inside the chunk, keeping `m` tiles from its edges
   spot(m = 1) { return [this.tx0 + this.ri(m, CHUNK - 1 - m), this.ty0 + this.ri(m, CHUNK - 1 - m)]; }
   zone(tx, ty) { return this.world.zoneAt(tx, ty); }
+  lookZone(tx, ty) { return this.inb(tx, ty) ? ZONE_IDS[this.lz[this.idx(tx, ty)]] : this.zone(tx, ty); } // (1.64) the land a tile looks like
 
   // ------------------------------------------------------------ generation
   generate() {
@@ -308,13 +344,27 @@ class Chunk {
     const village = this.cx === 0 && this.cy === 0;
     // ground
     for (let ty = this.ty0; ty < this.ty0 + CHUNK; ty++) for (let tx = this.tx0; tx < this.tx0 + CHUNK; tx++) {
-      const z = this.zone(tx, ty), L = LOOK[z];
+      const z0 = this.zone(tx, ty);
+      // (1.64) near a land with its own look, the line between the two lands' looks wanders a few tiles either side
+      let z = z0, d = 99;
+      if (SKIN_IDS.size) {
+        const [e, other] = this.world.zoneEdge(tx, ty);
+        if (e < 8 && (SKIN[z0] || SKIN[other])) {
+          const ez = e + (fbm(tx * 0.11, ty * 0.11, s + 31) - 0.5) * 16;
+          if (ez < 0) { z = other; d = -ez; } else d = ez;
+          if (SKIN[z0] && SKIN[other]) d = 99; // two such lands meet with no green between them
+        }
+      }
+      const L = LOOK[z];
+      this.lz[this.idx(tx, ty)] = ZONE_IDS.indexOf(z);
       let t = T.GRASS;
       const forest = fbm(tx * 0.07, ty * 0.07, s + 5);
       const patch = fbm(tx * 0.09, ty * 0.09, s + 11);
       // the zone's own ground covers much of it (the lakes get theirs as beaches round the water)
-      const own = { rock: 0.44, storm: 0.48, fire: 0.42, fairy: 0.5, water: 0.6 }[z];
-      if (own !== undefined && patch > own) t = ZONE_GROUND[z];
+      const own = { rock: 0.44, storm: 0.48, fire: 0.42, fairy: 0.5, water: 0.6, hollow: 0.44 }[z];
+      if (SKIN[z]) { if (patch + Math.min(d, 8) * 0.06 > 0.55) t = ZONE_GROUND[z]; } // all of it, ragged at the edges
+      else if (own !== undefined && patch > own) t = ZONE_GROUND[z];
+      this.skin[this.idx(tx, ty)] = SKIN[z] || 0;
       if (forest > L.forest) t = T.DARK;
       // winding trails across the land
       const road = fbm(tx * 0.017, ty * 0.017, s + 21);
@@ -439,7 +489,10 @@ class Chunk {
     if (!this.free(tx - 1, ty, B.tw + 2, B.th + 2, 0)) return null;
     const px = tx * TILE, py = ty * TILE;
     const n = this.world.houseCount++;
-    const spr = kind === 'cottage' ? `house_${ihash(this.seed, tx, ty) % 6}` : kind;
+    const hz = this.lookZone(tx + (B.tw >> 1), ty + (B.th >> 1)), hh = ihash(this.seed, tx, ty);
+    // (1.64) each redrawn land has three houses of its own (each also mirrored) and its own shrine
+    const land = { fire: 'ember', storm: 'snow', water: 'lake', rock: 'quarry', grass: 'meadow', fairy: 'glade', hollow: 'dusk', shore: 'shore' }[hz];
+    const spr = kind === 'cottage' ? (land ? `house_${land}_${hh % 6}` : `house_${hh % 6}`) : kind === 'shrine' && land ? `shrine_${land}` : kind;
     const house = {
       id: ihash(this.seed, tx, ty) % 1000000, kind, B, tx, ty, px, py, spr, n,
       doorX: px + B.door[0], doorY: py + B.door[1],
@@ -469,7 +522,7 @@ class Chunk {
     const L = this.look();
     if (this.r() > L.house) return;
     const z = this.zone(this.tx0 + CHUNK / 2, this.ty0 + CHUNK / 2);
-    const kind = z === 'fairy' && this.r() < 0.5 ? 'shrine' : z === 'grass' && this.r() < 0.3 ? 'barn' : 'cottage';
+    const kind = z === 'fairy' && this.r() < 0.5 ? 'shrine' : SKIN[z] && this.r() < 0.3 ? 'shrine' : z === 'grass' && this.r() < 0.3 ? 'barn' : 'cottage';
     const B = BUILDINGS[kind];
     for (let attempt = 0; attempt < 40; attempt++) {
       const tx = this.tx0 + this.ri(2, CHUNK - B.tw - 3), ty = this.ty0 + this.ri(1, CHUNK - B.th - 3);
@@ -510,19 +563,22 @@ class Chunk {
           const d = Math.hypot((x - pcx) * 0.85, y - pcy) / r + (fbm(x * 0.4, y * 0.4, this.seed + 9) - 0.5) * 0.7;
           if (d < 1) water.push([x, y]);
         }
-        for (const [x, y] of water) { this.setTile(x, y, T.WATER); this.solid[this.idx(x, y)] = SOLID.WATER; }
+        // (1.64) a lava pool in the Ember Fields, a frozen pond in the Highlands (you can walk on the ice)
+        const skin = SKIN[this.lookZone(pcx, pcy)] || 0;
+        for (const [x, y] of water) { this.setTile(x, y, T.WATER); this.skin[this.idx(x, y)] = skin; this.solid[this.idx(x, y)] = skin === SKIN.storm ? SOLID.NONE : SOLID.WATER; }
+        // (the Lakelands' ponds stay plain water, with lilies and sand beaches)
         if (this.zone(pcx, pcy) === 'water') {
           for (let y = pcy - R; y <= pcy + R; y++) for (let x = pcx - R; x <= pcx + R; x++) {
             if (!this.inb(x, y) || this.solid[this.idx(x, y)]) continue;
             let near = false;
             for (let j = -2; j <= 2 && !near; j++) for (let i = -2; i <= 2 && !near; i++) near = this.tileAt(x + i, y + j) === T.WATER;
-            if (near) this.setTile(x, y, T.SAND);
+            if (near) { this.setTile(x, y, T.SAND); if (this.skin[this.idx(x, y)]) this.skin[this.idx(x, y)] = SKIN_SHORE; }
           }
         }
         this.reserve(pcx - R, pcy - R, R * 2 + 1, R * 2 + 1);
         for (const [x, y] of water) {
           const inner = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => this.tileAt(x + a, y + b) === T.WATER);
-          if (inner && this.r() < 0.18) { const name = `lily_${this.ri(0, 2)}`; this.baked.push({ pc: PC[name], name, x: x * TILE + this.ri(1, 5), y: y * TILE + this.ri(2, 6) }); }
+          if (inner && (!skin || skin === SKIN.water || skin === SKIN.grass || skin === SKIN.fairy) && this.r() < 0.18) { const name = `lily_${this.ri(0, 2)}`; this.baked.push({ pc: PC[name], name, x: x * TILE + this.ri(1, 5), y: y * TILE + this.ri(2, 6) }); }
         }
         break;
       }
@@ -531,10 +587,14 @@ class Chunk {
 
   treeSprite(tx, ty, z) {
     const dark = this.tileAt(tx, ty) === T.DARK, r = this.r();
-    if (z === 'fire') return r < 0.75 ? `tree_autumn_${this.ri(0, 1)}` : `tree_dark_${this.ri(0, 3)}`;
-    if (z === 'storm') return r < 0.75 ? `pine_${this.ri(0, 1)}` : `tree_dark_${this.ri(0, 3)}`;
-    if (z === 'fairy') return r < 0.65 ? `tree_pink_${this.ri(0, 1)}` : `tree_green_${this.ri(0, 3)}`;
-    if (z === 'rock') return r < 0.6 ? `pine_${this.ri(0, 1)}` : `tree_dark_${this.ri(0, 3)}`;
+    if (z === 'fire') return r < (dark ? 0.5 : 0.4) ? `tree_ember_${this.ri(0, 3)}` : r < 0.8 ? `tree_burnt_${this.ri(0, 3)}` : `tree_autumn_${this.ri(0, 1)}`;
+    if (z === 'storm') return r < 0.65 ? `pine_snow_${this.ri(0, 3)}` : `tree_frost_${this.ri(0, 3)}`;
+    if (z === 'fairy') return r < 0.6 ? `tree_sakura_${this.ri(0, 3)}` : `tree_wisteria_${this.ri(0, 3)}`; // (1.64) weeping cherries and wisterias
+    if (z === 'hollow') return r < 0.65 ? `tree_starlit_${this.ri(0, 3)}` : `shroom_giant_${this.ri(0, 3)}`; // (1.64) starlit trees and giant glowing mushrooms
+    if (z === 'grass') return r < 0.6 ? `tree_oak_${this.ri(0, 3)}` : `tree_poplar_${this.ri(0, 3)}`; // (1.64) great oaks and poplars
+    if (z === 'rock') return r < 0.6 ? `pine_crag_${this.ri(0, 3)}` : `tree_birch_${this.ri(0, 3)}`; // (1.64) crag pines and golden birches
+    if (z === 'water') return r < 0.5 ? `tree_willow_${this.ri(0, 3)}` : `tree_cypress_${this.ri(0, 3)}`; // (1.64) willows and swamp cypresses
+    if (z === 'shore') return r < 0.65 ? `tree_palm_${this.ri(0, 3)}` : `tree_pandan_${this.ri(0, 3)}`; // (1.64) coconut palms and screw pines
     if (dark) return r < 0.25 ? `pine_${this.ri(0, 1)}` : r < 0.35 ? `tree_big_${this.ri(0, 1)}` : `tree_dark_${this.ri(0, 3)}`;
     if (r < 0.08) return `tree_autumn_${this.ri(0, 1)}`;
     if (r < 0.14) return `tree_pink_${this.ri(0, 1)}`;
@@ -552,8 +612,8 @@ class Chunk {
       const k = this.idx(tx, ty);
       if (this.reserved[k] || this.solid[k]) continue;
       const t = this.tiles[k];
-      if (t === T.WATER || t === T.FARM || t === T.STONE || t === T.SAND) continue;
-      const z = this.zone(tx, ty), L = LOOK[z];
+      if (t === T.WATER || t === T.FARM || t === T.STONE || (t === T.SAND && this.skin[k] !== SKIN.water && this.skin[k] !== SKIN.shore)) continue; // (trees grow on the Lakelands' marsh and the shore's sand, not pond beaches)
+      const z = this.lookZone(tx, ty), L = LOOK[z];
       const forest = fbm(tx * 0.07, ty * 0.07, this.seed + 5);
       const p = t === T.DARK ? 0.7 : forest > L.forest - 0.07 ? 0.18 : t === T.DIRT ? L.trees * 0.4 : L.trees;
       if (this.r() > p) continue;
@@ -568,10 +628,11 @@ class Chunk {
 
   placeDecor() {
     const L = this.look();
-    const open = (tx, ty) => { const k = this.idx(tx, ty), t = this.tiles[k]; return (t === T.GRASS || t === T.DARK) && !this.solid[k]; };
+    const open = (tx, ty) => { const k = this.idx(tx, ty), t = this.tiles[k]; return (t === T.GRASS || t === T.DARK || (this.skin[k] && this.skin[k] !== SKIN_SHORE && (t === T.ASH || t === T.FROST || t === T.SAND || t === T.GRAVEL || t === T.BLOSSOM || t === T.HOLLOW))) && !this.solid[k]; };
     for (let i = 0; i < 300; i++) {
       const [tx, ty] = this.spot(0);
-      if (!open(tx, ty)) continue;
+      const k0 = this.idx(tx, ty), t0 = this.tiles[k0];
+      if (!(t0 === T.GRASS || (t0 === T.DARK && (!this.skin[k0] || this.skin[k0] === SKIN.grass))) || this.solid[k0]) continue; // no green tufts on ash, snow or embers
       const name = this.tiles[this.idx(tx, ty)] === T.DARK ? 'tuft_d' : 'tuft';
       this.baked.push({ pc: PC[name], name, x: tx * TILE + this.ri(0, 11), y: ty * TILE + this.ri(0, 12) });
     }
@@ -583,7 +644,7 @@ class Chunk {
         const x = tx + this.ri(-1, 1), y = ty + this.ri(-1, 1);
         if (!this.inb(x, y) || this.solid[this.idx(x, y)]) continue;
         const ft = this.tiles[this.idx(x, y)];
-        if (ft !== T.GRASS && ft !== T.BLOSSOM) continue;
+        if (ft !== T.GRASS && ft !== T.HOLLOW) continue; // ((1.64) none on the glades' petals: their dark leaves read as specks there)
         this.baked.push({ pc: PC[fl], name: fl, x: x * TILE + this.ri(0, 11), y: y * TILE + this.ri(0, 11) });
       }
     }
@@ -595,18 +656,35 @@ class Chunk {
     // bushes (walk-through), big rocks and stumps (solid)
     const z = this.zone(this.tx0 + CHUNK / 2, this.ty0 + CHUNK / 2);
     const rockShare = z === 'rock' ? 0.75 : z === 'storm' ? 0.45 : 0.25, stumpShare = z === 'fire' ? 0.4 : 0.15;
+    // (1.64) the land's own bushes, rocks (and ice) and stumps, by the look of the tile they stand on
+    // (1.64) half the bushes in a redrawn land are its own berry bushes (o.berry: the picture once picked)
+    const OWN = { fire: { bush: 'bush_ember', berry: 'berry_ember', rock: ['rock_lava'], stump: 'stump_ember' },
+      storm: { bush: 'bush_snow', berry: 'berry_snow', rock: ['rock_snow', 'ice'], stump: 'stump_snow' },
+      water: { bush: 'reeds', berry: 'berry_lake', rock: ['rock_wet'], stump: 'stump_moss' },
+      rock: { bush: 'bush_sage', berry: 'berry_quarry', rock: ['rock_block', 'crystal_rock'], stump: 'stump_grey' },
+      grass: { bush: 'fern', berry: 'berry_meadow', rock: ['rock_field', 'haybale'], stump: 'stump_oak' },
+      fairy: { bush: 'rosebush', berry: 'berry_glade', rock: ['rock_fairy', 'toadstool'], stump: 'stump_bloom' },
+      hollow: { bush: 'glowshrooms', berry: 'berry_moon', rock: ['moonstone', 'star_shard'], stump: 'stump_dusk' },
+      shore: { bush: 'dunegrass', berry: 'berry_shore', rock: ['rock_beach', 'seashell'], stump: 'driftwood' } };
     for (let i = 0; i < 34; i++) {
       const [tx, ty] = this.spot(0);
-      const k = this.idx(tx, ty);
+      const k = this.idx(tx, ty), own = OWN[this.lookZone(tx, ty)];
       if (this.reserved[k] || this.solid[k] || this.tiles[k] === T.WATER || this.tiles[k] === T.FARM) continue;
       const r = this.r();
       if (r < 1 - rockShare - stumpShare) {
         if (!open(tx, ty)) continue;
         const x = tx * TILE + 8, y = ty * TILE + 13;
-        this.add({ spr: `bush_${this.ri(0, 1)}`, x, y, sortY: y });
+        if (!own) this.add({ spr: `bush_${this.ri(0, 1)}`, x, y, sortY: y });
+        else {
+          const n = this.ri(0, 3);
+          if (this.r() < 0.5) this.add({ spr: `${own.berry}_${n}`, berry: `${own.berry}_picked_${n}`, x, y, sortY: y });
+          else this.add({ spr: `${own.bush}_${n}`, x, y, sortY: y });
+        }
         this.reserved[k] = 1;
-      } else if (r < 1 - stumpShare) { if (this.prop('rock_big', tx, ty, true)) this.shadows.push({ x: tx * TILE + 8, y: ty * TILE + 13, rx: 9, ry: 3 }); }
-      else this.prop('stump', tx, ty, true);
+      } else if (r < 1 - stumpShare) {
+        const spr = own ? `${own.rock[this.ri(0, own.rock.length - 1)]}_${this.ri(0, 3)}` : 'rock_big';
+        if (this.prop(spr, tx, ty, true)) this.shadows.push({ x: tx * TILE + 8, y: ty * TILE + 13, rx: 9, ry: 3 });
+      } else this.prop(own ? `${own.stump}_${this.ri(0, 3)}` : 'stump', tx, ty, true);
     }
   }
 
@@ -619,7 +697,8 @@ class Chunk {
         const [tx, ty] = this.spot(2);
         if (!this.free(tx, ty, 1, 1, 1) || this.tileAt(tx, ty) === T.WATER) continue;
         if (Math.hypot(tx - vx, ty - vy) < 8) continue;
-        const o = this.prop(SPRITE[kind], tx, ty, false, { node: { kind, t: 0 } });
+        const lz = this.lookZone(tx, ty); // (1.64) a redrawn land has its own mines
+        const o = this.prop(SKIN[lz] ? `${SPRITE[kind]}_${lz}` : SPRITE[kind], tx, ty, false, { node: { kind, t: 0 } });
         if (o) { this.nodes.push(o); placed++; }
       }
     }

@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-floeshell 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 1.png",
+   "frame": {
+    "x": 238,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 2.png",
+   "frame": {
+    "x": 476,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 3.png",
+   "frame": {
+    "x": 714,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 4.png",
+   "frame": {
+    "x": 0,
+    "y": 214,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 5.png",
+   "frame": {
+    "x": 238,
+    "y": 214,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 6.png",
+   "frame": {
+    "x": 476,
+    "y": 214,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 7.png",
+   "frame": {
+    "x": 714,
+    "y": 214,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 8.png",
+   "frame": {
+    "x": 0,
+    "y": 428,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 9.png",
+   "frame": {
+    "x": 238,
+    "y": 428,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 10.png",
+   "frame": {
+    "x": 476,
+    "y": 428,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 11.png",
+   "frame": {
+    "x": 714,
+    "y": 428,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 12.png",
+   "frame": {
+    "x": 0,
+    "y": 642,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 13.png",
+   "frame": {
+    "x": 238,
+    "y": 642,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-floeshell 14.png",
+   "frame": {
+    "x": 476,
+    "y": 642,
+    "w": 238,
+    "h": 214
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 214
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 214
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4953271028037383
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-floeshell.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 952,
+   "h": 856
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 119,
+   "y": 106
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-floeshell",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

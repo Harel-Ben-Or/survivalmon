@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-lilyhorn 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 1.png",
+   "frame": {
+    "x": 244,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 2.png",
+   "frame": {
+    "x": 488,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 3.png",
+   "frame": {
+    "x": 732,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 4.png",
+   "frame": {
+    "x": 0,
+    "y": 226,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 5.png",
+   "frame": {
+    "x": 244,
+    "y": 226,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 6.png",
+   "frame": {
+    "x": 488,
+    "y": 226,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 7.png",
+   "frame": {
+    "x": 732,
+    "y": 226,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 8.png",
+   "frame": {
+    "x": 0,
+    "y": 452,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 9.png",
+   "frame": {
+    "x": 244,
+    "y": 452,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 10.png",
+   "frame": {
+    "x": 488,
+    "y": 452,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 11.png",
+   "frame": {
+    "x": 732,
+    "y": 452,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 12.png",
+   "frame": {
+    "x": 0,
+    "y": 678,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 13.png",
+   "frame": {
+    "x": 244,
+    "y": 678,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lilyhorn 14.png",
+   "frame": {
+    "x": 488,
+    "y": 678,
+    "w": 244,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 226
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6371681415929203
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-lilyhorn.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 976,
+   "h": 904
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 122,
+   "y": 144
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-lilyhorn",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

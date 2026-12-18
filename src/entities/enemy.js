@@ -17,8 +17,8 @@ const COLORS = {
   slime: ['#6fd16a', '#3e9a46'], slime_blue: ['#5ab0f0', '#3a78c0'], slime_red: ['#f06a5a', '#ffd84a'], bat: ['#7a4fb0', '#9a6ad0'],
   shroom: ['#e0483e', '#f2e2c4'], shroom_blue: ['#4a7ad8', '#f2e2c4'], wisp: ['#cfeaff', '#8fb8e8'], beetle: ['#2f7f9f', '#6fc4e0'],
   wolf: ['#8d8fa6', '#5d5f78'], spore: ['#b07ad8', '#e6c8ff'], imp: ['#d84a3a', '#7a2a3a'], golem: ['#9a948a', '#6cc24e'],
-  snowgolem: ['#e8f4ff', '#2a1a30'], sawbeetle: ['#b08a50', '#c0304a'], cinderimp: ['#ff7a3a', '#2a1a20'], wiltsprite: ['#7a5a8a', '#c0304a'],
-  thornling: ['#4a3a30', '#c0304a'], bogcrab: ['#3a3a4a', '#c0304a'], poacher: ['#8a6a4a', '#d8c8a0'], slinger: ['#4a6a3a', '#d8c8a0'], drone: ['#9aa0aa', '#ff4a4a'],
+  snowgolem: ['#e8f4ff', '#2a1a30'], sawbeetle: ['#b08a50', '#c0304a'], cinderimp: ['#ff7a3a', '#2a1a20'], magmaslug: ['#ff7a2a', '#2a1a20'], ashboar: ['#3a3030', '#ff8a3a'], frostwing: ['#a8dcf0', '#2a1a30'], icequill: ['#bfe8ff', '#2a2a40'], wiltsprite: ['#7a5a8a', '#c0304a'], duskwisp: ['#3a2c5c', '#c0304a'], burrhare: ['#2a2238', '#8ac04a'], seedspitter: ['#2a2238', '#e06a3a'], thornviper: ['#2a2238', '#e070a0'], pollenpuff: ['#2a2238', '#ff70c0'], glowcap: ['#2a2a5a', '#5ae0f0'], starlurker: ['#2a2238', '#ffe08a'], sandshark: ['#2a2238', '#e0e0e8'], inksquid: ['#2a1a30', '#ff5a6a'], clampjaw: ['#2a2238', '#f0a0c0'],
+  thornling: ['#4a3a30', '#c0304a'], bogcrab: ['#3a3a4a', '#c0304a'], miretoad: ['#2a2238', '#5ad8c0'], gloomfly: ['#2a2238', '#6aa8a0'], cragback: ['#5a5a60', '#c0304a'], blastmite: ['#5a5a60', '#b060ff'], poacher: ['#8a6a4a', '#d8c8a0'], slinger: ['#4a6a3a', '#d8c8a0'], drone: ['#9aa0aa', '#ff4a4a'],
 };
 // Survivalmons take this share of a monster's damage (they fight up close; the hero can dodge)
 const PET_HIT = 0.5;

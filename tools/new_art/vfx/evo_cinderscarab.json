@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-cinderscarab 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 1.png",
+   "frame": {
+    "x": 152,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 2.png",
+   "frame": {
+    "x": 304,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 3.png",
+   "frame": {
+    "x": 456,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 4.png",
+   "frame": {
+    "x": 0,
+    "y": 123,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 5.png",
+   "frame": {
+    "x": 152,
+    "y": 123,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 6.png",
+   "frame": {
+    "x": 304,
+    "y": 123,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 7.png",
+   "frame": {
+    "x": 456,
+    "y": 123,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 8.png",
+   "frame": {
+    "x": 0,
+    "y": 246,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 9.png",
+   "frame": {
+    "x": 152,
+    "y": 246,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 10.png",
+   "frame": {
+    "x": 304,
+    "y": 246,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 11.png",
+   "frame": {
+    "x": 456,
+    "y": 246,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 12.png",
+   "frame": {
+    "x": 0,
+    "y": 369,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 13.png",
+   "frame": {
+    "x": 152,
+    "y": 369,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cinderscarab 14.png",
+   "frame": {
+    "x": 304,
+    "y": 369,
+    "w": 152,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 123
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6016260162601627
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-cinderscarab.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 608,
+   "h": 492
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 76,
+   "y": 74
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-cinderscarab",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

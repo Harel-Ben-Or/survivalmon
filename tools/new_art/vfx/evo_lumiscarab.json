@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-lumiscarab 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 1.png",
+   "frame": {
+    "x": 238,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 2.png",
+   "frame": {
+    "x": 476,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 3.png",
+   "frame": {
+    "x": 714,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 4.png",
+   "frame": {
+    "x": 0,
+    "y": 198,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 5.png",
+   "frame": {
+    "x": 238,
+    "y": 198,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 6.png",
+   "frame": {
+    "x": 476,
+    "y": 198,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 7.png",
+   "frame": {
+    "x": 714,
+    "y": 198,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 8.png",
+   "frame": {
+    "x": 0,
+    "y": 396,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 9.png",
+   "frame": {
+    "x": 238,
+    "y": 396,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 10.png",
+   "frame": {
+    "x": 476,
+    "y": 396,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 11.png",
+   "frame": {
+    "x": 714,
+    "y": 396,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 12.png",
+   "frame": {
+    "x": 0,
+    "y": 594,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 13.png",
+   "frame": {
+    "x": 238,
+    "y": 594,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-lumiscarab 14.png",
+   "frame": {
+    "x": 476,
+    "y": 594,
+    "w": 238,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 238,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 238,
+    "h": 198
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5404040404040404
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-lumiscarab.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 952,
+   "h": 792
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 119,
+   "y": 107
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-lumiscarab",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

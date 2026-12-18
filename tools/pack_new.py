@@ -18,6 +18,8 @@ SRC = os.path.join(ROOT, 'tools', 'new_art')
 W = 1024
 js = open(os.path.join(ROOT, 'src', 'content', 'species_new.js'), encoding='utf-8').read()
 ids = list(json.loads(re.search(r'export const NEW_MOTION = (\{.*?\});', js).group(1)))
+w2 = open(os.path.join(ROOT, 'src', 'content', 'species_wave2.js'), encoding='utf-8').read()   # (Dec 18) Conchling's and Lilybug's families
+ids += [i for i in json.loads(re.search(r'export const W2_MOTION = (\{.*?\});', w2).group(1)) if i not in ids]
 
 tiles = []   # (group, id, picture, extra)
 for i in ids:

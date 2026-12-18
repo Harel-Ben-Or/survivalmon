@@ -60,6 +60,8 @@ export const MON_SHEET = {
   drakling: { as: 90, rg: 0.5, cc: 6, cap: 60, cd: 165, ar: 10, arG: 2.2 },
   psylotl: { as: 110, rg: 0.2, cc: 6, cap: 60, cd: 160, ar: 3, arG: 0.7 },
   cometail: { as: 95, rg: 0.3, cc: 5, cap: 55, cd: 160, ar: 5, arG: 1.0 },
+  conchling: { as: 90, rg: 0.5, cc: 4, cap: 45, cd: 150, ar: 14, arG: 2.8 }, // (1.65) a tough, slow guard in its shell
+  lilybug: { as: 95, rg: 0.4, cc: 5, cap: 50, cd: 155, ar: 9, arG: 1.8 },
 };
 const AVG_SHEET = { as: 100, rg: 0.35, cc: 6, cap: 55, cd: 155, ar: 6, arG: 1.3 };
 // a mon's sheet: its line's, or the average of its two parents' (lines = SPECIES[id].lines)

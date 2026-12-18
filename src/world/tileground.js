@@ -8,7 +8,14 @@ import { T, TILE } from './world.js';
 const CH = 16;                 // tiles per chunk side
 const MAX_CHUNKS = 36;
 // Draw order: later terrains sit on top where two meet.
-const ORDER = [['dark', T.DARK], ['farm', T.FARM], ['sand', T.SAND], ['ash', T.ASH], ['gravel', T.GRAVEL], ['frost', T.FROST], ['blossom', T.BLOSSOM], ['dirt', T.DIRT], ['stone', T.STONE], ['water', T.WATER]];
+// (1.64) A third entry is a skin (world.js SKIN): that land's own forest floor and ponds (fire: fallen ember
+// leaves and lava, storm: shaded snow and ice), drawn instead of the usual ones for tiles with that skin;
+// the Lakelands' marsh and the Quarry's slate are their sand and gravel, with their own forest floors.
+const ORDER = [['dark', T.DARK, 0], ['emberwood', T.DARK, 1], ['snowwood', T.DARK, 2], ['swampwood', T.DARK, 3], ['scree', T.DARK, 4], ['leafwood', T.DARK, 6], ['glademoss', T.DARK, 7], ['nightmoss', T.DARK, 8], ['palmwood', T.DARK, 9], ['farm', T.FARM],
+  ['sand', T.SAND, 0], ['marsh', T.SAND, 3], ['beachsand', T.SAND, 9], ['ash', T.ASH], ['gravel', T.GRAVEL, 0], ['slate', T.GRAVEL, 4], ['frost', T.FROST],
+  ['blossom', T.BLOSSOM], ['hollow', T.HOLLOW], ['dirt', T.DIRT], ['stone', T.STONE], ['water', T.WATER, 0], ['lava', T.WATER, 1], ['ice', T.WATER, 2], ['lagoon', T.WATER, 9]];
+// (1.64) the ground a skinned land lays under everything that isn't grass (where the drawn edges leave gaps)
+const BASE = { 1: 'ash', 2: 'frost', 3: 'marsh', 4: 'slate', 5: 'marsh', 7: 'blossom', 8: 'hollow', 9: 'beachsand' }; // (5: a Lakelands beach; the meadow's is the grass)
 
 function loadImage(src) {
   const lp = (window.__loadProgress ||= { total: 0, done: 0 }); // counted for the loading screen
@@ -43,6 +50,8 @@ export class TileGround {
     this.cfg = cfg; this.sheets = sheets; this.grass = grass;
     this.ts = cfg.size; // native tile size
     this.cache = new Map();
+    // which skins have their own ground here (a tile whose skin has none is drawn the usual way)
+    this.hasSkin = new Set(ORDER.filter(([k, , sk]) => sk && cfg.sets[k]).map(([, t, sk]) => `${t}:${sk}`));
   }
   attach(world) { this.world = world; this.cache.clear(); }
 
@@ -66,14 +75,26 @@ export class TileGround {
     // 1) uniform grass everywhere
     const [gx, gy] = this.cfg.grass;
     for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) g.drawImage(this.grass, gx, gy, ts, ts, x * ts, y * ts, ts, ts);
-    // 2) terrain overlays on the dual grid
     const at = (x, y) => w.tileAt(x, y);
-    for (const [key, type] of ORDER) {
+    const sk = w.skinAt ? (x, y) => w.skinAt(x, y) : () => 0; // (the town has no skins)
+    // 1b) (1.64) a land with its own look: its ground under every corner where none of the 4 tiles is grass
+    for (let vy = 0; vy <= CH; vy++) for (let vx = 0; vx <= CH; vx++) {
+      const X = tx0 + vx, Y = ty0 + vy, s = sk(X, Y), key = BASE[s];
+      if (!key || !this.cfg.sets[key]) continue;
+      if (at(X - 1, Y - 1) === T.GRASS || at(X, Y - 1) === T.GRASS || at(X - 1, Y) === T.GRASS || at(X, Y) === T.GRASS) continue;
+      if (!sk(X - 1, Y - 1) || !sk(X, Y - 1) || !sk(X - 1, Y)) continue; // (where two such lands meet, either ground will do)
+      const p = this.cfg.sets[key].tiles[15];
+      g.drawImage(this.sheets[key], p[0], p[1], ts, ts, vx * ts - ts / 2, vy * ts - ts / 2, ts, ts);
+    }
+    // 2) terrain overlays on the dual grid
+    for (const [key, type, skin] of ORDER) {
       if (!this.cfg.sets[key]) continue; // an older tiles.json without this ground
       const lut = this.cfg.sets[key].tiles, img = this.sheets[key];
+      const is = skin === undefined ? (x, y) => at(x, y) === type
+        : (x, y) => { if (at(x, y) !== type) return false; const s = sk(x, y); return (this.hasSkin.has(`${type}:${s}`) ? s : 0) === skin; };
       for (let vy = 0; vy <= CH; vy++) for (let vx = 0; vx <= CH; vx++) {
         const X = tx0 + vx, Y = ty0 + vy;
-        const m = (at(X - 1, Y - 1) === type) * 8 + (at(X, Y - 1) === type) * 4 + (at(X - 1, Y) === type) * 2 + (at(X, Y) === type) * 1;
+        const m = is(X - 1, Y - 1) * 8 + is(X, Y - 1) * 4 + is(X - 1, Y) * 2 + is(X, Y) * 1;
         if (!m) continue;
         const p = lut[m];
         if (!p) continue;

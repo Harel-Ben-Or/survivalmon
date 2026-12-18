@@ -41,6 +41,31 @@ export const ENEMIES = {
   cinderimp: { name: 'Cinder Imp', hp: 18, speed: 38, dmg: 7, xp: 3, r: 6, anim: 5, behavior: 'ranged', proj: 'p_imp_fire', range: 125, fireCd: 2.9, projDmg: 7, flying: true },
   snowgolem: { name: 'Snow Golem', hp: 44, speed: 20, dmg: 10, xp: 5, r: 9, anim: 3, behavior: 'tank', knockRes: 0.8 },
   wiltsprite: { name: 'Wilted Sprite', hp: 14, speed: 40, dmg: 5, xp: 2, r: 5, anim: 8, behavior: 'ranged', proj: 'p_spore', range: 110, fireCd: 3.0, projDmg: 5, flying: true },
+  // (1.64) two more for each redrawn land: the Ember Fields' Magma Slug (crawls up and bursts in a splash of lava)
+  // and Ash Boar (charges), the Windy Highlands' Frostwing (flies over everything) and Icequill (shoots ice quills)
+  magmaslug: { name: 'Magma Slug', hp: 22, speed: 30, dmg: 7, xp: 3, r: 7, anim: 6, behavior: 'bloater', boomR: 30, boomDmg: 15 },
+  ashboar: { name: 'Ash Boar', hp: 30, speed: 34, dmg: 9, xp: 3, r: 7, anim: 8, behavior: 'charger' },
+  frostwing: { name: 'Frostwing', hp: 16, speed: 50, dmg: 7, xp: 3, r: 6, anim: 10, behavior: 'flyer' },
+  icequill: { name: 'Icequill', hp: 24, speed: 26, dmg: 7, xp: 3, r: 7, anim: 6, behavior: 'ranged', proj: 'p_ice', range: 120, fireCd: 2.8, projDmg: 7 },
+  // (1.64) the Lakelands' Mire Toad (spits ink-water) and Gloomfly (flies over everything), the Stony Quarry's
+  // Cragback (stone-plated, hard to push back) and Blast Mite (crawls up and bursts in a shower of crystal)
+  miretoad: { name: 'Mire Toad', hp: 24, speed: 24, dmg: 7, xp: 3, r: 7, anim: 6, behavior: 'ranged', proj: 'p_bubble', range: 115, fireCd: 2.9, projDmg: 7 },
+  gloomfly: { name: 'Gloomfly', hp: 16, speed: 52, dmg: 7, xp: 3, r: 6, anim: 10, behavior: 'flyer' },
+  cragback: { name: 'Cragback', hp: 46, speed: 20, dmg: 10, xp: 5, r: 9, anim: 3, behavior: 'tank', knockRes: 0.8 },
+  blastmite: { name: 'Blast Mite', hp: 20, speed: 32, dmg: 7, xp: 3, r: 6, anim: 6, behavior: 'bloater', boomR: 30, boomDmg: 15 },
+  // (1.64) the Twilight Hollow's: a wisp the fallen star left behind; it flies straight over trees to reach you
+  // (1.64) the meadow's, the glades' and the hollow's own monsters
+  burrhare: { name: 'Burr Hare', hp: 20, speed: 36, dmg: 8, xp: 3, r: 6, anim: 9, behavior: 'charger' },
+  seedspitter: { name: 'Seed Spitter', hp: 22, speed: 22, dmg: 6, xp: 3, r: 7, anim: 5, behavior: 'ranged', proj: 'p_leaf', range: 115, fireCd: 2.8, projDmg: 6 },
+  thornviper: { name: 'Thorn Viper', hp: 24, speed: 30, dmg: 9, xp: 3, r: 7, anim: 6, behavior: 'charger' },
+  pollenpuff: { name: 'Pollen Puff', hp: 20, speed: 32, dmg: 6, xp: 3, r: 6, anim: 6, behavior: 'bloater', boomR: 32, boomDmg: 14 },
+  glowcap: { name: 'Glowcap', hp: 46, speed: 20, dmg: 10, xp: 5, r: 8, anim: 3, behavior: 'tank', knockRes: 0.8 },
+  starlurker: { name: 'Star Lurker', hp: 24, speed: 24, dmg: 7, xp: 3, r: 7, anim: 5, behavior: 'ranged', proj: 'p_dark_orb', range: 120, fireCd: 2.9, projDmg: 7 },
+  duskwisp: { name: 'Dusk Wisp', hp: 20, speed: 36, dmg: 8, xp: 3, r: 6, anim: 8, behavior: 'flyer' },
+  // (1.64) the Seashell Shore's own monsters
+  sandshark: { name: 'Sand Shark', hp: 24, speed: 34, dmg: 9, xp: 3, r: 7, anim: 8, behavior: 'charger' },
+  inksquid: { name: 'Ink Squid', hp: 22, speed: 22, dmg: 6, xp: 3, r: 7, anim: 5, behavior: 'ranged', proj: 'p_dark_orb', range: 120, fireCd: 2.8, projDmg: 7 },
+  clampjaw: { name: 'Clampjaw', hp: 48, speed: 18, dmg: 10, xp: 5, r: 8, anim: 3, behavior: 'tank', knockRes: 0.8 },
   // ---- night creatures: Blight that hides from the sun. They only come out after dark (Director:
   // Moonfang packs from dusk, Nightshade Witches once it's properly dark), and light hurts them
   // (Combat.lightHurt): whatever daylight is left, the hero's lantern, lightning and Fairy attacks.

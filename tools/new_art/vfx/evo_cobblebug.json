@@ -1,0 +1,391 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-cobblebug 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 1.png",
+   "frame": {
+    "x": 210,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 2.png",
+   "frame": {
+    "x": 420,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 3.png",
+   "frame": {
+    "x": 630,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 4.png",
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 5.png",
+   "frame": {
+    "x": 210,
+    "y": 160,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 6.png",
+   "frame": {
+    "x": 420,
+    "y": 160,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 7.png",
+   "frame": {
+    "x": 630,
+    "y": 160,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 8.png",
+   "frame": {
+    "x": 0,
+    "y": 320,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 9.png",
+   "frame": {
+    "x": 210,
+    "y": 320,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 10.png",
+   "frame": {
+    "x": 420,
+    "y": 320,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 11.png",
+   "frame": {
+    "x": 630,
+    "y": 320,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 12.png",
+   "frame": {
+    "x": 0,
+    "y": 480,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-cobblebug 13.png",
+   "frame": {
+    "x": 210,
+    "y": 480,
+    "w": 210,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 210,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 210,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-cobblebug.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 840,
+   "h": 640
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 105,
+   "y": 80
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-cobblebug",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ]
+ }
+}

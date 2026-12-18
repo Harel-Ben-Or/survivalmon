@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-nacrewing 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 1.png",
+   "frame": {
+    "x": 242,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 2.png",
+   "frame": {
+    "x": 484,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 3.png",
+   "frame": {
+    "x": 726,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 4.png",
+   "frame": {
+    "x": 0,
+    "y": 184,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 5.png",
+   "frame": {
+    "x": 242,
+    "y": 184,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 6.png",
+   "frame": {
+    "x": 484,
+    "y": 184,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 7.png",
+   "frame": {
+    "x": 726,
+    "y": 184,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 8.png",
+   "frame": {
+    "x": 0,
+    "y": 368,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 9.png",
+   "frame": {
+    "x": 242,
+    "y": 368,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 10.png",
+   "frame": {
+    "x": 484,
+    "y": 368,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 11.png",
+   "frame": {
+    "x": 726,
+    "y": 368,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 12.png",
+   "frame": {
+    "x": 0,
+    "y": 552,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 13.png",
+   "frame": {
+    "x": 242,
+    "y": 552,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nacrewing 14.png",
+   "frame": {
+    "x": 484,
+    "y": 552,
+    "w": 242,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-nacrewing.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 968,
+   "h": 736
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 121,
+   "y": 92
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-nacrewing",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

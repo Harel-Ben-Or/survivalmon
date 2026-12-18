@@ -457,10 +457,15 @@ export class UI {
       const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
       const zc = {}; for (const [k, z] of Object.entries(ZONES)) zc[k] = hex(z.color);
       const fixed = { [T.DIRT]: hex('#e3c48c'), [T.FARM]: hex('#8a5a36'), [T.WATER]: hex('#3d8fd0'), [T.STONE]: hex('#cfc8b8'),
-        [T.SAND]: hex('#f0dca0'), [T.ASH]: hex('#4a4446'), [T.GRAVEL]: hex('#9c988e'), [T.FROST]: hex('#e2f0f8'), [T.BLOSSOM]: hex('#f4b4d4') };
+        [T.SAND]: hex('#f0dca0'), [T.ASH]: hex('#4a4446'), [T.GRAVEL]: hex('#9c988e'), [T.FROST]: hex('#e2f0f8'), [T.BLOSSOM]: hex('#f4b4d4'), [T.HOLLOW]: hex('#7e6cb4') };
+      const skinCol = { [`${T.WATER}:1`]: hex('#f06a1e'), [`${T.WATER}:2`]: hex('#a8dcf0'), [`${T.DARK}:1`]: hex('#8a3a1c'), [`${T.DARK}:2`]: hex('#7a9aae'),
+        [`${T.SAND}:3`]: hex('#2f7468'), [`${T.DARK}:3`]: hex('#22483a'), [`${T.GRAVEL}:4`]: hex('#cfc3a8'), [`${T.DARK}:4`]: hex('#5c5e60'),
+        [`${T.DARK}:6`]: hex('#2e6a24'), [`${T.DARK}:7`]: hex('#4a2c40'), [`${T.DARK}:8`]: hex('#1e2c5a'),
+        [`${T.WATER}:9`]: hex('#3ad8cc'), [`${T.SAND}:9`]: hex('#f2d48e'), [`${T.DARK}:9`]: hex('#b8903e') };
       for (let y = 0; y < R * 2; y++) for (let x = 0; x < R * 2; x++) {
         const tx = ptx - R + x, ty = pty - R + y, t = W.tileAt(tx, ty);
-        let c = fixed[t];
+        const sk = W.skinAt ? W.skinAt(tx, ty) : 0; // (1.64) lava, ice and each land's own forest floor
+        let c = (sk && skinCol[`${t}:${sk}`]) || fixed[t];
         if (!c) { const z = zc[W.zoneAt(tx, ty)]; c = t === T.DARK ? [z[0] * 0.62, z[1] * 0.62, z[2] * 0.62] : z; }
         const i = (y * R * 2 + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
       }

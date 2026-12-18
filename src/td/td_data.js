@@ -113,6 +113,8 @@ export const BASIC_TD = {
   drakling: { knock: 10 },
   psylotl: { daze: 0.35 },
   cometail: { star: 0.25 },
+  conchling: { chill: 1 }, // (1.65)
+  lilybug: { knock: 10, root: 0.15 },
 };
 
 // (1.48) What a support gives the towers on the 8 spots around it, by its level 1 breed (or the basic mon), as its
@@ -127,6 +129,7 @@ export const TD_GIFT = {
   petalwisp: { haste: 0.2, root: 0.12 }, sunpetal: { haste: 0.3, reach: 8 }, zenbun: { haste: 0.2, daze: 0.12 },
   starbud: { haste: 0.2, star: 5 }, mistmoth: { haste: 0.2 }, chromoth: { big: 0.3, berry: 1 }, halomoth: { haste: 0.3, berry: 1 },
   wishmoth: { haste: 0.2, wave: 10 }, haloram: { haste: 0.4 }, dozelamb: { haste: 0.2 }, twinklemoth: { anyBerry: 1 },
+  dunebun: { haste: 0.2, reach: 6 }, shellamb: { haste: 0.1 }, lanternlamb: { haste: 0.1 }, // (1.65) the second wave's supports
 };
 // (1.48) Each attack kind's damage on the board (bots: auras and lobbers did ~4x what rollers and zappers did; the road
 // walks every creature through an area). Set from the bench (mockups/td2/bench.mjs search).

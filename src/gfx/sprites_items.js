@@ -81,6 +81,8 @@ export const ICONS = {
   stone_light() { return stone('#f2d25c', '#fff8d0', '#a8862a'); },
   stone_dragon() { return stone('#d0454c', '#ffb0a0', '#7a1a24'); },
   stone_mind() { return stone('#d870d8', '#ffd0fa', '#8a2a90'); },
+  stone_sand() { return stone('#d8aa66', '#fff0c8', '#8a6230'); }, // (1.65) the Dune Stone
+  stone_bug() { return stone('#5cc0a0', '#d8fff0', '#24705a'); }, // (1.65) the Beetle Stone
   stone_cosmic() { return stone('#4a58c8', '#c0c8ff', '#1e2470'); },
 
   // ---------------- misc

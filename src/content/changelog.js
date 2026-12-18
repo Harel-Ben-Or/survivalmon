@@ -8,6 +8,21 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.64', date: '18 Dec 2026',
+    notes: [
+      { h: '🗺️ Every land redrawn', img: 'assets/news/lands.png', t: "Each land in the wild now looks like its own place: its own ground and forest floor, its own trees, bushes, rocks, houses, shrines and mines, and berry bushes that turn bare once you pick them. The Ember Fields have lava pools you can't cross, the Windy Highlands have frozen ponds you can walk over, and the Lakelands' ponds have sandy beaches." },
+      { h: '🏝️ Two new lands', t: "The Twilight Hollow is a night land of giant glowing mushrooms, where the star fell hardest. Duskit (from the Ember Fields) and Cometail (from the Windy Highlands) live there now. The Seashell Shore has sand, palm groves and turquoise lagoons, and Puddlit has moved there from the Lakelands." },
+      { h: '👾 18 new monsters', t: "Every land now has three monsters of its own that come at you while you're there: Magma Slugs and Ash Boars in the Ember Fields, Frostwings and Icequills in the Windy Highlands, Mire Toads and Gloomflies in the Lakelands, Cragbacks and Blast Mites in the Stony Quarry, Burr Hares and Seed Spitters in the Leafy Meadow, Thorn Vipers and Pollen Puffs in the Blossom Glades, Dusk Wisps, Glowcaps and Star Lurkers in the Twilight Hollow, and Sand Sharks, Ink Squids and Clampjaws on the Seashell Shore. The Snow Golem and the Saw Beetle were redrawn. Beat one to learn how to fight it in the Survilection." },
+      { h: '📏 Bigger lands', t: "Every land is bigger now: walking straight through one takes about 75% longer, so you spend longer in each land before the next one begins." },
+      { h: '🐚 Two new survivalmons: Conchling and Lilybug', img: 'assets/news/new_two.png', t: "Meet Conchling (Sand), a hermit crab that lives on the Seashell Shore, and Lilybug (Bug), a beetle with a lily-pad shell that lives in the Lakelands. Conchling hurts every foe close to it and slows them. Lilybug leaps at foes and slams down, hurting the foes around it and throwing them back." },
+      { h: '🥚 93 new breeds and evolutions', t: "Conchling and Lilybug breed with every basic mon and with each other, and every new breed evolves twice: 31 new level 1 breeds, each with its own egg, and 31 level 2 and 31 level 3 breeds. Every one has its own animations, and there are 62 new attack effects between them. The Survilection now holds 424 survivalmons." },
+      { h: 'Two new evolution stones', icons: ['stone_sand', 'stone_bug'], t: "The Dune Stone and the Beetle Stone evolve the new breeds. They drop the same way as the other stones." },
+      { h: 'Two new weapons to learn', t: "Conchling teaches your hero the Sand Twister: sand twisters that wander among the foes, hurting and slowing them. Lilybug teaches Lily Pads: pads that lie on the ground like mines and burst when a foe steps on one, throwing the foes around it back." },
+      '12 new achievement cards: 6 for Conchling and 6 for Lilybug',
+      'Conchling and Lilybug can join you in Tower Defense too',
+    ],
+  },
+  {
     v: '1.63', date: '18 Dec 2026',
     notes: [
       { h: '🔍 A bigger Tower Defense board', t: "On a wide phone your 5 mons now sit in a column on the left, and the speed and Go buttons on the right, so the board takes up most of the screen. Pinch with two fingers to zoom in on the board, up to 3 times, and see the spots up close. Drag the grass to look around, and double-tap it to zoom in there or back out to the whole board. On a computer, the mouse wheel zooms." },

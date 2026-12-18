@@ -97,6 +97,15 @@ export const RunSave = {
     // the hero
     const Q = s.P;
     P.x = Q.x; P.y = Q.y;
+    // (1.64) the lands were redrawn and made bigger, so a run left in an older version comes back on a new map: if
+    // the hero would stand in a tree, a rock or water, step to the nearest open ground
+    if (g.world && !g.world.walkable(P.x, P.y)) {
+      find: for (let r = 1; r <= 40; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        const x = Q.x + i * 16, y = Q.y + j * 16;
+        if (g.world.walkable(x, y)) { P.x = x; P.y = y; break find; }
+      }
+    }
     for (const k of ['level', 'xp', 'xpNext', 'pendingLevels', 'bonusPicks', 'skillPicks', 'teamPicks', 'houseBonus', 'evolvePicks', 'kills', 'shards', 'berries', 'teamNext', 'teamLevel', 'rerolls']) if (Q[k] != null) P[k] = Q[k];
     P.coins = Q.coins || 0; P.spirit = Q.spirit || 0; P.mats = { ...P.mats, ...(Q.mats || {}) };
     P.caught = Q.caught || []; P.caughtMons = Q.caughtMons || []; P.reviveUsed = !!Q.reviveUsed;

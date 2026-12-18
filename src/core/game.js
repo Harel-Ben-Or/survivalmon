@@ -625,8 +625,9 @@ export class Game {
 
     // berry bushes drop berries the first time you brush past them
     for (const o of this.world.objects) {
-      if (o.spr !== 'bush_1' || Math.abs(o.x - P.x) > 12 || Math.abs(o.y - 4 - P.y) > 10) continue;
-      o.spr = 'bush_0';
+      const picked = o.berry || (o.spr === 'bush_1' && 'bush_0'); // (1.64) a redrawn land's berry bush knows its picked picture
+      if (!picked || Math.abs(o.x - P.x) > 12 || Math.abs(o.y - 4 - P.y) > 10) continue;
+      o.spr = picked; o.berry = null;
       for (let i = 0; i < 2; i++) this.spawnPickup('berry', o.x + rand(-6, 6), o.y + 4);
       Audio.play('open');
     }

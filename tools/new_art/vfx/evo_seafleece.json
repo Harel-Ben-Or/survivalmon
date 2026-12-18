@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-seafleece 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 1.png",
+   "frame": {
+    "x": 235,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 2.png",
+   "frame": {
+    "x": 470,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 3.png",
+   "frame": {
+    "x": 705,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 4.png",
+   "frame": {
+    "x": 0,
+    "y": 180,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 5.png",
+   "frame": {
+    "x": 235,
+    "y": 180,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 6.png",
+   "frame": {
+    "x": 470,
+    "y": 180,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 7.png",
+   "frame": {
+    "x": 705,
+    "y": 180,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 8.png",
+   "frame": {
+    "x": 0,
+    "y": 360,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 9.png",
+   "frame": {
+    "x": 235,
+    "y": 360,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 10.png",
+   "frame": {
+    "x": 470,
+    "y": 360,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 11.png",
+   "frame": {
+    "x": 705,
+    "y": 360,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 12.png",
+   "frame": {
+    "x": 0,
+    "y": 540,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 13.png",
+   "frame": {
+    "x": 235,
+    "y": 540,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-seafleece 14.png",
+   "frame": {
+    "x": 470,
+    "y": 540,
+    "w": 235,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.4978723404255319,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-seafleece.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 940,
+   "h": 720
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 117,
+   "y": 90
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-seafleece",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

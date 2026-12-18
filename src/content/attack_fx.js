@@ -10,6 +10,7 @@ const BOLT = {
   shadow: ['#9a70ff', '#e8d8ff'], ice: ['#9ff0ff', '#ffffff'], toxic: ['#b8e040', '#f4ffb0'], metal: ['#a8c0e0', '#ffffff'],
   grass: ['#8ae060', '#f0ffd0'], rock: ['#d8c8a8', '#ffffff'],
   light: ['#ffe27a', '#ffffff'], dragon: ['#ff6a5a', '#ffe0c8'], mind: ['#f07ae8', '#ffe8fc'], cosmic: ['#8f9cff', '#f0f2ff'],
+  sand: ['#f0c878', '#fff4d8'], bug: ['#6cd8b0', '#e8fff4'],
 };
 // Lobbers: whose blob and pool a species uses (a same-species breed borrows its parent's)
 const LOB_OF = { venomander: 'venewt' };

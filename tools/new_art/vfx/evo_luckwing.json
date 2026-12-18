@@ -1,0 +1,417 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-luckwing 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 1.png",
+   "frame": {
+    "x": 234,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 2.png",
+   "frame": {
+    "x": 468,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 3.png",
+   "frame": {
+    "x": 702,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 4.png",
+   "frame": {
+    "x": 0,
+    "y": 178,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 5.png",
+   "frame": {
+    "x": 234,
+    "y": 178,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 6.png",
+   "frame": {
+    "x": 468,
+    "y": 178,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 7.png",
+   "frame": {
+    "x": 702,
+    "y": 178,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 8.png",
+   "frame": {
+    "x": 0,
+    "y": 356,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 9.png",
+   "frame": {
+    "x": 234,
+    "y": 356,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 10.png",
+   "frame": {
+    "x": 468,
+    "y": 356,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 11.png",
+   "frame": {
+    "x": 702,
+    "y": 356,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 12.png",
+   "frame": {
+    "x": 0,
+    "y": 534,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 13.png",
+   "frame": {
+    "x": 234,
+    "y": 534,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-luckwing 14.png",
+   "frame": {
+    "x": 468,
+    "y": 534,
+    "w": 234,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 234,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 234,
+    "h": 178
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-luckwing.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 936,
+   "h": 712
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 117,
+   "y": 89
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-luckwing",
+    "from": 0,
+    "to": 14,
+    "direction": "forward"
+   }
+  ]
+ }
+}

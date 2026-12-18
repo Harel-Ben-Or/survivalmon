@@ -1,0 +1,391 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-nebulashell 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 1.png",
+   "frame": {
+    "x": 153,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 2.png",
+   "frame": {
+    "x": 306,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 3.png",
+   "frame": {
+    "x": 459,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 4.png",
+   "frame": {
+    "x": 0,
+    "y": 221,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 5.png",
+   "frame": {
+    "x": 153,
+    "y": 221,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 6.png",
+   "frame": {
+    "x": 306,
+    "y": 221,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 7.png",
+   "frame": {
+    "x": 459,
+    "y": 221,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 8.png",
+   "frame": {
+    "x": 0,
+    "y": 442,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 9.png",
+   "frame": {
+    "x": 153,
+    "y": 442,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 10.png",
+   "frame": {
+    "x": 306,
+    "y": 442,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 11.png",
+   "frame": {
+    "x": 459,
+    "y": 442,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 12.png",
+   "frame": {
+    "x": 0,
+    "y": 663,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-nebulashell 13.png",
+   "frame": {
+    "x": 153,
+    "y": 663,
+    "w": 153,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 153,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 153,
+    "h": 221
+   },
+   "pivot": {
+    "x": 0.5163398692810458,
+    "y": 0.7285067873303167
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-nebulashell.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 612,
+   "h": 884
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 79,
+   "y": 161
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-nebulashell",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ]
+ }
+}

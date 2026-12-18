@@ -1,0 +1,391 @@
+{
+ "frames": [
+  {
+   "filename": "sm-evo-galaxarab 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 1.png",
+   "frame": {
+    "x": 186,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 2.png",
+   "frame": {
+    "x": 372,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 3.png",
+   "frame": {
+    "x": 558,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 4.png",
+   "frame": {
+    "x": 0,
+    "y": 165,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 5.png",
+   "frame": {
+    "x": 186,
+    "y": 165,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 6.png",
+   "frame": {
+    "x": 372,
+    "y": 165,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 7.png",
+   "frame": {
+    "x": 558,
+    "y": 165,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 8.png",
+   "frame": {
+    "x": 0,
+    "y": 330,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 9.png",
+   "frame": {
+    "x": 186,
+    "y": 330,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 10.png",
+   "frame": {
+    "x": 372,
+    "y": 330,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 11.png",
+   "frame": {
+    "x": 558,
+    "y": 330,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 12.png",
+   "frame": {
+    "x": 0,
+    "y": 495,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  },
+  {
+   "filename": "sm-evo-galaxarab 13.png",
+   "frame": {
+    "x": 186,
+    "y": 495,
+    "w": 186,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 186,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 186,
+    "h": 165
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5696969696969697
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "sm-evo-galaxarab.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 744,
+   "h": 660
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 93,
+   "y": 94
+  },
+  "frameTags": [
+   {
+    "name": "sm-evo-galaxarab",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ]
+ }
+}
