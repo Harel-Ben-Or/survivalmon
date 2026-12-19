@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.66', date: '19 Dec 2026',
+    notes: [
+      "When you share the game's link, it now shows a picture of the Legendaries and a few words about the game",
+      "The game's page now tells search engines what Survivalmon is, so new players can find it. Nothing in the game itself has changed",
+    ],
+  },
+  {
     v: '1.65', date: '19 Dec 2026',
     notes: [
       { h: '🌈 Legendaries', t: "Three Legendary survivalmons are out there. Nobody knows where they live. If you find one, beat it to free it, but be ready: it has 3 times the health of other wild survivalmons. Every Legendary has a special power that goes off by itself, on top of its attacks, and teaches your hero a weapon of its own. It evolves twice, at Lv 55 and Lv 80." },

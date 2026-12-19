@@ -1,17 +1,38 @@
 # Survivalmon
 
-A cozy pixel-art survival roguelite with a creature-collector twist. Runs start just **20 seconds**
-long: every monster you defeat pays coins, and when the timer runs out you're back in **town**.
-Spend the coins in the **Training Hall** (run time, HP, damage, speed…) and head out again for a
-longer, stronger run, up to the full **8 minutes**: the Ink King around 2:00, the Blighted Elder around
-4:00, Snare Boss Grimjaw around 6:00, and the Night Lord at 7:30. A full run is won only by defeating the
-Night Lord: if it's still standing at 8:00, the night goes on until it falls (or you do).
+A free pixel-art survival roguelite and creature collector. Catch, breed and evolve **442 survivalmons**, grow a
+town and survive the night. It runs in your browser, on a phone or a computer: no download, no ads, no purchases.
+
+**Play: https://harel-ben-or.github.io/survivalmon/**
+
+![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
+
+**What's in the game now** (version 1.66, December 2026):
+
+- **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
+  and 3), and 18 Legendary forms.
+- **Legendaries**, live since 1.65: Stormgryph, Astrawhale and Iriswyrm are out there in the wild, and nobody knows
+  where they live. They evolve twice, up to Thronegryph, Cosmowhale and Seraphwyrm, and two different Legendaries can
+  breed: three more lines, up to Leviathunder, Galaxadrake and Quetzalord.
+- **8 lands**: Leafy Meadow, Lakelands, Seashell Shore, Stony Quarry, Ember Fields, Windy Highlands, Blossom Glades
+  and Twilight Hollow. Two basic mons and three monsters call each one home.
+- **5 heroes**, 40 gear sets, and four gates out of town with 4 levels each.
+- **Tower Defense**, where your survivalmons are the towers, and **Infiniwild**, an endless night past the last gate.
+- **Google Play**: planned for around New Year 2027.
+
+What changed in every version is in the game (⚙️ Settings, What's new) and in `src/content/changelog.js`. The notes
+below go deeper into how things work; parts of them were written for earlier versions, and the in-game 📖 Guide is
+always the current word.
+
+**A run.** Every run lasts **8 minutes** (only a new player's first one is different: a short road to the village, with no
+clock). Monsters you defeat pay coins, which you spend back in **town**, in the **Training Hall** (HP, damage, speed…).
+The Ink King comes at 2:00, the Blighted Elder at 4:00, the Star Colossus at 6:00, and the Night Lord at 7:30. A run is
+won only by defeating the Night Lord: if it's still standing at 8:00, the night goes on until it falls (or you do).
 
 **The enemies.** The Blight, living black ink, has crept over the land: Ink Blobs (they split), Inkwings,
-Shade Hounds, Ink Spitters, Shard Oozes and Bloaters (they burst). Each zone also has its own monster the
-Blight made of the locals: Thornlings in Leafy Meadow, Bog Crabs in the Lakelands, Saw Beetles in the Stony
-Quarry, Cinder Imps in the Ember Fields, Snow Golems in the Windy Highlands and Wilted Sprites in the Blossom
-Glades. And the **Snare gang** raids now and then: netters whose nets slow you, slingers, Cage Drones that
+Shade Hounds, Ink Spitters, Shard Oozes and Bloaters (they burst). Each land also has three monsters of its own that the
+Blight made of the locals: Thornlings, Burr Hares and Seed Spitters in the Leafy Meadow, Sand Sharks, Ink Squids and
+Clampjaws on the Seashell Shore, and so on (`ZONES` in src/world/world.js). And the **Snare gang** raids now and then: netters whose nets slow you, slingers, Cage Drones that
 carry off fainted survivalmons (defeat the drone and your mon gets back up), and a survivalmon they control
 with the Blight: defeat it to free it, and it joins you.
 
@@ -58,9 +79,8 @@ by half. Your armor also shields your survivalmons at half strength. The Trainin
 upgrade makes your hero hit harder (+5% a level) and your survivalmons too (+3% a level).
 
 The wild is **endless**: it is generated around you as you walk (a new world every run, starting at
-the village plaza), in big zones, one per survivalmon type: Leafy Meadow, Lakelands, Stony Quarry,
-Ember Fields, Windy Highlands and Blossom Glades. Most wild survivalmons you meet belong to the zone
-you're in. Difficulty still rises with time only, not with distance. The minimap is a radar of the
+the village plaza), in 8 big lands, each with two basic mons of its own. Most wild survivalmons you meet belong to
+the land you're in. Difficulty still rises with time only, not with distance. The minimap is a radar of the
 land around you.
 
 **The run screen stays clear.** A thin EXP line and one strip of small text run along the top (level and
@@ -91,8 +111,6 @@ It installs like a normal app: its own icon, full screen and landscape, and it u
 whenever new code is pushed here. After one full load it also starts with no connection.
 
 Run it locally with `npm run dev` (http://localhost:5173). There's no build step.
-
-![All 42 survivalmons](mockups/snapshots/survivalmons.png)
 
 ## The story
 
@@ -149,7 +167,7 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
 - **Your name**: the first time you reach town, Ollie at the gate asks your name (Rowan unless you type
   another); everyone in town then calls you by it, and it replaces Rowan's name on the hero picker. Change it
   any time from the town menu.
-- **Training Hall**: hero upgrades bought with banked coins, including run time (up to 8:00). Each level costs more
+- **Training Hall**: hero upgrades bought with banked coins. Each level costs more
   than the one before: 1.4x at first, and the rate climbs 0.005 every level (1.405x, 1.41x, ...) up to 1.5x from level
   21 on. Damage Lv 10 costs 188 coins, Lv 20 about 8,700, Lv 30 about 500,000 (`TRAIN_RATE` in systems/meta.js).
 - **Spirit**: the Spirit Shrine's own currency, earned by what your survivalmons do: 10 per wild catch and 0.2
@@ -174,15 +192,17 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
   (up to Lv 100: +8% damage and HP a level to Lv 20, +3% after) or feed them to a survivalmon of that species
   (a mix: either parent's coins): each coin is 1% of the EXP its level needs, so 100 coins are a level at any level.
   Every 2 hours in a training spot there's a small chance one of its skills that isn't S yet goes up a grade:
-  1% for the 10 basic species, 1.3% for breeds and evolutions (Box.settleTrainingSkills; rolled in town, and
+  1% for the 16 basic mons, 0.7% for breeds and evolutions (Box.settleTrainingSkills; rolled in town, and
   for the time the game was closed).
-- **Hatchery**: 3 nests. Eggs hatch after time spent in the wild. Breed two survivalmons (Lv 5+, both are
-  used up) into an egg of their breed: same species gives its grown-up form, two species one of 45 mixes.
+- **Hatchery**: breed two basic mons (both are used up) into an egg of their breed: every pair has its own, 136 in all.
+  A bred egg waits in a nest (3 at first, up to 6) and hatches in 10 minutes, twice as fast while you're on a run. Every
+  other egg hatches the moment you get it.
 - **Clinic**: heal survivalmons hurt or fainted in a run (resting a run also heals them).
-- **Survilection**: all 175 survivalmons (10 species, 55 breeds, 55 first and 55 final evolutions). Tapping one opens
+- **Survilection**: 424 survivalmons (16 basic mons, and 136 level 1, 136 level 2 and 136 level 3 breeds), plus the 18
+  Legendary forms, which show up once you find them. Tapping one opens
   its page, which shows only what you've found out yourself: its attack and size range; how many you have and
   have had (caught, hatched, bred, evolved), the smallest and biggest, the highest level and the first date;
-  for a species where it lives, where you caught and saw it and which of its breeds you've found; for a breed
+  for a basic mon where it lives, where you caught and saw it and which of its breeds you've found; for a breed
   its parents; and the evolution line, with forms you haven't had yet left as ???.
   Its **Monsters** tab lists every monster (the Blight, zone monsters, the Snare gang, night creatures and
   bosses): meet one to see what it does, when and where it comes; defeat one to see its health, damage and
@@ -224,9 +244,10 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
   survivalmon** turns up now and then: defeat it within 25 s to catch it. Monsters are never caught.
 - Each one has its species' unique skill (an attack) and a random passive skill, each with a tier
   (D 65%, C 20%, B 10%, A 4%, S 1%). They fight with their own HP; fainted ones stay home until healed.
-- 10 species in 10 types: Emberpup (fire), Leafkit (grass), Puddlit (water), Voltowl (storm), Pebblet (rock),
-  Glimmoth (fairy), Duskit (shadow), Snowpip (ice), Venewt (toxic) and Ferrit (metal). The wild has 6 zones,
-  each home to one or two of them (they turn up most there).
+- 16 basic mons, one for each of the 16 types: Emberpup (fire), Leafkit (grass), Puddlit (water), Voltowl (storm),
+  Pebblet (rock), Glimmoth (fairy), Duskit (shadow), Snowpip (ice), Venewt (toxic), Ferrit (metal), Lumilamb (light),
+  Drakling (dragon), Psylotl (mind), Cometail (cosmic), Conchling (sand) and Lilybug (bug). Each of the 8 lands is home
+  to two of them (they turn up most there).
 - Every attack skill has one of 5 **attack types**, shown as a tag with its icon wherever the skill is:
   **Projectile** (shots), **Chain** (lightning that jumps from foe to foe, a bit softer each jump), **Area**
   (slams, auras and lobbed pools that hit everything in a circle), **Charge** (rushes through foes) and
@@ -246,13 +267,14 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
   best skills, highest level, newest, oldest, most evolved) and filter it by type, group and attack type; each
   list remembers its choice on the device. In the Ranch, **Free several** lets you tick many (never your team's)
   and free them at once for their species coins (a second tap confirms).
-- **Hatchery**: only the 10 species breed (Lv 3+). The first one you tap fills Parent A, the next Parent B;
+- **Hatchery**: the 16 basic mons breed (Lv 3+), and Legendaries breed only with each other (Lv 70+, and both parents
+  stay). The first one you tap fills Parent A, the next Parent B;
   between them is what you'll get, with its own attack's chance of B-or-better and A-or-better, before you
   commit. Combine (bottom-right) shows the full preview: tier odds and every skill pair it can inherit. The
-  **What can I make?** tab lists every breed you can make now from species you have (??? for ones not found
+  **What can I make?** tab lists every breed you can make now from the basic mons you have (??? for ones not found
   yet), and Use pair fills both parents.
-- **Evolving**: the 10 species never evolve. Every breed evolves twice, at **Lv 30** and **Lv 55** (the level
-  cap is 70), each time with an evolution stone of its type (a mixed breed and its evolutions: either parent's
+- **Evolving**: the 16 basic mons never evolve. Every breed evolves twice, at **Lv 30** and **Lv 55** (the level
+  cap is 70, and 100 with Starseeds from Infiniwild), each time with an evolution stone of its type (a mixed breed and its evolutions: either parent's
   type): Cinderhound -> Azureblaze -> Cerberix, Ashbloom -> Infernobloom -> Pyregrove. Each evolution gives 40%
   more HP, more damage, one more shot, jump or size step, a higher skill grade, and the line's big signature move.
 - Every species and breed hatches from its own egg, and has walk, attack and faint animations. Rollers

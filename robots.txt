@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://harel-ben-or.github.io/survivalmon/sitemap.xml
