@@ -2,6 +2,13 @@
 // breeds (built from each one's own attack in runs and its two parents' skills). A breed's level 2 and
 // level 3 forms keep their level 1 breed's line, stronger.
 export const TD_TEXT = {
+  // (Dec 19) the Legendaries
+  stormgryph: "Swoops down the road through every foe on its way. Every 4 seconds lightning strikes the toughest foe, wherever it is on the road.",
+  astrawhale: "Rains stardust on the road. Every 7 seconds a wave rolls up the road, pushing foes back and slowing them.",
+  iriswyrm: "A ring of rainbow light hurts every foe around it. Its hits, and the hits of the towers on the 8 spots around it, also burn, chill or poison.",
+  tidegryph: "Lightning that jumps from foe to foe, with both its parents' powers: lightning on the toughest foe and a wave up the road.",
+  plumewyrm: "Rainbow feathers that fly through foes, with both its parents' powers: lightning on the toughest foe, and the towers around it also burn, chill or poison.",
+  moonfin: "Drops like the moon on every foe around it, with both its parents' powers: a wave up the road, and the towers around it also burn, chill or poison.",
   emberpup: "A homing ember that burns a foe for 3 seconds.",
   leafkit: "A leaf that flies through 3 foes in a line; every 4th leaf roots them for half a second.",
   voltowl: "Lightning that jumps between 3 foes.",

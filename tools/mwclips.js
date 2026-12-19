@@ -15,6 +15,7 @@ export const CLIPS = {
   snowpip: { lv: 9, at: 'near', sec: 5 }, venewt: { lv: 8, at: 'group', sec: 5 }, ferrit: { lv: 8, at: 'far' },
   lumilamb: { lv: 7, at: 'near', sec: 5 }, drakling: { lv: 8, at: 'east' }, psylotl: { lv: 8, at: 'far' }, cometail: { lv: 8, at: 'far', sec: 5 },
   conchling: { lv: 10, at: 'ring', come: true, sec: 5 }, lilybug: { lv: 10, at: 'ring', come: true, sec: 6 }, // (1.65)
+  stormgryph: { lv: 9, at: 'far', sec: 5 }, astrawhale: { lv: 10, at: 'east', sec: 5 }, iriswyrm: { lv: 7, at: 'near', sec: 5 }, // (Dec 19) the Legendaries
   ult_v: { ult: 'v', at: 'far', sec: 5 }, ult_l: { ult: 'l', at: 'far', sec: 5 }, ult_q: { ult: 'q', at: 'far', sec: 5, walk: 'run', come: true },
 };
 const TREES = {

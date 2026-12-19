@@ -15,7 +15,8 @@ import { HERO_SETS, SLOTS } from '../content/gear.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { GATE_SIDES, GATE_LEVELS } from '../content/gates.js';
 import { ITEMS } from '../content/shop.js';
-import { FOE_IDS } from '../content/bestiary.js';
+import { FOE_IDS, RARE_FOES } from '../content/bestiary.js';
+import { LEGENDS, LEGEND_BASE } from '../content/legendary.js';
 import { CARD_MONS } from '../content/cards.js';
 import { ALL_CARDS } from './cardpacks.js';
 
@@ -74,11 +75,12 @@ export const Tester = {
       const team = TEAM.filter((sp) => SPECIES[sp]).map((sp) => Box.data.mons.find((m) => m.species === sp)?.id).filter(Boolean);
       Box.data.team = team.slice(0, Box.teamSize());
       for (const id of Box.data.team) { const m = Box.get(id); if (m) m.level = 70; } // the team at Lv 70: ready to break the limit
+      if (LEGENDS.live) for (const sp of LEGEND_BASE) { const m = Box.data.mons.find((x) => x.species === sp); if (m) m.level = 70; Box.data.coins[sp] = 500; } // (1.65) the Legendaries ready to breed
       Box.data.firstHatch = true;
       for (const id of BASE_IDS) Box.data.coins[id] = 5000; // for star levels
       for (const id of Object.keys(STONES)) Box.data.bag[id] = 20;
       // the Survilection's monsters, all met and beaten
-      for (const f of FOE_IDS) Object.assign(Box.foeRec(f), { seen: 50, kills: 40, first: now - 86400000, gate: 11, gateKill: 11 });
+      for (const f of [...FOE_IDS, ...RARE_FOES]) Object.assign(Box.foeRec(f), { seen: 50, kills: 40, first: now - 86400000, gate: 11, gateKill: 11 });
       // medal cards all won; Collection cards: three in four, with copies for every frame
       CARD_MONS.forEach((sp, i) => { const r = Box.dexRec(sp); MEDAL_IDS.forEach((k, j) => { r.medals[k] ||= now - (i * 6 + j) * 60000; }); });
       Box.data.cardsSeen = Object.fromEntries(CARD_MONS.flatMap((sp) => MEDAL_IDS.map((k) => [`${sp}_${k}`, 1])));

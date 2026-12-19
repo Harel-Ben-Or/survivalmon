@@ -717,7 +717,6 @@ body.touch .t-news { right: calc(64px + env(safe-area-inset-right)); }
 .goals-note { color: var(--muted); margin: 0; }
 @media (max-height: 420px) { .t-goals { top: calc(40px + env(safe-area-inset-top)); font-size: calc(12px * var(--ts)); padding: 2px 8px; } }
 body.in-town .pause-btn { top: calc(10px + env(safe-area-inset-top)); }
-.timer.ending .t { color: #ff8a7a; }
 
 /* The team screen keeps its natural height and #select scrolls; the run buttons stay pinned to the bottom */
 .team-screen { display: flex; flex-direction: column; gap: 12px; width: min(980px, 100%); flex: none; }
@@ -1317,7 +1316,9 @@ body.in-scene #hud, body.in-scene .town-hud, body.in-scene #touch, body.in-scene
 #hud .hs-sep { width: 1px; height: 60%; background: rgba(255,255,255,.3); margin: 0 3px; }
 #hud .hs-mid { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 #hud .hs-mid .timer { font-family: var(--font-title); font-weight: 600; font-size: calc((var(--hud-fs) + 4px) * var(--ts)); text-shadow: 2px 2px 0 var(--ink); }
-#hud .hs-mid .timer small { font-family: var(--font); font-size: calc((var(--hud-fs) - 2px) * var(--ts)); margin-left: 3px; }
+#hud .hs-mid .timer .t { text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink), 2px 2px 0 var(--ink); } /* (1.65) the same for the clock */
+#hud .hs-mid .timer small { font-family: var(--font); font-size: calc((var(--hud-fs) - 2px) * var(--ts)); margin-left: 3px;
+  color: #fff; text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink), 0 0 3px var(--ink); } /* (1.65) an outline all round: readable on snow and clouds too */
 /* Infiniwild (1.23): the Depth with a thin bar to the next one under it */
 #hud .hs-mid .timer { position: relative; }
 #hud .hs-mid .timer.inf .t { color: #ff8fa3; }
@@ -3365,6 +3366,7 @@ button.hb-ns { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .hb-nb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-left: 3px; }
 .hb-nb > b { font: 600 13px/1.1 var(--font-title); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
 .hb-nb .u5-mu { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hb-nb .u5-mu.wrap { display: block; white-space: normal; line-height: 1.15; }
 .hb-nb .atk-tag { transform: scale(.85); transform-origin: left center; }
 .hb-ts { display: none; }
 .hb-lv { font: 800 10.5px/1 var(--font); color: var(--gold); }
@@ -3459,6 +3461,7 @@ button.hb-ns { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .twc .u5-lf { flex: none; width: 128px; }
 .twc .u5-pn { width: auto; flex: 1; min-width: 0; }
 .tc-pk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; align-content: start; padding: 4px 2px 0; }
+.tc-pk.w4 { grid-template-columns: repeat(4, 1fr); gap: 4px; } /* (Dec 19) with Legendaries: more than 18 mons */
 .tc-p { position: relative; aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,.05); border: 2px solid transparent; padding: 0; display: grid; place-items: center; cursor: pointer; }
 .tc-p img { width: 84%; image-rendering: pixelated; }
 .tc-p.on { border-color: var(--gold); background: rgba(255,216,74,.12); }
@@ -4104,3 +4107,74 @@ button.u5-gp:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .u5-tir > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: 700 10.5px/1.25 var(--font); color: #c5d6d1; }
 .u5-tir b { color: #fff; }
 @media (max-width: 560px) { .u5-tig { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- (1.65) Beginner's Luck: the welcome gift over the town, and its chip */
+.modal.luck-modal { align-items: center; padding: 6px 16px; background: radial-gradient(ellipse at 50% 32%, rgba(40,24,6,.35), rgba(8,4,14,.74) 70%); animation: luck-fade .35s ease-out; overflow: hidden; }
+.luck-pop { margin: auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; --lg: 128px; }
+.luck-gift { position: relative; width: var(--lg); height: var(--lg); }
+.luck-gift img { position: relative; display: block; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(255,216,74,.7)); animation: luck-in .75s .2s cubic-bezier(.3,1.6,.5,1) backwards, luck-bob 2.4s 1s ease-in-out infinite; }
+.luck-rays { position: absolute; inset: calc(var(--lg) * -.62); border-radius: 50%; background: repeating-conic-gradient(rgba(255,216,74,.5) 0deg 9deg, rgba(255,216,74,0) 9deg 22.5deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); animation: luck-fade .5s .4s backwards, luck-spin 14s linear infinite; }
+.luck-sp { position: absolute; width: 10px; height: 10px; opacity: 0; background: #fff6c0; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: luck-tw 1.6s .7s ease-in-out infinite; }
+.luck-sp.a { left: -26%; top: 4%; } .luck-sp.b { right: -22%; top: -4%; animation-delay: 1s; } .luck-sp.c { right: -30%; top: 62%; animation-delay: 1.3s; } .luck-sp.d { left: -32%; top: 70%; animation-delay: .85s; }
+.luck-t { position: relative; font: 700 calc(30px * var(--ts-big))/1.1 var(--font-title); color: var(--gold); text-shadow: 3px 3px 0 var(--ink), 0 0 16px rgba(255,216,74,.45); animation: luck-up .45s .8s ease-out backwards; }
+.luck-p { position: relative; margin: 0; max-width: 430px; text-wrap: balance; font-size: calc(16px * var(--ts)); line-height: 1.35; color: #fff; text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); animation: luck-up .45s 1.05s ease-out backwards; }
+.luck-p em { font-style: normal; color: #9ff08a; }
+.luck-go { position: relative; min-height: 44px; padding: 6px 32px 8px; border: 3px solid var(--ink); border-radius: 999px; background: linear-gradient(#ffe680, #ffc83c); color: var(--ink); font: 700 calc(20px * var(--ts-big))/1.2 var(--font-title); box-shadow: 0 4px 0 #8a5a10; cursor: pointer; animation: luck-up .45s 1.3s ease-out backwards, luck-pulse 1.4s 2.1s ease-in-out infinite; }
+.luck-left { position: relative; margin-top: 2px; font-size: calc(12px * var(--ts)); color: #e8dcc0; text-shadow: 1px 1px 0 var(--ink); font-variant-numeric: tabular-nums; animation: luck-up .45s 1.5s ease-out backwards; }
+@media (min-height: 700px) { .luck-pop { --lg: 256px; gap: 14px; } }
+@keyframes luck-fade { from { opacity: 0; } }
+@keyframes luck-spin { to { transform: rotate(360deg); } }
+@keyframes luck-in { from { transform: scale(0) rotate(-25deg); } }
+@keyframes luck-bob { 50% { transform: translateY(-6px); } }
+@keyframes luck-tw { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.2); } }
+@keyframes luck-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes luck-pulse { 50% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .luck-pop *, .luck-rays { animation: none !important; } }
+.luck-chip { display: inline-flex; align-items: center; gap: 5px; pointer-events: auto; cursor: pointer; border-radius: 999px; font-variant-numeric: tabular-nums; color: #fff; }
+.luck-chip[hidden] { display: none; }
+.luck-chip b { color: var(--gold); font-family: var(--font); font-weight: 800; }
+.luck-chip.t-luck { margin-top: 4px; height: 28px; padding: 0 11px 0 4px; background: rgba(26,16,32,.88); border: 1px solid var(--gold); font: 700 calc(13px * var(--ts)) var(--font); }
+.luck-chip.t-luck img { width: 24px; height: 24px; }
+#hud .hs-luck { padding: 0; border: 0; background: none; font: inherit; font-weight: 800; text-shadow: inherit; white-space: nowrap; }
+#hud .hs-luck img { width: calc(var(--strip) - 4px); height: calc(var(--strip) - 4px); }
+#hud .hs-luck b { display: none; }
+
+/* (Dec 19) Tower Defense: the line of the next 5 mons; only the last one (big, gold) can be used */
+.td-line { align-items: flex-end; gap: 6px; }
+.td-line .td-slot.wait { width: 42px; height: 42px; border-width: 2px; border-color: #55706e; box-shadow: 0 0 0 2px var(--ink); cursor: default; background: rgba(31,58,64,.82); }
+.td-line .td-slot.wait > img { width: 34px; height: 34px; }
+.td-line .td-slot.front { width: 64px; height: 64px; margin-left: 4px; }
+.td-line .td-slot.front > img { width: 56px; height: 56px; }
+.td-line .td-slot.leg { border-color: #ff8af0; background: radial-gradient(circle, #7a4ab8, #2c2460); box-shadow: 0 0 0 2px var(--ink), 0 0 12px 2px rgba(255,138,240,.75); }
+.td-line.off .td-slot.front { border-color: #6a7a78; box-shadow: 0 0 0 2px var(--ink); filter: grayscale(1) brightness(.7); }
+.td-line .td-slot.up { animation: td-up .22s ease-out; }
+.td-line .td-slot.in { animation: td-in .3s ease-out; }
+@keyframes td-up { from { transform: translateX(-48px); } }
+@keyframes td-in { from { transform: scale(.3); opacity: 0; } }
+#hud.td-side .td-line { align-items: center; gap: 6px; width: 64px; }
+#hud.td-side .td-line .td-slot.front { margin: 3px 0 8px; width: 64px; height: 64px; }
+#hud.td-side .td-line .td-slot.front > img { width: 56px; height: 56px; }
+#hud.td-side .td-line .td-slot.wait { width: 42px; height: 42px; }
+#hud.td-side .td-line .td-slot.wait > img { width: 34px; height: 34px; }
+#hud.td-side .td-line .td-slot.up { animation-name: td-up-y; }
+@keyframes td-up-y { from { transform: translateY(-48px); } }
+@media (max-height: 380px) {
+  #hud.td-side .td-line { gap: 5px; }
+  #hud.td-side .td-line .td-slot.wait { width: 38px; height: 38px; }
+  #hud.td-side .td-line .td-slot.wait > img { width: 30px; height: 30px; }
+  #hud.td-side .td-line .td-slot.front { width: 60px; height: 60px; }
+  #hud.td-side .td-line .td-slot.front > img { width: 52px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .td-line .td-slot { animation: none !important; } }
+
+/* (1.65) Legendaries: the catch card, the special power on the mon card */
+#hud .catch-card.leg { box-shadow: 0 0 0 2px #ffd84a, 0 0 18px rgba(255, 216, 74, .55); }
+#hud .catch-card.leg .cc-top b { white-space: normal; }
+#hud .cc-leg { display: block; font-style: normal; color: #ffd84a; }
+.u5-legt { padding: 1px 6px; border-radius: 99px; background: rgba(255, 216, 74, .16); color: #ffd84a; font: 800 9px/1.4 var(--font); }
+
+/* (1.65) the guide's arrow over the button it talks about */
+.guide-arrow { position: fixed; z-index: 41; transform: translate(-50%, -100%); color: #ffd84a; font: 900 26px/1 var(--font); font-style: normal; text-shadow: 0 2px 0 #2b1d24; pointer-events: none; animation: guideBob .9s ease-in-out infinite; }
+@keyframes guideBob { 50% { margin-top: -7px; } }
+.t-dd[hidden] { display: none; } /* (1.65) before a new player's first run */

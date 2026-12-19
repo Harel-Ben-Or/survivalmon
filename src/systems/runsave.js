@@ -58,7 +58,7 @@ export const RunSave = {
       passUp: g.passUp ? { ...g.passUp } : null, teamAdd: minus(g.team, g.teamStart),
       power: g.power ? g.power.n || 0 : 0, ult: U ? r2(U.m || 0) : 0,
       mw: g.mw ? g.mw.owned.map((o) => [o.id, o.lv]) : null,
-      dir: (({ eventIdx, eliteT, catchT, finalBoss, nightSeen, packT, witchT, acc }) => ({ eventIdx, eliteT, catchT, finalBoss: !!finalBoss, nightSeen, packT, witchT, acc }))(g.director),
+      dir: (({ eventIdx, eliteT, catchT, wildDue, finalBoss, nightSeen, packT, witchT, acc }) => ({ eventIdx, eliteT, catchT, wildDue: !!wildDue, finalBoss: !!finalBoss, nightSeen, packT, witchT, acc }))(g.director),
       P: {
         x: r2(inHouse ? P.worldX : P.x), y: r2(inHouse ? P.worldY : P.y),
         level: P.level, xp: P.xp, xpNext: P.xpNext, pendingLevels: P.pendingLevels || 0, bonusPicks: P.bonusPicks || 0, skillPicks: P.skillPicks || 0,
@@ -94,6 +94,7 @@ export const RunSave = {
     plus(g.team, s.teamAdd);
     if (g.power) g.power.n = s.power || 0;
     Object.assign(g.director, s.dir || {});
+    if (s.dir && !('wildDue' in s.dir)) { g.director.catchT = 0; g.director.wildDue = false; } // (1.65) a run left when wild survivalmons still came by the clock
     // the hero
     const Q = s.P;
     P.x = Q.x; P.y = Q.y;

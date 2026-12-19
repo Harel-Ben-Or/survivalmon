@@ -3,7 +3,8 @@ import { WAVES, EVENTS, ENEMIES, TOUGH } from '../content/creatures.js';
 import { weightedChoice, rand, TAU, dist2 } from '../core/util.js';
 import { Audio } from '../core/audio.js';
 import { SPECIES, LIVE_NEW } from '../content/species.js';
-import { ZONES } from '../world/world.js';
+import { ZONES, RARE_LAND } from '../world/world.js';
+import { LEGENDS, LEGEND, LEGEND_BASE } from '../content/legendary.js';
 import { Infini, seedDrop } from './infini.js';
 import { Meta } from './meta.js';
 
@@ -19,6 +20,19 @@ const WILD_POOL = ['emberpup', 'leafkit', 'puddlit', 'voltowl', 'pebblet'].map((
 // Kills come PACE times faster than they used to, so each pays a bit more EXP to keep levelling up in a short run.
 export const XP_PACE = Math.sqrt(PACE);
 const MAX_ENEMIES = 320;
+// (1.65) Wild survivalmons come by chance: 0.7% every second (one about every 2:20 on average), times every "appear more
+// often" bonus (g.wildMult) and Beginner's Luck. Before, a clock brought one at 1:15 and then every 2 to 3 minutes.
+export const WILD_CHANCE = 0.007;
+
+// Which survivalmon a wild one is, in a zone: `own` of the time one that lives there, else any basic mon. In the rare land
+// nobody lives for good, and 1 in 10 is a Legendary (the owner's rule), however it came: by chance, or called by a Lure Horn.
+export function wildMon(zoneId, own = 0.65, any = () => weightedChoice(WILD_POOL).type) {
+  if (ZONES[zoneId]?.rare && LEGENDS.live && Math.random() < LEGEND.wild) return LEGEND_BASE[(Math.random() * LEGEND_BASE.length) | 0];
+  const mons = ZONES[zoneId]?.mons || [];
+  return mons.length && Math.random() < own ? mons[(Math.random() * mons.length) | 0] : any();
+}
+// The line that says it's here: a Legendary gets its own
+export const wildNews = (sp, comes = '') => (SPECIES[sp].legend ? [`A LEGENDARY: ${SPECIES[sp].name}! Beat it to free it`, '#ffd84a'] : [`A ${SPECIES[sp].name} turned by the star${comes}! Beat it to free it`, '#c8a0ff']);
 
 export class Director {
   constructor(g) {
@@ -26,9 +40,16 @@ export class Director {
     this.acc = 0;
     this.eventIdx = 0;
     this.eliteT = 22;
-    this.catchT = 75 / (g.wildMult || 1);
+    this.catchT = 0; // seconds before a wild survivalmon may come (Game.startRun)
+    this.wildDue = false; // one is sure to come once catchT runs out
     this.relocateT = 0;
     this.packT = 0; this.witchT = 0; this.nightSeen = {}; // night creatures (nightSpawns)
+  }
+  // The chance that a wild survivalmon comes within the next dt seconds
+  wildChance(dt) {
+    const g = this.g, rare = g.world?.vale && g.world.zoneAtPx(g.player.x, g.player.y) === 'vale' ? RARE_LAND.wild : 1; // (5 times as often in the rare land)
+    const perSec = Math.min(0.9, WILD_CHANCE * (g.wildMult || 1) * Meta.luckMult() * rare);
+    return 1 - Math.pow(1 - perSec, dt);
   }
   // (1.36) A boss fell in Infiniwild (Game.onBossDeath): its Starseeds go straight to the bank (they buy survivalmon
   // levels past 70 at the Ranch). The Night Lord wins the Depth: a new record opens the next one as a start.
@@ -135,20 +156,19 @@ export class Director {
       const pool = Object.keys(w.pool);
       this.spawn(pool[(Math.random() * pool.length) | 0], { elite: true }); // 'native' resolves in spawn()
     }
-    // Once your first egg has hatched, a wild survivalmon turns up now and then
-    this.catchT -= dt;
-    if (this.catchT <= 0 && g.canCatch) {
-      this.catchT = rand(120, 180) / (g.wildMult || 1);
+    // Once your first egg has hatched, wild survivalmons turn up by chance, one at a time: while one is out, no other comes
+    if (this.catchT > 0) this.catchT -= dt;
+    if (this.catchT <= 0 && g.canCatch && (this.wildDue || Math.random() < this.wildChance(dt))) {
       if (!g.enemies.some((e) => e.wild && !e.dead)) {
         // most wild survivalmons belong to the zone you're in
-        const zone = ZONES[g.world.zoneAtPx(g.player.x, g.player.y)];
-        const sp = Math.random() < 0.65 ? zone.mons[(Math.random() * zone.mons.length) | 0] : weightedChoice(WILD_POOL).type;
+        const sp = wildMon(g.world.zoneAtPx(g.player.x, g.player.y));
         // the star turned every survivalmon strange: beat one to free it
         if (this.spawn('wild', { wild: sp, corrupted: true })) {
-          g.feed(`A ${SPECIES[sp].name} turned by the star! Beat it to free it`, '#c8a0ff'); // an arrow at the screen's edge points to it
+          g.feed(...wildNews(sp)); // an arrow at the screen's edge points to it
           g.ui.tip('wild');
           Audio.play('combo');
-        } else this.catchT = 2; // no free spot right now: try again shortly
+          this.wildDue = false;
+        } else { this.catchT = 2; this.wildDue = true; } // no free spot right now: try again shortly
       }
     }
     // Keep the pressure on: enemies left far behind get moved back near the player
@@ -201,10 +221,9 @@ export class Director {
   turned() {
     const g = this.g, base = this.spawnPos(false);
     if (!base || !g.canCatch) return;
-    const zone = ZONES[g.world.zoneAtPx(g.player.x, g.player.y)];
-    const sp = Math.random() < 0.6 ? zone.mons[(Math.random() * zone.mons.length) | 0] : weightedChoice(WILD_POOL).type;
+    const sp = wildMon(g.world.zoneAtPx(g.player.x, g.player.y), 0.6);
     g.spawnEnemy('wild', base.x, base.y, { wild: sp, corrupted: true });
-    g.feed(`A ${SPECIES[sp].name} turned by the star attacks! Beat it to free it`, '#c8a0ff');
+    g.feed(...wildNews(sp, ' attacks'));
     Audio.play('combo');
     g.ui.tip('wild');
   }

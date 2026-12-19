@@ -4,7 +4,7 @@
 // (tdRewards). (1.48, the user's idea) The Watchtower: a small picker of the basic mons at the side, your team and the
 // breeds it makes big, an i on each for its skill and numbers; the level card opens the level chart; a second
 // section upgrades towers with mon coins.
-import { SPECIES, TYPES, STONE_OF, BASE_IDS, breedResult } from '../content/species.js';
+import { SPECIES, TYPES, STONE_OF, BASE_IDS } from '../content/species.js';
 import { artURL } from '../gfx/art.js';
 import { iconURL } from '../gfx/assets.js';
 import { Audio } from '../core/audio.js';
@@ -19,16 +19,23 @@ import { STONES } from '../content/species.js';
 import {
   TD_MAPS, TD_MAP_ORDER, TD_WAVES, NEED_BASICS, TD_REWARD, levelMap, levelRound, levelName, levelHp, starsFor, NATIVE_NAME,
   TOWER_UP, CHARM_WAVES, CHARM_SPLIT, charmTier, tdWave, EARLY_BONUS, START_BERRIES,
+  TD_LINE,
 } from '../td/td_data.js';
 import { TD_TEXT } from '../td/td_text.js';
-import { tdLevel, tdBasics, mergeResult, tdStats, tdUnlocked, tdLevels, tdTopLevel, tdUpLevel, tdUpCost, tdUpOf, tdBuyUp, Board, BW, BH } from '../td/td.js';
+import { tdLevel, tdBasics, tdBreed, mergeResult, tdStats, tdUnlocked, tdLevels, tdTopLevel, tdUpLevel, tdUpCost, tdUpOf, tdBuyUp, Board, BW, BH } from '../td/td.js';
 import { xBtn } from './xbtn.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
 const img = (src, cls = '') => `<img class="px ${cls}" src="${src}" alt="" draggable="false">`;
 const HIT = { shooter: 'Medium reach', zapper: 'Medium reach', slam: 'Short, all around', aura: 'Short, all around', lobber: 'Long, onto the road', roller: 'Rolls down the road', support: 'Helps the towers next to it' };
+const hitOf = (sp) => (sp.legend && sp.arch === 'roller' ? 'Dives on the road' : HIT[sp.arch] || '');
 const LEVEL_NAME = ['Basic mon', 'Level 1 breed', 'Level 2 breed', 'Level 3 breed'];
+// (Dec 19) what a mon is: a Legendary or a Legendary breed goes by its form
+// (Dec 19) a team holds 2 Legendaries at most
+const legFull = (team) => TD_LINE.live && team.filter((id) => SPECIES[id].legend).length >= TD_LINE.maxLeg;
+const legFits = (team, out, id) => !SPECIES[id].legend || SPECIES[out].legend || !legFull(team);
+const kindName = (id) => { const sp = SPECIES[id]; return sp?.legend ? `Legendary${sp.solo ? '' : ' breed'}${sp.form ? `, ${['', '2nd', '3rd'][sp.form]} form` : ''}` : LEVEL_NAME[tdLevel(id)]; };
 const ROMAN = ['', 'I', 'II', 'III'];
 const SV = {
   play: 'M4 2.5v11l9-5.5z', chev: 'M5.5 2.5 11 8l-5.5 5.5L4 12l4-4-4-4z', lock: 'M4.5 7V5a3.5 3.5 0 0 1 7 0v2h1v7h-9V7zm1.8 0h3.4V5a1.7 1.7 0 0 0-3.4 0z',
@@ -76,12 +83,16 @@ export function tdSkillLine(id) {
   return '';
 }
 
+// the two forms a merge takes: two different Legendaries merge in their 2nd forms
+const mergeFrom = (a, b) => (a !== b && SPECIES[a].legend && SPECIES[b].legend ? [SPECIES[a].evo, SPECIES[b].evo] : [a, b]);
+// why a merge is still locked: hatch that breed first, or evolve one
+const needsEvolve = (id) => { const sp = SPECIES[id]; return sp.legend ? sp.solo || sp.form > 0 : tdLevel(id) > 1; };
 // The breeds a set of basic mons can make in TD: every pair (and each mon with itself), with its
 // level 2 and 3 forms and whether you've unlocked each one
 function teamBreeds(ids) {
   const out = [];
   for (let i = 0; i < ids.length; i++) for (let j = i; j < ids.length; j++) {
-    const b = breedResult(ids[i], ids[j]);
+    const b = tdBreed(ids[i], ids[j]);
     if (!b || !SPECIES[b] || out.some((o) => o.id === b)) continue;
     const l2 = SPECIES[b].evo && SPECIES[SPECIES[b].evo] ? SPECIES[b].evo : null, l3 = l2 && SPECIES[SPECIES[l2].evo] ? SPECIES[l2].evo : null;
     out.push({ id: b, a: ids[i], b: ids[j], ok: tdUnlocked(b), forms: [l2, l3].filter(Boolean).map((id) => ({ id, ok: tdUnlocked(id) })) });
@@ -132,7 +143,7 @@ export const TDUI = {
     const canUp = BASE_IDS.filter((id) => { const c = tdUpCost(id); return c !== null && Box.speciesCoins(id) >= c; }).length;
     const rail = `<nav class="u5-rail" aria-label="Watchtower sections">
       <button class="${sec === 'defend' ? 'on' : ''}" data-mact="td-sec" data-s="defend" aria-pressed="${sec === 'defend'}">${sv('tower', 'currentColor', 22)}<span>Defend</span></button>
-      <button class="${sec === 'up' ? 'on' : ''}" data-mact="td-sec" data-s="up" aria-pressed="${sec === 'up'}">${img(coinURL(this.tdTeam[0] || own[0]))}<span>Upgrades</span>${canUp ? `<i class="u5-dot">${canUp}</i>` : ''}</button></nav>`;
+      <button class="${sec === 'up' ? 'on' : ''}" data-mact="td-sec" data-s="up" aria-pressed="${sec === 'up'}">${img(coinURL(this.tdTeam.find((id) => !SPECIES[id].legend) || own[0]))}<span>Upgrades</span>${canUp ? `<i class="u5-dot">${canUp}</i>` : ''}</button></nav>`;
     if (sec === 'up') this.page5('watchtower', { title: 'Tower upgrades', mid: '<span class="u5-mu">paid with mon coins</span>', grid: this.tdUpGrid(), panel: this.tdUpPanel(), rail });
     else this.page5('watchtower', { title: 'Watchtower', mid: '', grid: this.tdPicker(own), panel: this.tdMain(), rail });
     const pg = this.el.select.querySelector('.pg');
@@ -147,7 +158,7 @@ export const TDUI = {
   // the basic mons as small tiles: gold frame = in the team, a lock = never had one
   tdPicker(own) {
     const team = this.tdTeam;
-    return `<div class="tc-pk">${BASE_IDS.map((id) => {
+    return `<div class="tc-pk ${own.some((id) => SPECIES[id].legend) ? 'w4' : ''}">${[...BASE_IDS, ...own.filter((id) => SPECIES[id].legend)].map((id) => { // (a Legendary shows only once you have one)
       const sp = SPECIES[id], k = team.indexOf(id), off = !own.includes(id);
       return `<button class="tc-p ${k >= 0 ? 'on' : ''} ${off ? 'off' : ''} ${this.tdPop?.id === id && this.tdPop.k === 'swap' ? 'focus' : ''}" ${off ? 'disabled' : `data-mact="td-pick" data-id="${id}"`} style="--c:${TYPES[sp.type].color}" aria-pressed="${k >= 0}" aria-label="${off ? 'Not caught yet' : esc(sp.name)}">${(off ? img(Q_PIC, 'tdq') : img(artURL('creature', id)))}${off ? '' : tdUpLevel(id) ? `<i class="tc-pl">${tdUpLevel(id)}</i>` : ''}</button>`;
     }).join('')}</div><div class="tc-pkh">${team.length < 5 ? `Tap ${5 - team.length} more to bring them.` : 'Tap one to read it and swap it in.'}</div>`;
@@ -158,11 +169,11 @@ export const TDUI = {
     const card = (id) => {
       const sp = SPECIES[id], L = tdUpLevel(id);
       return `<div class="tc-tc ${hi === id ? 'hi' : ''}" style="--c:${TYPES[sp.type].color}">${lvPill(id, 'tc-ul')}${ib('mon', id, sp.name)}
-        ${img(artURL('creature', id), 'tc-big')}<b>${esc(sp.name)}</b><span class="tc-sk">${esc(sp.unique?.name || '')}</span><span class="tc-ha">${HIT[sp.arch] || ''}</span></div>`;
+        ${img(artURL('creature', id), 'tc-big')}<b>${esc(sp.name)}</b><span class="tc-sk">${esc(sp.unique?.name || '')}</span><span class="tc-ha">${hitOf(sp)}</span></div>`;
     };
     const gaps = Array.from({ length: 5 - team.length }, () => '<div class="tc-tc gap"><span>Pick a basic mon on the left</span></div>').join('');
     const list = teamBreeds(team).sort((x, y) => y.ok - x.ok), okN = list.filter((o) => o.ok).length;
-    const bcard = (o) => `<div class="tc-bc ${o.ok ? '' : 'lock'} ${hi ? (o.a === hi || o.b === hi ? 'hi' : 'dim') : ''}"><span class="tc-bp">${monImg(o.id)}${lvPill(o.id)}</span><span><b>${esc(monName(o.id))}</b><small>${img(artURL('creature', o.a))}${img(artURL('creature', o.b))}${o.ok ? '' : `<em>${sv('lock', '#93ada9', 10)}</em>`}</small></span>${ib('breed', o.id, o.ok ? SPECIES[o.id].name : 'a breed you have not hatched')}</div>`;
+    const bcard = (o) => `<div class="tc-bc ${o.ok ? '' : 'lock'} ${hi ? (o.a === hi || o.b === hi ? 'hi' : 'dim') : ''}"><span class="tc-bp">${monImg(o.id)}${lvPill(o.id)}</span><span><b>${esc(monName(o.id))}</b><small>${mergeFrom(o.a, o.b).map((x) => monImg(x)).join('')}${o.ok ? '' : `<em>${sv('lock', '#93ada9', 10)}</em>`}</small></span>${ib('breed', o.id, o.ok ? SPECIES[o.id].name : 'a breed you have not hatched')}</div>`;
     const breeds = list.length ? `<div class="tc-bg">${list.map(bcard).join('')}</div>` : '<div class="tc-none">Pick your team on the left: the breeds they can merge into show here.</div>';
     // the level, or the game you left
     const L = this.tdLv, lv = tdLevels()[L] || {}, sv0 = Meta.data.tdSave;
@@ -185,14 +196,14 @@ export const TDUI = {
   // a tower's numbers as chips (and what its parents' upgrades add)
   tdChips(id) {
     const up = tdUpOf(id);
-    return `<div class="tc-st">${tdStats(id).filter(([, v]) => v !== '-').map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}<span><b>${HIT[SPECIES[id].arch] || ''}</b></span>${up ? `<span class="up">Tower Lv ${up} <b>Attack +${Math.round(up * TOWER_UP.bonus * 100)}%</b></span>` : ''}</div>`;
+    return `<div class="tc-st">${tdStats(id).filter(([, v]) => v !== '-').map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}<span><b>${hitOf(SPECIES[id])}</b></span>${up ? `<span class="up">Tower Lv ${up} <b>Attack +${Math.round(up * TOWER_UP.bonus * 100)}%</b></span>` : ''}</div>`;
   },
   tdHead(id, hint = '') {
     // one you've never had: a "?" with how to find it, no name, types or skill
-    if (!known(id)) return `<div class="tc-ph">${img(Q_PIC, 'tdq')}<div><div class="tc-pt"><b class="tc-pn">???</b><span class="tc-lvn">${LEVEL_NAME[tdLevel(id)]}</span></div>
+    if (!known(id)) return `<div class="tc-ph">${img(Q_PIC, 'tdq')}<div><div class="tc-pt"><b class="tc-pn">???</b><span class="tc-lvn">${kindName(id)}</span></div>
       <div class="tc-skl">${hint}</div></div></div>`;
     const sp = SPECIES[id], pills = (sp.types || [sp.type]).map((t) => `<span class="tw-ty" style="background:${TYPES[t].color}">${TYPES[t].name}</span>`).join('');
-    return `<div class="tc-ph">${img(artURL('creature', id))}<div><div class="tc-pt"><b class="tc-pn">${esc(sp.name)}</b>${pills}<span class="tc-lvn">${LEVEL_NAME[tdLevel(id)]}</span></div>
+    return `<div class="tc-ph">${img(artURL('creature', id))}<div><div class="tc-pt"><b class="tc-pn">${esc(sp.name)}</b>${pills}<span class="tc-lvn">${kindName(id)}</span></div>
       <div class="tc-skl"><b>${esc(SPECIES[tdRoot(id)].unique?.name || sp.unique?.name || 'Skill')}:</b> ${esc(tdSkillLine(id))}</div></div></div>`;
   },
   // i on a basic mon (or a tap on one in the picker): its skill and numbers, the breeds it makes with your team, and
@@ -200,32 +211,32 @@ export const TDUI = {
   tdMonCard(id) {
     const team = this.tdTeam, inTeam = team.includes(id);
     const rows = (inTeam ? team : team.slice(0, 5)).map((p) => {
-      const b = breedResult(p, id); if (!b || !SPECIES[b]) return '';
+      const b = tdBreed(p, id); if (!b || !SPECIES[b]) return '';
       const ok = tdUnlocked(b);
-      return `<div class="tc-mr ${ok ? '' : 'lock'}">${img(artURL('creature', id))}+${img(artURL('creature', p))}<span class="tc-eq">=</span>${monImg(b, 'b')}<b>${esc(monName(b))}</b>${lvPill(b, 'in')}${ok ? '' : `<em>${sv('lock', '#93ada9', 10)}</em>`}${ib('breed', b, ok ? SPECIES[b].name : 'a breed you have not hatched')}</div>`;
+      return `<div class="tc-mr ${ok ? '' : 'lock'}">${mergeFrom(id, p).map((x) => monImg(x)).join('+')}<span class="tc-eq">=</span>${monImg(b, 'b')}<b>${esc(monName(b))}</b>${lvPill(b, 'in')}${ok ? '' : `<em>${sv('lock', '#93ada9', 10)}</em>`}${ib('breed', b, ok ? SPECIES[b].name : 'a breed you have not hatched')}</div>`;
     }).join('');
     let swap = '';
-    if (!inTeam && team.length >= 5) {
+    if (!inTeam && (team.length >= 5 || (SPECIES[id].legend && legFull(team)))) {
       const now = readyCount(team);
-      swap = `<div class="u5-l">Swap it in for<span class="u5-sp"></span>hatched breeds: ${now} now, after the swap</div><div class="tc-sw">${team.map((p) => {
+      swap = `<div class="u5-l">Swap it in for<span class="u5-sp"></span>${SPECIES[id].legend && legFull(team) ? `${TD_LINE.maxLeg} Legendaries at most` : `hatched breeds: ${now} now, after the swap`}</div><div class="tc-sw">${team.filter((p) => legFits(team, p, id)).map((p) => {
         const n = readyCount(team.map((x) => (x === p ? id : x))), d = n - now;
         return `<button class="tc-swb" data-mact="td-swap" data-out="${p}" data-in="${id}">${img(artURL('creature', p))}<span><b>${esc(SPECIES[p].name)}</b><small class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${n}${d ? ` (${d > 0 ? '+' : ''}${d})` : ' (same)'}</small></span></button>`;
       }).join('')}</div>`;
     }
     const L = tdUpLevel(id);
     return `${this.tdHead(id)}${this.tdChips(id)}${swap}
-      <div class="u5-l">${inTeam ? 'Merges with your team' : 'Would merge with your team'}<span class="u5-sp"></span><button class="tc-lnk" data-mact="td-upgo" data-id="${id}">${img(coinURL(id))}Tower Lv ${L}${tdUpCost(id) !== null ? ' · upgrade' : ''}</button></div>
+      <div class="u5-l">${inTeam ? 'Merges with your team' : 'Would merge with your team'}<span class="u5-sp"></span>${SPECIES[id].legend ? `<span>Tower Lv ${L}, your best one</span>` : `<button class="tc-lnk" data-mact="td-upgo" data-id="${id}">${img(coinURL(id))}Tower Lv ${L}${tdUpCost(id) !== null ? ' · upgrade' : ''}</button>`}</div>
       <div class="tc-mg">${rows || '<span class="u5-mu">Pick your team first.</span>'}</div>`;
   },
   // i on a breed: its skill, its parents and its level 1, 2 and 3 forms side by side
   tdBreedCard(b) {
     const sp = SPECIES[b], [a, c] = sp.pair || [sp.line, sp.line], forms = [b, sp.evo, SPECIES[sp.evo]?.evo].filter((f) => f && SPECIES[f]);
     const st = forms.map((f) => tdStats(f));
-    const hint = `Not hatched yet: breed ${esc(SPECIES[a].name)} with ${esc(SPECIES[c].name)} in the Hatchery to find out what it is, then merge it here.`;
+    const hint = sp.legend && sp.solo ? `Not seen yet: evolve your ${esc(SPECIES[a].name)} to find out what it is, then merge two of it here.` : `Not hatched yet: breed ${esc(SPECIES[a].name)} with ${esc(SPECIES[c].name)} in the Hatchery to find out what it is, then merge ${sp.legend ? 'their 2nd forms' : 'it'} here.`;
     return `${this.tdHead(b, hint)}
-      <div class="tc-from"><span>Made from</span>${img(artURL('creature', a))}<b>${esc(SPECIES[a].name)}</b>${lvPill(a)}+${img(artURL('creature', c))}<b>${esc(SPECIES[c].name)}</b>${lvPill(c)}<span>=</span><b class="tc-tot">Tower Lv ${tdUpOf(b)}</b><button class="tc-lnk" data-mact="td-upgo" data-id="${a}">${img(coinURL(a))}upgrade</button></div>
+      <div class="tc-from"><span>Made from</span>${mergeFrom(a, c).map((x) => `${monImg(x)}<b>${esc(monName(x))}</b>${lvPill(x)}`).join('+')}<span>=</span><b class="tc-tot">Tower Lv ${tdUpOf(b)}</b>${sp.legend ? '' : `<button class="tc-lnk" data-mact="td-upgo" data-id="${a}">${img(coinURL(a))}upgrade</button>`}</div>
       <div class="u5-l">It grows: merge two of the same</div>
-      <div class="tc-gw" style="grid-template-columns: 92px repeat(${forms.length}, minmax(0, 1fr))"><span></span>${forms.map((f, i) => `<div class="tc-gc ${known(f) ? '' : 'lock'}">${monImg(f)}<b>${esc(monName(f))}</b><small>${LEVEL_NAME[i + 1]}</small></div>`).join('')}
+      <div class="tc-gw" style="grid-template-columns: 92px repeat(${forms.length}, minmax(0, 1fr))"><span></span>${forms.map((f, i) => `<div class="tc-gc ${known(f) ? '' : 'lock'}">${monImg(f)}<b>${esc(monName(f))}</b><small>${SPECIES[f].legend ? ['1st', '2nd', '3rd'][SPECIES[f].form] + ' form' : kindName(f)}</small></div>`).join('')}
         ${st[0].map((row, r) => `<span class="tc-gk">${row[0]}</span>${st.map((x) => `<span class="tc-gv">${x[r][1]}</span>`).join('')}`).join('')}</div>`;
   },
   // i on the charm: what it does, how many you hold, how the next one comes
@@ -254,7 +265,7 @@ export const TDUI = {
   },
   // ------------------------------------------------------------ tower upgrades (mon coins)
   tdUpGrid() {
-    const sel = this.tdUpId || this.tdTeam[0] || BASE_IDS[0];
+    const sel = this.tdUpId || this.tdTeam.find((id) => !SPECIES[id].legend) || BASE_IDS[0];
     this.tdUpId = sel;
     return `<div class="u5-g tw-ug">${BASE_IDS.map((id) => {
       const L = tdUpLevel(id), c = Box.speciesCoins(id), cost = tdUpCost(id), can = cost !== null && c >= cost;
@@ -287,12 +298,12 @@ export const TDUI = {
         if (!own.includes(id)) return true;
         const k = team.indexOf(id);
         if (k >= 0) { team.splice(k, 1); this.tdPop = null; }
-        else if (team.length < 5) { team.push(id); this.tdPop = null; }
+        else if (team.length < 5 && !(legFull(team) && SPECIES[id].legend)) { team.push(id); this.tdPop = null; }
         else this.tdPop = { k: 'swap', id }; // full: read it, and swap it in for one
         Meta.data.tdPicks = [...team]; Meta.save();
         break;
       }
-      case 'td-swap': { const i = team.indexOf(t.dataset.out); if (i >= 0 && !team.includes(t.dataset.in)) team[i] = t.dataset.in; this.tdPop = null; Meta.data.tdPicks = [...team]; Meta.save(); break; }
+      case 'td-swap': { const i = team.indexOf(t.dataset.out); if (i >= 0 && !team.includes(t.dataset.in) && legFits(team, t.dataset.out, t.dataset.in)) team[i] = t.dataset.in; this.tdPop = null; Meta.data.tdPicks = [...team]; Meta.save(); break; }
       case 'td-i': this.tdPop = { k: t.dataset.k, id: t.dataset.id }; break;
       case 'td-x': this.tdPop = null; break;
       case 'td-chart': this.tdPop = { k: 'chart' }; break;
@@ -358,7 +369,7 @@ export const TDUI = {
       <div class="td-next hidden"></div>
       <div class="feed td-feed"></div>
       <div class="td-bar">
-        <div class="td-slots">${S.picks.map((id) => `<div class="td-slot" data-id="${id}"><img class="px" src="${artURL('creature', id)}" alt="${esc(SPECIES[id].name)}" draggable="false"><span class="td-pr"><img class="px" src="${icon('berry')}" alt=""><b>20</b></span></div>`).join('')}</div>
+        ${S.line ? `<div class="td-slots td-line" role="list" aria-label="The next mons"></div>` : ''}<div class="td-slots ${S.line ? 'hidden' : ''}">${S.picks.map((id) => `<div class="td-slot" data-id="${id}"><img class="px" src="${artURL('creature', id)}" alt="${esc(SPECIES[id].name)}" draggable="false"><span class="td-pr"><img class="px" src="${icon('berry')}" alt=""><b>20</b></span></div>`).join('')}</div>
         <div class="td-btns"><span class="td-speed" role="group" aria-label="Game speed">${[1, 2, 3].map((k) => `<button data-s="${k}" aria-pressed="false">${k}x</button>`).join('')}</span><button class="td-go btn">Go</button></div>
       </div>
       <div class="td-info hidden"></div>
@@ -376,6 +387,7 @@ export const TDUI = {
     for (const b of this.tdH.speed) b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.g.td.speed = +b.dataset.s; Meta.data.tdSpeed = this.g.td.speed; this.tdRefresh(); });
     if (Meta.data.tdSpeed) S.speed = Meta.data.tdSpeed; // the speed you played at last
     for (const el of this.tdH.slots) el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); this.tdDragStart({ species: el.dataset.id }, e); });
+    if (S.line) { this.tdH.line = this.tdH.slotsBox = q('.td-line'); this.tdH.lineN = null; this.tdDrawLine(); }
     this.tdBindBoard();
     this.tdMeasure();
     this.tdRefresh();
@@ -386,6 +398,7 @@ export const TDUI = {
     const price = this.g.tdPrice(), can = S.berries >= price;
     H.lives.textContent = S.lives; H.berries.textContent = Math.floor(S.berries); H.wave.textContent = S.wave;
     for (const b of H.prices) b.textContent = price;
+    if (S.line) { this.tdDrawLine(); H.line.classList.toggle('off', !can); H.linePr.textContent = price; }
     for (const el of H.slots) el.classList.toggle('off', !can);
     for (const b of H.speed) { const on = +b.dataset.s === S.speed; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     const go = S.state === 'ready' || S.state === 'break';
@@ -401,6 +414,16 @@ export const TDUI = {
       }
       H.next.classList.toggle('hidden', !nx);
     }
+  },
+  // (Dec 19) the line: the mon you can use now at the end (big, with the price), the next ones moving up behind it
+  tdDrawLine() {
+    const S = this.g.td, H = this.tdH, n = S.lineN || 0;
+    if (H.lineN === n) return;
+    const step = H.lineN != null && n === H.lineN + 1;
+    H.lineN = n;
+    H.line.innerHTML = S.line.map((id, i) => `<div class="td-slot ${i ? 'wait' : 'front'} ${SPECIES[id].legend ? 'leg' : ''} ${step ? (i === S.line.length - 1 ? 'in' : 'up') : ''}" role="listitem" data-i="${i}"><img class="px" src="${artURL('creature', id)}" alt="${esc(SPECIES[id].name)}${i ? '' : ', ready'}" draggable="false">${i ? '' : `<span class="td-pr"><img class="px" src="${icon('berry')}" alt=""><b>${this.g.tdPrice()}</b></span>`}</div>`).reverse().join('');
+    H.linePr = H.line.querySelector('.td-pr b');
+    H.line.querySelector('.front').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); this.tdDragStart({ species: S.line[0] }, e); });
   },
   tdFlashBerries() { const el = this.tdH?.berries?.parentElement; if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); },
 
@@ -492,7 +515,7 @@ export const TDUI = {
       const p = g.tdFromScreen(e.clientX, e.clientY), tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
       const on = g.tdTowerAt(tx, ty);
       if (on && on !== D.tower) { if (!g.tdMerge(D, on)) this.tdNoMerge(D, on); }
-      else if (!on && g.tdFree(tx, ty)) { if (D.tower) g.tdMove(D.tower, tx, ty); else if (!g.tdSummon(D.species, tx, ty)) this.feed('Not enough berries', '#ff9ac0'); }
+      else if (!on && g.tdFree(tx, ty)) { if (D.tower) { if (S.line) this.feed('Towers stay where you put them', '#c8c8c8'); else g.tdMove(D.tower, tx, ty); } else if (!g.tdSummon(D.species, tx, ty)) this.feed('Not enough berries', '#ff9ac0'); }
       this.tdRefresh();
     };
     window.addEventListener('pointerup', end);
@@ -525,8 +548,11 @@ export const TDUI = {
   },
   tdNoMerge(D, on) {
     const id = D.tower ? D.tower.species : D.species, r = mergeResult(id, on.species);
-    if (r && !r.ok) this.feed(tdLevel(r.id) > 1 ? 'Evolve one in the main game first' : 'Breed these two in the Hatchery first', '#c8c8c8');
-    else if (!r) this.feed("Those two can't merge", '#c8c8c8');
+    if (r && !r.ok) this.feed(needsEvolve(r.id) ? 'Evolve one in the main game first' : 'Breed these two in the Hatchery first', '#c8c8c8');
+    else if (!r) {
+      const A = SPECIES[id], B = SPECIES[on.species];
+      this.feed(A.legend && B.legend && A.solo && B.solo && A.root !== B.root ? 'Two different Legendaries merge in their 2nd forms' : A.legend !== B.legend ? 'A Legendary merges only with a Legendary' : "Those two can't merge", '#c8c8c8');
+    }
     else this.feed('Not enough berries', '#ff9ac0');
   },
   // The merge preview at the top of the board while you hold a tower over one it can merge with: what
@@ -538,7 +564,7 @@ export const TDUI = {
     if (!D || !D.hover) { el.classList.add('hidden'); return; }
     const itemId = D.tower ? D.tower.species : D.species, onId = D.hover.species, r = mergeResult(itemId, onId);
     if (!r) { el.classList.add('hidden'); return; }
-    const N = (id) => esc(SPECIES[id].name), L = (id) => LEVEL_NAME[tdLevel(id)];
+    const N = (id) => esc(SPECIES[id].name), L = (id) => kindName(id);
     const line = (id) => esc(TD_TEXT[tdRoot(id)] || '');
     const skill = (id) => `<b>${esc(SPECIES[tdRoot(id)].unique?.name || SPECIES[id].name)}:</b> ${line(id)}`;
     const same = tdRoot(onId) === tdRoot(r.id), hid = !known(r.id);
@@ -553,7 +579,7 @@ export const TDUI = {
     const a = tdStats(onId), b = tdStats(r.id);
     const rows = a.map(([k, v], i) => `<tr><td>${k}</td><td>${v}</td><td class="arr">→</td><td class="${b[i][1] !== v ? 'up' : ''}">${b[i][1]}</td></tr>`).join('');
     const cost = D.tower ? '' : `<div class="tdm-cost"><img class="px" src="${icon('berry')}" alt=""> ${this.g.tdPrice()}</div>`;
-    const lock = r.ok ? '' : `<div class="tdm-lock">🔒 ${tdLevel(r.id) > 1 ? 'Not evolved yet: evolve one in the main game first' : 'Not hatched yet: breed these two in the Hatchery first'}</div>`;
+    const lock = r.ok ? '' : `<div class="tdm-lock">🔒 ${needsEvolve(r.id) ? 'Not evolved yet: evolve one in the main game first' : 'Not hatched yet: breed these two in the Hatchery first'}</div>`;
     el.innerHTML = `<div class="tdm-head"><img class="px" src="${artURL('creature', onId)}" alt=""> <span class="arr">→</span> <img class="px" src="${monPic(r.id)}" alt="">
         <div><b>${esc(monName(r.id))}</b><small>${L(r.id)}</small></div>${cost}</div>
       ${lock}${body}<table class="tdm-stats">${rows}</table>`;
@@ -569,7 +595,7 @@ export const TDUI = {
     if (!el) return;
     if (!t) { el.classList.add('hidden'); return; }
     const sp = SPECIES[t.species], g = this.g, L = g.tdLayout(), V = g.view;
-    el.innerHTML = `<b>${esc(sp.name)}</b> <small>${LEVEL_NAME[tdLevel(t.species)]}</small><div><b>${esc(sp.unique?.name || '')}:</b> ${esc(tdSkillLine(t.species))}</div>`;
+    el.innerHTML = `<b>${esc(sp.name)}</b> <small>${kindName(t.species)}</small><div><b>${esc(sp.unique?.name || '')}:</b> ${esc(tdSkillLine(t.species))}</div>`;
     const x = (L.ox + t.hx * L.s) * V.scale, y = (L.oy + (t.hy - 22) * L.s) * V.scale;
     const B = g.tdBox || { l: 0, r: window.innerWidth };
     el.style.left = `${Math.max(B.l + 4, Math.min(B.r - 244, x - 120))}px`;
@@ -615,8 +641,8 @@ export const TDUI = {
       const types = S.picks.map((id) => SPECIES[id].type), stone = STONE_OF[types[Math.floor(Math.random() * types.length)]];
       if (stone) { Box.addItem(stone); got.push({ icon: icon(STONES[stone].icon), text: STONES[stone].name }); }
       if (first) {
-        const l1 = S.merged.filter((id) => tdLevel(id) === 1);
-        const pool = l1.length ? l1 : Object.values(SPECIES).filter((s) => s.stage === 2 && s.pair?.every((q) => S.picks.includes(q))).map((s) => s.id);
+        const l1 = S.merged.filter((id) => tdLevel(id) === 1 && !SPECIES[id].legend); // (never a Legendary: those are only caught or bred)
+        const pool = l1.length ? l1 : Object.values(SPECIES).filter((s) => s.stage === 2 && !s.legend && s.pair?.every((q) => S.picks.includes(q))).map((s) => s.id);
         const sp = pool[Math.floor(Math.random() * pool.length)];
         if (sp) { Box.hatchNow({ species: sp, skills: breedEggSkills(sp, Shrine.odds()) }); got.push({ img: artURL('creature', sp), text: `${SPECIES[sp].name} hatched` }); }
         const sh = TD_REWARD.firstWinShards + L;

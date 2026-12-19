@@ -2,12 +2,12 @@
 // breeding), the Clinic, the Survilection and the Spirit Shrine.
 import { iconURL } from '../gfx/assets.js';
 import { artURL, artCanvas } from '../gfx/art.js';
-import { SPECIES, TYPES, STONES, ATK_TYPE_IDS, STONE_OF, STARTERS, DEX_IDS, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, evoLevel, BREED_LEVEL, MAX_PET_LEVEL, LIMIT_LEVEL, seedCost, seedsFor, petXpFor, breedResult, ATK_TYPES, atkType,
+import { SPECIES, TYPES, STONES, ATK_TYPE_IDS, STONE_OF, STARTERS, DEX_IDS, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, evoLevel, BREED_LEVEL, canBreed, breedsLeft, MAX_PET_LEVEL, LIMIT_LEVEL, seedCost, seedsFor, petXpFor, breedResult, ATK_TYPES, atkType,
   SIZE, sizeLabel, weightLabel, weightOf, monSize, fmtH, fmtW, H5, H95, W5, W95 } from '../content/species.js';
 import { MEDALS, MEDAL_IDS, ACHIEVEMENTS, tierName, tiersReached } from '../systems/achievements.js';
 import { ZONES } from '../world/world.js';
 import { ENEMIES } from '../content/creatures.js';
-import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES } from '../content/bestiary.js';
+import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES, RARE_FOES } from '../content/bestiary.js';
 import { gateName, gateColor } from '../content/gates.js';
 import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
 import { BUILDINGS, MATERIALS } from '../content/buildings.js';
@@ -31,13 +31,17 @@ import { xBtn } from './xbtn.js';
 import { Infini } from '../systems/infini.js';
 import { spIcon } from './tree_ui.js';
 import { SKILL_ART, SKILL_COLS } from '../content/skill_art.js';
-import { attackInfoMon, attackGrades, gradeHTML, toHTML } from './attack_info.js';
+import { attackInfoMon, attackGrades, gradeHTML, toHTML, powerInfoMon } from './attack_info.js';
+import { LEGEND, LEGENDS, LEGEND_BASE, LEGEND_IDS, legendPower, POWER_NAME } from '../content/legendary.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
 const pic = (species) => artURL('creature', species) || icon('egg', 3);
 const foePic = (id) => artURL('creature', ENEMIES[id]?.look || id) || icon('egg', 3);
 const foeRec = (id) => Box.data.foes?.[id] || null;
+// (1.65) a group's monsters as listed: the rare land's two join the zone monsters once you've met them
+const foesOf = (gr) => (gr.id === 'zone' ? [...gr.ids, ...RARE_FOES.filter((id) => foeRec(id)?.seen)] : gr.ids);
+const foesAll = () => FOE_GROUPS.flatMap(foesOf);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const types = (sp) => sp.types.map((t) => `<span class="rar type-pill" style="background:${TYPES[t].color}">${TYPES[t].name}</span>`).join(' ');
 export const skillName = (k) => (k.k === 'u' ? SPECIES[k.sp].unique.name : PASSIVES[k.id].name);
@@ -64,6 +68,8 @@ export function msIcon(k, cls = '') {
   const cell = SKILL_ART[key];
   return cell == null ? '' : `<i class="sk ms ${cls}" style="--x:${cell % SKILL_COLS};--y:${Math.floor(cell / SKILL_COLS)}" aria-hidden="true"></i>`;
 }
+// (1.65) a Legendary's special power's picture
+const powIcon = (p) => { const cell = SKILL_ART[`ms_l_${p}`]; return cell == null ? '' : `<i class="sk ms" style="--x:${cell % SKILL_COLS};--y:${Math.floor(cell / SKILL_COLS)}" aria-hidden="true"></i>`; };
 // Skill chips: grade, picture, name and, for attack skills, the attack type
 export const skillChips = (mon) => mon.skills.map((k) => `<span class="sk-chip" title="${esc(skillDesc(k))}"><b class="tier t${k.t}">${TIERS[k.t]}</b>${msIcon(k)}${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp)) : ''}</span>`).join('');
 // (1.58) a skill's picture with its grade as a dot on the corner (the card's skill list, the Hatchery's parents)
@@ -93,7 +99,11 @@ export const statBars = (s) => {
 const SORTS = { power: 'Strongest first', name: 'Name A to Z', grade: 'Best skills first', level: 'Highest level first', stars: 'Most stars first', new: 'Newest first', old: 'Oldest first', stage: 'Most evolved first' };
 const GROUPS = { all: 'All groups', species: 'Basic mons', breed: 'Breeds', evo1: 'First evolutions', evo2: 'Final evolutions' };
 const LIST_SORT = { ranch: 'level', team: 'power', hatchery: 'name', clinic: 'level' };
-const groupOf = (m) => ['', 'species', 'breed', 'evo1', 'evo2'][SPECIES[m.species].stage];
+const groupOf = (m) => (SPECIES[m.species].legend ? 'legend' : ['', 'species', 'breed', 'evo1', 'evo2'][SPECIES[m.species].stage]);
+// (1.65) the Legendaries: everywhere they're listed only once you've met one (until then nothing says they exist)
+const LEG_IDS = () => (LEGENDS.live && LEGEND_IDS.some((id) => Box.data.seen[id] || Box.known(id)) ? LEGEND_IDS : []);
+const ownLines = () => [...BASE_IDS, ...(LEGENDS.live ? LEGEND_BASE.filter((id) => Box.known(id) || Box.speciesCoins(id) || Box.upLevel(id)) : [])];
+const groupsNow = () => (LEG_IDS().length ? { ...GROUPS, legend: 'Legendaries' } : GROUPS);
 const bestTier = (m) => Math.max(...m.skills.map((k) => k.t));
 const tierSum = (m) => m.skills.reduce((s, k) => s + k.t, 0);
 // (1.40) Power sorts need each one's Power, worked out once per drawing (viewMons' third argument)
@@ -133,7 +143,7 @@ export function listBar(key, shown, all, { groups = true } = {}) {
   const sel = (field, label, options, val) => `<select data-lv="${field}" aria-label="${label}">${Object.entries(options).map(([k, t]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const types = { '': 'All types', ...Object.fromEntries(Object.entries(TYPES).map(([k, t]) => [k, t.name])) };
   const atks = { '': 'All attacks', ...Object.fromEntries(Object.entries(ATK_TYPES).map(([k, t]) => [k, t.name])) };
-  return `<div class="list-bar" data-list="${key}">${sel('sort', 'Sort', SORTS, v.sort)}${sel('type', 'Type', types, v.type)}${groups ? sel('group', 'Group', GROUPS, v.group) : ''}${sel('atk', 'Attack type', atks, v.atk)}<span class="lb-count">${shown === all ? `${all} shown` : `${shown} of ${all}`}</span></div>`;
+  return `<div class="list-bar" data-list="${key}">${sel('sort', 'Sort', SORTS, v.sort)}${sel('type', 'Type', types, v.type)}${groups ? sel('group', 'Group', groupsNow(), v.group) : ''}${sel('atk', 'Attack type', atks, v.atk)}<span class="lb-count">${shown === all ? `${all} shown` : `${shown} of ${all}`}</span></div>`;
 }
 // One survivalmon in a grid: its picture, level and a grade letter per skill, with small flags
 // (team: gold frame; T training; ! ready to evolve; a lock; an HP bar when hurt). The whole tile is
@@ -162,14 +172,14 @@ export function lvDrawer(key, open, { groups = true } = {}) {
   return `<div class="lv-scrim" data-mact="lv-close"></div><aside class="lv-drawer panel" aria-label="Sort and filter">${xBtn(`data-mact="lv-close"`)}
     ${row('Sort', 'sort', Object.entries(SORTS))}
     ${row('Type', 'type', [['', 'All'], ...Object.entries(TYPES).map(([k, t]) => [k, t.name, `style="--c:${t.color}"`])])}
-    ${groups ? row('Group', 'group', Object.entries(GROUPS).map(([k, t]) => [k, k === 'all' ? 'All' : t])) : ''}
+    ${groups ? row('Group', 'group', Object.entries(groupsNow()).map(([k, t]) => [k, k === 'all' ? 'All' : t])) : ''}
     ${row('Attack', 'atk', [['', 'All'], ...Object.entries(ATK_TYPES).map(([k, t]) => [k, t.name])])}
-    ${row('Basic mon', 'line', [['', 'All'], ...BASE_IDS.map((l) => [l, SPECIES[l].name])])}
+    ${row(ownLines().length > BASE_IDS.length ? 'Basic mon or Legendary' : 'Basic mon', 'line', [['', 'All'], ...ownLines().map((l) => [l, SPECIES[l].name])])}
     <div class="lv-foot"><button class="btn small secondary" data-mact="lv-reset" data-list="${key}">Reset filters</button><button class="btn small" data-mact="lv-close">Done</button></div>
   </aside>`;
 }
 const hpBar = (mon) => `<div class="hp-bar ${mon.hp <= 0 ? 'out' : mon.hp < 0.3 ? 'low' : ''}"><div style="width:${Math.round(mon.hp * 100)}%"></div></div>`;
-const healCost = (mon) => Math.ceil((1 - mon.hp) * (6 + mon.level * 2) * (1 - Meta.buildingBonus('clinic', 'discount')));
+const healCost = (mon) => (Meta.flowOn && Meta.data.flow.heal ? 0 : 1) * Math.ceil((1 - mon.hp) * (6 + mon.level * 2) * (1 - Meta.buildingBonus('clinic', 'discount')));
 
 // ================================================================ (1.40) the Wild and Ranch screens, the card and the top bar
 // The team is picked in one place: the Wild screen (a gate guard's "Head out", or the Starfall Tower's keeper). The Ranch
@@ -289,7 +299,9 @@ const avgWait5 = (p) => (TRAIN_SKILL_EVERY / p) / 60000;
 
 // (1.54) the Survilection's rail and its groups (in the order ‹ › steps through them)
 const DX5_TABS = ['mons', 'foes', 'cards', 'achv'];
-const DX5_GROUPS = () => [['Basic mons', BASE_IDS], ['Level 1 breeds · same-mon', PURE_IDS], ['Level 1 breeds · mixed', MIXED_IDS], ['Level 2 breeds · first evolutions', EVOLVED_IDS], ['Level 3 breeds · final evolutions', FINAL_IDS]];
+const DX5_GROUPS = () => [['Basic mons', BASE_IDS], ['Level 1 breeds · same-mon', PURE_IDS], ['Level 1 breeds · mixed', MIXED_IDS], ['Level 2 breeds · first evolutions', EVOLVED_IDS], ['Level 3 breeds · final evolutions', FINAL_IDS], ...(LEG_IDS().length ? [['Legendaries', LEG_IDS()]] : [])];
+// (1.65) a Legendary's special power in a few words (the mon card has its numbers)
+const POW_SAY = { bolt: 'Every few seconds lightning strikes the strongest foe on the screen and stuns it.', wave: 'Every few seconds a wave of starry water pushes every foe around you back and slows it.', prism: 'Every few seconds a rainbow covers the team: every survivalmon\'s hit also burns, slows or poisons.' };
 const DX5_CARD = '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1.6" fill="#f6e7b0" stroke="#c79a3c"/><rect x="4.6" y="3.2" width="6.8" height="5.6" rx=".8" fill="#6fb0d8"/><path d="M5 10.4h6M5 12.2h4" stroke="#c79a3c" stroke-width="1"/></svg>';
 const DX5_CUP = 'M4 1.8h8v1.6h2.4v2.2a3.3 3.3 0 0 1-3.2 3.3A3.6 3.6 0 0 1 8.8 11v1.4h2.4v2H4.8v-2h2.4V11a3.6 3.6 0 0 1-2.4-2.1 3.3 3.3 0 0 1-3.2-3.3V3.4H4zM3 4.8v.8a1.9 1.9 0 0 0 1 1.6V4.8zm10 0h-1v2.4a1.9 1.9 0 0 0 1-1.6z';
 // (1.54) the Spirit Shrine's rail, and an upgrade row's "now → next" in few words (like the Training Hall's)
@@ -556,7 +568,7 @@ export const MonsUI = {
       const trCells = Array.from({ length: most }, (_, i) => (inTr[i] ? `<div class="u5-trc">${tile5(inTr[i], { act: 'mon-open', cls: 's36', badge: ['tr', 'T'] })}<span>${trCap(inTr[i])}</span></div>`
         : i < spots ? `<button class="u5-es" data-mact="info5" data-k="trspot" aria-label="An empty training spot">${sv5('plus', '#5b7c82')}</button>`
           : `<button class="u5-es lock" data-mact="bld5" data-b="ranch" aria-label="More spots: upgrade the Ranch">${sv5('lock')}</button>`)).join('');
-      const coins = BASE_IDS.map((l) => { const L = Box.upLevel(l);
+      const coins = ownLines().map((l) => { const L = Box.upLevel(l);
         return `<button class="u5-cn" data-mact="up5" data-line="${l}" aria-label="${esc(SPECIES[l].name)} coins and upgrade"><span class="cp"><img class="px" src="${coinURL(l)}" alt="">${L ? `<i>${L}</i>` : ''}</span><b>${short5(Box.speciesCoins(l))}</b></button>`; }).join('');
       panel = `<div class="u5-l">Training <b>${inTr.length} of ${spots}</b><span class="u5-sp"></span>${inTr.length ? `+${Box.trainRate()} EXP a min · next level in` : 'tap one, then Train on its card'} <button class="u5-ii" data-mact="tr-info" aria-label="How training works">i</button></div>
         <div class="u5-row u5-tr">${trCells}</div>
@@ -650,7 +662,10 @@ export const MonsUI = {
       const u = x.k === 'u' && !!SPECIES[x.sp]?.q, open = u && this.atkGr === `${m.id}:${i}`;
       const gr = u ? `<button class="u5-grb ${open ? 'on' : ''}" data-mact="atk-grades" data-id="${m.id}" data-i="${i}" aria-expanded="${open}" title="Its numbers at every grade">D–S</button>` : '';
       return `<div class="u5-sf">${msGrade(x)}<div><div class="n">${esc(skillName(x))}${x.k === 'u' ? atkTag(atkType(x.sp)) : '<span class="u5-mu">passive</span>'}${gr}</div><div class="d">${u ? toHTML(attackInfoMon(m, x, s, ev), x.t) : esc(skillDesc(x))}</div>${open ? gradeHTML(attackGrades(m, x, s, ev), x.t) : ''}</div></div>`;
-    }).join('');
+    }).join('')
+      // (1.65) a Legendary's special power (a breed of two has both), and how often it can still breed
+      + legendPower(sp).map((p) => `<div class="u5-sf leg"><span class="ms-g">${powIcon(p)}</span><div><div class="n">${POWER_NAME[p]}<span class="u5-legt">special power</span></div><div class="d">${esc(powerInfoMon(m, p, s, ev))}</div></div></div>`).join('')
+      + (sp.legend ? `<div class="u5-sf leg"><span class="ms-g"><img class="px" src="${eggURL(null, 2)}" alt="" style="width:26px;height:26px;object-fit:contain"></span><div><div class="n">Breeding</div><div class="d">${!sp.solo ? 'A breed of two Legendaries doesn\'t breed.' : breedsLeft(m) ? `From Lv ${LEGEND.breedLv}, only with a different Legendary. It stays yours, and it can breed <b>${breedsLeft(m)}</b> more time${breedsLeft(m) === 1 ? '' : 's'}.` : 'It has bred 2 times: that was the last one.'}</div></div></div>` : '');
     const teach = Object.entries(monPoints(m)).map(([l, p]) => `<span class="w"><img class="px" src="${mwIconURL(l)}" alt="">${esc(MW[l].n)} <b>+${pts5(p)}</b></span>`).join('');
     let tail;
     if (wild && !k) {
@@ -808,10 +823,10 @@ export const MonsUI = {
   // (Box.breedCombos: always 3 skills). The nests are small boxes by the title. Breed asks once more on the button itself.
   showHatchery() {
     if (this.screen !== 'hatchery') this.breedSure = false;
-    const ok = (id) => { const m = Box.get(id); return m && m.level >= BREED_LEVEL && SPECIES[m.species].stage === 1 && !m.locked; };
+    const ok = (id) => canBreed(Box.get(id));
     const pick = this.breedPick = [0, 1].map((i) => (ok((this.breedPick || [])[i]) ? this.breedPick[i] : null));
     const [A, B] = pick.map((id) => (id != null ? Box.get(id) : null));
-    const ready = Box.mons.filter((m) => SPECIES[m.species].stage === 1 && m.level >= BREED_LEVEL && !m.locked);
+    const ready = Box.mons.filter(canBreed); // (1.65: and Legendaries from Lv 70 with a time left)
     const shown = viewMons('hatchery', ready);
     this.sheetList = shown.map((m) => m.id);
     const pv = A && B ? Box.breedPreview(A.id, B.id, Shrine.odds()) : null;
@@ -838,12 +853,14 @@ export const MonsUI = {
       const other = i ? A : B, marks = !m && other;
       const head = `<div class="u5-l">Parent ${L}${marks ? '<span class="u5-sp"></span><span class="hb-mk">the mark = the egg\'s attack type</span>' : ' · gives the egg one of its two'}</div>`;
       const pd = m ? `<div class="hb-pd"><div class="hb-ph"><div class="hb-pp"><img class="px" src="${pic(m.species)}" alt=""><i class="u5-cb tm">${L}</i></div>
-          <div class="hb-nb"><b>${esc(monName(m))} <span class="hb-lv">Lv ${m.level}</span></b><span class="u5-mu">${typesTxt(m.species)} ${tag(m.species)}</span></div>
+          <div class="hb-nb"><b>${esc(monName(m))} <span class="hb-lv">Lv ${m.level}</span></b><span class="u5-mu${SPECIES[m.species].legend ? ' wrap' : ''}">${SPECIES[m.species].legend ? `stays yours · can breed ${breedsLeft(m)} more time${breedsLeft(m) === 1 ? '' : 's'}` : `${typesTxt(m.species)} ${tag(m.species)}`}</span></div>
           ${m.charm || held ? `<button class="hb-chb ${m.charm ? 'on' : ''}" data-mact="hb-charm" data-id="${m.id}" aria-label="Heirloom Charm${m.charm ? ` ${ROMAN[m.charm.t]} on it` : ': put one on'}"><img class="px" src="${charmPic(m.charm?.t || 1)}" alt=""><b>${m.charm ? ROMAN[m.charm.t] : '+'}</b></button>` : ''}
           <button class="u5-ii" data-mact="mon-open" data-id="${m.id}" aria-label="${esc(monName(m))}: its card">i</button></div>
           ${m.skills.map((k, n) => skRow(k, pc(giveOdds(m)[n] * 100), m.charm && m.charm.k === n)).join('')}</div>`
         : `<div class="hb-pd none"><div class="hb-ph0">${L}</div><span class="u5-mu">${ready.length ? `Tap one below to pick parent ${L}` : 'No basic mon can breed yet'}</span></div>`;
-      const grid = shown.length ? `<div class="u5-g hb-g">${shown.map((t) => {
+      // once the other parent is picked: only the ones it can breed with (a Legendary and a different Legendary, or two basic mons)
+      const fit = other ? shown.filter((t) => t.id === other.id || breedResult(other.species, t.species)) : shown, oneLeg = other && SPECIES[other.species].legend && fit.length < 2;
+      const grid = oneLeg ? `<p class="u5-none">A Legendary breeds only with a different Legendary, from Lv ${LEGEND.breedLv}.</p>` : fit.length ? `<div class="u5-g hb-g">${fit.map((t) => {
         const mk = t.id === A?.id ? 'A' : t.id === B?.id ? 'B' : null, sp = marks && !mk ? breedResult(other.species, t.species) : null;
         const tile = tile5(t, { act: 'h-pick', attrs: `data-s="${i}"`, ring: mk === L, badge: mk === L ? ['tm', L] : null, cls: `${mk && mk !== L ? 'hb-dim' : ''} ${sp ? 'hb-hasrm' : ''}`, nohp: true });
         return sp ? tile.replace(/<\/div>$/, `<i class="hb-rm">${atkTag(atkType(sp), true)}</i></div>`) : tile;
@@ -857,7 +874,7 @@ export const MonsUI = {
       const chip = (k) => `<span class="hb-c"><i class="dot ${k.t === 4 ? 's' : ''}" style="background:${G5[k.t]}"></i>${msIcon(k)}${esc(skillName(k))}${k.k === 'u' ? atkTag(atkType(k.sp), true) : ''}${k.up ? '<b class="hb-up">▲</b>' : ''}</span>`;
       egg = `<div class="hb-msc">
         <div class="hb-eh"><div class="hb-rs"><img class="px ${known ? '' : 'sil'}" src="${pic(sp)}" alt="">${known ? '' : '<i class="hb-q">?</i>'}</div>
-          <div class="hb-nb"><b>${known ? esc(S.name) : 'A new breed <i class="hb-new">NEW</i>'}</b><span class="u5-mu">${known ? typesTxt(sp) : 'you haven\'t found it yet'}</span><span class="u5-mu">hatches at <b class="w">Lv ${pv.level}</b></span></div></div>
+          <div class="hb-nb"><b>${known ? esc(S.name) : 'A new breed <i class="hb-new">NEW</i>'}</b><span class="u5-mu">${known ? typesTxt(sp) : 'you haven\'t found it yet'}</span><span class="u5-mu${S.legend ? ' wrap' : ''}">hatches at <b class="w">Lv ${pv.level}</b>${S.legend ? ' · the parents stay' : ''}</span></div></div>
         <div class="hb-r"><div class="u5-l">Its own attack<span class="u5-sp"></span><b class="ok">always</b></div>
           <div class="hb-an">${known ? msIcon({ k: 'u', sp }) : ''}<b>${known ? esc(S.unique.name) : '???'}</b>${atkTag(atkType(sp))}</div><div class="hb-d">${known ? esc(S.unique.desc) : 'Hatch it to see what it does.'}</div>
           <div class="hb-gr"><span class="u5-mu">grade</span>${pv.own.map((v, n) => (v >= 0.5 ? `<span><i style="background:${G5[n]}"></i>${Math.round(v)}%</span>` : '')).join('')}</div></div>
@@ -934,7 +951,7 @@ export const MonsUI = {
     this.sheetList = shown.map((m) => m.id);
     const rest = Math.round((0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest')) * 100);
     const lv = Meta.buildingLevel('clinic'), B = BUILDINGS.clinic.bonus;
-    const coin = (n) => `<img class="px" src="${icon('coin', 2)}" alt="coins">${bigNum(n)}`;
+    const coin = (n) => (n ? `<img class="px" src="${icon('coin', 2)}" alt="coins">${bigNum(n)}` : 'Free'); // (1.65: a new player's first heal)
     const sel = hurt.find((m) => m.id === this.clSel) || null;
     const hpBar = (m) => `<span class="cl5-hp ${m.hp <= 0 ? 'z' : m.hp < 0.35 ? 'low' : ''}"><i style="width:${Math.round(m.hp * 100)}%"></i></span>`;
     const cell = (m) => `<div class="cl5-c${sel === m ? ' on' : ''}">${tile5(m, { act: 'cl5-pick', cls: 's36', nohp: true })}${hpBar(m)}<button class="cl5-pill${Meta.coins >= healCost(m) ? '' : ' no'}" data-mact="heal" data-id="${m.id}" aria-label="Heal ${esc(monName(m))} for ${healCost(m)} coins">${coin(healCost(m))}</button></div>`;
@@ -962,24 +979,24 @@ export const MonsUI = {
     const found = DEX_IDS.filter((id) => Box.known(id)).length;
     const medalsWon = Object.values(Box.data.dex).reduce((n, r) => n + Object.keys(r.medals || {}).length, 0);
     const tiersAll = ACHIEVEMENTS.reduce((n, a) => n + a.tiers.length, 0), tiersGot = ACHIEVEMENTS.reduce((n, a) => n + tiersReached(a), 0);
-    const metN = FOE_IDS.filter((id) => foeRec(id)?.seen).length, nw = cardsNew();
+    const metN = foesAll().filter((id) => foeRec(id)?.seen).length, nw = cardsNew();
     const rail = `<nav class="u5-rail th5-rail" aria-label="Survilection">${[
       ['mons', `<img class="px" src="${icon('egg', 3)}" alt="">`, 'Survival&shy;mons'], ['foes', `<img class="px" src="${icon('fang', 3)}" alt="">`, 'Monsters'],
       ['cards', DX5_CARD, 'Cards', nw], ['achv', `<svg viewBox="0 0 16 16" width="22" height="22" fill="#ffd84a" aria-hidden="true"><path d="${DX5_CUP}"/></svg>`, 'Achieve&shy;ments'],
     ].map(([k, picH, name, dot]) => `<button class="${k === tab ? 'on' : ''}" data-mact="dex-tab" data-t="${k}" aria-pressed="${k === tab}">${picH}<span>${name}</span>${dot ? `<i class="u5-dot">${dot}</i>` : ''}</button>`).join('')}</nav>`;
     let title, mid, grid, panel = '';
     if (tab === 'mons') {
-      title = 'Survivalmons'; mid = `<span class="u5-mu">${found} of ${DEX_IDS.length} found · ${medalsWon} medal${medalsWon === 1 ? '' : 's'} · tap one</span>`;
+      title = 'Survivalmons'; mid = `<span class="u5-mu">${found} of ${DEX_IDS.length} found${LEG_IDS().length ? ` + ${LEG_IDS().filter((id) => Box.known(id)).length} Legendar${LEG_IDS().filter((id) => Box.known(id)).length === 1 ? 'y' : 'ies'}` : ''} · ${medalsWon} medal${medalsWon === 1 ? '' : 's'} · tap one</span>`;
       const cell = (id) => {
         const known = Box.known(id), seen = Box.data.seen[id], md = Object.keys(Box.data.dex[id]?.medals || {}).length;
         return `<button class="dx5-c ${known ? 'k' : seen ? 's' : ''}" data-mact="dex" data-sp="${id}" aria-label="${known || seen ? esc(SPECIES[id].name) : 'Not found yet'}"><img class="px" src="${pic(id)}" alt="">${md ? `<b class="dx5-md">${md}</b>` : ''}</button>`;
       };
       grid = `<div class="u5-g dx5-blk">${DX5_GROUPS().map(([t, ids]) => `<div class="dx5-gt">${t} <span>${ids.filter((id) => Box.known(id)).length}/${ids.length}</span></div><div class="dx5-row">${ids.map(cell).join('')}</div>`).join('')}</div>`;
     } else if (tab === 'foes') {
-      title = 'Monsters'; mid = `<span class="u5-mu">${metN} of ${FOE_IDS.length} met · ✓ defeated · tap one</span>`;
+      title = 'Monsters'; mid = `<span class="u5-mu">${metN} of ${foesAll().length} met · ✓ defeated · tap one</span>`;
       const cell = (id) => { const r = foeRec(id), met = r?.seen > 0;
         return `<button class="dx5-c ${met ? 'k foe' : ''}" data-mact="foe" data-foe="${id}" aria-label="${met ? esc(ENEMIES[id].name) : 'Not met yet'}"><img class="px" src="${foePic(id)}" alt="">${r?.kills ? '<b class="dx5-kl">✓</b>' : ''}</button>`; };
-      grid = `<div class="u5-g dx5-blk">${FOE_GROUPS.map((gr) => `<div class="dx5-gt">${esc(gr.name)} <span>${gr.ids.filter((id) => foeRec(id)?.seen).length}/${gr.ids.length}</span></div><div class="dx5-row">${gr.ids.map(cell).join('')}</div>`).join('')}</div>`;
+      grid = `<div class="u5-g dx5-blk">${FOE_GROUPS.map((gr) => `<div class="dx5-gt">${esc(gr.name)} <span>${foesOf(gr).filter((id) => foeRec(id)?.seen).length}/${foesOf(gr).length}</span></div><div class="dx5-row">${foesOf(gr).map(cell).join('')}</div>`).join('')}</div>`;
     } else if (tab === 'cards') {
       title = 'Cards'; mid = '<span class="u5-mu">achievement cards and card packs</span>';
       grid = `<div class="u5-g dx5-blk dx5-bk">${this.cardsTab()}</div>`;
@@ -1024,8 +1041,9 @@ export const MonsUI = {
     if (!sp) return;
     this.dexSel = id; this.dexList = 'mons';
     const known = Box.known(id), seen = Box.data.seen[id], r = Box.data.dex[id] || { n: 0, how: {}, where: {}, seenIn: {} };
-    const num = `#${String(DEX_IDS.indexOf(id) + 1).padStart(3, '0')}`;
-    const group = sp.stage === 1 ? 'Basic mon' : sp.stage === 2 ? (sp.kind === 'pure' ? 'Level 1 breed · same-mon' : 'Level 1 breed · mixed') : sp.stage === 3 ? 'Level 2 breed · first evolution' : 'Level 3 breed · final evolution';
+    const num = sp.legend ? `#L${LEGEND_IDS.indexOf(id) + 1}` : `#${String(DEX_IDS.indexOf(id) + 1).padStart(3, '0')}`;
+    const FORM = ['first form', 'second form', 'final form'];
+    const group = sp.legend ? `Legendary${sp.solo ? '' : ' breed'} · ${FORM[sp.form]}` : sp.stage === 1 ? 'Basic mon' : sp.stage === 2 ? (sp.kind === 'pure' ? 'Level 1 breed · same-mon' : 'Level 1 breed · mixed') : sp.stage === 3 ? 'Level 2 breed · first evolution' : 'Level 3 breed · final evolution';
     const zoneList = (o, counts) => Object.entries(o).map(([z, n]) => `${esc(ZONES[z]?.name || z)}${counts && n > 1 ? ` ×${n}` : ''}`).join(', ');
     const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     const sec = (t, body) => `<div class="dx5-s"><b>${t}</b>${body}</div>`;
@@ -1034,7 +1052,8 @@ export const MonsUI = {
     const cells = [[known ? Box.ownedCount(id) : '–', 'You have'], [known ? total : '–', 'Had in all'], [known ? (r.how.wild || 0) : '–', 'Caught'], [r.maxLv ? `Lv ${r.maxLv}` : '–', 'Best level'], [known ? `${Object.keys(won).length}/${MEDAL_IDS.length}` : '–', 'Medals']];
     let body;
     if (!show) {
-      const hint = sp.stage === 1 ? 'You have not met it yet. Basic mons live in the wild: explore every zone.'
+      const hint = sp.legend ? (sp.form ? `Not found yet. Evolve a Legendary${sp.solo ? '' : ' breed'} at Lv ${evoLevel(SPECIES[sp.from])} to find it.` : sp.solo ? 'Nobody knows where it lives.' : 'Not found yet. Two different Legendaries breed it.')
+        : sp.stage === 1 ? 'You have not met it yet. Basic mons live in the wild: explore every zone.'
         : sp.stage === 2 ? 'Not found yet. Breed two basic mons in the Hatchery to find it.'
         : `Not found yet. Evolve a survivalmon at Lv ${sp.stage === 3 ? 30 : 55} to find it.`;
       body = `<p class="dx5-hint">${hint}</p>`;
@@ -1044,6 +1063,7 @@ export const MonsUI = {
       const parts = [['wild', 'caught'], ['egg', 'hatched'], ['bred', 'bred'], ['evolved', 'evolved']].filter(([k]) => r.how[k]);
       const rest = total - parts.reduce((t, [k]) => t + r.how[k], 0); // ones from before the Survilection kept records
       const how = [...parts.map(([k, w]) => `${r.how[k]} ${w}`), ...(rest > 0 ? [`${rest} more`] : [])].join(', ');
+      const pows = sp.legend ? sec('Special power', legendPower(sp).map((p) => `<div><b class="dx5-an">${POWER_NAME[p]}</b></div><small>${POW_SAY[p]}</small>`).join('')) : '';
       const atk = sec('Attack', `<div><b class="dx5-an">${esc(sp.unique.name)}</b> ${atkTag(atkType(id))}</div><small>${esc(sp.unique.desc)}</small><small>${esc(ATK_TYPES[atkType(id)]?.name || '')} survivalmons ${STAT_BLURB[atkType(id)] || ''}.</small>`);
       const medals = sec(`Medals and their cards <span class="u5-mu">${Object.keys(won).length} of ${MEDAL_IDS.length}</span>`, `${this.hasCards(id) ? this.cardStrip(id) : `<div class="medals">${MEDAL_IDS.map((k) => `<span class="medal ${won[k] ? 'on' : ''}" style="--c:${MEDALS[k].color}" title="${esc(won[k] ? `Won on ${date(won[k])}` : `To win: ${MEDALS[k].desc}`)}">${esc(MEDALS[k].name)}</span>`).join('')}</div>`}
           <small>Win one when you have one among the tallest, shortest, heaviest or lightest 5% of its kind, with an S-grade attack, or at Lv 70.${this.hasCards(id) ? ' Each medal comes with its card: tap one to see it.' : ''}</small>`);
@@ -1053,7 +1073,9 @@ export const MonsUI = {
           ${r.min != null ? `<div class="dx5-rows"><span>Tallest you've had</span><span>${hTxt(r.max)}</span><span>Shortest</span><span>${hTxt(r.min)}</span>${r.maxW != null ? `<span>Heaviest</span><span>${wTxt(r.maxW)}</span><span>Lightest</span><span>${wTxt(r.minW)}</span>` : ''}</div>` : ''}`);
       const stones = (o) => [...new Set(o.types.map((t) => STONES[STONE_OF[t]].name))].map((n) => `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`).join(' or ');
       let origin;
-      if (sp.stage === 1) {
+      if (sp.legend && !sp.form && sp.solo) origin = sec('Where', `<div>Nobody knows where it lives.</div>${Object.keys(r.where).length ? `<small>You caught them in: ${zoneList(r.where, true)}</small>` : ''}`);
+      else if (sp.legend && !sp.form) origin = sec('Bred from', `<div>${sp.pair.map((b) => esc(SPECIES[b].name)).join(' + ')}</div><small>Both from Lv ${LEGEND.breedLv}. They stay, and each can breed ${LEGEND.breeds} times.</small>`);
+      else if (sp.stage === 1) {
         const home = Object.entries(ZONES).filter(([, z]) => z.mons.includes(id)).map(([, z]) => esc(z.name)).join(' and ');
         origin = sec('Where', `<div>Lives mostly in ${home || 'every zone'}, and now and then turns up anywhere.</div>${Object.keys(r.where).length ? `<small>You caught them in: ${zoneList(r.where, true)}</small>` : ''}`);
       } else if (sp.stage === 2) origin = sec('Bred from', `<div>${sp.pair.map((b) => esc(SPECIES[b].name)).join(' + ')}</div>`);
@@ -1061,7 +1083,15 @@ export const MonsUI = {
       const node = (nid, label) => { const k = Box.known(nid);
         return `<button class="dx5-nd ${k ? '' : 'q'} ${nid === id ? 'here' : ''}" ${k && nid !== id ? `data-mact="dex-open" data-sp="${nid}"` : 'disabled'}><img class="px" src="${pic(nid)}" alt=""><b>${k ? esc(SPECIES[nid].name) : '???'}</b><small>${label}</small></button>`; };
       let line;
-      if (sp.stage === 1) {
+      if (sp.legend) {
+        const f = LEGEND_IDS.filter((x) => SPECIES[x].root === sp.root);
+        line = sec('Evolution line', `<div class="dx5-ln">${node(f[0], FORM[0])}<i>→<small>Lv ${evoLevel(SPECIES[f[0]])}</small></i>${node(f[1], FORM[1])}<i>→<small>Lv ${evoLevel(SPECIES[f[1]])}</small></i>${node(f[2], FORM[2])}</div>
+          ${sp.evo ? `<small>${Box.known(sp.evo) ? `Evolves into ${esc(SPECIES[sp.evo].name)}` : 'Its next form is still a mystery'} at Lv ${evoLevel(sp)}, with ${stones(sp)}.</small>` : '<small>Its final form.</small>'}`);
+        if (sp.solo) {
+          const breeds = LEGEND_IDS.filter((b) => !SPECIES[b].form && SPECIES[b].pair?.includes(sp.root));
+          line += sec(`Breeds into <span class="u5-mu">${breeds.filter((b) => Box.known(b)).length} of ${breeds.length} found</span>`, `<div class="dx5-ln wrap">${breeds.map((b) => node(b, Box.known(b) ? `with ${esc(SPECIES[SPECIES[b].pair.find((x) => x !== sp.root)].name)}` : '')).join('')}</div><small>Only with a different Legendary, both from Lv ${LEGEND.breedLv}.</small>`);
+        }
+      } else if (sp.stage === 1) {
         const breeds = [...PURE_IDS, ...MIXED_IDS].filter((b) => SPECIES[b].pair.includes(id)), got = breeds.filter((b) => Box.known(b));
         line = sec(`Breeds into <span class="u5-mu">${got.length} of ${breeds.length} found</span>`, `<div class="dx5-ln wrap">${breeds.map((b) => node(b, Box.known(b) ? `with ${esc(SPECIES[SPECIES[b].pair.find((x) => x !== id) || id].name)}` : '')).join('')}</div><small>Basic mons never evolve.</small>`);
       } else {
@@ -1070,7 +1100,7 @@ export const MonsUI = {
         line = sec('Evolution line', `<div class="dx5-ln">${node(root.id, 'breed')}<i>→<small>Lv 30</small></i>${node(e1, 'first evolution')}<i>→<small>Lv 55</small></i>${node(e2, 'final evolution')}</div>
           ${sp.evo ? `<small>${Box.known(sp.evo) ? `Evolves into ${esc(SPECIES[sp.evo].name)}` : 'Its next form is still a mystery'} at Lv ${evoLevel(sp)}, with ${stones(sp)}.</small>` : '<small>Its final form.</small>'}`);
       }
-      body = `<p class="dx5-desc">${esc(sp.desc)}</p>${medals}${recs}${atk}${size}${origin}${line}`;
+      body = `<p class="dx5-desc">${esc(sp.desc)}</p>${medals}${recs}${atk}${pows}${size}${origin}${line}`;
     }
     const list = DX5_GROUPS().flatMap(([, ids]) => ids), t = sp.types[0];
     const stg = (x, px) => this.dx5Stage(pic(x), TYPES[SPECIES[x].types[0]].color, px, Box.known(x) ? 0 : Box.data.seen[x] ? 0.75 : 0.35);
@@ -1092,7 +1122,7 @@ export const MonsUI = {
     if (!def || !info) return;
     this.dexSel = id; this.dexList = 'foes';
     const r = foeRec(id) || { seen: 0, kills: 0, where: {}, gate: 0, gateKill: -1 };
-    const num = `#${String(FOE_IDS.indexOf(id) + 1).padStart(2, '0')}`;
+    const num = `#${String((RARE_FOES.includes(id) ? FOE_IDS.length + RARE_FOES.indexOf(id) : FOE_IDS.indexOf(id)) + 1).padStart(2, '0')}`;
     const met = r.seen > 0, beaten = r.kills > 0;
     const tags = [];
     if (def.boss) tags.push('Boss');
@@ -1123,7 +1153,7 @@ export const MonsUI = {
       const recs = sec('Your records', `<div class="dx5-rows">${r.first ? `<span>First met</span><span>${date(r.first)}</span>` : ''}${r.gate > 0 ? `<span>Darkest gate met</span><span>${esc(gateName(r.gate))}</span>` : ''}${r.gateKill > 0 ? `<span>Darkest gate defeated</span><span>${esc(gateName(r.gateKill))}</span>` : ''}</div>`);
       body = `<p class="dx5-desc">${esc(info.desc)}</p>${when}${fight}${recs}`;
     }
-    const list = FOE_GROUPS.flatMap((g) => g.ids), FC = '#b07ad8';
+    const list = foesAll(), FC = '#b07ad8';
     const stg = (x, px) => this.dx5Stage(foePic(x), FC, px, foeRec(x)?.seen > 0 ? 0 : 0.35);
     this.dx5Open(list, id, stg, `<div class="u5-cd mon-sheet dx5-cd foe" style="--g:${FC}">
         <button class="u5-cx" data-mact="dex-close" aria-label="Close">${sv5('x')}</button>
@@ -1141,7 +1171,7 @@ export const MonsUI = {
     this.el.modal.classList.remove('sheet-modal', 'drawer', 'u5m');
   },
   stepDex(d) {
-    const list = this.dexList === 'foes' ? FOE_GROUPS.flatMap((g) => g.ids) : DX5_GROUPS().flatMap(([, ids]) => ids);
+    const list = this.dexList === 'foes' ? foesAll() : DX5_GROUPS().flatMap(([, ids]) => ids);
     const i = list.indexOf(this.dexSel), next = list[(i + d + list.length) % list.length];
     if (this.dexList === 'foes') this.showFoeSheet(next); else this.showDexSheet(next);
   },
@@ -1401,10 +1431,10 @@ export const MonsUI = {
         this.showHatchery(); break;
       }
       case 'cl5-pick': this.clSel = this.clSel === id ? null : id; Audio.play('click'); this.showClinic(); break; // (1.54) the Clinic's panel shows this one
-      case 'heal': { const m = Box.get(id); if (m && Meta.coins >= healCost(m)) { Meta.data.coins -= healCost(m); Meta.save(); Box.heal(m); Audio.play('heal'); } else if (m) this.toast('Not enough coins to heal it yet.'); if (this.screen === 'clinic') { this.showClinic(); if (this.sheetId != null) this.showMonSheet(this.sheetId); } else this.monsRefresh(); break; }
+      case 'heal': { const m = Box.get(id); if (m && Meta.coins >= healCost(m)) { Meta.data.coins -= healCost(m); Meta.save(); this.flowHealed(); Box.heal(m); Audio.play('heal'); } else if (m) this.toast('Not enough coins to heal it yet.'); if (this.screen === 'clinic') { this.showClinic(); if (this.sheetId != null) this.showMonSheet(this.sheetId); } else this.monsRefresh(); break; }
       case 'heal-all': {
         const total = Box.hurtMons().reduce((s, m) => s + healCost(m), 0);
-        if (Meta.coins >= total) { Meta.data.coins -= total; Meta.save(); for (const m of Box.hurtMons()) Box.heal(m); Audio.play('heal'); }
+        if (Meta.coins >= total) { Meta.data.coins -= total; Meta.save(); this.flowHealed(); for (const m of Box.hurtMons()) Box.heal(m); Audio.play('heal'); }
         this.showClinic(); break;
       }
       case 'dex': this.showDexSheet(el.dataset.sp); break;

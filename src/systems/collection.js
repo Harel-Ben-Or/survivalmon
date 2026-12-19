@@ -1,7 +1,8 @@
 // The Ranch: every survivalmon you own (copies too), the team, Hatchery eggs, species coins and
 // upgrades, Ranch training spots and the Survilection. Saved in this browser.
-import { SPECIES, STONES, STONE_OF, BASE_IDS, petXpFor, MAX_PET_LEVEL, LIMIT_LEVEL, seedsFor, evoLevel, breedResult, rollSize, rollBuild, weightOf, H5, H95, W5, W95, STAT_SHAPE, LEVEL_HP, LEVEL_ATK, MON_DMG, atkType } from '../content/species.js';
+import { SPECIES, STONES, STONE_OF, BASE_IDS, petXpFor, MAX_PET_LEVEL, LIMIT_LEVEL, seedsFor, evoLevel, breedResult, canBreed, rollSize, rollBuild, weightOf, H5, H95, W5, W95, STAT_SHAPE, LEVEL_HP, LEVEL_ATK, MON_DMG, atkType } from '../content/species.js';
 import { BASE_ODDS, rollTier, tierOdds, rollPassive, sameSkill, PASSIVES } from '../content/skills.js';
+import { LEGEND } from '../content/legendary.js';
 import { Meta, cleanName } from './meta.js';
 import { Profiles } from './profiles.js';
 import { monSheet, monHpK, GROW, armorBlock } from './power.js';
@@ -64,7 +65,8 @@ export const EGG_RATE = { open: 1, run: 2, closed: 0.25 };
 const EGG_GAP = 5; // seconds between two ticks that mean the game was closed or hidden in between
 // (1.33) A bred egg hatches at its parents' average level (rounded), never above BRED_LV_MAX
 export const BRED_LV_MAX = 25;
-export const bredLevel = (a, b) => Math.max(1, Math.min(BRED_LV_MAX, Math.round(((a?.level || 1) + (b?.level || 1)) / 2)));
+// (1.65) two Legendaries: always Lv 25
+export const bredLevel = (a, b) => (SPECIES[a?.species]?.legend ? LEGEND.hatchLv : Math.max(1, Math.min(BRED_LV_MAX, Math.round(((a?.level || 1) + (b?.level || 1)) / 2))));
 // (1.45) the chance a survivalmon passes each of its skills when it breeds: even, unless m.give (0-1, the chance of its
 // first skill) says otherwise; nothing sets m.give yet (an item may, later)
 // (1.48) Heirloom Charms, earned in Tower Defense (td_data.js): Meta.data.tdCharms[tier] = how many you hold. One on a
@@ -235,6 +237,7 @@ export const Box = {
   // where: the zone a wild one was caught in; sz: its size (rolled if not given)
   add(species, { skills = rollSkills(species), joinTeam = true, origin = 'wild', level = 1, where = null, sz = rollSize(), wz = rollBuild() } = {}) {
     const mon = { id: this.data.nextId++, species, level, xp: 0, hp: 1, skills, caughtAt: Date.now(), origin, sz, wz };
+    if (SPECIES[species].legend) mon.locked = true; // (1.65) a Legendary comes locked, so it can't be freed by accident
     this.note(mon, origin === 'bred' ? 'bred' : origin === 'wild' ? 'wild' : 'egg', where);
     this.data.mons.push(mon);
     this.data.caught[species] = (this.data.caught[species] || 0) + 1;
@@ -415,14 +418,16 @@ export const Box = {
       const c = out.get(key);
       if (c) c.p += p; else out.set(key, { skills, p });
     };
-    a.skills.forEach((ia, i) => b.skills.forEach((ib, j) => {
+    // (1.65) an evolved Legendary passes its first form's attack
+    const pass = (m) => m.skills.map((s) => (s.k === 'u' && SPECIES[s.sp]?.legend ? { ...s, sp: SPECIES[s.sp].root } : s)), as = pass(a), bs = pass(b);
+    as.forEach((ia, i) => bs.forEach((ib, j) => {
       const p = wa[i] * wb[j];
       if (!p) return;
       if (!sameSkill(ia, ib)) { add([ia, ib], p); return; }
       const top = Math.max(ia.t, ib.t), t = Math.min(4, top + 1);
       const merged = { ...ia, t, ...(t > top ? { up: true } : {}) };
       // the other skill of one parent fills the third place: each parent 50/50 (by its own odds if it has more than one left)
-      const sides = [[a.skills, wa, i], [b.skills, wb, j]].map(([sk, w, n]) => ({ sk: sk.filter((_, k) => k !== n), w: w.filter((_, k) => k !== n) })).filter((x) => x.sk.length);
+      const sides = [[as, wa, i], [bs, wb, j]].map(([sk, w, n]) => ({ sk: sk.filter((_, k) => k !== n), w: w.filter((_, k) => k !== n) })).filter((x) => x.sk.length);
       if (!sides.length) { add([merged], p); return; }
       for (const { sk, w } of sides) {
         const tot = w.reduce((x, y) => x + y, 0);
@@ -443,8 +448,9 @@ export const Box = {
   },
   breed(aId, bId, odds = BASE_ODDS) {
     const a = this.get(aId), b = this.get(bId);
-    // only basic mons breed (two different survivalmons, either of the same basic mon or of two)
-    const species = a && b && aId !== bId && !a.locked && !b.locked && SPECIES[a.species].stage === 1 && SPECIES[b.species].stage === 1 ? breedResult(a.species, b.species) : null;
+    // only basic mons breed (two different survivalmons, either of the same basic mon or of two), and (1.65) two
+    // different Legendaries
+    const species = a && b && aId !== bId && canBreed(a) && canBreed(b) ? breedResult(a.species, b.species) : null;
     const sz = rollSize(((a?.sz || 1) + (b?.sz || 1)) / 2); // big parents, bigger babies
     if (!species || this.nestsFull()) return null;
     const combos = this.breedCombos(a, b, species);
@@ -454,14 +460,15 @@ export const Box = {
     const own = { k: 'u', sp: species, t: rollTier(odds, parentTier * 12) };
     const skills = [own, ...(got?.skills || []).map(({ up, ...k }) => ({ ...k }))];
     const level = bredLevel(a, b);
-    this.remove(aId); this.remove(bId);
+    if (SPECIES[species].legend) for (const m of [a, b]) { m.bred = (m.bred || 0) + 1; delete m.charm; delete m.give; } // Legendary parents stay: one of their 2 times is gone
+    else { this.remove(aId); this.remove(bId); }
     this.data.eggs.push({ species, skills, need: BRED_HATCH, progress: 0, kind: 'bred', sz, level });
     this.save();
     return species;
   },
 
   // ---------------------------------------------------------- evolving
-  // Every breed evolves at Lv 30 and again at Lv 55, each time with a stone of its type (a mixed breed and
+  // Every breed evolves at Lv 30 and again at Lv 55 (a Legendary at Lv 55 and 80, its breed at Lv 65 and 85), each time with a stone of its type (a mixed breed and
   // its evolutions: a stone of either parent's type). The 10 species never evolve.
   evoInfo(mon) {
     const sp = SPECIES[mon.species];
@@ -491,7 +498,7 @@ export const Box = {
   // ---------------------------------------------------------- species coins and upgrades
   // Freeing a survivalmon pays coins of the species it's made of (more for grown-up forms and levels).
   freeValue(mon) {
-    const sp = SPECIES[mon.species], each = [0, 2, 3, 5, 7][sp.stage] + Math.floor(mon.level / 3);
+    const sp = SPECIES[mon.species], each = ([0, 2, 3, 5, 7][sp.stage] + Math.floor(mon.level / 3)) * (sp.legend ? LEGEND.coins : 1);
     const out = {};
     for (const l of sp.lines) out[l] = (out[l] || 0) + each;
     return out;

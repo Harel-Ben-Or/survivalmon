@@ -3,6 +3,7 @@
 import { W2_MOTION } from '../content/species_wave2.js';
 import { SPECIES, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, DEX_IDS, LIVE_NEW } from '../content/species.js';
 import { NEW_MOTION } from '../content/species_new.js';
+import { LEGENDS, LEGEND_IDS } from '../content/legendary.js';
 
 export const WS = 2;
 
@@ -41,14 +42,15 @@ export const MOTION = {
   blob: 'hop', inkwing: 'fly', hound: 'walk', spitter: 'hop', shardooze: 'hop', bloater: 'walk',
   thornling: 'walk', bogcrab: 'walk', sawbeetle: 'walk', cinderimp: 'fly', snowgolem: 'walk', magmaslug: 'walk', ashboar: 'walk', frostwing: 'fly', icequill: 'walk', wiltsprite: 'fly', duskwisp: 'fly',
   miretoad: 'hop', gloomfly: 'fly', cragback: 'walk', blastmite: 'walk',
-  burrhare: 'hop', seedspitter: 'walk', thornviper: 'walk', pollenpuff: 'hop', glowcap: 'walk', starlurker: 'walk', sandshark: 'walk', inksquid: 'hop', clampjaw: 'walk',
+  burrhare: 'hop', seedspitter: 'walk', thornviper: 'walk', pollenpuff: 'hop', glowcap: 'walk', starlurker: 'walk', sandshark: 'walk', inksquid: 'hop', clampjaw: 'walk', shardlynx: 'walk', veilphantom: 'fly',
   poacher: 'walk', slinger: 'walk', drone: 'fly', inkking: 'hop', elder: 'walk', snareboss: 'walk',
 };
+for (const id of LEGEND_IDS) MOTION[id] = 'fly';
 Object.assign(MOTION, NEW_MOTION); // the new families (only the live ones are ever looked up)
 // Monsters that have drawn animation sheets (creatures/anim/<id>.png) like the survivalmons
 export const ENEMY_ANIM = ['blob', 'inkwing', 'hound', 'spitter', 'shardooze', 'bloater', 'thornling', 'bogcrab', 'sawbeetle',
   'cinderimp', 'snowgolem', 'wiltsprite', 'duskwisp', 'magmaslug', 'ashboar', 'frostwing', 'icequill', 'miretoad', 'gloomfly', 'cragback', 'blastmite',
-  'burrhare', 'seedspitter', 'thornviper', 'pollenpuff', 'glowcap', 'starlurker', 'sandshark', 'inksquid', 'clampjaw', 'poacher', 'slinger', 'drone', 'inkking', 'elder', 'snareboss', 'night_lord', 'moonfang', 'witch'];
+  'burrhare', 'seedspitter', 'thornviper', 'pollenpuff', 'glowcap', 'starlurker', 'sandshark', 'inksquid', 'clampjaw', 'shardlynx', 'veilphantom', 'poacher', 'slinger', 'drone', 'inkking', 'elder', 'snareboss', 'night_lord', 'moonfang', 'witch'];
 const HAS_SHEET = new Set(ENEMY_ANIM);
 // (1.65) the second wave (Conchling, Lilybug and their families) shows still pictures (creatures/<id>.png, on the size
 // of their future animation cell) until the user OKs the art and they are animated
@@ -60,6 +62,7 @@ const CREATURE_IDS = [
   'king_slime', 'treant', 'colossus', 'alpha_wolf', 'night_lord',
   ...ENEMY_ANIM.filter((id) => id !== 'night_lord'),
   ...MIXED_IDS, ...EVOLVED_IDS, ...FINAL_IDS,
+  ...(LEGENDS.live ? LEGEND_IDS : []), // (Dec 19)
 ];
 // Enemy colour variants made by shifting the hue of an existing sprite
 const VARIANTS = { slime_blue: ['slime', 95], slime_red: ['slime', -105], shroom_blue: ['shroom', 185] };
@@ -656,6 +659,7 @@ export const LAND_ART = {
   fairy: { trees: ['tree_sakura', 'tree_wisteria'], small: ['rosebush', 'rock_fairy', 'toadstool', 'stump_bloom'], berry: 'berry_glade', house: 'house_glade', shrine: 'shrine_glade' },
   hollow: { trees: ['tree_starlit', 'shroom_giant'], small: ['glowshrooms', 'moonstone', 'star_shard', 'stump_dusk'], berry: 'berry_moon', house: 'house_dusk', shrine: 'shrine_dusk' },
   shore: { trees: ['tree_palm', 'tree_pandan'], small: ['dunegrass', 'rock_beach', 'seashell', 'driftwood'], berry: 'berry_shore', house: 'house_shore', shrine: 'shrine_shore' },
+  vale: { trees: ['tree_aurora', 'tree_crystal'], small: ['feathergrass', 'crystal_rainbow', 'giant_feather', 'pillar_broken'], berry: 'berry_star', house: 'house_vale', shrine: 'shrine_vale' }, // (1.65) the rare land: a gate, a temple and a nest for houses
 };
 const LAND_STANDIN = { tree_ember: 'tree_autumn_0', tree_burnt: 'tree_dark_0', pine_snow: 'pine_0', tree_frost: 'tree_dark_0', bush_ember: 'bush_1',
   bush_snow: 'bush_0', rock_lava: 'rock_big', rock_snow: 'rock_big', ice: 'rock_big', stump_ember: 'stump', stump_snow: 'stump',
@@ -666,7 +670,8 @@ const LAND_STANDIN = { tree_ember: 'tree_autumn_0', tree_burnt: 'tree_dark_0', p
   tree_oak: 'tree_green_0', tree_poplar: 'pine_0', fern: 'bush_0', rock_field: 'rock_big', haybale: 'rock_big', stump_oak: 'stump', berry_meadow: 'bush_1', berry_meadow_picked: 'bush_0', house_meadow: 'house_0',
   tree_sakura: 'tree_pink_0', tree_wisteria: 'tree_green_0', rosebush: 'bush_0', rock_fairy: 'rock_big', toadstool: 'rock_big', stump_bloom: 'stump', berry_glade: 'bush_1', berry_glade_picked: 'bush_0', house_glade: 'house_0',
   tree_starlit: 'tree_dark_0', shroom_giant: 'tree_dark_0', glowshrooms: 'bush_0', moonstone: 'rock_big', star_shard: 'rock_big', stump_dusk: 'stump', berry_moon: 'bush_1', berry_moon_picked: 'bush_0', house_dusk: 'house_0',
-  tree_palm: 'tree_green_0', tree_pandan: 'tree_green_0', dunegrass: 'bush_0', rock_beach: 'rock_big', seashell: 'rock_big', driftwood: 'stump', berry_shore: 'bush_1', berry_shore_picked: 'bush_0', house_shore: 'house_0' };
+  tree_palm: 'tree_green_0', tree_pandan: 'tree_green_0', dunegrass: 'bush_0', rock_beach: 'rock_big', seashell: 'rock_big', driftwood: 'stump', berry_shore: 'bush_1', berry_shore_picked: 'bush_0', house_shore: 'house_0',
+  tree_aurora: 'tree_pink_0', tree_crystal: 'tree_dark_0', feathergrass: 'bush_0', crystal_rainbow: 'rock_big', giant_feather: 'rock_big', pillar_broken: 'stump', berry_star: 'bush_1', berry_star_picked: 'bush_0', house_vale: 'shrine' };
 // Furniture for the rooms of the town's buildings (interior/town_props.png)
 const TOWN_PROPS = ['tp_forge', 'tp_anvil', 'tp_rack', 'tp_workbench', 'tp_bag', 'tp_bench', 'tp_lantern', 'tp_offering',
   'tp_medshelf', 'tp_desk', 'tp_case', 'tp_incubator', 'tp_nest', 'tp_trough', 'tp_saddle', 'tp_herbs'];

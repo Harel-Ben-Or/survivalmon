@@ -648,8 +648,11 @@ export const TownMode = {
   },
   // "Run again" from the end screen: hatches, unlocks and research are checked first.
   runAgain() {
-    const hatching = Box.eggs.some((e) => e.progress >= e.need);
+    const gift = Meta.flowOn && !Meta.data.flow.open; // (1.65) a new player's first run home: Moss is waiting, so the next run starts from town
+    const hatching = gift || Box.eggs.some((e) => e.progress >= e.need);
+    this.ui.flowPass = !hatching; // their next place in town waits for the next time they stop by
     this.toTown(true);
+    this.ui.flowPass = false;
     if (!hatching) this.startRun(Meta.hero);
   },
   // News waiting in town: eggs that hatched, buildings that opened, research that finished.
@@ -662,13 +665,14 @@ export const TownMode = {
     if (lv) notes.push(`Spirit Shrine research finished: better skill tiers (level ${lv}).`);
     const hatched = Box.hatchReady(), newHatch = Box.data.newHatch; // (1.31) newHatch: an egg hatched at once since the last visit
     if (newHatch) { delete Box.data.newHatch; Box.save(); }
-    if ((hatched.length || newHatch) && Meta.unlock('merchant')) notes.push('The Merchant opened a stall by the square.');
-    if (Box.mons.length >= 3 && Meta.unlock('shrine')) notes.push('The Spirit Shrine is open: upgrades for every survivalmon.');
-    if (Meta.data.runs > 0 && Meta.unlock('hall')) notes.push('The Hall of Fame opened past the Workshop: see how you rank against everyone who plays.');
+    const way = Meta.flowOn; // (1.65) a new player's way shows each place in its own time: no list of what opened
+    if ((hatched.length || newHatch) && Meta.unlock('merchant') && !way) notes.push('The Merchant opened a stall by the square.');
+    if (Box.mons.length >= 3 && Meta.unlock('shrine') && !way) notes.push('The Spirit Shrine is open: upgrades for every survivalmon.');
+    if (Meta.data.runs > 0 && Meta.unlock('hall') && !way) notes.push('The Hall of Fame opened past the Workshop: see how you rank against everyone who plays.');
     // (1.24) the Starfall Tower: the ending opens it (story_scenes.js lookAt); a save that saw the ending before it existed gets it here
     if (Meta.data.allGates && Meta.data.sawEnding && Meta.unlock('portal')) notes.push('The Starfall Tower is open: its piece of the star is a door to the Scar. Keeper Vesper lets you through.');
     const tower = tdOpen() && Meta.unlock('watchtower'); // Tower Defense: 5 different basic mons
-    if (tower) notes.push('The Watchtower opened by the West Gate: defend the road with 5 of your basic mons.');
+    if (tower && !way) notes.push('The Watchtower opened by the West Gate: defend the road with 5 of your basic mons.');
     // new heroes
     // your friends: one is found past each gate, the first time you win at its Lv 1 (old saves keep theirs)
     const found = [];
@@ -690,7 +694,7 @@ export const TownMode = {
       // the beginner's guide: a first survivalmon, a new gate, an achievement earned out in the wild
       if (hatched.length) this.ui.tip('hatched');
       if (opened.length) this.ui.tip('gates');
-      if (tower) this.ui.tip('watchtower');
+      if (tower) this.ui.tip('watchtower'); // (1.65: these wait for a new player's way, flow_ui.js HELD)
       if (this.achvTip) { this.achvTip = false; this.ui.tip('achv'); }
       if (this.cardTip) { this.cardTip = false; this.ui.tip('cards'); }
     };
@@ -739,8 +743,9 @@ export const TownMode = {
       this.ui.prompt(`Talk to ${NPCS[who.id].name}`, who.x, who.y - 34);
       if (act) this.talkTo(who);
     } else if (near) {
-      near.open = near.gate ? Meta.gateOpen(near.gate) > 0 : near.always || Meta.isUnlocked(near.id);
-      this.ui.prompt(near.open ? near.name : `${near.name} · ${near.gate ? 'guarded' : near.shut || 'closed'}`, near.x, near.py);
+      const first = this.ui.flowFirst(), waits = first && (near.always || this.ui.flowOpens(near.id, true)); // (1.65) a new player sees the wild first
+      near.open = near.gate ? Meta.gateOpen(near.gate) > 0 : !first && (near.always || Meta.isUnlocked(near.id) || this.ui.flowOpens(near.id));
+      this.ui.prompt(near.open ? near.name : `${near.name} · ${waits ? 'after your first run' : near.gate ? 'guarded' : near.shut || 'closed'}`, near.x, near.py);
       if (act) this.enterBuilding(near);
     } else this.ui.prompt(null);
   },
@@ -752,6 +757,7 @@ export const TownMode = {
       if (guard) this.talkTo(guard); else this.toast(`${d.name}: beat the Night Lord past the gate before it first.`);
       return;
     }
+    if (!d.open && this.ui.flowFirst() && d.id !== 'portal') { this.toast('See the wild first: Ollie is waiting at the North Gate.'); return; }
     if (!d.open) { this.toast(`${d.name}: ${UNLOCK_TEXT[d.id] || 'opens later'}.`); return; }
     this.ui.prompt(null);
     Meta.visitPlace(d.id);
@@ -772,7 +778,8 @@ export const TownMode = {
     n.dir = dir8(Math.atan2(P.y - n.y, P.x - n.x));
     n.talking = true;
     this.ui.prompt(null);
-    if (NPCS[n.id]?.gate === 'north') Meta.visitPlace('gate'); // the tour's last stop: Ollie lets you out
+    const side = NPCS[n.id]?.gate;
+    if (side) Meta.visitPlace(side === 'north' ? 'gate' : `gate_${side[0]}`); // the tour's last stop: Ollie lets you out (1.65: or another gate's guard)
     Audio.play('click');
     this.ui.openTalk(n);
   },

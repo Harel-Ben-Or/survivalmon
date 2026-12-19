@@ -2,6 +2,7 @@
 // mixed breeds and the mixed breeds' evolutions. Monsters live in creatures.js and are never caught.
 // stage 1 = species (wild, starter eggs; they never evolve) · 2 = breeds · 3 = first evolutions (Lv 30) · 4 = final evolutions (Lv 55).
 
+import { LEGENDS, LEGEND, legendSpecies, legendBreed } from './legendary.js';
 import { NEW_TYPES, NEW_STONES, NEW_SIZE, NEW_BASE, NEW_PURE, NEW_MIXED, NEW_LINE_EVOS, NEW_FINAL_EVOS } from './species_new.js';
 
 // New basic survivalmons that are live, in the order they went live. A family (the basic mon, its grown
@@ -86,7 +87,7 @@ for (const [id, st] of Object.entries(NEW_STONES)) if (TYPES[st.type]) { STONES[
 // Every breed evolves twice: at Lv 30, then at Lv 55, each time with a stone of its type (species never evolve)
 export const EVO_LEVELS = [30, 55];
 export const EVO_LEVEL = EVO_LEVELS[0];
-export const evoLevel = (sp) => (sp.stage >= 3 ? EVO_LEVELS[1] : EVO_LEVELS[0]);
+export const evoLevel = (sp) => sp.evoAt || (sp.stage >= 3 ? EVO_LEVELS[1] : EVO_LEVELS[0]); // (a Legendary has its own)
 export const BREED_LEVEL = 3;     // both parents need this level to breed
 export const MAX_PET_LEVEL = 70;  // the highest EXP takes a survivalmon to
 // Break the limit (1.23): levels 71 to LIMIT_LEVEL are bought with Starseeds (from Infiniwild's bosses), never EXP.
@@ -488,11 +489,15 @@ for (const sp of Object.values(SPECIES)) {
   if (k.radius) sp.q.radius = Math.round((sp.q.radius || 30) * k.radius);
 }
 
+// (Dec 19) the Legendaries (content/legendary.js): their own numbers, ready made
+if (LEGENDS.live) Object.assign(SPECIES, legendSpecies());
+
 // ---------------------------------------------------------------- sizes
 // Each species has an average height (cm) and weight (kg); each survivalmon rolls its own size, a
 // factor (sz) around 1, when it's caught or hatched. Size is only shown (Survilection, its sheet), never
 // used in play. Breeds take after their parents and grow on when they evolve; weight goes with height³.
-const BASE_SIZE = { emberpup: [35, 6], leafkit: [30, 3.5], voltowl: [32, 1.8], puddlit: [28, 5], pebblet: [25, 18],
+const BASE_SIZE = { stormgryph: [210, 260], astrawhale: [320, 1400], iriswyrm: [380, 190], // (Dec 19) the Legendaries
+  emberpup: [35, 6], leafkit: [30, 3.5], voltowl: [32, 1.8], puddlit: [28, 5], pebblet: [25, 18],
   glimmoth: [18, 0.4], duskit: [30, 4], snowpip: [34, 7], venewt: [26, 2.5], ferrit: [38, 9] };
 Object.assign(BASE_SIZE, NEW_SIZE);
 const jitter = (id) => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 0.9 + ((h % 1000) / 1000) * 0.2; };
@@ -536,7 +541,7 @@ export const PURE_IDS = Object.keys(PURE);
 export const MIXED_IDS = Object.keys(MIXED);
 // first evolutions (the mixed breeds', then the species' and same-species breeds') and final evolutions
 export const EVOLVED_IDS = [...MIXED_IDS.map((id) => MIXED[id].evo.id), ...Object.values(LINE_EVOS).map(([first]) => first[0])];
-export const FINAL_IDS = Object.keys(SPECIES).filter((id) => SPECIES[id].stage === 4);
+export const FINAL_IDS = Object.keys(SPECIES).filter((id) => SPECIES[id].stage === 4 && !SPECIES[id].legend);
 // The Survilection order. The first 175 keep their numbers; each new family follows whole, in the order it went live
 // (a breed of two new basic mons belongs to the one that went live later).
 const family = (id) => Math.max(...SPECIES[id].lines.map((b) => LIVE_NEW.indexOf(b)));
@@ -545,12 +550,19 @@ export const DEX_IDS = [...BASE_IDS, ...PURE_IDS, ...MIXED_IDS, ...EVOLVED_IDS, 
 // Starter eggs: every species but Glimmoth, which only turns up in the wild.
 export const STARTERS = ['emberpup', 'leafkit', 'puddlit', 'voltowl', 'pebblet'];
 
+// (1.65) Can this survivalmon be a parent? A basic mon from Lv 3 (it's used up, so not a locked one); a Legendary from
+// Lv 70, 2 times in all (it stays, so a lock doesn't matter). breedsLeft: how many times a Legendary still can.
+export const breedsLeft = (m) => (SPECIES[m.species]?.solo ? Math.max(0, LEGEND.breeds - (m.bred || 0)) : 0);
+export const canBreed = (m) => { const sp = SPECIES[m?.species]; return !!sp && (sp.legend ? m.level >= LEGEND.breedLv && breedsLeft(m) > 0 : sp.stage === 1 && m.level >= BREED_LEVEL && !m.locked); };
+
 // What two parents hatch into: the same species gives its grown-up form, two species their mix.
 const PAIR = {};
 for (const id of MIXED_IDS) PAIR[[...MIXED[id].pair].sort().join('+')] = id;
 for (const id of PURE_IDS) PAIR[`${PURE[id].from}+${PURE[id].from}`] = id;
 // Parents can be breeds themselves: what counts is the species line each one mainly belongs to.
 export function breedResult(a, b) {
+  const A = SPECIES[a], B = SPECIES[b];
+  if (A.legend || B.legend) return A.solo && B.solo ? legendBreed(A.root, B.root) : null; // (1.65) a Legendary only breeds with another one
   const la = SPECIES[a].line, lb = SPECIES[b].line;
   return PAIR[[la, lb].sort().join('+')] || null;
 }

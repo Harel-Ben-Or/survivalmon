@@ -31,12 +31,15 @@ import { HandbookUI } from './handbook_ui.js';
 import { CardsUI } from './cards_ui.js';
 import { RewardsUI } from './rewards_ui.js';
 import { OfflineUI } from './offline_ui.js'; // (1.46)
+import { LuckUI } from './luck_ui.js'; // (1.65)
+import { FlowUI } from './flow_ui.js'; // (1.65) a new player's way through the town
 import { StatsUI } from './stats_ui.js';
 import { SettingsUI } from './settings_ui.js'; // (1.53)
 import { TreeUI, SpiritUI } from './tree_ui.js';
 import { MW, mwText, mwDps, mwIconURL } from '../systems/monweapons.js';
 import { NPCS } from '../content/npcs.js';
-import { attackInfoPet, toHTML } from './attack_info.js';
+import { attackInfoPet, powerInfoPet, toHTML } from './attack_info.js';
+import { legendPower, POWER_NAME } from '../content/legendary.js';
 
 const NPCS_ACT = (id) => !!NPCS[id]?.act;
 import { Profiles } from '../systems/profiles.js';
@@ -312,7 +315,7 @@ export class UI {
           • <b>Inside a house the clock stops</b>: search it for coins, berries, materials, eggs, evolution stones and gear.<br>
           • Stand at a tree, rock or clay spot to gather materials for upgrading buildings.<br>
           • A rare <b>wild survivalmon</b> may appear: defeat it within 25 seconds to catch it.<br>
-          • Runs start short. When the timer runs out you're back in town to upgrade, heal, breed and get ready.<br>
+          • If you fall, you are back in town with everything you found: upgrade, heal, breed and go again.<br>
           • Bosses arrive around 2:00, 4:00 and 6:00, and the Night Lord at 7:30. <b>Defeat the Night Lord</b> to win: the night doesn't end until it falls.
           <div class="help-note">The Hall of Fame in town ranks every player by game name and best results. You can hide yourself there.</div>
           <div class="help-note">The game shares anonymous play stats (no names, no saves) so it can get better. Turn them off in the town menu: 📊 Share play stats.</div>
@@ -335,8 +338,8 @@ export class UI {
     this.el.hud.innerHTML = `
       <div class="xpbar"><div class="fill"></div></div><div class="teambar hidden"><div class="fill"></div></div>
       <div class="hud-strip">
-        <div class="hs-left"><span class="hs-lv">Lv 1</span><span class="hs-boosts"></span><span class="hs-items"></span></div>
-        <div class="hs-mid"><span class="timer"><span class="t">00:00</span><small>left</small></span><span class="phase"></span><span class="paused-chip hidden">⏸ paused</span></div>
+        <div class="hs-left"><span class="hs-lv">Lv 1</span><span class="hs-boosts"></span>${this.luckChip('luck-chip hs-luck')}<span class="hs-items"></span></div>
+        <div class="hs-mid"><span class="timer"><span class="t">00:00</span><small></small></span><span class="phase"></span><span class="paused-chip hidden">⏸ paused</span></div>
         <div class="hs-right"><span class="cnt"><img class="px" src="${icon('coin', 2)}" alt="Coins"><b class="coins">0</b></span><span class="cnt hs-spirit"><img class="px" src="${icon('spirit', 2)}" alt="Spirit Drops"><b class="spirit">0</b></span><span class="cnt">KO <b class="kills">0</b></span></div>
       </div>
       <div class="bossbar hidden"><div class="name"></div><div class="bar"><div></div></div></div>
@@ -360,6 +363,7 @@ export class UI {
     };
     // tap the radar for a bigger map
     this.h.minimap.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); document.body.classList.toggle('mapbig', this.h.minimap.classList.toggle('big')); if (this.g.world) this.drawMinimap(); });
+    this.el.hud.querySelector('.hs-luck').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.luckInfo(); }); // (1.65)
     this.h.bag.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (this.g.modal === 'bag') this.closeBag(); else if (!this.g.modal) this.openBag(); });
     this.zoneShown = null;
     this.invSig = '';
@@ -400,13 +404,12 @@ export class UI {
       H.zone.textContent = Z.name; H.zone.style.setProperty('--zc', Z.color);
       if (!first) { H.zone.classList.remove('pulse'); void H.zone.offsetWidth; H.zone.classList.add('pulse'); }
     }
-    const left = Math.max(0, g.runLength - g.time), I = g.infini;
+    const I = g.infini;
     H.time.parentElement.classList.toggle('inf', !!I);
-    // the story's road has no clock: how far it still is to Hearthvale instead. (1.36) An Infiniwild Depth is a full
-    // run with a clock like a gate's; the label says which Depth
-    this.set('time', H.time, 'text', g.storyRun ? `${g.roadLeft()} m` : formatTime(Math.ceil(left)));
-    this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', g.storyRun ? 'to Hearthvale' : g.finalStand ? 'defeat the Night Lord' : I ? `left · Depth ${I.depth}` : 'left');
-    H.time.parentElement.classList.toggle('ending', !g.storyRun && left < 5.5 && !g.finalStand);
+    // the story's road has no clock: how far it still is to Hearthvale instead. (1.65) The clock counts up
+    // from 0:00 and keeps going until the Night Lord falls; the label names him once he is out, and an Infiniwild Depth
+    this.set('time', H.time, 'text', g.storyRun ? `${g.roadLeft()} m` : formatTime(g.time));
+    this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', g.storyRun ? 'to Hearthvale' : g.finalStand ? 'defeat the Night Lord' : I ? `Depth ${I.depth}` : '');
     H.time.parentElement.classList.toggle('final', !!g.finalStand);
     const m = g.dayMinute;
     const blight = Math.round(((g.dark?.dmg ?? 1) - 1) * 10) * 10; // how much harder monsters hit, to the nearest 10%
@@ -457,11 +460,12 @@ export class UI {
       const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
       const zc = {}; for (const [k, z] of Object.entries(ZONES)) zc[k] = hex(z.color);
       const fixed = { [T.DIRT]: hex('#e3c48c'), [T.FARM]: hex('#8a5a36'), [T.WATER]: hex('#3d8fd0'), [T.STONE]: hex('#cfc8b8'),
-        [T.SAND]: hex('#f0dca0'), [T.ASH]: hex('#4a4446'), [T.GRAVEL]: hex('#9c988e'), [T.FROST]: hex('#e2f0f8'), [T.BLOSSOM]: hex('#f4b4d4'), [T.HOLLOW]: hex('#7e6cb4') };
+        [T.SAND]: hex('#f0dca0'), [T.ASH]: hex('#4a4446'), [T.GRAVEL]: hex('#9c988e'), [T.FROST]: hex('#e2f0f8'), [T.BLOSSOM]: hex('#f4b4d4'), [T.HOLLOW]: hex('#7e6cb4'), [T.CLOUD]: hex('#ff2ee6') };
       const skinCol = { [`${T.WATER}:1`]: hex('#f06a1e'), [`${T.WATER}:2`]: hex('#a8dcf0'), [`${T.DARK}:1`]: hex('#8a3a1c'), [`${T.DARK}:2`]: hex('#7a9aae'),
         [`${T.SAND}:3`]: hex('#2f7468'), [`${T.DARK}:3`]: hex('#22483a'), [`${T.GRAVEL}:4`]: hex('#cfc3a8'), [`${T.DARK}:4`]: hex('#5c5e60'),
         [`${T.DARK}:6`]: hex('#2e6a24'), [`${T.DARK}:7`]: hex('#4a2c40'), [`${T.DARK}:8`]: hex('#1e2c5a'),
-        [`${T.WATER}:9`]: hex('#3ad8cc'), [`${T.SAND}:9`]: hex('#f2d48e'), [`${T.DARK}:9`]: hex('#b8903e') };
+        [`${T.WATER}:9`]: hex('#3ad8cc'), [`${T.SAND}:9`]: hex('#f2d48e'), [`${T.DARK}:9`]: hex('#b8903e'),
+        [`${T.DARK}:10`]: hex('#a020ff'), [`${T.WATER}:10`]: hex('#ffffff') }; // (1.65) the rare land: hot pink, violet and white, far from every other land's colours
       for (let y = 0; y < R * 2; y++) for (let x = 0; x < R * 2; x++) {
         const tx = ptx - R + x, ty = pty - R + y, t = W.tileAt(tx, ty);
         const sk = W.skinAt ? W.skinAt(tx, ty) : 0; // (1.64) lava, ice and each land's own forest floor
@@ -579,11 +583,12 @@ export class UI {
     const sp = SPECIES[mon.species];
     const skills = mon.skills.map((k) => `<span class="cc-sk"><b class="tier t${k.t}">${TIERS[k.t]}</b>${esc(k.k === 'u' ? SPECIES[k.sp].unique.name : PASSIVES[k.id].name)}</span>`).join('');
     cc.innerHTML = `<img class="px" src="${artURL('creature', mon.species)}" alt="">
-      <div class="cc-main"><div class="cc-top"><b>${label || (freed ? 'Freed' : 'Caught')}: ${esc(sp.name)}</b><span>Lv ${mon.level}</span></div>
+      <div class="cc-main"><div class="cc-top"><b>${sp.legend ? '<i class="cc-leg">Legendary</i> ' : ''}${label || (freed ? 'Freed' : 'Caught')}: ${esc(sp.name)}</b><span>Lv ${mon.level}</span></div>
         <div class="cc-skills">${skills}</div>
         <div class="cc-where">${joined ? 'Joined your team' : 'Waits at your Ranch'}</div></div>`;
+    cc.classList.toggle('leg', !!sp.legend);
     cc.classList.remove('hidden', 'pop'); void cc.offsetWidth; cc.classList.add('pop');
-    this.catchUntil = performance.now() + 4500;
+    this.catchUntil = performance.now() + (sp.legend ? 9000 : 4500);
   }
   toast(text) {
     const t = document.createElement('div');
@@ -596,11 +601,11 @@ export class UI {
   // ------------------------------------------------------------ modals
   openModal(html) {
     this.el.modal.innerHTML = html;
-    this.el.modal.classList.remove('hidden', 'talk-modal', 'sheet-modal', 'drawer', 'card-modal', 'u5m'); // (a sheet adds its drawer look after this)
+    this.el.modal.classList.remove('hidden', 'talk-modal', 'sheet-modal', 'drawer', 'card-modal', 'u5m', 'luck-modal'); // (a sheet adds its drawer look after this)
   }
   closeModal() {
     this.el.modal.classList.add('hidden');
-    this.el.modal.classList.remove('talk-modal', 'sheet-modal', 'drawer', 'card-modal', 'u5m');
+    this.el.modal.classList.remove('talk-modal', 'sheet-modal', 'drawer', 'card-modal', 'u5m', 'luck-modal');
     this.el.modal.innerHTML = '';
     this.modalKind = null;
     Input.endFrame();
@@ -870,6 +875,7 @@ export class UI {
       const skills = p.mon.skills.map((k) => { const t = p.tierOf(k); return `${esc(k.k === 'u' ? SPECIES[k.sp].unique.name : PASSIVES[k.id].name)} <b style="color:${TIER_COLOR[t]}">${TIERS[t]}</b>${k.k === 'u' ? ` <small style="color:${ATK_TYPES[atkType(k.sp)].color}">${ATK_TYPES[atkType(k.sp)].name}</small>` : ''}`; }).join(' · ');
       // (1.61) every attack's and passive's numbers right now (this run's cards and boosts included)
       const det = [...p.attacks.map((a) => `<div class="pet-det"><b>${esc(SPECIES[a.s.sp].unique.name)}:</b> ${toHTML(attackInfoPet(p, a), p.tierOf(a.s))}</div>`),
+        ...legendPower(p.sp).map((w) => `<div class="pet-det"><b>${POWER_NAME[w]}:</b> ${esc(powerInfoPet(p, w))}</div>`),
         ...Object.entries(p.pass).map(([id, v]) => `<div class="pet-det"><b>${esc(PASSIVES[id].name)}:</b> ${esc(PASSIVES[id].desc(v))}</div>`)].join('');
       return `<div class="inv-item pet-item ${p.fainted ? 'fainted' : ''}"><img class="px" src="${artURL('creature', p.species)}"><div><div class="pet-name"><b>${esc(p.name)}</b><span>Lv ${p.mon.level}${p.fainted ? ' · fainted' : ''}</span></div><div class="pet-skills">${skills}</div>${det}<div class="xp"><div style="width:${Math.min(100, (p.mon.xp / need) * 100).toFixed(0)}%"></div></div></div>${ready ? `<button class="btn small" data-evolve="${p.mon.id}">Evolve</button>` : ''}</div>`;
     }).join('') : '<span style="color:var(--muted);font-size:calc(14px * var(--ts))">— hatch your egg or catch wild survivalmons —</span>';
@@ -980,6 +986,8 @@ export class UI {
         </div>`);
       this.modalKind = 'end';
       setTimeout(() => this.animateTeamExp(), 450);
+      const one = Meta.flowOn && Meta.guideOn && ['end', 'monpool', 'meter'].find((t) => !Meta.tipSeen(t) && (t !== 'monpool' || g.poolShare)); // (1.65) a new player: one a run
+      if (one) { this.tip(one); return; }
       this.tip('end');
       if (g.poolShare) this.tip('monpool'); // waits its turn after 'end' (a player who saw 'end' before the EXP split still gets it)
       this.tip('meter');
@@ -1069,6 +1077,8 @@ export class UI {
       case 'offline': this.toggleTDrop?.(false); this.showRewards('offline'); break;
       case 'tset': this.toggleTDrop?.(false); this.showSettings(); break; // (1.53) ⚙️ next to the 📋 Menu
       case 'off-claim': this.claimOffline(); break;
+      case 'luck-go': this.closeLuck(); break; // (1.65)
+      case 'luck-info': this.luckInfo(); break;
       case 'mystats': this.toggleTDrop?.(false); this.openStats(); break; // (1.53) Stats is in the Bag
       case 'stx-tab': case 'stx-hero': this.stxAct(t.dataset.act, t); break;
       case 'tree': if (this.modalKind === 'townmenu') this.closeModal(); this.openTree(); break;
@@ -1161,6 +1171,7 @@ export class UI {
     if (['bld5', 'up5', 'hero5'].includes(this.modalKind)) { if (k === 'Escape') this.monsAct('m5-close', { dataset: {} }); return; } // (1.40)
     if (this.modalKind === 'trinfo') { if (k === 'Escape') this.monsAct('tr-close', { dataset: {} }); return; } // (1.62) back to the card or the Ranch
     if (this.modalKind === 'bag') return; // Esc and B close it (Game.update)
+    if (this.modalKind === 'luck') { if (k === 'Escape' || k === 'Enter' || k === 'KeyE' || k === 'Space') { e.preventDefault(); this.closeLuck(); } return; } // (1.65)
     if (this.modalKind === 'help') { if (k === 'Escape' || k === 'Enter') { this.closeModal(); if (this.g.mode === 'town') this.g.modal = null; } return; }
     if (this.modalKind === 'handbook') { this.handbookKey(e); return; }
     if (this.modalKind === 'levelup') {
@@ -1227,6 +1238,7 @@ export class UI {
       this.updateTownHUD();
       if (this.g.touchMode) this.touch.update(); // the DASH button's cooldown (it used to keep the last run's fill)
     }
+    this.tickLuck(); // (1.65) Beginner's Luck: the chip that counts down
     this.updatePlaceArrow(); // the arrow to the next place in town (hides itself everywhere else)
     if ((this.g.mode === 'world' || this.g.mode === 'house') && this.screen === 'hud') {
       this.updateHUD();
@@ -1239,6 +1251,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, LuckUI, FlowUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI);
 
 export { iconOf };

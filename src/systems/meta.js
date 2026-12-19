@@ -31,6 +31,8 @@ const empty = () => ({ v: 1, coins: 0, spirit: SPIRIT_START, shards: 0, gates: 0
 // The old Merchant's "next run" goods become bag items (grade I); the Time Candle is refunded
 const OLD_BUFFS = { snack: 'power', tonic: 'iron', horn: 'horn', pick: 'pick', feather: 'feather', warmer: 'warm' };
 
+export const LUCK_TIME = 24 * 3600 * 1000, LUCK_X = 2; // (1.65) Beginner's Luck
+
 // Training Hall upgrades. `mods` turns a level into hero stat mods (same keys as Player.recompute).
 // ladder: no top level once the Training Hall is at Lv 5, each level adding a little less past Lv 20
 // (content/economy.js). (1.25: Run time is gone, every run lasts 8:00; Meta.migrate refunds it.)
@@ -97,6 +99,12 @@ export const Meta = {
   migrate(noGuide = false) {
     const D = this.data;
     if (noGuide) D.guide = { on: !(D.runs > 0 || D.named), seen: {} };
+    // 1.65: everyone who already lives in Hearthvale gets the 24-hour wild gift once too (a new player's comes after the first talks)
+    if (D.luck === undefined && (D.metWren || D.runs > 2)) { D.luck = 'wait'; D.luckOld = true; }
+    // 1.65: the town's new way for new players (ui/flow_ui.js). Someone in the middle of the old one (its Training Hall and
+    // Ranch stops still to come) goes on with the new one's stops, with nothing closed; everyone further on has none of it
+    if (D.intro >= 1 && D.intro <= 3 && !D.flow && D.metWren) D.flow = D.intro === 1 ? { at: D.introAt || 0, seen: {}, went: { gate: 1 }, heal: true, old: true } : { at: D.introAt || 0, open: true, seen: {}, went: {} };
+    if (D.intro) D.intro = 4;
     // 1.20: each gate keeps its own level. Before, the gates opened in a line (North Lv 1, South Lv 1, ...
     // West Lv 1, North Lv 2 ...) and `gates` was the newest one's tier, so every tier below it was won
     if (!D.gateWon) {
@@ -251,9 +259,12 @@ export const Meta = {
   isUnlocked(id) { return !!this.data.unlocked[id]; },
   // The arrow in town: the next stop of a new player's tour (tour: building ids, 'gate' = Ollie at the
   // North Gate), else a building that just opened. visitPlace ticks one off.
+  // (1.65) a new player's way through the town is still going on (ui/flow_ui.js)
+  get flowOn() { return !!this.data.flow && !this.data.flow.done; },
   nextPlace() { return this.data.tour?.[0] || this.data.newPlaces?.[0] || null; },
   visitPlace(id) {
     let changed = false;
+    if (this.flowOn && !this.data.flow.went[id]) { this.data.flow.went[id] = 1; changed = true; }
     for (const k of ['tour', 'newPlaces']) if (this.data[k]?.includes(id)) { this.data[k] = this.data[k].filter((x) => x !== id); changed = true; }
     if (changed) this.save();
   },
@@ -261,7 +272,7 @@ export const Meta = {
   unlock(id) {
     if (this.data.unlocked[id]) return false;
     this.data.unlocked[id] = true;
-    (this.data.newPlaces ||= []).push(id); // the arrow in town points at it until you go in
+    if (!this.flowOn || id === 'portal') (this.data.newPlaces ||= []).push(id); // the arrow in town points at it until you go in (1.65: a new player's way has its own order)
     this.save();
     return true;
   },
@@ -487,6 +498,15 @@ export const Meta = {
   runLength() { return RUN_LENGTH; }, // (1.25: every run lasts 8:00; it was trained up at the Training Hall)
   coinMult() { return 1 + 0.1 * this.level('coins'); },
   wildMult() { return 1 + 0.1 * this.level('wild'); },
+  // (1.65) Beginner's Luck, a new player's welcome gift: wild survivalmons appear twice as often for 24 real hours from the
+  // moment the gift pops up in town (ui/luck_ui.js). data.luck: 'wait' = on its way, a time = when it began, 'over' = done.
+  // Players from before 1.65 get the same gift once, called a Lucky Day (data.luckOld, see migrate).
+  luckName() { return this.data.luckOld ? 'Lucky Day' : "Beginner's Luck"; },
+  luckLeft() {
+    const at = this.data.luck;
+    return typeof at === 'number' ? Math.max(0, Math.min(LUCK_TIME, at + LUCK_TIME - Date.now())) : 0;
+  },
+  luckMult() { return this.luckLeft() > 0 ? LUCK_X : 1; },
   // Stat mods for the hero at the start of a run
   heroMods() {
     const m = {};

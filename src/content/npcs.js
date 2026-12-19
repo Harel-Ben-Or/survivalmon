@@ -17,7 +17,6 @@ export const NPCS = {
     name: 'Granny Wren', role: 'Hatchery keeper', home: 'hatchery', act: ['Eggs', 'showHatchery'],
     hello: 'Come in, {name}, come in. Mind the eggs, dear.',
     lines: [
-      { max: 0, text: 'That egg you carried in is warm. Take it with you into the wild: eggs hatch with time spent out there.' },
       { text: 'An egg hatches with time, dear. It warms twice as fast while you are out in the wild, and slowly while you are away.' },
       { text: 'Every egg carries a bit of both parents. Luck decides which skills come through.' },
       { text: 'Since the star fell, the wild ones have turned strange. Every one you free is a little mon saved.' },
@@ -115,7 +114,7 @@ export const NPCS = {
     hello: 'Ho there, {name}! Mind the stairs, they creak worse than my knees.',
     lines: [
       { text: 'Fifty years I have watched that road. Since the star fell, something walks down it every night.' },
-      { text: 'Bring five of your basic mons and set them by the road. Merge them, and they grow into breeds!' },
+      { text: 'Bring five of your basic mons. They line up by the road, and you never know who comes next. Merge them, and they grow into breeds!' },
       { text: 'Only the breeds you have raised in the Hatchery will answer the call out there.' },
       { text: 'Twenty of them get past us and I blow the horn. I would rather not blow the horn.' },
     ],
@@ -146,7 +145,7 @@ export const NPCS = {
     hello: 'Halt! Oh, it is you, {name}. Heading out?',
     lines: [
       { text: 'The wild is past this gate. Pick your team, then go.' },
-      { text: 'When the clock runs out, come home. Nothing good walks at the end.' },
+      { text: 'Boss after boss out there, and the Night Lord last. Beat him, then come home.' },
       { min: 1, text: 'Packs of shade hounds out there now. Stay sharp past the gate.' },
       { min: 2, text: 'I heard you made it past two minutes out there. Not bad!' },
     ],

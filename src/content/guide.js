@@ -81,22 +81,29 @@ export const TIPS = {
   monpool: [{ t: 'Every monster your survivalmons defeat earns them EXP. At the end of a run it is shared evenly by the whole team, so a helper grows too.', focus: '.rr-pool' }],
 
   // ---------------------------------------------------------------- town
-  town: [
-    "Hearthvale is home now, {name}! Here you grow stronger between runs, and I know where everything is.",
-    'Walk up to a door and {act} to go in. Every building has a keeper inside. Talk to them and pick their button to use it.',
-    { t: 'Up here is what you brought home. Coins pay for almost everything. Spirit Drops pay for the Spirit Shrine. Skyfall Shards are rare treasure.', focus: '.t5-bar .u5-gcs' },
-    "Granny Wren asked to see you. Follow the arrow to her Hatchery, then Ollie at the North Gate will let you out for your first hunt.",
-  ],
+  // (1.65) a new player's way through the town (ui/flow_ui.js): one line on arriving, then one place at a time
+  town: ["Hearthvale is home now, {name}! But see the wild first: Ollie at the North Gate lets you out. Just follow the arrow."],
   bundle: [
     "You made it back, {name}! Here's a starter bundle from me: 500 coins and an egg.",
-    { t: 'The coins are up here. Spend them on upgrades to grow stronger.', focus: '.t5-bar .u5-gcs' },
-    "Every egg hatches the moment you get it, so let's see what's inside! Only eggs you breed wait in Granny Wren's nests.",
+    "The egg hatches right away, so let's see what's inside! Then spend the coins at Coach Hale's Training Hall: follow the arrow.",
   ],
-  intro_training: ["Coins piling up? Coach Hale's Training Hall turns them into a stronger hero: Max HP and Attack first. Follow the arrow!"],
-  intro_ranch: ["Every survivalmon you free waits at Dell's Ranch. Pick your team there, and train the ones you leave home. Follow the arrow!"],
+  fl_clinic: ['Someone got hurt out there. Doc Poppy at the Clinic heals them, and your first heal is free! Go there after the Training Hall.'],
+  fl_tree: [{ t: "Stronger already! And this is your Skill tree, {name}. Hero levels you reach in a run earn Ranger EXP, and every Ranger Rank gives a point to spend here. Tap your hero to open it.", focus: '.th5-rail button:nth-child(2)' }],
+  fl_breed: ["You have enough survivalmons to breed, {name}! Granny Wren's Hatchery turns two of them into an egg of a new kind. Follow the arrow!"],
+  fl_ranch: ["Your first breed! Every survivalmon you own lives at Dell's Ranch. Look at your new one there, and train the ones you leave home. Follow the arrow!"],
+  fl_workshop: ["You found gear! Tamsin at the Workshop puts it on your hero and levels it up. Follow the arrow!"],
+  fl_shrine: ["You have enough Spirit Drops for your first Spirit Shrine upgrade. Every upgrade there works for all your survivalmons. Follow the arrow!"],
+  fl_merchant: ["Have you met Mags? Her stall by the square sells card packs, gear, goods and eggs, and your first card pack is free. Follow the arrow!"],
+  fl_dex: ["Quill's Survilection keeps a page for every survivalmon and monster you've met. Your achievements live there too, and they pay Skyfall Shards. Follow the arrow!"],
+  fl_book: [
+    { t: 'Forgot how something works, {name}? Open 📋 Menu up here and tap 📖 Guide. It explains the whole game, and you can search it.', focus: '.t-menu' },
+    { t: 'And 👤 Player, in the same menu, has your things and 📊 Stats: how strong you are, and where every number comes from.', focus: '.t-menu' },
+  ],
+  fl_win: ["You beat the Night Lord, {name}! The East Gate is open now: tougher monsters, better prizes. And Champion Brann's Hall of Fame shows how you rank. Follow the arrow!"],
+  fl_evolve: ["One of your breeds can evolve, {name}! It needs an evolution stone of its type: bosses and wild survivalmons sometimes leave them. Open its card at the Ranch. Follow the arrow!"],
   b_training: [
-    "Coach Hale's upgrades make your hero stronger for good. Max HP keeps you going longer, and Attack makes your survivalmons hit harder too.",
-    'Every run lasts 8:00. Bosses come at 2:00, 4:00 and 6:00, and the Night Lord at 7:30. Beat the Night Lord to win!',
+    { t: "Coach Hale's upgrades make your hero stronger for good. Tap a price to buy one: Max HP keeps you going longer, and Attack makes your survivalmons hit harder too.", focus: '.th5-rows' },
+    'Bosses come at 2:00, 4:00 and 6:00 of a run, and the Night Lord at 7:30. Beat the Night Lord to win!',
   ],
   b_hatchery: [
     { t: 'Breed two basic mons (Lv 3 or higher) into an egg of a new kind: pick parent A on the left and parent B on the right. Both parents are used up, so pick well!', focus: '.hb-3' },
@@ -153,7 +160,13 @@ export const TIPS = {
   b_settings: [{ t: 'Every setting is here, {name}: sound, controls, tips, your player, Cloud save and help. What\'s new is under the version number on the right.', focus: '.st5-cards' }],
   b_rewards5: [{ t: 'Every prize in one place: the login calendar, daily and weekly missions, big gifts, Goals and the Offline reward. A number on the left shows where prizes wait, and Claim all takes them all at once.', focus: '.rw5-rail' }],
   menu153: [{ t: 'The 📋 Menu is shorter now, {name}! 🎁 Rewards holds the login prizes, missions, Goals and the Offline reward. 👤 Player has your things and 📊 Stats together. Settings and What\'s new are behind ⚙️, right next to the Menu.', focus: '.t-top' }],
-  b_team: [{ t: 'Your team is picked here. Tap a survivalmon for its card, then Add to the team (with a full team, tap the one that leaves). The panel shows what the team brings: its attack types, the mon weapons it teaches your hero and its passives. Tap your hero to change hero. Ready? Go!', focus: '.u5-go' }],
+b_team: [ // (1.65) five short pointers, the owner's order
+    { t: 'This is your hero, {name}. Tap the picture to change hero, once you have found your friends.', focus: '.u5-hro' },
+    { t: 'This is your team: they fight beside you. Tap a survivalmon on the left to see its card and add it.', focus: '.u5-tm' },
+    { t: 'This is how your team attacks. There are five attack types, and every survivalmon has one.', focus: '.u5-at' },
+    { t: 'Every basic mon teaches your hero its own weapon. Its card can come up when you level up in a run.', focus: '.u5-wp' },
+    { t: 'All set? Tap Go!', focus: '.u5-go', arrow: true },
+  ],
   // (1.40) for players who knew the old team screen and Ranch
   pick140: [{ t: 'New look! The team is picked only here now: tap a survivalmon for its card, then Add to the team. With a full team your team glows: tap the one that leaves. The gold ring and number show your team, and nothing moves around.', focus: '.u5-pn' }],
   ranch140: ['The Ranch has the same look now. Tap one for its card to evolve, star up, train or free it. The coins at the right are each basic mon\'s coins, with their new pictures: tap one to upgrade that basic mon. Your team is picked at the gates.'],
@@ -177,7 +190,7 @@ export const TIPS = {
   wildbinder: [{ t: 'Wild cards have their own tab now: Series 2, the survivalmons from past the gates. Their frames, stamps and bonus work just like the Hearthvale ones.', focus: '.bk-tabs' }],
   // (1.32) a new id, so players who learned about saved builds hear how starts work now; (1.36) and again, so
   // everyone hears that a Depth is a full 8:00 run now
-  infini3: [{ t: "This portal leads straight to the Scar, {name}: Infiniwild. Every Depth is a full 8:00 run, like a gate, and every Depth is stronger than the one before.", focus: '.gc-irow' },
+  infini3: [{ t: "This portal leads straight to the Scar, {name}: Infiniwild. Every Depth is a full run, like a gate, and every Depth is stronger than the one before.", focus: '.gc-irow' },
     { t: "Beat a Depth's Night Lord and the next Depth opens. Every run starts fresh: hero Lv 1, weapon Lv 1. You can start at any Depth you have opened. Pick it here.", focus: '.gc-irow' }],
   infini_run2: ['Infiniwild! This Depth is a full run, like a gate: bosses at 2, 4 and 6 minutes, and the Night Lord at the end. Beat him to win the Depth. It is always night here, and every boss leaves Starseeds.'],
   danger: ["The monsters out here are tough, {name}, so your weapon hits harder too: that's the danger bonus. The higher the gate's level, or the deeper the Depth, the bigger it gets. Attack from the Training Hall and your gear multiplies on top. It's on the Stats screen."],
@@ -224,19 +237,24 @@ export const TIPS = {
   // ---------------------------------------------------------------- Tower Defense (td/td.js)
   td_start: [
     "The star's creatures walk this road toward town, {name}. Don't let 20 of them get through!",
-    { t: 'Drag one of your 5 basic mons onto a green spot to summon it. Every summon costs a few more berries than the last.', focus: '.td-slots' },
+    { t: 'Your towers come in a line, picked by chance from your 5. Drag the one at the front onto a green spot: only that one can go, and then the next one moves up. Every summon costs a few more berries than the last.', focus: '.td-line' }, // (1.65)
     { t: 'Ready? Tap Go to send in the first wave.', focus: '.td-go' },
   ],
   td_zoom: ["You can zoom in on the board, {name}! Pinch with two fingers (or roll the mouse wheel) to see the spots up close, and drag the grass to look around. Double-tap the grass to zoom in there, or back out to the whole board."], // (1.63)
-  td_merge: ['Drop one tower on another to merge them into their breed, if you have unlocked it in the main game. Two of the same breed merge into its next form! Hold a tower over another and time slows down while you see what the merge makes.'],
+  // (1.65) for players who knew the board before the line
+  td_line165: [
+    { t: "New: your towers come in a line now, {name}. Each one is picked by chance from your 5, and only the one at the front can go on the board. You see the next ones, so plan ahead!", focus: '.td-line' },
+    'A tower stays where you put it. The only way to move one is onto another tower, to merge them. The creatures have 10% less health, to make up for it.',
+  ],
+  td_legend: [{ t: 'You brought a Legendary! Each one who joins the line has an 8% chance to be a Legendary, and it is twice as strong as other towers. Two of the same merge into its next form. Two different second forms make their breed.', focus: '.td-line' }],
+  td_merge: ['Drop one tower on another to merge them into their breed, if you have unlocked it in the main game. Two of the same breed merge into its next form! A tower can only move to merge, so pick its spot well. Hold one over another and time slows down while you see what the merge makes.'],
   td_helper: ["This tower helps the towers on the 8 spots around it, {name}: faster attacks, or more, as its skill says. The glow shows its spots, so put it in the middle of your damage towers!"],
   td_break: ["A short break before the next wave. Tap Go now for 10 bonus berries."],
   td_evolve: ['A level 2 breed! Merge two of the same level 2 breed for its level 3 form, the strongest tower there is.'],
   watchtower: ['The Watchtower is open! You have 5 basic mons now, enough to defend the road. Follow the arrow.'],
-  b_watchtower: ['Pick 5 basic mons to bring. They become towers by the road, and every breed you have unlocked here in town can be made by merging them. The box at the top shows which breeds your 5 can make.'],
   // (1.48) the new Watchtower (shown once, also to players who saw the old one)
   b_watchtower2: [
-    { t: 'Pick 5 basic mons on the left to bring, {name}. Your team and every breed they can merge into show big here. Tap the i on any of them to read its skill and its numbers.', focus: '.tc-tm' },
+    { t: 'Pick 5 basic mons on the left to bring, {name}: in a game they come one at a time, by chance. Your team and every breed they can merge into show big here. Tap the i on any of them to read its skill and its numbers.', focus: '.tc-tm' },
     { t: 'Tap the level to pick one. There are six maps, each with its own creature, and every level is 25% tougher than the last. Win one to open the next!', focus: '.tw-lv' },
     { t: "The Lv on each card is its tower level. Tap Upgrades to raise it with that basic mon's coins, from your very first game. A breed's level is its two parents' levels added up.", focus: '.u5-rail button[data-s="up"]' },
   ],

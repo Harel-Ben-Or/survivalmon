@@ -33,7 +33,7 @@ const BREEDS = [...PURE_IDS, ...MIXED_IDS];
 export const ACHIEVEMENTS = [
   { id: 'collector', name: 'Collector', desc: (n) => (n === DEX_IDS.length ? `Find all ${n} survivalmons` : `Find ${n} different survivalmons`),
     tiers: [5, 15, 35, 70, 120, 175, ...more(DEX_IDS, 175)], pay: [5, 10, 20, 40, 80, 150, ...more(DEX_IDS, 175, 300)], have: () => had(DEX_IDS) },
-  { id: 'species', name: 'Every species', desc: (n) => (n === BASE_IDS.length ? `Have all ${n} species` : `Have ${n} different species`),
+  { id: 'species', name: 'Every basic mon', desc: (n) => (n === BASE_IDS.length ? `Have all ${n} basic mons` : `Have ${n} different basic mons`),
     tiers: [3, 6, 10, ...more(BASE_IDS, 10)], pay: [10, 20, 40, ...more(BASE_IDS, 10, 60)], have: () => had(BASE_IDS) },
   { id: 'wild', name: 'Wild catcher', desc: (n) => `Catch ${n} wild survivalmons`, tiers: [5, 25, 100, 300], pay: [5, 15, 40, 100], have: () => how('wild') },
   { id: 'breeder', name: 'Breeder', desc: (n) => `Find ${n} different breeds`, tiers: [3, 10, 25, 55, ...more(BREEDS, 55)], pay: [10, 25, 60, 150, ...more(BREEDS, 55, 300)], have: () => had(BREEDS) },

@@ -16,6 +16,7 @@ const FREED_T = 1.5;
 const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
 import { LANTERN } from '../entities/enemy.js';
 import { dmgMarks, tryFreeze } from '../content/wcore.js';
+import { prismHit, legendRun } from '../entities/pet.js';
 import { rollCrit, armorBlock } from './power.js';
 
 export const Combat = {
@@ -210,7 +211,7 @@ export const Combat = {
       const fade = Math.min(1, (z.life - z.age) * 3);
       if (z.fx && VFX[z.fx]) {
         // the pool art is drawn for a 24 px radius; it fades in and out
-        drawVfx(ctx, z.fx, z.age + (z.seed || 0), x, y, { scale: z.fxScale ?? z.r / 24, alpha: Math.min(1, z.age * 5, fade) * 0.9 });
+        drawVfx(ctx, z.fx, z.age + (z.seed || 0), x, y, { scale: z.fxScale ?? z.r / 24, alpha: Math.min(1, z.age * 5, fade) * (z.fxA || 0.9) });
         continue;
       }
       if (z.kind === 'fire') {
@@ -288,7 +289,7 @@ export const Combat = {
   },
   // Runs fn after t seconds of game time (skipped if the run ends first)
   after(t, fn) { (this.timers ||= []).push({ t, fn }); },
-  zap(points, life = 0.22, colors) {
+  zap(points, life = 0.22, colors, wide) {
     const jag = [];
     for (let i = 0; i < points.length - 1; i++) {
       const [ax, ay] = points[i], [bx, by] = points[i + 1];
@@ -299,7 +300,7 @@ export const Combat = {
         jag.push([ax + (bx - ax) * k + rand(-j, j), ay + (by - ay) * k + rand(-j, j) - 8]);
       }
     }
-    this.addEffect({ type: 'zap', pts: jag, life, colors });
+    this.addEffect({ type: 'zap', pts: jag, life, colors, wide });
   },
   strike(x, y) {
     const pts = [];
@@ -310,6 +311,7 @@ export const Combat = {
     this.addEffect({ type: 'flashring', x, y, R: 14, life: 0.18, color: '#fff6c8' });
   },
   updateEffects(dt) {
+    if (this.prism || this.seaWaves?.length) legendRun(this, dt); // (Dec 19) the Legendaries' powers under way
     if (this.timers?.length) {
       const due = [];
       for (const tm of this.timers) { tm.t -= dt; if (tm.t <= 0) due.push(tm); }
@@ -442,6 +444,7 @@ export const Combat = {
   // ------------------------------------------------------------ damage
   damageEnemy(e, base, o = {}) {
     if (this.mode === 'td') return this.tdDamage(e, base, o); // Tower Defense has its own (td/td.js)
+    if (this.prism && o.petRef && !o.raw && !o.by) o = prismHit(this, e, o); // (Dec 19) a Legendary's rainbow is over the team
     if (e.dead || e.hidden || e.fainted) return { crit: false, dmg: 0 };
     const S = this.player.stats;
     let dmg = base * dmgMarks(this, e, o); // the main weapon's evolves: foes that take more from everything
@@ -622,7 +625,7 @@ export const Combat = {
     // Moss explains it once the celebration has played (his box pauses the run)
     const explain = () => this.ui.tip('caught', () => { this.ui.catchUntil = Math.max(this.ui.catchUntil, performance.now() + 3000); }); // the card stays a moment after Moss explains it
     if (freed) this.after(FREED_T, () => { if (this.mode === 'world') explain(); }); else explain();
-    if (Meta.unlock('survilection')) this.toast('The Survilection is open in town!');
+    if (Meta.unlock('survilection') && !Meta.flowOn) this.toast('The Survilection is open in town!');
     this.fx?.wild?.();
     if (Math.random() < 0.04 * (this.tierMult?.stone || 1)) this.spawnPickup('stone', e.x, e.y - 8, STONE_OF[SPECIES[species].type]);
     if (Math.random() < 0.12) this.dropGear(e.x + 10, e.y);

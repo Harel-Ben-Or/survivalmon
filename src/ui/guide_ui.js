@@ -15,7 +15,7 @@ export const GuideUI = {
   // Shows tip `id` if the guide is on and the tip hasn't shown before. `done` runs when the tip is closed,
   // or right away if it doesn't show. Returns true while the tip is showing or waiting its turn.
   tip(id, done) {
-    if (!TIPS[id] || !Meta.guideOn || Meta.tipSeen(id)) { done?.(); return false; }
+    if (!TIPS[id] || !Meta.guideOn || Meta.tipSeen(id) || this.flowHolds(id)) { done?.(); return false; } // (1.65: flow_ui.js keeps a new player's tips in order)
     this.guideQ ||= [];
     const has = this.guide?.id === id ? this.guide : this.guideQ.find((q) => q.id === id);
     if (has) { if (done) has.dones.push(done); return true; }
@@ -76,7 +76,7 @@ export const GuideUI = {
             <button class="btn small" data-guide="next">${last ? 'Got it' : 'Next ›'} <span class="key">E</span></button>
           </div>
         </div>
-      </div>`;
+      </div>${page.arrow && r ? `<i class="guide-arrow" style="left:${Math.round(r.left + r.width / 2)}px;top:${Math.round(r.top)}px">▼</i>` : ''}`;
   },
   clearGuideFocus() {
     for (const f of this.guideFocus || []) f.classList.remove('guide-focus');

@@ -10,7 +10,7 @@ import { makeFx } from '../systems/setfx.js';
 import { NPC_IDS } from '../content/npcs.js';
 import { EGG_ICONS } from '../gfx/eggs.js';
 import { TileGround } from '../world/tileground.js';
-import { World, TILE, ZONES } from '../world/world.js';
+import { World, TILE, ZONES, RARE_LAND } from '../world/world.js';
 import { buildInterior, buildBasement } from '../world/interior.js';
 import { Player } from '../entities/player.js';
 import { HERO_ZONE } from '../content/economy.js';
@@ -23,7 +23,7 @@ import { Pet } from '../entities/pet.js';
 import { Particles } from '../systems/particles.js';
 import { Combat } from '../systems/combat.js';
 import { Pickups } from '../systems/pickups.js';
-import { Director, RUN_LENGTH, PACE } from '../systems/director.js';
+import { Director, RUN_LENGTH, PACE, wildMon, wildNews } from '../systems/director.js';
 import { rollContainer, levelUpOptions, applyLevelCard, rollStone } from '../systems/loot.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
@@ -52,6 +52,8 @@ import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epic
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, SHOP_CAP, itemName, parseKey } from '../content/shop.js';
 import { UI } from '../ui/ui.js';
+// (1.65) the colour the whole scene is multiplied by at full night (it was 58, 66, 132: the end of every run was too dark)
+export const NIGHT = { tint: [104, 112, 176] };
 const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
 import { Tester } from '../systems/tester.js';
@@ -159,6 +161,7 @@ export class Game {
 
   resetRunState() {
     this.enemies = []; this.projectiles = []; this.zones = []; this.effects = []; this.timers = [];
+    this.prism = null; this.seaWaves = []; // (the Legendaries' powers)
     this.fx = null; // the gear sets' effects belong to one run (startRun builds them)
     this.shakeT = 0; this.shakeAmt = 0;
     this.pickups = []; this.pickupCount = { xp: 0 };
@@ -354,8 +357,9 @@ export class Game {
     if (!Meta.data.tester && !resume) Ranking.noteTeam(this); // (1.23) the Hall of Fame's Team Power: hero + team as the run starts
     // (1.32) every Infiniwild run starts fresh: hero Lv 1, weapon Lv 1, no cards, whatever Depth it starts at
     if (this.infini && !resume) Meta.data.inf.runs = (Meta.data.inf.runs || 0) + 1;
-    // until you've freed your first one, a wild survivalmon turns up 10 s into the run
-    this.director.catchT = Meta.isUnlocked('survilection') ? 75 / (this.wildMult || 1) : 10;
+    // until you've freed your first one, a wild survivalmon is sure to turn up 10 s into the run (1.65: after that, by chance)
+    const first = !Meta.isUnlocked('survilection');
+    this.director.catchT = first ? 10 : 0; this.director.wildDue = first;
     this.runStart = { petLv: new Map(P.pets.map((p) => [p.mon.id, p.mon.level])) };
     if (resume) RunSave.apply(this, resume); // (1.37) the run that was left: its hero, team, clock, map and loot
     this.world.flowFrom = -1;
@@ -413,7 +417,7 @@ export class Game {
     if (this.scene) this.endScene(true);
     this.mode = 'end'; this.modal = null; this.endWon = won;
     RunSave.clear(); // (1.37) the run is over: nothing waits any more
-    this.timers = []; this.shakeT = 0; // attacks still on their way don't land (or shake) after the run
+    this.timers = []; this.prism = null; this.seaWaves = []; this.shakeT = 0; // attacks still on their way don't land (or shake) after the run
     this.fx = null; // (and the gear sets' effects end with it)
     this.sweepGround(); // whatever was left on the ground comes along (systems/pickups.js)
     // the mon EXP pool (what your survivalmons defeated) is split evenly between everyone on the team
@@ -427,7 +431,7 @@ export class Game {
     }
     this.checkEvolve(P.pets.map((p) => p.mon)); // asked in town, once each (see checkEvolve)
     const hurt = Box.afterRun(P.pets, 0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest'));
-    if (hurt && Meta.unlock('clinic')) this.unlockNote = 'The Clinic is open: heal your hurt survivalmons there.';
+    if (hurt && Meta.unlock('clinic') && !Meta.flowOn) this.unlockNote = 'The Clinic is open: heal your hurt survivalmons there.';
     Meta.count('chests', this.runStats.chests || 0); Meta.count('elites', this.runStats.elites || 0); // (1.30) for the missions
     Meta.bankMats(P.mats);
     Meta.addShards(P.shards || 0);
@@ -590,16 +594,10 @@ export class Game {
       const who = [P, ...P.pets.filter((p) => !p.fainted)], o = who[Math.floor(Math.random() * who.length)];
       this.particles.add({ x: o.x + rand(-6, 6), y: o.y - rand(2, 14), vx: 0, vy: -14, life: 0.6, color: Math.random() < 0.5 ? '#ffffff' : '#ffe9a0' });
     }
-    // A short run ends when its time is up. A full run is only won by defeating the Night Lord: past
-    // 8:00 the night goes on until it falls (a win), you fall, or you end the run.
-    if (this.time >= this.runLength) {
-      if (this.runLength < RUN_LENGTH) { this.timeUp(); return; }
-      if (!this.finalStand) {
-        this.finalStand = true;
-        this.banner('The Night Lord blocks the dawn!', '#c49aff', true, 'Defeat it to win the run');
-        Audio.play('boss');
-      }
-    }
+    // A short run ends when its time is up. A full run is only won by defeating the Night Lord, however long it takes:
+    // (1.65) the clock counts up and nothing happens at 8:00; from his arrival on (7:30) the clock says what to do.
+    if (this.runLength < RUN_LENGTH && this.time >= this.runLength) { this.timeUp(); return; }
+    if (this.director?.finalBoss) this.finalStand = true;
     if (this.storyRun) this.updateStoryRoad(dt); // the road to Hearthvale: its own monsters and moments
     else this.director.update(dt);
     this.enemyHash.clear();
@@ -639,7 +637,7 @@ export class Game {
     }
     if (near) {
       if (!near.looted) this.ui.tip('house');
-      const label = near.looted ? 'Enter (searched)' : near.kind === 'shrine' ? 'Enter Shrine' : near.kind === 'barn' ? 'Enter Barn' : 'Enter House';
+      const label = near.looted ? 'Enter (searched)' : near.name ? `Enter ${near.name}` : near.kind === 'shrine' ? 'Enter Shrine' : near.kind === 'barn' ? 'Enter Barn' : 'Enter House';
       this.ui.prompt(label, near.doorX, near.doorY - 30);
       if (act) this.enterHouse(near);
     } else this.ui.prompt(null);
@@ -713,7 +711,7 @@ export class Game {
     this.ui.setPaused(true);
     Audio.play('door');
     const NAMES = { home: 'Cottage', bedroom: 'Cottage', library: 'Library', kitchen: 'Kitchen', storeroom: 'Storeroom', hayloft: 'Hayloft', stable: 'Stable', storehouse: 'Storehouse', altar: 'Old Shrine', crypt: 'Crypt' };
-    const name = NAMES[this.room.theme] || (h.kind === 'shrine' ? 'Old Shrine' : h.kind === 'barn' ? 'Barn' : 'Cottage');
+    const name = h.name || NAMES[this.room.theme] || (h.kind === 'shrine' ? 'Old Shrine' : h.kind === 'barn' ? 'Barn' : 'Cottage');
     this.feed(`${name}: the clock is paused`, '#bfeaff');
     this.ui.tip('house_in');
   }
@@ -803,12 +801,24 @@ export class Game {
   }
   // The zone you're in (checked twice a second); the HUD shows it under the radar.
   updateZone(dt) {
+    // (1.65) the rare land's full colours: the dark fades away as you walk in, over a second (renderLighting)
+    this.aurora = clamp((this.aurora || 0) + (this.zoneNow === 'vale' ? dt : -dt), 0, 1);
     this.zoneT -= dt;
     if (this.zoneT > 0) return;
     this.zoneT = 0.5;
-    const z = this.world.zoneAtPx(this.player.x, this.player.y);
+    const W = this.world, P = this.player;
+    if (W.infinite && !this.storyRun) {
+      W.see(P.x, P.y);
+      // (1.65) the rare land: one roll a run, once 5:00 have passed, and not a word about it
+      if (RARE_LAND.live && !W.valeRoll && this.time >= RARE_LAND.from && (this.tier || 0) >= RARE_LAND.tier) {
+        W.valeRoll = true;
+        if (Math.random() < RARE_LAND.chance) W.placeVale(P.x, P.y);
+      }
+    }
+    const z = W.zoneAtPx(P.x, P.y);
     if (z === this.zoneNow) return;
     this.zoneNow = z;
+    if (z === 'vale' && !W.valeIn) { W.valeIn = true; this.banner('Aurora Vale', '#ffd0fa', true, 'A land few have ever seen'); Audio.play('starfall'); } // found it!
   }
   applyDrops(res, cx, cy, chest = false) {
     const P = this.player;
@@ -924,7 +934,7 @@ export class Game {
     this.noteGear(v, set, 'new');
     const locked = !Meta.isHeroUnlocked(v.hero);
     this.feed(`${T.name} gear: ${heroName}'s ${name}${locked ? ` (waits until you unlock ${heroName})` : ''}`, T.color);
-    if (Meta.unlock('workshop')) this.toast('The Workshop is open in town!');
+    if (Meta.unlock('workshop') && !Meta.flowOn) this.toast('The Workshop is open in town!');
     Audio.play('chest');
     if (!this.sweeping) this.ui.tip(GEAR_SETS[set].tier === 'm' ? 'mythic' : 'gear');
   }
@@ -1008,10 +1018,9 @@ export class Game {
       if (!this.canCatch) return no('Wild survivalmons come once your first egg has hatched.');
       let n = 0;
       for (let i = 0; i < v; i++) {
-        const zone = ZONES[this.world.zoneAtPx(P.x, P.y)];
-        const sp = Math.random() < 0.65 ? choice(zone.mons) : choice(BASE_IDS);
+        const sp = wildMon(this.world.zoneAtPx(P.x, P.y), 0.65, () => choice(BASE_IDS));
         const e = this.director.spawn('wild', { wild: sp, corrupted: true });
-        if (e) { n++; if (g >= 2) e.lure = g >= 4 ? 2 : 1; }
+        if (e) { n++; if (g >= 2) e.lure = g >= 4 ? 2 : 1; if (SPECIES[sp].legend) this.feed(...wildNews(sp)); }
       }
       if (!n) return no('No room for a wild survivalmon here. Try again in a moment.');
       this.feed(`The horn calls ${n === 1 ? 'a survivalmon' : `${n} survivalmons`} turned by the star! Beat them to free them`, '#c8a0ff');
@@ -1357,6 +1366,7 @@ export class Game {
     const P = playing ? this.player : null;
     for (const o of this.world.objects) {
       const s = SPR[o.spr];
+      if (!s) continue; // (1.65) a thing without a picture is left out, instead of stopping the whole frame
       const left = o.topLeft ? o.x : o.x - s.ax;
       const top = o.topLeft ? o.y : o.y - s.ay;
       if (left > cam.x + V.w || left + s.w < cam.x || top > cam.y + V.h || top + s.h < cam.y) continue;
@@ -1516,12 +1526,17 @@ export class Game {
     const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
     let c = lerp3([255, 255, 255], [120, 80, 170], haze);
     c = lerp3(c, [255, 190, 140], sunset * (1 - haze));
-    c = lerp3(c, [58, 66, 132], night);
+    c = lerp3(c, NIGHT.tint, night);
+    // (1.65) the rare land shows its full colours at any hour: no sunset, night or haze inside (only to look at: monsters
+    // are as strong there as the hour makes them)
+    const au = this.aurora || 0;
+    if (au >= 1) return;
+    if (au) c = lerp3(c, [255, 255, 255], au);
     L.setTransform(WS, 0, 0, WS, 0, 0);
     L.globalCompositeOperation = 'source-over';
     L.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
     L.fillRect(0, 0, V.w, V.h);
-    const k = Math.max(sunset * 0.4, night, haze * 1.5);
+    const k = Math.max(sunset * 0.4, night, haze * 1.5) * (1 - au);
     const light = (x, y, r, a = 1, warm = false) => {
       const sx = x - cam.x, sy = y - cam.y;
       if (sx < -r || sy < -r || sx > V.w + r || sy > V.h + r) return;

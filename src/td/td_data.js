@@ -18,7 +18,7 @@ export const START_BERRIES = 60;
 // (was 3x): 9 -> 8, a big one 18 -> 16, a boss 90 -> 80, an Ink Drop still 3; each summon costs 3 more (was 2).
 export const LEVEL_TUNE = { base: 15, step: 3, kill: 8 / 3, waveBonus: 15, hpGrow: 1.16, count: 1.5 };
 export const TUNE = { ...LEVEL_TUNE, hpMul: 3 };
-export const levelHp = (L) => 3 * Math.pow(1.25, L - 1);
+export const levelHp = (L) => 3 * Math.pow(1.25, L - 1) * (TD_LINE.live ? TD_LINE.hp : 1);
 export const tuneFor = (L) => ({ ...LEVEL_TUNE, hpMul: levelHp(L) });
 export const summonPrice = (n) => TUNE.base + TUNE.step * n; // n = summons made so far this run
 export const BREAK_TIME = 5;  // seconds between waves
@@ -26,9 +26,10 @@ export const EARLY_BONUS = 10; // berries for starting the next wave early
 export const NEED_BASICS = 5;  // different basic mons you need before the Watchtower opens
 
 // A tower's strength by what it is: a basic mon, a level 1, 2 or 3 breed (the doc: each step about 2.5x)
-export const TD_POWER = { 0: 1, 1: 2.5, 2: 6.25, 3: 15.6 };
+// (4: only a Legendary breed's last form, made of 16 Legendaries)
+export const TD_POWER = { 0: 1, 1: 2.5, 2: 6.25, 3: 15.6, 4: 39 };
 // how much further each step reaches: one more foe, a bigger area, a longer effect
-export const TD_STEP = { 0: 0, 1: 0, 2: 1, 3: 2 };
+export const TD_STEP = { 0: 0, 1: 0, 2: 1, 3: 2, 4: 3 };
 
 // Maps: a road of waypoints (tile coordinates; the first and last lie just off the board) and the
 // land it runs through. (1.48) One map for each of the six zones, with that zone's ground and its own creature
@@ -131,6 +132,23 @@ export const TD_GIFT = {
   wishmoth: { haste: 0.2, wave: 10 }, haloram: { haste: 0.4 }, dozelamb: { haste: 0.2 }, twinklemoth: { anyBerry: 1 },
   dunebun: { haste: 0.2, reach: 6 }, shellamb: { haste: 0.1 }, lanternlamb: { haste: 0.1 }, // (1.65) the second wave's supports
 };
+// (Dec 19) Legendaries as towers (content/legendary.js; only while they are in the game). A Legendary merges only with
+// Legendaries: two of the same make its next form, two DIFFERENT ones in their 2nd form their breed (4 Legendaries), two of
+// the same breed its next form (8, then 16): the user's rules.
+// It is LEG_TD times as strong as a tower made of as many summons, its tower level is your best tower level, and it
+// keeps its power on the board: bolt = lightning on the toughest foe anywhere on the road, wave = runs up the road,
+// pushing foes back and slowing them, prism = it and the towers on the 8 spots around it also burn, chill or poison.
+export const LEG_TD = 2;
+// (Dec 19, the user's idea) The line: you see the next 5 mons and can
+// only use the front one, and towers stay where you put them (they move only to merge). Every mon in it is a plain roll:
+// first 'is it a Legendary?' (`legend`), then one of your Legendaries (2 at most in the team of 5), or one of your
+// other mons, all with the same chance. hp: creatures have
+// 10% less health, as you can't pick your mons any more (bots on Levels 1-8: as hard as before; mockups/td3).
+export const TD_LINE = { live: true, see: 5, legend: 0.08, maxLeg: 2, hp: 0.9 };
+// (Dec 19 board test) evens them out, so that each one really is LEG_TD times a normal tower, its power counted in
+export const LEG_K = { stormgryph: 1.15, astrawhale: 1.15, iriswyrm: 1.9, tidegryph: 0.55, plumewyrm: 0.55, moonfin: 0.85 };
+export const LEG_POWER = { bolt: { every: 4, n: [1, 2, 3], dmg: 85, stun: 0.5 }, wave: { every: 7, tiles: [6, 8, 10], dmg: 30, back: 20, slow: 2.5 }, prism: { dps: 7 } };
+
 // (1.48) Each attack kind's damage on the board (bots: auras and lobbers did ~4x what rollers and zappers did; the road
 // walks every creature through an area). Set from the bench (mockups/td2/bench.mjs search).
 export const TD_ARCH = { shooter: 1.1, zapper: 1.8, lobber: 0.6, roller: 1.35, slam: 0.8, aura: 0.5, support: 0.95 };

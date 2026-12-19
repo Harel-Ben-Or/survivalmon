@@ -6,6 +6,7 @@
 // The numbers that change with the attack's grade (D to S) are marked: they show in the grade's colour, and the card
 // can open a table of them at every grade (the owner: "I could also see the different tiers' numbers if I want").
 import { SPECIES, MON_DMG, archType } from '../content/species.js';
+import { legendK, RUN_POWER } from '../content/legendary.js';
 import { TIERS, TIER_COLOR } from '../content/skills.js';
 import { attackFx } from '../content/attack_fx.js';
 import { tiered, CHAIN_K, CHAIN_FALL } from '../entities/pet.js';
@@ -149,14 +150,14 @@ function monCtx(m, s, ev) {
     burnK: (St.burnMult || 1) * dmg, durK: St.duration || 1, fireK: St.burnMult || 1, lightK: St.lightning || 1,
   };
 }
-const monQ = (k, t) => { const sp = SPECIES[k.sp], arch = sp.arch; return spiritAttack(tiered(sp, t), arch, archType(arch)); };
+const monQ = (k, t, m) => { const sp = SPECIES[k.sp], arch = sp.arch, q = spiritAttack(tiered(sp, t), arch, archType(arch)); if (sp.legend) q.dmg *= legendK(sp, SPECIES[m.species]); return q; };
 
 // A survivalmon's attack skill k (from its skills) on its card, marked (toHTML / toText). This run's cards and the
 // hero's levels come later (attackInfoPet).
 export function attackInfoMon(m, k, s = monStats(m), ev = null) {
   const sp = SPECIES[k.sp];
   if (!sp?.q) return '';
-  return attackParts(monQ(k, k.t), sp.arch, k.sp, monCtx(m, s, ev)).join(' · ');
+  return attackParts(monQ(k, k.t, m), sp.arch, k.sp, monCtx(m, s, ev)).join(' · ');
 }
 
 // The same attack at every grade, D to S: { cols: labels, rows: [{ t, name, vals }] } with only the numbers that
@@ -167,7 +168,7 @@ export function attackGrades(m, k, s = monStats(m), ev = null) {
   const c = monCtx(m, s, ev), rows = [];
   for (let t = 0; t < TIERS.length; t++) {
     const vals = [];
-    attackParts(monQ(k, t), sp.arch, k.sp, c, vals);
+    attackParts(monQ(k, t, m), sp.arch, k.sp, c, vals);
     rows.push({ t, name: TIERS[t], vals: new Map(vals.map(([l, v]) => [l, toText(v)])) });
   }
   const cols = [...new Set(rows.flatMap((r) => [...r.vals.keys()]))].filter((l) => new Set(rows.map((r) => r.vals.get(l) ?? '–')).size > 1);
@@ -186,6 +187,16 @@ export function attackInfoPet(pet, a) {
   const rate = pet.attackRate() * (combo('bestfriends') ? 1.5 : 1), dmg = pet.power * (St.petPower || 1);
   return attackParts(q, a.arch, a.s.sp, { dmg, healP: pet.power, rate, grow: pet.growth, burnK: (St.burnMult || 1) * dmg, durK: St.duration || 1, fireK: St.burnMult || 1, lightK: St.lightning || 1 }).join(' · ');
 }
+
+// (1.65) a Legendary's special power in words (entities/pet.js legendTick): k: damage for each 1 of its numbers
+const powerText = (p, sp, k) => {
+  const W = RUN_POWER[p], n = sp.form, dmg = (v) => D(v * sp.rel * k);
+  if (p === 'bolt') return `Every ${W.every[n]} s: lightning strikes the strongest foe on the screen for ${dmg(W.dmg)} damage and stuns it for ${S(W.stun)} (not bosses)`;
+  if (p === 'wave') return `Every ${W.every[n]} s, with foes close to you: a wave of starry water rolls out ${PX(W.R[n])}, pushes every foe back, slows them for ${S(W.slow)} and hits for ${dmg(W.dmg)} damage`;
+  return `Every ${W.every[n]} s: a rainbow over the whole team for ${W.t[n]} s. Every survivalmon's hit also burns, slows or poisons`;
+};
+export const powerInfoMon = (m, p, s = monStats(m), ev = null) => powerText(p, SPECIES[m.species], monCtx(m, s, ev).dmg);
+export const powerInfoPet = (pet, p) => powerText(p, pet.sp, pet.power * (pet.g.player?.stats?.petPower || 1));
 
 // The grade table under an attack on the card (G: attackGrades), its grade now (cur) lit
 export function gradeHTML(G, cur) {

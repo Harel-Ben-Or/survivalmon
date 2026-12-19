@@ -7,14 +7,14 @@ import { PC } from '../gfx/assets.js';
 import { SPECIES, LIVE_NEW } from '../content/species.js';
 
 export const TILE = 16;
-export const T = { GRASS: 0, DIRT: 1, FARM: 2, WATER: 3, DARK: 4, STONE: 5, SAND: 6, ASH: 7, GRAVEL: 8, FROST: 9, BLOSSOM: 10, HOLLOW: 11 };
+export const T = { GRASS: 0, DIRT: 1, FARM: 2, WATER: 3, DARK: 4, STONE: 5, SAND: 6, ASH: 7, GRAVEL: 8, FROST: 9, BLOSSOM: 10, HOLLOW: 11, CLOUD: 12 };
 // each zone's own ground, laid in patches over the grass
-const ZONE_GROUND = { grass: T.GRASS, water: T.SAND, fire: T.ASH, rock: T.GRAVEL, storm: T.FROST, fairy: T.BLOSSOM, hollow: T.HOLLOW, shore: T.SAND };
+const ZONE_GROUND = { grass: T.GRASS, water: T.SAND, fire: T.ASH, rock: T.GRAVEL, storm: T.FROST, fairy: T.BLOSSOM, hollow: T.HOLLOW, shore: T.SAND, vale: T.CLOUD };
 // (1.64, the user: 'each terrain much much more distinct') lands with their own look: their ground covers all
 // of it (green only frays in at the edges), and a skin per tile tells the ground drawing to use the land's own
 // forest floor and ponds (Ember Fields: fallen ember leaves and lava; Windy Highlands: shaded snow and ice).
 // The trees, bushes, rocks, stumps and cottages there are the land's own too (gfx/art.js LAND_ART).
-export const SKIN = { fire: 1, storm: 2, water: 3, rock: 4, grass: 6, fairy: 7, hollow: 8, shore: 9 }; // (1.64) every land now (5 is SKIN_SHORE)
+export const SKIN = { fire: 1, storm: 2, water: 3, rock: 4, grass: 6, fairy: 7, hollow: 8, shore: 9, vale: 10 }; // (1.64) every land now (5 is SKIN_SHORE)
 // (1.64) a beach round a Lakelands pond: plain sand, with the marsh drawn under its corners
 export const SKIN_SHORE = 5;
 const SKIN_IDS = new Set(Object.keys(SKIN));
@@ -46,7 +46,14 @@ export const ZONES = {
   // (1.64, the user: 'create another terrain, which is water or sand and water... move the water frog, Puddlit') sand,
   // turquoise lagoons and palm groves; Puddlit moved here from the Lakelands
   shore: { name: 'Seashell Shore', mons: ['puddlit'], native: ['sandshark', 'inksquid', 'clampjaw'], color: '#e8c47c', note: 'Puddlit lives here' },
+  // (1.65, the user's rare land) clouds, northern lights and ruins nobody lives in. It isn't one of the lands a world is
+  // made of: now and then one land far from the hero turns into it, late in a run (RARE_LAND, World.placeVale). No mon
+  // lives there for good: any wild one can turn up (mons is empty).
+  vale: { name: 'Aurora Vale', mons: [], native: ['shardlynx', 'veilphantom'], color: '#ff7af0', note: '', rare: true },
 };
+// The rare land (the user, Dec 19): from North Gate Lv 3 on, once 5:00 have passed, each run has a 20% chance of it, with no
+// hint at all; inside it wild survivalmons come 5 times as often. Off: live: false.
+export const RARE_LAND = { live: true, tier: 8, from: 300, chance: 0.2, wild: 5 };
 // where the new basic survivalmons live, once they are live
 const NEW_HOME = { lumilamb: 'grass', drakling: 'fire', psylotl: 'fairy', cometail: 'hollow', conchling: 'shore', lilybug: 'water' }; // (1.65) the second wave
 for (const id of LIVE_NEW) {
@@ -55,7 +62,8 @@ for (const id of LIVE_NEW) {
   const names = z.mons.map((m) => SPECIES[m].name);
   z.note = `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} live here`;
 }
-const ZONE_IDS = Object.keys(ZONES);
+const ZONE_IDS = Object.keys(ZONES).filter((z) => !ZONES[z].rare); // the lands a world is made of (adding one changes every world)
+const LOOK_IDS = Object.keys(ZONES); // what a tile can look like (Chunk.lz): the rare land too
 
 // what each zone grows: tree mix, forest level, ponds, houses, gathering spots
 const LOOK = {
@@ -67,6 +75,7 @@ const LOOK = {
   fairy: { forest: 0.66, trees: 0.04, ponds: 0.3, house: 0.4, flowers: 34, rocks: 4, nodes: { wood: 1, clay: 1 } },
   hollow: { forest: 0.66, trees: 0.03, ponds: 0.2, house: 0.25, flowers: 10, rocks: 10, nodes: { stone: 1, iron: 1, wood: 1 } },
   shore: { forest: 0.7, trees: 0.035, ponds: 0.7, house: 0.35, flowers: 0, rocks: 8, nodes: { wood: 1, stone: 1, clay: 1 } },
+  vale: { forest: 0.62, trees: 0.03, ponds: 0.5, house: 1, flowers: 0, rocks: 0, nodes: { wood: 1, stone: 1, clay: 1, iron: 1 } },
 };
 
 // The story's first run: the road from the ruins of Brightnest south to Hearthvale's North Gate, a
@@ -97,18 +106,24 @@ export class World {
     // (1.38) what this run has used up on the map (gathered spots, searched houses), so a run left and
     // continued later (Game.resumeRun) finds the same map as it was: usedState() / restoreUsed()
     this.gone = new Set(); this.houseFlags = new Map();
+    // (1.65) the rare land: the zone cell that became it ([i, j]; null: none), whether this run has rolled for it, and
+    // the chunks the hero has been near enough to see (on the map too), which never change
+    this.vale = null; this.valeRoll = false; this.seen = new Set(); this.seenAt = null;
     this.activate(this.spawn.x, this.spawn.y);
   }
   objKey(o) { return `${Math.round(o.x)},${Math.round(o.y)}`; }
   usedState() {
     const houses = [];
     for (const c of this.chunks.values()) for (const h of c.houses) if (h.visited || h.looted) houses.push([h.id, h.visited ? 1 : 0, h.looted ? 1 : 0]);
-    return { gone: [...this.gone], houses };
+    return { gone: [...this.gone], houses, vale: this.vale, valeRoll: this.valeRoll, valeIn: !!this.valeIn, seen: [...this.seen] };
   }
   restoreUsed(u) {
     if (!u) return;
     for (const k of u.gone || []) this.gone.add(k);
     for (const [id, v, l] of u.houses || []) this.houseFlags.set(id, { v, l });
+    for (const k of u.seen || []) this.seen.add(k);
+    this.valeRoll = !!u.valeRoll; this.valeIn = !!u.valeIn;
+    if (u.vale) { this.vale = u.vale; this.chunks.clear(); } // (the land the run had found its rare land in)
     for (const c of this.chunks.values()) this.applyUsed(c);
     this.activeKey = null; this.activate(this.spawn.x, this.spawn.y);
   }
@@ -162,7 +177,58 @@ export class World {
   solidAt(tx, ty) { const c = this.chunkOfTile(tx, ty); return c.solid[(ty - c.ty0) * CHUNK + (tx - c.tx0)]; }
   skinAt(tx, ty) { const c = this.chunkOfTile(tx, ty); return c.skin[(ty - c.ty0) * CHUNK + (tx - c.tx0)]; }
 
+  // ------------------------------------------------------------ the rare land (1.65)
+  // Remember what the hero has been near enough to see: the radar shows 56 tiles each way (Game.updateZone calls this)
+  see(px, py) {
+    const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE), R = 64, f = (v) => Math.floor(v / CHUNK);
+    const at = `${f(tx - R)},${f(tx + R)},${f(ty - R)},${f(ty + R)}`;
+    if (at === this.seenAt) return;
+    this.seenAt = at;
+    for (let y = f(ty - R); y <= f(ty + R); y++) for (let x = f(tx - R); x <= f(tx + R); x++) this.seen.add(key(x, y));
+  }
+  // The 9 zone cells round a tile: [distance to the cell's middle, i, j], nearest first
+  cellsNear(tx, ty) {
+    const ci = Math.floor(tx / ZONE_CELL), cj = Math.floor(ty / ZONE_CELL), out = [];
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+      const h = ihash(this.seed, i, j);
+      out.push([Math.hypot(tx - (i + 0.15 + 0.7 * ((h & 1023) / 1023)) * ZONE_CELL, ty - (j + 0.15 + 0.7 * (((h >>> 10) & 1023) / 1023)) * ZONE_CELL), i, j]);
+    }
+    return out.sort((a, b) => a[0] - b[0]);
+  }
+  // Turn one land into the rare one: one of the nearest the hero hasn't seen any of (nothing on screen or on the map ever
+  // changes). A chunk is made again only if nobody has seen it. Returns false when there is no such land near enough.
+  placeVale(px, py) {
+    this.see(px, py);
+    const near = 22; // tiles from a land's edge where its look still reaches (zoneEdge, and the steps of this search)
+    const touched = new Set(), each = (k, fn) => {
+      const cx = Math.floor(k / 65536) - 32768, cy = (k % 65536) - 32768;
+      for (let y = 0; y <= CHUNK; y += 4) for (let x = 0; x <= CHUNK; x += 4) fn(this.cellsNear(cx * CHUNK + x, cy * CHUNK + y));
+    };
+    for (const k of this.seen) each(k, (cells) => { for (const [d, i, j] of cells) if (d - cells[0][0] < near) touched.add(`${i},${j}`); });
+    const tx = px / TILE, ty = py / TILE, ci = Math.floor(tx / ZONE_CELL), cj = Math.floor(ty / ZONE_CELL), free = [];
+    for (let j = cj - 4; j <= cj + 4; j++) for (let i = ci - 4; i <= ci + 4; i++) {
+      if (touched.has(`${i},${j}`) || (i === 0 && j === 0)) continue;
+      const h = ihash(this.seed, i, j);
+      free.push([Math.hypot(tx - (i + 0.15 + 0.7 * ((h & 1023) / 1023)) * ZONE_CELL, ty - (j + 0.15 + 0.7 * (((h >>> 10) & 1023) / 1023)) * ZONE_CELL), i, j]);
+    }
+    if (!free.length) return false;
+    free.sort((a, b) => a[0] - b[0]);
+    const [, i, j] = free[Math.floor(Math.random() * Math.min(3, free.length))];
+    for (const k of [...this.chunks.keys()]) {
+      if (this.seen.has(k)) continue;
+      let hit = false;
+      each(k, (cells) => { for (const [d, a, b] of cells) if (a === i && b === j && d - cells[0][0] < near) hit = true; });
+      if (hit) this.chunks.delete(k);
+    }
+    this.vale = [i, j];
+    this.activeKey = null; this.flowFrom = -1;
+    this.activate(px, py);
+    return true;
+  }
+
   // ------------------------------------------------------------ zones
+  // the land of zone cell (i, j); h: its hash
+  cellZone(i, j, h) { return this.vale && this.vale[0] === i && this.vale[1] === j ? 'vale' : i === 0 && j === 0 ? 'grass' : ZONE_IDS[(h >>> 20) % ZONE_IDS.length]; }
   zoneAt(tx, ty) {
     if (this.story) return 'grass';
     if (Math.hypot(tx - this.center.tx, ty - this.center.ty) < 22) return 'grass'; // around the village
@@ -172,7 +238,7 @@ export class World {
       const h = ihash(this.seed, i, j);
       const px = (i + 0.15 + 0.7 * ((h & 1023) / 1023)) * ZONE_CELL, py = (j + 0.15 + 0.7 * (((h >>> 10) & 1023) / 1023)) * ZONE_CELL;
       const d = (tx - px) ** 2 + (ty - py) ** 2;
-      if (d < best) { best = d; zone = i === 0 && j === 0 ? 'grass' : ZONE_IDS[(h >>> 20) % ZONE_IDS.length]; }
+      if (d < best) { best = d; zone = this.cellZone(i, j, h); }
     }
     return zone;
   }
@@ -186,7 +252,7 @@ export class World {
     for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
       const h = ihash(this.seed, i, j);
       const px = (i + 0.15 + 0.7 * ((h & 1023) / 1023)) * ZONE_CELL, py = (j + 0.15 + 0.7 * (((h >>> 10) & 1023) / 1023)) * ZONE_CELL;
-      cells.push([(tx - px) ** 2 + (ty - py) ** 2, i === 0 && j === 0 ? 'grass' : ZONE_IDS[(h >>> 20) % ZONE_IDS.length]]);
+      cells.push([(tx - px) ** 2 + (ty - py) ** 2, this.cellZone(i, j, h)]);
     }
     cells.sort((a, b) => a[0] - b[0]);
     const other = cells.find((c) => c[1] !== cells[0][1]);
@@ -335,7 +401,7 @@ class Chunk {
   // a random tile inside the chunk, keeping `m` tiles from its edges
   spot(m = 1) { return [this.tx0 + this.ri(m, CHUNK - 1 - m), this.ty0 + this.ri(m, CHUNK - 1 - m)]; }
   zone(tx, ty) { return this.world.zoneAt(tx, ty); }
-  lookZone(tx, ty) { return this.inb(tx, ty) ? ZONE_IDS[this.lz[this.idx(tx, ty)]] : this.zone(tx, ty); } // (1.64) the land a tile looks like
+  lookZone(tx, ty) { return this.inb(tx, ty) ? LOOK_IDS[this.lz[this.idx(tx, ty)]] : this.zone(tx, ty); } // (1.64) the land a tile looks like
 
   // ------------------------------------------------------------ generation
   generate() {
@@ -356,7 +422,7 @@ class Chunk {
         }
       }
       const L = LOOK[z];
-      this.lz[this.idx(tx, ty)] = ZONE_IDS.indexOf(z);
+      this.lz[this.idx(tx, ty)] = LOOK_IDS.indexOf(z);
       let t = T.GRASS;
       const forest = fbm(tx * 0.07, ty * 0.07, s + 5);
       const patch = fbm(tx * 0.09, ty * 0.09, s + 11);
@@ -368,7 +434,7 @@ class Chunk {
       if (forest > L.forest) t = T.DARK;
       // winding trails across the land
       const road = fbm(tx * 0.017, ty * 0.017, s + 21);
-      if (Math.abs(road - 0.5) < 0.011) t = T.DIRT;
+      if (Math.abs(road - 0.5) < 0.011 && z !== 'vale') t = T.DIRT; // (nobody walks the rare land: no trails)
       this.tiles[this.idx(tx, ty)] = t;
     }
     if (village) this.makeVillage();
@@ -484,17 +550,20 @@ class Chunk {
   }
 
   // A loot house (the clock stops inside). Returns it, or null if it didn't fit.
-  addHouse(kind, tx, ty) {
+  addHouse(kind, tx, ty, pic = -1) {
     const B = BUILDINGS[kind];
     if (!this.free(tx - 1, ty, B.tw + 2, B.th + 2, 0)) return null;
     const px = tx * TILE, py = ty * TILE;
     const n = this.world.houseCount++;
     const hz = this.lookZone(tx + (B.tw >> 1), ty + (B.th >> 1)), hh = ihash(this.seed, tx, ty);
     // (1.64) each redrawn land has three houses of its own (each also mirrored) and its own shrine
-    const land = { fire: 'ember', storm: 'snow', water: 'lake', rock: 'quarry', grass: 'meadow', fairy: 'glade', hollow: 'dusk', shore: 'shore' }[hz];
-    const spr = kind === 'cottage' ? (land ? `house_${land}_${hh % 6}` : `house_${hh % 6}`) : kind === 'shrine' && land ? `shrine_${land}` : kind;
+    const land = { fire: 'ember', storm: 'snow', water: 'lake', rock: 'quarry', grass: 'meadow', fairy: 'glade', hollow: 'dusk', shore: 'shore', vale: 'vale' }[hz];
+    const ruin = hz === 'vale'; // (1.65) the rare land's ruins: the gate and the temple (pictures 0 and 1, the nest 2 is only scenery), a shrine's rooms inside
+    if (ruin && kind === 'barn') return null;
+    const spr = ruin && kind === 'cottage' ? `house_vale_${(pic < 0 ? hh & 1 : pic) + (hh & 2 ? 3 : 0)}` : kind === 'cottage' ? (land ? `house_${land}_${hh % 6}` : `house_${hh % 6}`) : kind === 'shrine' && land ? `shrine_${land}` : kind;
     const house = {
-      id: ihash(this.seed, tx, ty) % 1000000, kind, B, tx, ty, px, py, spr, n,
+      id: ihash(this.seed, tx, ty) % 1000000, kind: ruin ? 'shrine' : kind, B, tx, ty, px, py, spr, n,
+      name: ruin ? (kind === 'shrine' ? 'Legend Shrine' : (pic < 0 ? hh & 1 : pic) ? 'Sky Temple' : 'Aurora Gate') : null,
       doorX: px + B.door[0], doorY: py + B.door[1],
       sortY: py + B.sortY, looted: false, visited: false, interior: null,
     };
@@ -507,9 +576,9 @@ class Chunk {
     this.lights.push({ x: house.doorX + 12, y: house.doorY - 26, r: 34 });
     // a patch of dirt at the door, and a few crates or barrels beside the house
     const dx = Math.floor(house.doorX / TILE), dy = Math.floor(house.doorY / TILE);
-    for (let y = dy; y <= dy + 1; y++) for (let x = dx - 1; x <= dx; x++) if (this.inb(x, y) && !this.solid[this.idx(x, y)] && this.tileAt(x, y) !== T.WATER) this.setTile(x, y, T.DIRT);
+    if (!ruin) for (let y = dy; y <= dy + 1; y++) for (let x = dx - 1; x <= dx; x++) if (this.inb(x, y) && !this.solid[this.idx(x, y)] && this.tileAt(x, y) !== T.WATER) this.setTile(x, y, T.DIRT);
     const sideX = this.r() < 0.5 ? tx - 1 : tx + B.tw - (kind === 'cottage' ? 1 : 0);
-    const props = kind === 'barn' ? ['hay', 'crate', 'barrel'] : ['crate', 'barrel', 'pot'];
+    const props = ruin ? [`pillar_broken_${hh % 4}`, `crystal_rainbow_${(hh >>> 2) % 4}`] : kind === 'barn' ? ['hay', 'crate', 'barrel'] : ['crate', 'barrel', 'pot'];
     for (let k = 0, n2 = this.ri(1, props.length); k < n2; k++) {
       const x = sideX, y = ty + B.solid[3] - k;
       if (!this.inb(x, y) || this.solid[this.idx(x, y)] || this.tileAt(x, y) === T.WATER) continue;
@@ -522,15 +591,28 @@ class Chunk {
     const L = this.look();
     if (this.r() > L.house) return;
     const z = this.zone(this.tx0 + CHUNK / 2, this.ty0 + CHUNK / 2);
-    const kind = z === 'fairy' && this.r() < 0.5 ? 'shrine' : SKIN[z] && this.r() < 0.3 ? 'shrine' : z === 'grass' && this.r() < 0.3 ? 'barn' : 'cottage';
-    const B = BUILDINGS[kind];
+    // (1.65) the rare land's four ruins take turns: any four chunks side by side have the gate, the temple, the nest and the shrine
+    const ruin = z === 'vale' ? (this.cx & 1) + 2 * (this.cy & 1) : -1;
+    const kind = ruin >= 0 ? (ruin === 3 ? 'shrine' : 'cottage') : z === 'fairy' && this.r() < 0.5 ? 'shrine' : SKIN[z] && this.r() < 0.3 ? 'shrine' : z === 'grass' && this.r() < 0.3 ? 'barn' : 'cottage';
+    const B = BUILDINGS[kind], nest = ruin === 2;
     for (let attempt = 0; attempt < 40; attempt++) {
       const tx = this.tx0 + this.ri(2, CHUNK - B.tw - 3), ty = this.ty0 + this.ri(1, CHUNK - B.th - 3);
-      const h = this.addHouse(kind, tx, ty);
+      if (nest) { if (this.addNest(tx, ty)) return; continue; }
+      const h = this.addHouse(kind, tx, ty, ruin);
       if (!h) continue;
       if (kind !== 'shrine' && z === 'grass' && this.r() < 0.5) this.placeFarm(h);
       return;
     }
+  }
+  // (1.65) the rare land's giant nest: scenery as big as a cottage, nothing to enter
+  addNest(tx, ty) {
+    const B = BUILDINGS.cottage, [c0, c1, r0, r1] = B.solid;
+    if (!this.free(tx - 1, ty, B.tw + 2, B.th + 2, 0) || this.lookZone(tx + (B.tw >> 1), ty + (B.th >> 1)) !== 'vale') return false;
+    for (let y = ty + r0; y <= ty + r1; y++) for (let x = tx + c0; x <= tx + c1; x++) if (this.inb(x, y)) this.solid[this.idx(x, y)] = SOLID.WALL;
+    this.reserve(tx - 1, ty, B.tw + 2, B.th + 2);
+    this.add({ spr: `house_vale_${this.r() < 0.5 ? 2 : 5}`, x: tx * TILE + B.sw / 2, y: ty * TILE + B.sh - 1, sortY: ty * TILE + B.sortY, fade: true });
+    this.shadows.push({ x: tx * TILE + B.tw * 8, y: ty * TILE + B.sortY, rx: B.tw * 8, ry: 5 });
+    return true;
   }
   placeFarm(hs) {
     const crops = ['carrot', 'cabbage', 'wheat', 'pumpkin', 'sprout'];
@@ -595,6 +677,7 @@ class Chunk {
     if (z === 'rock') return r < 0.6 ? `pine_crag_${this.ri(0, 3)}` : `tree_birch_${this.ri(0, 3)}`; // (1.64) crag pines and golden birches
     if (z === 'water') return r < 0.5 ? `tree_willow_${this.ri(0, 3)}` : `tree_cypress_${this.ri(0, 3)}`; // (1.64) willows and swamp cypresses
     if (z === 'shore') return r < 0.65 ? `tree_palm_${this.ri(0, 3)}` : `tree_pandan_${this.ri(0, 3)}`; // (1.64) coconut palms and screw pines
+    if (z === 'vale') return r < 0.62 ? `tree_aurora_${this.ri(0, 3)}` : `tree_crystal_${this.ri(0, 3)}`; // (1.65) glowing aurora trees and crystal trees
     if (dark) return r < 0.25 ? `pine_${this.ri(0, 1)}` : r < 0.35 ? `tree_big_${this.ri(0, 1)}` : `tree_dark_${this.ri(0, 3)}`;
     if (r < 0.08) return `tree_autumn_${this.ri(0, 1)}`;
     if (r < 0.14) return `tree_pink_${this.ri(0, 1)}`;
@@ -628,7 +711,7 @@ class Chunk {
 
   placeDecor() {
     const L = this.look();
-    const open = (tx, ty) => { const k = this.idx(tx, ty), t = this.tiles[k]; return (t === T.GRASS || t === T.DARK || (this.skin[k] && this.skin[k] !== SKIN_SHORE && (t === T.ASH || t === T.FROST || t === T.SAND || t === T.GRAVEL || t === T.BLOSSOM || t === T.HOLLOW))) && !this.solid[k]; };
+    const open = (tx, ty) => { const k = this.idx(tx, ty), t = this.tiles[k]; return (t === T.GRASS || t === T.DARK || (this.skin[k] && this.skin[k] !== SKIN_SHORE && (t === T.ASH || t === T.FROST || t === T.SAND || t === T.GRAVEL || t === T.BLOSSOM || t === T.HOLLOW || t === T.CLOUD))) && !this.solid[k]; };
     for (let i = 0; i < 300; i++) {
       const [tx, ty] = this.spot(0);
       const k0 = this.idx(tx, ty), t0 = this.tiles[k0];
@@ -665,7 +748,8 @@ class Chunk {
       grass: { bush: 'fern', berry: 'berry_meadow', rock: ['rock_field', 'haybale'], stump: 'stump_oak' },
       fairy: { bush: 'rosebush', berry: 'berry_glade', rock: ['rock_fairy', 'toadstool'], stump: 'stump_bloom' },
       hollow: { bush: 'glowshrooms', berry: 'berry_moon', rock: ['moonstone', 'star_shard'], stump: 'stump_dusk' },
-      shore: { bush: 'dunegrass', berry: 'berry_shore', rock: ['rock_beach', 'seashell'], stump: 'driftwood' } };
+      shore: { bush: 'dunegrass', berry: 'berry_shore', rock: ['rock_beach', 'seashell'], stump: 'driftwood' },
+      vale: { bush: 'feathergrass', berry: 'berry_star', rock: ['crystal_rainbow', 'giant_feather'], stump: 'pillar_broken' } };
     for (let i = 0; i < 34; i++) {
       const [tx, ty] = this.spot(0);
       const k = this.idx(tx, ty), own = OWN[this.lookZone(tx, ty)];

@@ -172,10 +172,10 @@ export const StatsUI = {
   stxOtherHTML(ev, opt) {
     const hero = opt.hero || Meta.hero, H = Meta.heroTeamBonus(hero), g = opt.g;
     const p = (v) => `+${Math.round(v * 100)}%`;
-    const coins = g ? g.coinMult - 1 : Meta.coinMult() - 1 + (H.coins || 0), wild = g ? g.wildMult - 1 : Meta.wildMult() - 1 + (H.wild || 0), mats = g ? g.matMult - 1 : H.mats || 0;
+    const coins = g ? g.coinMult - 1 : Meta.coinMult() - 1 + (H.coins || 0), luck = Meta.luckMult(), wild = (g ? g.wildMult : Meta.wildMult() + (H.wild || 0)) * luck - 1, mats = g ? g.matMult - 1 : H.mats || 0;
     const items = [
       ['coin', 'Coins from monsters', coins, `Training Hall ${p(Meta.coinMult() - 1)}${H.coins ? ` · sets and gear levels ${p(H.coins)}` : ''}`],
-      ['up_wild', 'Wild survivalmons appear', wild, `Training Hall ${p(Meta.wildMult() - 1)}${H.wild ? ` · hero and sets ${p(H.wild)}` : ''}`],
+      ['up_wild', 'Wild survivalmons appear', wild, `Training Hall ${p(Meta.wildMult() - 1)}${H.wild ? ` · hero and sets ${p(H.wild)}` : ''}${luck > 1 ? ` · ${Meta.luckName()} ×${luck}` : ''}`],
       ['spirit', 'Survivalmon EXP', H.petXp || 0, 'hero and sets'],
       ['wood', 'Materials', mats, 'sets'],
       ['shard', 'Skyfall Shard luck', H.shards || 0, 'sets'],

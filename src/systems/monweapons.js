@@ -98,8 +98,21 @@ export const MW = {
     up: ['Every 3.5 s', 'Burst 20% bigger', 'Hits harder', 'Every 3 s', 'Every 2.5 s', 'Hits harder', 'Burst 20% bigger', 'Every 2 s', 'Max: a pad every 1.5 s, and the burst stuns foes for 1 s'],
     p: (L) => ({ cd: [4, 4, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2, 1.5][L] || 4, R: 34 * (L >= 3 ? 1.2 : 1) * (L >= 8 ? 1.2 : 1), stun: L >= 10 ? 1 : 0, max: 8 }),
     rate: (p) => 0.24 * (4 / p.cd) ** 0.6 }, // (Dec 18: mines, the owner's idea) more pads = more damage, but stunned foes bunch up (test: L1 1.2k, L10 ~ the other area weapons)
+  // (Dec 19) the three Legendaries' own weapons (in the game only while the Legendaries are: content/legendary.js)
+  stormgryph: { n: 'Gryphon Dive', c: '#4ab8ff', kind: 'Diving spirit', d: 'Every 5 s a gryphon of lightning dives across the screen through the biggest group, hitting every foe in its way.',
+    up: ['Hits harder', 'Path 25% wider', 'Every 4.5 s', '+1 gryphon', 'Hits harder', 'Stuns every foe it hits for 0.4 s', 'Every 4 s', '+1 gryphon', 'Max: 4 gryphons, and lightning jumps from every foe they hit to another one'],
+    p: (L) => ({ n: L >= 10 ? 4 : cnt(L, 1, [5, 9]), cd: at(L, [[1, 5], [4, 4.5], [8, 4]]), w: 18 * (L >= 3 ? 1.25 : 1), stun: L >= 7 ? 0.4 : 0, zap: L >= 10 }),
+    rate: (p) => (0.7 * p.n ** 1.15) / p.cd }, // (Dec 19 test: as strong as the other area weapons, all three)
+  astrawhale: { n: 'Star Wave', c: '#34c4b4', kind: 'Rolling wave', d: 'Every 5 s a wave of starry water rolls out the way you\'re walking, hurting foes and carrying them away from you.',
+    up: ['Wave 20% wider', 'Hits harder', 'Rolls 25% further', 'Every 4.5 s', 'A second wave rolls out behind you', 'Hits harder', 'Foes it hits are slowed 40% for 2 s', 'Every 4 s', 'Max: waves roll out all four ways'],
+    p: (L) => ({ n: L >= 10 ? 4 : L >= 6 ? 2 : 1, cd: at(L, [[1, 5], [5, 4.5], [9, 4]]), W: 64 * (L >= 2 ? 1.2 : 1), far: 110 * (L >= 4 ? 1.25 : 1), slow: L >= 8 ? 0.4 : 0 }),
+    rate: (p) => (0.42 * p.n ** 0.55) / p.cd },
+  iriswyrm: { n: 'Rainbow Beam', c: '#e07ae0', kind: 'Turning beam', d: 'A rainbow beam turns slowly around you. Every foe it touches is hurt and also burns, slows down or is poisoned.',
+    up: ['Hits harder', 'Beam 20% longer', 'Turns 25% faster', '+1 beam, on your other side', 'Hits harder', 'Beam 20% longer', 'Hits harder', 'Turns 25% faster', 'Max: 4 beams, and a foe they touch burns, slows down and is poisoned all at once'],
+    p: (L) => ({ n: L >= 10 ? 4 : L >= 5 ? 2 : 1, len: 72 * (L >= 3 ? 1.2 : 1) * (L >= 7 ? 1.2 : 1), w: (TAU / 5) * (L >= 4 ? 1.25 : 1) * (L >= 9 ? 1.25 : 1), all: L >= 10 }),
+    rate: (p) => (p.n * p.w) / TAU + 0.4 }, // (close foes stay in the beam longer)
 };
-export const MW_IDS = Object.keys(MW);
+export const MW_IDS = Object.keys(MW).filter((id) => SPECIES[id]); // (the Legendaries' only once they are in the game)
 // (Dec 12, the owner's ask) each weapon's own icon: PixelLab, kept in the skill tree's sheet
 // (assets/sprites/skills/skills.png, cell SKILL_ART['mw_<id>']) so the Claude link gets no new file. Cut out once
 // into a picture URL for <img>; until the sheet has loaded (or with no icon) the mon's own picture.
@@ -135,7 +148,7 @@ export const mwText = (id, L) => (L <= 1 ? MW[id].d : MW[id].up[L - 2]);
 export function monPoints(mon) {
   const sp = SPECIES[mon.species];
   if (!sp) return {};
-  const per = (STAGE_PTS[sp.stage] || 1) * (1 + MW_STAR * Box.stars(mon)), out = {};
+  const per = (sp.pts || STAGE_PTS[sp.stage] || 1) * (1 + MW_STAR * Box.stars(mon)), out = {}; // (a Legendary: its own points, content/legendary.js)
   for (const l of sp.lines) if (MW[l]) out[l] = (out[l] || 0) + per;
   return out;
 }
@@ -496,6 +509,104 @@ const TICK = {
     o.pads.push(d);
     while (o.pads.filter((q) => !q.done).length > p.max) lilySink(o.pads.find((q) => !q.done)); // the oldest pad sinks
     o.pads = o.pads.filter((q) => !q.done);
+  },
+  // (Dec 19) gryphons of lightning that dive across the screen through the biggest groups
+  stormgryph(g, o, p, hit, dt) {
+    const P = g.player;
+    o.birds ||= [];
+    for (const b of o.birds) {
+      const step = 300 * dt, x0 = b.x, y0 = b.y;
+      b.x += Math.cos(b.a) * step; b.y += Math.sin(b.a) * step; b.left -= step;
+      if (b.fx) { b.fx.x = b.x; b.fx.y = b.y - 8; }
+      // a crackling trail behind it
+      if ((b.tr += step) > 26) { b.tr = 0; g.zap([[b.tx, b.ty - 2], [x0, y0 - 2]], 0.3, ['#4ab8ff', '#f4fcff']); b.tx = x0; b.ty = y0; }
+      g.enemiesInRadius(b.x, b.y, p.w + 8, (e) => {
+        if (!live(e) || b.hit.has(e)) return;
+        if (Math.abs((e.x - b.x) * -Math.sin(b.a) + (e.y - b.y) * Math.cos(b.a)) > p.w) return;
+        b.hit.add(e);
+        o.H(g, e, hit, { element: 'light', stun: p.stun, knock: 40, fromX: x0, fromY: y0, small: false });
+        if (p.zap) { const f = g.nearestEnemy(e.x, e.y, 70, (q) => q !== e && live(q) && !b.hit.has(q)); if (f) { g.zap([[e.x, e.y - 6], [f.x, f.y - 6]], 0.2, ['#7ad0ff', '#ffffff']); o.H(g, f, hit * 0.4, { element: 'light' }); } }
+      });
+    }
+    o.birds = o.birds.filter((b) => { if (b.left > 0) return true; if (b.fx) b.fx.age = b.fx.maxLife; return false; });
+    if ((o.t -= dt) > 0) return;
+    if (!g.nearestEnemy(P.x, P.y, 200)) { o.t = 0.3; return; }
+    o.t = p.cd;
+    for (let i = 0; i < p.n; i++) g.after(i * 0.3, (g2) => {
+      const c = i % 2 ? g2.randomEnemies(g2.player.x, g2.player.y, 200, 1)[0] : biggestGroup(g2, g2.player.x, g2.player.y, 200);
+      if (!c) return;
+      // it comes in from the side and flies flat enough to look like a dive, never straight up or down
+      const right = i % 2 ? Math.random() < 0.5 : c.x >= g2.player.x, tilt = rand(-0.45, 0.45), a = right ? tilt : Math.PI - tilt, half = g2.view.w / 2 + 50;
+      const b = { x: c.x - Math.cos(a) * half, y: c.y - Math.sin(a) * half, a, left: half * 2, hit: new Set(), tr: 0 };
+      b.tx = b.x; b.ty = b.y;
+      b.fx = g2.playFx('mw_gryphon', b.x, b.y, { rot: right ? a : a - Math.PI, flip: !right, life: 9, scale: p.w / 18 });
+      o.birds.push(b);
+      Audio.play('zap');
+    });
+  },
+  // a wall of starry water that rolls away from the hero and carries foes with it
+  astrawhale(g, o, p, hit, dt) {
+    const P = g.player, SP = 120;
+    o.waves ||= [];
+    for (const w of o.waves) {
+      const step = SP * dt, cx = Math.cos(w.a), cy = Math.sin(w.a);
+      w.x += cx * step; w.y += cy * step; w.left -= step;
+      for (const q of w.fx) { q.e.x = w.x + q.ox; q.e.y = w.y + q.oy; }
+      if (Math.random() < dt * 30) { const k = rand(-0.5, 0.5) * p.W; g.particles.add({ x: w.x - cy * k - cx * 10, y: w.y + cx * k - cy * 10, vx: -cx * 20, vy: -18, life: 0.5, color: Math.random() < 0.4 ? '#ffe9a0' : '#7af0dc' }); }
+      g.enemiesInRadius(w.x, w.y, p.W / 2 + 24, (e) => {
+        if (!live(e)) return;
+        const dx = e.x - w.x, dy = e.y - w.y, on = dx * cx + dy * cy, side = Math.abs(-dx * cy + dy * cx);
+        if (on < -14 || on > 18 || side > p.W / 2 + 4) return;
+        if (!w.hit.has(e)) { w.hit.add(e); o.H(g, e, hit, { element: 'water', small: false }); if (p.slow) slowFoe(e, p.slow, 2); }
+        if (!e.boss) { const k = e.elite ? 0.4 : 0.85; e.x += cx * step * k; e.y += cy * step * k; } // carried along
+      });
+    }
+    o.waves = o.waves.filter((w) => { if (w.left > 0) return true; for (const q of w.fx) q.e.age = Math.max(q.e.age, q.e.maxLife - 0.25); return false; });
+    if ((o.t -= dt) > 0) return;
+    if (!g.nearestEnemy(P.x, P.y, p.far + 30)) { o.t = 0.3; return; }
+    o.t = p.cd;
+    const a0 = aimAt(g, p.far, 1.6);
+    for (let i = 0; i < p.n; i++) {
+      const a = a0 + (p.n === 2 ? i * Math.PI : (i * TAU) / p.n), cx = Math.cos(a), cy = Math.sin(a);
+      const w = { x: P.x + cx * 16, y: P.y + cy * 14, a, left: p.far, hit: new Set(), fx: [] };
+      // the wall is a few waves side by side, each standing upright, the lower ones drawn in front
+      const m = Math.abs(cx) > 0.7 ? Math.round(p.W / 17) : Math.round(p.W / 19), cols = [];
+      for (let k = 0; k < m; k++) { const s = ((k + 0.5) / m - 0.5) * p.W; cols.push({ ox: -cy * s, oy: cx * s }); }
+      cols.sort((u, v) => u.oy - v.oy);
+      for (const c of cols) {
+        const e = g.playFx('mw_wave', w.x + c.ox, w.y + c.oy, { flip: cx < -0.05, life: p.far / SP + 0.25, fade: true, scale: 0.62, t0: Math.random() * 0.6 });
+        if (e) w.fx.push({ e, ...c });
+      }
+      o.waves.push(w);
+    }
+    Audio.play('bubble');
+  },
+  // rainbow beams that turn round the hero all the time
+  iriswyrm(g, o, p, hit, dt) {
+    const P = g.player;
+    o.a = (o.a || 0) + p.w * dt;
+    o.seen ||= new Map();
+    o.fx ||= [];
+    while (o.fx.length > p.n) { const e = o.fx.pop(); e.age = e.maxLife; }
+    for (let i = 0; i < p.n; i++) {
+      const a = o.a + (i * TAU) / p.n, cx = Math.cos(a), cy = Math.sin(a) * 0.85; // a little flatter up and down, like everything on the ground
+      if (has('mw_rainbow')) {
+        if (!(o.fx[i] && o.fx[i].age < o.fx[i].maxLife)) o.fx[i] = g.playFx('mw_rainbow', P.x, P.y, { life: 1e9, t0: i * 0.17 });
+        const e = o.fx[i], r = Math.atan2(cy, cx), left = cx < 0;
+        e.x = P.x + cx * 7; e.y = P.y - 6 + cy * 7; e.rot = left ? r - Math.PI : r; e.flip = left; e.scale = (p.len * Math.hypot(cx, cy)) / reach('mw_rainbow'); e.alpha = 0.92;
+      }
+      g.enemiesInRadius(P.x, P.y, p.len + 8, (e) => {
+        if (!live(e)) return;
+        const dx = e.x - P.x, dy = e.y - P.y, on = (dx * cx + dy * cy) / Math.hypot(cx, cy), off = Math.abs(-dx * cy + dy * cx) / Math.hypot(cx, cy);
+        if (on < 4 || on > p.len || off > 9 + (e.r || 5) * 0.5 || (o.seen.get(e) || 0) > g.time) return;
+        o.seen.set(e, g.time + 0.6);
+        const k = p.all ? 3 : (Math.random() * 3) | 0;
+        o.H(g, e, hit, { element: 'light', burn: k === 0 || k === 3 ? hit * 0.15 : 0, chill: k === 1 || k === 3 ? 1.5 : 0 });
+        if (k >= 1 && k !== 2) slowFoe(e, 0.25, 1.5);
+        if (k >= 2) g.after(0.5, (g2) => { for (let j = 0; j < 3; j++) g2.after(j * 0.5, (g3) => { if (live(e)) o.H(g3, e, hit * 0.07, { element: 'poison' }); }); });
+      });
+    }
+    if (o.seen.size > 400) o.seen.clear();
   },
 };
 function lilySink(d) { d.done = true; if (d.fx) d.fx.age = d.fx.maxLife; }

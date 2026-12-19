@@ -13,7 +13,7 @@ export const GATE_LINES = {
   wren1: 'Hollis? ...Let me through. Let me through, I said.',
   wren2: 'Ollie, put that spear down. I will vouch for this one, and for the little one too.',
   ollie2: '...As you say, Granny Wren.',
-  wren3: 'Hollis was my student, a long time ago. If he sent you, you stay with us. Come and find me at the Hatchery, {name}.',
+  wren3: 'Hollis was my student, a long time ago. If he sent you, you stay with us. See the wild first, {name}. Then come and find me at the Hatchery.',
   moss: 'Wow, a real survivalmon! Can I pet it? I\'m Moss! Granny Wren says I can show you round!',
 };
 

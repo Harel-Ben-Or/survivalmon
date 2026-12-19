@@ -11,11 +11,11 @@ const MAX_CHUNKS = 36;
 // (1.64) A third entry is a skin (world.js SKIN): that land's own forest floor and ponds (fire: fallen ember
 // leaves and lava, storm: shaded snow and ice), drawn instead of the usual ones for tiles with that skin;
 // the Lakelands' marsh and the Quarry's slate are their sand and gravel, with their own forest floors.
-const ORDER = [['dark', T.DARK, 0], ['emberwood', T.DARK, 1], ['snowwood', T.DARK, 2], ['swampwood', T.DARK, 3], ['scree', T.DARK, 4], ['leafwood', T.DARK, 6], ['glademoss', T.DARK, 7], ['nightmoss', T.DARK, 8], ['palmwood', T.DARK, 9], ['farm', T.FARM],
+const ORDER = [['dark', T.DARK, 0], ['emberwood', T.DARK, 1], ['snowwood', T.DARK, 2], ['swampwood', T.DARK, 3], ['scree', T.DARK, 4], ['leafwood', T.DARK, 6], ['glademoss', T.DARK, 7], ['nightmoss', T.DARK, 8], ['palmwood', T.DARK, 9], ['lilaccloud', T.DARK, 10], ['farm', T.FARM],
   ['sand', T.SAND, 0], ['marsh', T.SAND, 3], ['beachsand', T.SAND, 9], ['ash', T.ASH], ['gravel', T.GRAVEL, 0], ['slate', T.GRAVEL, 4], ['frost', T.FROST],
-  ['blossom', T.BLOSSOM], ['hollow', T.HOLLOW], ['dirt', T.DIRT], ['stone', T.STONE], ['water', T.WATER, 0], ['lava', T.WATER, 1], ['ice', T.WATER, 2], ['lagoon', T.WATER, 9]];
+  ['blossom', T.BLOSSOM], ['hollow', T.HOLLOW], ['cloud', T.CLOUD], ['dirt', T.DIRT], ['stone', T.STONE], ['water', T.WATER, 0], ['lava', T.WATER, 1], ['ice', T.WATER, 2], ['lagoon', T.WATER, 9], ['skypool', T.WATER, 10]];
 // (1.64) the ground a skinned land lays under everything that isn't grass (where the drawn edges leave gaps)
-const BASE = { 1: 'ash', 2: 'frost', 3: 'marsh', 4: 'slate', 5: 'marsh', 7: 'blossom', 8: 'hollow', 9: 'beachsand' }; // (5: a Lakelands beach; the meadow's is the grass)
+const BASE = { 1: 'ash', 2: 'frost', 3: 'marsh', 4: 'slate', 5: 'marsh', 7: 'blossom', 8: 'hollow', 9: 'beachsand', 10: 'cloud' }; // (5: a Lakelands beach; the meadow's is the grass)
 
 function loadImage(src) {
   const lp = (window.__loadProgress ||= { total: 0, done: 0 }); // counted for the loading screen

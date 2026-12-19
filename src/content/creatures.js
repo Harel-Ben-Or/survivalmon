@@ -66,6 +66,9 @@ export const ENEMIES = {
   sandshark: { name: 'Sand Shark', hp: 24, speed: 34, dmg: 9, xp: 3, r: 7, anim: 8, behavior: 'charger' },
   inksquid: { name: 'Ink Squid', hp: 22, speed: 22, dmg: 6, xp: 3, r: 7, anim: 5, behavior: 'ranged', proj: 'p_dark_orb', range: 120, fireCd: 2.8, projDmg: 7 },
   clampjaw: { name: 'Clampjaw', hp: 48, speed: 18, dmg: 10, xp: 5, r: 8, anim: 3, behavior: 'tank', knockRes: 0.8 },
+  // (1.65) the rare Aurora Vale's: a crystal-backed lynx that charges, and a hooded phantom that floats and shoots ink
+  shardlynx: { name: 'Shard Lynx', hp: 34, speed: 42, dmg: 10, xp: 4, r: 8, anim: 9, behavior: 'charger' },
+  veilphantom: { name: 'Veil Phantom', hp: 26, speed: 30, dmg: 7, xp: 4, r: 7, anim: 6, behavior: 'ranged', proj: 'p_dark_orb', range: 125, fireCd: 2.8, projDmg: 8, flying: true },
   // ---- night creatures: Blight that hides from the sun. They only come out after dark (Director:
   // Moonfang packs from dusk, Nightshade Witches once it's properly dark), and light hurts them
   // (Combat.lightHurt): whatever daylight is left, the hero's lantern, lightning and Fairy attacks.

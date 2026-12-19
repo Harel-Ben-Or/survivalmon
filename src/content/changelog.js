@@ -8,6 +8,20 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.65', date: '19 Dec 2026',
+    notes: [
+      { h: '🌈 Legendaries', t: "Three Legendary survivalmons are out there. Nobody knows where they live. If you find one, beat it to free it, but be ready: it has 3 times the health of other wild survivalmons. Every Legendary has a special power that goes off by itself, on top of its attacks, and teaches your hero a weapon of its own. It evolves twice, at Lv 55 and Lv 80." },
+      { h: '🥚 Legendary breeds', t: "Two different Legendaries can breed from Lv 70. The parents stay yours, and each one can breed 2 times. There are three breeds, one for each pair: they hatch at Lv 25, have both parents' powers, and evolve at Lv 65 and Lv 85." },
+      { h: '🗼 Tower Defense: towers in a line', t: "Your 5 mons now come in a line, picked by chance. You see the next 5, and only the one at the front can go on the board. A tower stays where you put it and moves only to merge. Creatures have 10% less health to make up for it. You can bring up to 2 Legendaries: each has a small chance to join the line, and is twice as strong as other towers." },
+      { h: '🎁 A gift box for everyone', t: "It waits for you in town: for 24 hours, wild survivalmons appear twice as often." },
+      { h: '🍀 Wild survivalmons can come at any moment', t: "They used to come on a timer. Now there is a small chance every second, about one every 2 minutes and 20 seconds. Everything that makes wild survivalmons appear more often raises that chance." },
+      { h: '🧭 A new start for new players', t: "Moss now shows one place at a time: first the wild, then a new part of town each time you come home. The first heal at the Clinic is free." },
+      "The clock in a run counts up from 0:00 and doesn't stop at 8:00",
+      'The end of a run is less dark, so you can see what you are fighting',
+      'New in the Guide: a chapter about Legendaries once you meet one, and the new Tower Defense rules',
+    ],
+  },
+  {
     v: '1.64', date: '18 Dec 2026',
     notes: [
       { h: '🗺️ Every land redrawn', img: 'assets/news/lands.png', t: "Each land in the wild now looks like its own place: its own ground and forest floor, its own trees, bushes, rocks, houses, shrines and mines, and berry bushes that turn bare once you pick them. The Ember Fields have lava pools you can't cross, the Windy Highlands have frozen ponds you can walk over, and the Lakelands' ponds have sandy beaches." },

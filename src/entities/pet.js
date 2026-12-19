@@ -1,7 +1,9 @@
 // A survivalmon in a run: trails the hero, fights with every attack skill it has (its own unique
 // skill plus any it inherited), carries its passive skills, and has its own HP. It can faint; the
 // HP it ends the run with is saved, and the Clinic heals it.
-import { CREATURE, creatureMotion, drawCreature, drawStarShine, snap, ANIM_FPS, vfxHitTime } from '../gfx/art.js';
+import { CREATURE, creatureMotion, drawCreature, drawStarShine, drawVfx, snap, ANIM_FPS, vfxHitTime } from '../gfx/art.js';
+import { legendPower, legendK, RUN_POWER } from '../content/legendary.js';
+import { addPoison } from '../content/wcore.js';
 import { attackFx } from '../content/attack_fx.js';
 import { SPECIES, archType, LEVEL_HP, LEVEL_ATK, MON_DMG } from '../content/species.js';
 import { TIER_POWER, PASSIVES } from '../content/skills.js';
@@ -91,7 +93,9 @@ export class Pet {
       const arch = SPECIES[s.sp].arch, type = archType(arch), o = old.get(s);
       return { s, arch, type, q: spiritAttack(typedUp(tiered(SPECIES[s.sp], this.tierOf(s)), arch, type, this.g.typeUp), arch, type), fx: attackFx(s.sp), cd: o ? o.cd : rand(0.5, 1.5), healT: o ? o.healT : rand(2, 5) };
     });
+    if (sp.legend && !this.isTower) for (const a of this.attacks) a.q.dmg *= legendK(SPECIES[a.s.sp], sp); // (a Legendary; Tower Defense has its own)
     this.q = this.attacks[0]?.q || {};
+    this.ringFx = this.attacks.find((a) => a.fx?.ring)?.fx.ring; // (Dec 19) Iriswyrm's rainbow
     this.guard = this.attacks.some((a) => a.arch === 'aura');
     this.tank = this.attacks[0]?.type === 'charge'; // (Dec 12) a tank: nearby monsters go for it (entities/enemy.js)
     this.shape = statShape(this.mon); // HP, Attack, Speed and Defense by attack type
@@ -232,6 +236,7 @@ export class Pet {
     }
     this.hopT = Math.max(0, this.hopT - dt);
     if (this.state === 'roll' && !this.fainted) { this.updateRoll(dt); return; }
+    if (this.ringFx && !inRoom) { const on = !this.fainted && g.nearestEnemy(this.x, this.y, 170); this.ringA = Math.max(0, Math.min(1, (this.ringA || 0) + (on ? 4 : -2) * dt)); }
     const dx = tp.x - this.x, dy = tp.y - this.y;
     const d = Math.hypot(dx, dy);
     this.moving = d > 3;
@@ -252,6 +257,7 @@ export class Pet {
         if (d > 14) { e.kbx = (e.kbx || 0) + (dx / d) * k; e.kby = (e.kby || 0) + (dy / d) * k; }
       });
     }
+    if (this.sp.legend) legendTick(this, g, dt); // (Dec 19) its special power
     const rate = (g.combo('bestfriends') ? 1.5 : 1) * this.attackRate() / (1 - g.blessed().haste); // (capped: short team boosts from gear sets stack on top)
     for (const a of this.attacks) {
       a.cd -= dt * rate;
@@ -322,8 +328,8 @@ export class Pet {
       // an evolution's charge ends in a big crash on the first foe it smashes into
       if (this.rollFx?.sig && !this.crashed) {
         this.crashed = true;
-        landSig(this, g, this.rollFx.sig, e.x, e.y, 40, q.dmg * this.power * 0.5, { ...q, knock: 30 });
-      }
+        landSig(this, g, this.rollFx.sig, e.x, e.y, 40, q.dmg * this.power * 0.5, { ...q, knock: 30, sigK: this.rollFx.sigK });
+      } else if (this.rollFx?.crash && !this.crashed) { this.crashed = true; g.playFx(this.rollFx.crash, e.x, e.y, { scale: 0.55 }); }
     });
     if (this.rollT <= 0) {
       // (1.56) Round trip: it rolls back the way it came, hitting again
@@ -362,6 +368,12 @@ export class Pet {
       drawCreature(ctx, a, x, y, { left: this.face < 0, alpha: 0.45, sx: 1.05, sy: 0.8 });
       if (Math.floor(this.g.realTime * 2 + this.seed) % 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 4, y - a.ch - 2, 2, 1); ctx.fillRect(x + 5, y - a.ch - 3, 1, 1); }
       return;
+    }
+    // (Dec 19) a Legendary's ring of light on the ground, and the comet round a Legendary that dives
+    if (this.ringFx && this.ringA > 0 && (this.g.mode === 'world' || this.isTower)) drawVfx(ctx, this.ringFx, this.g.time, x, y - 2, { scale: (this.q.radius || 46) / 41, alpha: this.ringA * 0.92 });
+    if (this.state === 'roll' && this.rollFx?.trail && !this.rollQ?.leap) {
+      const left = this.vx < 0, an = Math.atan2(this.vy, this.vx);
+      drawVfx(ctx, this.rollFx.trail, this.g.time, x, y - a.ch * 0.45, { scale: this.rollFx.trailK, rot: left ? an - Math.PI : an, flip: left });
     }
     const m = creatureMotion(a.motion, this.g.realTime, this.moving, this.seed, !!a.anim);
     const shine = (this.mon.stars || 0) >= 5; // all five stars: it shines gold
@@ -404,23 +416,26 @@ export const ARCH = {
   shooter(pet, g, q, fx) {
     const t = g.petTarget(pet.x, pet.y, q.range || 150);
     if (!t) return 0.3;
-    if (fx.sig) return sigShot(pet, g, q, fx, t);
+    if (fx.sig && !fx.volley) return sigShot(pet, g, q, fx, t);
     let n = q.count || 1;
     if (pet.id === 'emberpup' && g.combo('kindred')) n += 2;
     const freeze = Math.max(q.freeze || 0, pet.id === 'puddlit' && g.combo('tidepool') ? 1.2 : 0);
     const base = Math.atan2(t.y - pet.y, t.x - pet.x);
+    // (Dec 19) an evolved Legendary keeps its volley: softer shots, and the first one to hit bursts (together: sigShot's)
+    const vol = fx.volley && fx.sig ? { left: 1 } : null, vk = vol ? 0.6 : 1;
     for (let i = 0; i < n; i++) {
       const a = base + (i - (n - 1) / 2) * 0.32;
       const sp = q.speed || 150;
       const zap = q.zapOnHit, boom = q.explode;
       g.spawnProjectile({
-        x: pet.x, y: pet.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: q.r || 4, dmg: q.dmg * pet.power,
+        x: pet.x, y: pet.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: q.r || 4, dmg: q.dmg * pet.power * vk,
         life: q.life || 1.6, spr: fx.proj ? undefined : q.proj, fx: fx.proj, fxSpin: fx.spin, scale: fx.scale, seed: Math.random(),
         ...(!fx.proj && SPINNING.has(q.proj) ? { rot: Math.random() * TAU, spin: 16 } : {}), // a blade turns as it flies
         element: q.element || 'phys', burn: q.burn, chill: q.chill, freeze, stun: q.stun,
         homing: q.homing, target: t, pierce: q.pierce || 0, knock: q.knock || 30, pet: true, petRef: pet, z: 6, glow: q.glow,
         critAdd: q.critAdd, critTopAdd: q.critAdd, critMultAdd: q.critMultAdd,
-        onHit: boom || zap || q.split ? (g2, p, e) => {
+        onHit: boom || zap || q.split || vol ? (g2, p, e) => {
+          if (vol?.left) { vol.left = 0; landSig(pet, g2, fx.sig, e.x, e.y - 6, 34, q.dmg * pet.power * n * 0.45, { ...q, knock: 35, sigK: 0.85 * fx.sigK }); }
           if (boom) g2.explode(p.x, p.y, 16, q.dmg * pet.power * 0.5, { element: q.element, pet: true, petRef: pet, small: true, exclude: e });
           if (zap) chain(g2, pet, e, zap, q.dmg * pet.power * 0.4, {}, BOLT_FX);
           if (q.split && !p.splitDone) { p.splitDone = true; splitShot(g2, pet, q, p, e); }
@@ -430,7 +445,7 @@ export const ARCH = {
     g.noteChar?.(pet, 'shots', n); // (1.56) the Projectile feat
     if (q.element === 'fire') Audio.play('fire'); else Audio.play('shoot');
     pet.swing();
-    return q.cd;
+    return vol ? q.cd * 1.15 : q.cd;
   },
   zapper(pet, g, q, fx) {
     const first = g.petTarget(pet.x, pet.y, q.range || 150);
@@ -455,7 +470,7 @@ export const ARCH = {
     if (fx.sig) {
       // the strike lands on the first foe, then the lightning jumps on from there
       const x = first.x, y = first.y;
-      landSig(pet, g, fx.sig, x, y, 34, q.dmg * pet.power * 1.6, { ...q, element: 'light' }, (g2) => {
+      landSig(pet, g, fx.sig, x, y, 34, q.dmg * pet.power * 1.6, { ...q, element: 'light', sigK: fx.sigK }, (g2) => {
         const seen = new Set([first.id]);
         const next = g2.nearestEnemy(x, y, 80, (o) => !seen.has(o.id));
         if (next) chain(g2, pet, next, n, q.dmg * pet.power * over, extra, fx, [[x, y]], seen, q);
@@ -497,7 +512,7 @@ export const ARCH = {
       pet.novaT = (pet.novaT || 0) + (q.tick || 0.5);
       if (pet.novaT >= 3.2 && g.petTarget(pet.x, pet.y, R * 1.6)) {
         pet.novaT = 0; pet.swing();
-        landSig(pet, g, fx.sig, pet.x, pet.y, R * 1.7, q.dmg * pet.power * 3, { ...q, knock: 30 });
+        landSig(pet, g, fx.sig, pet.x, pet.y, R * 1.7, q.dmg * pet.power * 3, { ...q, knock: 30, sigK: fx.sigK });
       }
     }
     return q.tick || 0.5;
@@ -529,11 +544,11 @@ export const ARCH = {
     const Rq = q.quake && (pet.quakeN = (pet.quakeN || 0) + 1) % 3 === 0 ? R * Math.SQRT2 : R, x0 = pet.x, y0 = pet.y;
     if (q.after) g.after(0.5, (g2) => { g2.explode(x0, y0, Rq, q.dmg * pet.power * 0.4, { pet: true, petRef: pet, knock: 60, small: true, noFx: true, slowK: q.slowK }); g2.addEffect({ type: 'ring', x: x0, y: y0, R: Rq, life: 0.3, color: '#c4beb4' }); });
     if (fx.sig) {
-      landSig(pet, g, fx.sig, pet.x, pet.y, Rq * 1.2, q.dmg * pet.power * 1.1, { ...q, knock: q.knock || 200 });
+      landSig(pet, g, fx.sig, pet.x, pet.y, Rq * 1.2, q.dmg * pet.power * 1.1, { ...q, knock: q.knock || 200, sigK: fx.sigK });
       return q.cd;
     }
     g.explode(pet.x, pet.y, Rq, q.dmg * pet.power, { pet: true, petRef: pet, knock: q.knock || 200, stun: q.stun, root: q.root, chill: q.chill, burn: q.burn, small: true, noFx: !!fx.slam, slowK: q.slowK });
-    if (fx.slam) g.playFx(fx.slam, pet.x, pet.y);
+    if (fx.slam) g.playFx(fx.slam, pet.x, pet.y, fx.legend ? { scale: Rq / 50 } : {});
     else g.addEffect({ type: 'ring', x: pet.x, y: pet.y, R: Rq, life: 0.35, color: q.root ? '#6cc24e' : q.chill ? '#8fe0ff' : '#c4beb4' });
     if (Rq > R && fx.slam) g.addEffect({ type: 'ring', x: pet.x, y: pet.y, R: Rq, life: 0.35, color: '#c4beb4' });
     g.shake(1.5, 0.12);
@@ -548,14 +563,14 @@ export const ARCH = {
     // (1.56) Earthquake (the Spirit tree): every 3rd lob's pools cover twice the area
     const big2 = q.quake && (pet.quakeN = (pet.quakeN || 0) + 1) % 3 === 0 ? Math.SQRT2 : 1;
     const pool = (g3, x, y) => g3.spawnZone({
-      kind: 'spores', fx: fx.zone, seed: Math.random(), x, y, r: (q.radius || 22) * big2, life: q.dur || 3, tick: q.tick || 0.5,
+      kind: 'spores', fx: fx.zone, fxA: fx.zoneA, seed: Math.random(), x, y, r: (q.radius || 22) * big2, life: q.dur || 3, tick: q.tick || 0.5,
       onTick: (g4, z) => g4.enemiesInRadius(z.x, z.y, z.r, (e) => g4.damageEnemy(e, q.dmg * pet.power, { pet: true, petRef: pet, small: true, silent: true, stun: q.stun, burn: q.burn, chill: q.chill, slowK: q.slowK })),
     });
     targets.forEach((t, i) => {
       const sx = pet.x, sy = pet.y, tx = t.x, ty = t.y, T = 0.5;
       if (i < big) {
         // the eruption bursts out under the foe, then its pool lingers there
-        landSig(pet, g, fx.sig, tx, ty, (q.radius || 22) * 1.5, q.dmg * pet.power * 2.5, { ...q, knock: 15 }, (g2) => pool(g2, tx, ty));
+        landSig(pet, g, fx.sig, tx, ty, (q.radius || 22) * 1.5, q.dmg * pet.power * 2.5, { ...q, knock: 15, sigK: fx.sigK }, (g2) => pool(g2, tx, ty));
         return;
       }
       g.spawnProjectile({
@@ -626,7 +641,7 @@ function splitShot(g, pet, q, p, e) {
 
 // An evolution's big move: plays its animation at (x, y) and deals the damage the moment it lands
 export function landSig(pet, g, id, x, y, R, dmg, q, then) {
-  if (!g.playFx(id, x, y)) {
+  if (!g.playFx(id, x, y, q.sigK ? { scale: q.sigK } : {})) {
     g.addEffect({ type: 'ring', x, y, R, life: 0.4, color: '#ffffff' });
   }
   g.after(vfxHitTime(id), (g2) => {
@@ -667,5 +682,81 @@ function chain(g, pet, first, n, dmg, extra, fx = {}, pts = [[first.x, first.y]]
       if (other) chain(g, pet, other, n, dmg / CHAIN_K, extra, fx, [[from.x, from.y]], seen, { ...sq, fork: false });
     }
   }
-  if (pts.length > 1) g.zap(pts, 0.2, fx.bolt);
+  if (pts.length > 1) g.zap(pts, fx.wide ? 0.34 : 0.2, fx.bolt, fx.wide);
+}
+
+// ---------------------------------------------------------------- (Dec 19) the Legendaries' special powers
+// content/legendary.js RUN_POWER has the numbers. Each one waits until there is something to use it on.
+function legendTick(pet, g, dt) {
+  const n = pet.sp.form, P = g.player, T = (pet.legT ||= {}), unit = pet.sp.rel * pet.power;
+  for (const p of legendPower(pet.sp)) {
+    const W = RUN_POWER[p];
+    T[p] = (T[p] ?? W.every[n] * (p === 'prism' ? 0.5 : p === 'wave' ? 0.35 : 0.25)) - dt;
+    if (T[p] > 0) continue;
+    T[p] = 0.3; // (nothing to do: look again soon)
+    if (p === 'bolt') {
+      // the strongest foe on screen: bosses and elites first, then the most HP left
+      const V = g.view || { w: 320, h: 180 }, cam = g.cam || { x: P.x - V.w / 2, y: P.y - V.h / 2 };
+      let best = null, bs = -1;
+      for (const e of g.enemies) {
+        if (e.dead || e.hidden || e.fainted || e.x < cam.x || e.y < cam.y + 10 || e.x > cam.x + V.w || e.y > cam.y + V.h) continue;
+        const s = e.hp * (e.boss ? 1e6 : e.elite ? 1e3 : 1);
+        if (s > bs) { bs = s; best = e; }
+      }
+      if (!best) continue;
+      T[p] = W.every[n]; pet.swing();
+      const fx = g.playFx('lp_bolt', best.x, best.y, { scale: best.boss ? 1.15 : [0.75, 0.85, 1][n], followE: best });
+      Audio.play('zap');
+      g.after(fx ? vfxHitTime('lp_bolt') : 0, (g2) => {
+        if (fx) fx.followE = null; // (it stays where it struck)
+        if (best.dead) return;
+        g2.damageEnemy(best, W.dmg * unit, { pet: true, petRef: pet, element: 'light', stun: W.stun });
+        g2.shake(2, 0.15);
+      });
+    } else if (p === 'wave') {
+      let k = 0; for (const e of g.enemies) if (!e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 80) k += e.boss ? 3 : e.elite ? 2 : 1;
+      if (k < 3) continue;
+      T[p] = W.every[n]; pet.swing();
+      const R = W.R[n], fx = g.playFx('lp_wave', P.x, P.y, { scale: R / 102 }), hit = new Set(), x = P.x, y = P.y, dur = fx?.maxLife || 1;
+      Audio.play('bubble');
+      // the front of the picture is at 9 + 93 (1 - (1 - t)^1.7) art-halves: a foe is pushed as it reaches it
+      (g.seaWaves ||= []).push({ age: 0, dur, step(g2, age) {
+        const t = Math.min(1, age / (dur * 0.93)), r = ((9 + 93 * (1 - (1 - t) ** 1.7)) * R) / 102;
+        for (const e of g2.enemies) {
+          if (e.dead || e.hidden || e.fainted || hit.has(e)) continue;
+          const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy / 0.8) || 1;
+          if (d > r + 4) continue;
+          hit.add(e);
+          g2.damageEnemy(e, W.dmg * unit, { pet: true, petRef: pet, element: 'water', small: true, silent: true, chill: W.slow, knock: W.knock * (1.15 - 0.45 * Math.min(1, d / R)), kx: dx / d, ky: dy / d });
+        }
+      } });
+    } else if (p === 'prism') {
+      if (g.prism || !g.nearestEnemy(P.x, P.y, 190)) continue;
+      T[p] = W.every[n]; pet.swing();
+      const life = W.t[n], inn = g.playFx('lp_rainbow_in', P.x, P.y, { follow: true, oy: 8, alpha: 0.85 });
+      g.prism = { t: life, by: pet, W, unit, fx: inn, loop: null };
+      Audio.play('heal');
+    }
+  }
+}
+// once a frame: the waves on their way out and the rainbow over the team (game.js update)
+export function legendRun(g, dt) {
+  if (g.seaWaves?.length) { for (const w of g.seaWaves) { w.age += dt; w.step(g, w.age); } g.seaWaves = g.seaWaves.filter((w) => w.age < w.dur); }
+  const R = g.prism;
+  if (!R) return;
+  R.t -= dt;
+  const P = g.player;
+  if (!R.loop && (!R.fx || R.fx.age >= R.fx.maxLife - 0.02)) R.loop = g.playFx('lp_rainbow', P.x, P.y, { follow: true, oy: 8, life: Math.max(0.1, R.t), alpha: 0.85 }) || {};
+  if (R.t < 0.35 && R.loop?.maxLife) R.loop.alpha = Math.max(0, 0.85 * (R.t / 0.35));
+  if (R.t <= 0) g.prism = null;
+}
+// a survivalmon's hit under the rainbow: it also burns, chills or poisons (one at random)
+const PRISM_C = ['#ff8a3c', '#7ad8ff', '#8ae060'];
+export function prismHit(g, e, o) {
+  const { W, unit } = g.prism, k = (Math.random() * 3) | 0;
+  if (Math.random() < 0.5 && g.effects.length < 140) g.particles.add({ x: e.x + rand(-4, 4), y: e.y - 6 + rand(-4, 2), vx: rand(-14, 14), vy: rand(-26, -10), life: 0.4, color: PRISM_C[k], size: Math.random() < 0.4 ? 2 : 1 });
+  if (k === 0) return o.burn > W.burn ? o : { ...o, burn: W.burn };
+  if (k === 1) return { ...o, chill: Math.max(o.chill || 0, W.slow) };
+  addPoison(e, (W.poison * unit) / 5, 1, 5);
+  return o;
 }

@@ -7,8 +7,8 @@ import { playOpening, playEnding } from './story.js';
 import { gateArrivalScene, friendTownScene, endingScene } from '../content/story_scenes.js';
 import { gateSide } from '../content/gates.js';
 import { HEROES } from '../content/heroes.js';
-import { SPECIES, DEX_IDS, BASE_IDS } from '../content/species.js';
-import { Box, monName, rollSkills } from '../systems/collection.js';
+import { SPECIES, DEX_IDS } from '../content/species.js';
+import { Box, monName } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { Goals } from '../systems/goals.js';
 import { Daily } from '../systems/daily.js';
@@ -59,9 +59,6 @@ const RANK_TABS = [
 // What the arrow says about each stop of the tour
 const PLACE_WHY = { training: 'Spend coins on upgrades', hatchery: 'Granny Wren is waiting', ranch: 'Where your survivalmons rest' };
 const placeWhy = (id) => PLACE_WHY[id];
-// A new player's first runs from town: after each of the next three, Moss shows one more thing
-// (intro 1: the starter bundle and the Hatchery, 2: the Training Hall, 3: the Ranch; 4: done)
-const INTRO_COINS = 500;
 
 // (1.51) an upgrade row's "now → next" in few words: the numbers, then the rest of the line ("+45% → +48% Max HP")
 const STEP_NUM = /[+−-]?\d[\d,.]*%?/;
@@ -107,6 +104,7 @@ export const TownUI = {
         </div>
         </div>
         <button class="town-chip panel t-runwait" data-act="run-wait" hidden>▶ Continue run</button>
+        ${this.luckChip('luck-chip t-luck')}
       </div>`;
     this.tDropOpen = false;
     this.el.hud.classList.remove('hidden');
@@ -135,12 +133,12 @@ export const TownUI = {
     }
     if (!id || g.mode !== 'town' || this.screen !== 'town' || g.townRoom || g.scene || g.modal || this.guide || this.modalKind) return hide();
     let at = null, name = '', why = '';
-    if (id === 'gate') {
-      const n = g.town.npcs.find((x) => x.id === 'ollie');
-      if (n) { at = [n.x, n.y - 30]; name = 'Ollie, North Gate'; why = 'Head out on a run'; }
+    if (id.startsWith('gate')) {
+      const side = { gate: 'north', gate_e: 'east', gate_s: 'south', gate_w: 'west' }[id], n = g.town.npcs.find((x) => NPCS[x.id]?.gate === side);
+      if (n) { at = [n.x, n.y - 30]; name = `${NPCS[n.id].name}, ${side[0].toUpperCase()}${side.slice(1)} Gate`; why = this.flowWhy(id) || 'Head out on a run'; }
     } else {
       const d = g.town.doors.find((x) => x.id === id);
-      if (d) { at = [d.x, d.py - 4]; name = d.name; why = (id === 'training' && this.treeArrow?.() && !Meta.data.tour?.includes('training') ? this.treePtsWhy() : placeWhy(id)) || 'Just opened!'; }
+      if (d) { at = [d.x, d.py - 4]; name = d.name; why = (id === 'training' && this.treeArrow?.() && !Meta.data.tour?.includes('training') ? this.treePtsWhy() : this.flowWhy(id) || placeWhy(id)) || 'Just opened!'; }
     }
     if (!at) { Meta.visitPlace(id); if (id === 'training') Meta.data.treePtsSeen = this.treePtsAll?.() ?? 0; return hide(); } // nowhere to point (no such door): skip it
     this.showPlaceArrow(id, at, name, why);
@@ -331,10 +329,14 @@ export const TownUI = {
     if (!this.m153) { this.m153 = true; if (!Meta.tipSeen('menu153') && !['rewards', 'mystats', 'goals', 'news', 'handbook', 'offline'].some((k) => Meta.tipSeen(k))) Meta.markTip('menu153'); }
     // (1.34) never during a story scene: the box covered Granny Wren's welcome on a new player's first visit
     const free = this.screen === 'town' && !this.g.modal && !this.g.scene;
+    // (1.65) a new player's 📋 Menu comes with the first run home
+    const dd = this.th.menu?.parentElement, first = this.flowFirst();
+    if (dd && dd.hidden !== first) { dd.hidden = first; this.fitT5(); }
     // (1.34) a run home after walking in: the road to Hearthvale (and a road closed half way) doesn't count
     const realRun = (Meta.data.runs || 0) > (Meta.data.arriveRuns || 0);
     // (each check skips a tip already seen, so a prize or news still waiting doesn't hold up the tips after it)
-    if (news && free && !Meta.tipSeen('news')) this.tip('news');
+    if (Meta.data.luck === 'wait') { if (free && this.luckReady()) this.showLuck(); } // (1.65) the 24-hour wild gift: a new player's comes right after the first talks (other tips wait for it)
+    else if (news && free && !Meta.tipSeen('news') && realRun) this.tip('news'); // (1.65: a new player's first real run comes first, so nothing talks right after the gift)
     else if (free && !this.guide && !Meta.tipSeen('menu153')) this.tip('menu153'); // (1.53) the shorter Menu, for players who knew the old one
     else if (free && !this.guide && !Meta.tipSeen('town154')) this.tip('town154'); // (1.54) the black bar in town
     else if (Meta.data.evoNudge && free && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
@@ -431,7 +433,7 @@ export const TownUI = {
   // (1.36) a Depth is an 8:00 run; a record from before then was counted again (Meta.migrate)
   depthNote() {
     const old = Meta.data.inf?.oldBest;
-    return `Beat the Night Lord at 8:00 to win · Record: ${Infini.best ? `Depth ${Infini.best}` : 'none yet'}${old ? ` (old Depth ${old})` : ''}`;
+    return `Beat the Night Lord (he comes at 7:30) to win · Record: ${Infini.best ? `Depth ${Infini.best}` : 'none yet'}${old ? ` (old Depth ${old})` : ''}`;
   },
   heroToggle() { this.heroOpen = !this.heroOpen; Audio.play('click'); this.renderTeam(); },
   pickHero(id) {
@@ -451,7 +453,7 @@ export const TownUI = {
     this.prompt(null);
     const was = this.screen === 'training' && !this.el.select.classList.contains('hidden'), knew = Meta.tipSeen('b_training'); // (this.screen stays set after a page closes)
     // no tab asked for: the one you were on, or (from Coach Hale) a Skill tree when the arrow pointed here for new points
-    const tree = tab === 'tree' || (tab == null && (was ? this.trainTab === 'tree' : this.treeArrow()));
+    const tree = tab === 'tree' || (tab == null && (was ? this.trainTab === 'tree' : this.treeArrow() && !(Meta.flowOn && !Meta.tipSeen('tree')))); // (1.65: a new player buys an upgrade first)
     if (tree && (!was || this.trainTab !== 'tree' || heroId)) this.treeStart(heroId);
     this.trainTab = tree ? 'tree' : 'up';
     this.renderTraining();
@@ -489,6 +491,7 @@ export const TownUI = {
     Audio.play(n ? 'levelup' : 'click');
     this.trainSel = id;
     this.renderTraining();
+    if (n) this.flowTrained(); // (1.65) a new player's first upgrade: the Skill tree is next
   },
 
   // ------------------------------------------------------------ talking to the villagers
@@ -507,7 +510,7 @@ export const TownUI = {
   talkStage() { return npcStage(Meta.data.bestTime || 0, Box.mons.length); },
   withName(t) { return t.replace(/\{name\}/g, Meta.heroName(Meta.hero)); },
   renderTalk() {
-    const { n, text } = this.talk, def = NPCS[n.id];
+    const { n, text } = this.talk, def = NPCS[n.id], first = this.flowFirst() && def.gate === 'north'; // (1.65) a new player's first time out: one button
     this.openModal(`
       <div class="talk-box panel">${xBtn('data-talk="bye"', { label: 'Bye' })}
         <img class="px talk-face" src="${npcFaceURL(n.id)}" alt="">
@@ -515,9 +518,9 @@ export const TownUI = {
           <div class="talk-name"><b>${esc(def.name)}</b><span>${esc(def.role)}</span></div>
           <p class="talk-text">${esc(text)}</p>
           <div class="talk-actions">
-            ${def.act && !this.gateBlocked(n.id) ? `<button class="btn small" data-talk="act">${esc(def.act[0])} <span class="key">E</span></button>` : ''}
-            <button class="btn small secondary" data-talk="chat">Chat${def.act && !this.gateBlocked(n.id) ? '' : ' <span class="key">E</span>'}</button>
-            <button class="btn small secondary" data-talk="bye">Bye <span class="key">Esc</span></button>
+            ${def.act && !this.gateBlocked(n.id) ? `<button class="btn small" data-talk="act">${esc(first ? 'Head to the wild' : def.act[0])} <span class="key">E</span></button>` : ''}
+            ${first ? '' : `<button class="btn small secondary" data-talk="chat">Chat${def.act && !this.gateBlocked(n.id) ? '' : ' <span class="key">E</span>'}</button>
+            <button class="btn small secondary" data-talk="bye">Bye <span class="key">Esc</span></button>`}
           </div>
         </div>
       </div>`);
@@ -683,14 +686,12 @@ export const TownUI = {
     if (!Meta.data.metWren && Meta.data.sawOpening && ((Meta.data.runs || 0) <= 2 || this.g.fromRoad)) {
       this.g.fromRoad = false;
       Meta.data.metWren = true;
-      Meta.data.tour = ['hatchery', 'gate']; // the arrow: find Granny Wren, then out through the North Gate
-      Meta.data.intro = 1; Meta.data.introAt = Meta.data.runs || 0; // the rest of the town comes over the next runs
+      this.flowBegin(); // (1.65) the arrow: out through the North Gate first; the rest of the town comes over the next runs (flow_ui.js)
+      Meta.data.luck ||= 'wait'; delete Meta.data.luckOld; this.arriving = true; // (1.65) the welcome gift pops up once the talks are over (updateTownHUD)
       Meta.data.arriveRuns = Meta.data.runs || 0; // (1.34) the runs counted on walking in (the road, or a road closed half way): later tips wait for one more
-      this.g.playScene(gateArrivalScene(this.g)).then(after(() => { if (!this.storyBeats(found)) this.tip('town'); }));
+      this.g.playScene(gateArrivalScene(this.g)).then(after(() => { if (!this.storyBeats(found)) this.tip('town'); this.arriving = false; }));
       return true;
     }
-    // back from one of a new player's first runs: one more part of town (see INTRO_COINS)
-    if (this.introStep()) return false;
     // a friend found past a gate walks in with you
     if (found.length) {
       const id = found[0];
@@ -707,31 +708,8 @@ export const TownUI = {
       });
       return true;
     }
+    this.flowHome(); // (1.65) back from one of a new player's runs: one more part of town
     return false;
-  },
-
-  // A new player's next step, once per run home (Meta.data.intro): Moss's starter bundle after the first
-  // run out of town, then the Training Hall, then the Ranch. The arrow points the way each time.
-  introStep() {
-    const d = Meta.data, step = d.intro || 0;
-    if (step < 1 || step > 3 || (d.runs || 0) <= (d.introAt || 0)) return false;
-    d.introAt = d.runs; d.intro = step + 1;
-    if (step === 1) {
-      d.coins += INTRO_COINS;
-      const species = BASE_IDS[(Math.random() * BASE_IDS.length) | 0];
-      // (1.31) the egg hatches right away: Moss hands it over, then it hatches in front of you
-      const mon = Box.hatchNow({ species, skills: rollSkills(species, { odds: Shrine.odds() }) });
-      d.tour = ['gate'];
-      Analytics.track('starter_bundle', { egg: true });
-      Audio.play('chest');
-      const hatch = () => this.showHatched([mon], () => { this.g.syncTownPets?.(); this.g.fillTownRanch?.(); });
-      if (!this.tip('bundle', hatch)) { this.toast(`Moss gave you a starter bundle: ${INTRO_COINS} coins and an egg.`); }
-    } else {
-      d.tour = [step === 2 ? 'training' : 'ranch', 'gate'];
-      this.tip(step === 2 ? 'intro_training' : 'intro_ranch');
-    }
-    Meta.save(); // (the coins up top and the arrow update by themselves)
-    return true;
   },
 
   // ------------------------------------------------------------ the opening story

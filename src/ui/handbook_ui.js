@@ -2,7 +2,7 @@
 // forgot one. Chapters down the left, the open chapter on the right, and a search over all of it.
 // The words are in content/handbook.js. Opened from the title screen, the town menu and the pause
 // screen (where it keeps the run paused); closing it goes back to where it was opened.
-import { CHAPTERS } from '../content/handbook.js';
+import { chapters } from '../content/handbook.js';
 import { iconURL } from '../gfx/assets.js';
 import { artURL } from '../gfx/art.js';
 import { Audio } from '../core/audio.js';
@@ -19,10 +19,10 @@ function fmt(s) {
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\{i:([\w-]+)\}/g, (m, id) => { const u = ICON(id); return u ? `<img class="px hb-ic" src="${u}" alt="">` : ''; })
     .replace(/\{m:([\w-]+)\}/g, (m, id) => { const u = MON(id); return u ? `<img class="px hb-mon" src="${u}" alt="">` : ''; })
-    .replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => `<button class="hb-link" data-hb-go="${id}">${txt || CHAPTERS.find((c) => c.id === id)?.name || id}</button>`);
+    .replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => `<button class="hb-link" data-hb-go="${id}">${txt || chapters().find((c) => c.id === id)?.name || id}</button>`);
 }
 // the same line as plain words, for search
-const plain = (s) => String(s).replace(/\*\*/g, '').replace(/\{[im]:[\w-]+\}/g, '').replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => txt || CHAPTERS.find((c) => c.id === id)?.name || id);
+const plain = (s) => String(s).replace(/\*\*/g, '').replace(/\{[im]:[\w-]+\}/g, '').replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => txt || chapters().find((c) => c.id === id)?.name || id);
 const blockText = (b) => (typeof b === 'string' ? plain(b) : b.ul ? b.ul.map(plain).join(' ') : b.tbl ? b.tbl.map((r) => r.map(plain).join(', ')).join('. ') : b.note ? plain(b.note) : '');
 
 // one block of a section: a paragraph, a list, a table (first row is the header) or a note
@@ -38,11 +38,11 @@ function block(b) {
 }
 
 // every section once, as plain words, for search
-let INDEX = null;
-const index = () => (INDEX ||= CHAPTERS.flatMap((c) => c.sections.map((s, i) => {
+let INDEX = null, N = 0; // (1.65: again when a chapter joins the book)
+const index = () => { const n = chapters().length; if (n !== N) { N = n; INDEX = null; } return INDEX ||= chapters().flatMap((c) => c.sections.map((s, i) => {
   const raw = s.body.map(blockText).join(' ').replace(/\s+/g, ' ');
   return { c, i, h: s.h, raw, text: raw.toLowerCase(), head: `${c.name} ${s.h}`.toLowerCase() };
-})));
+})); };
 const reEsc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // how well a section fits the words: in the chapter's or section's name counts most, then how often
 const score = (x, words) => words.reduce((n, w) => n + (x.head.includes(w) ? 8 : 0) + Math.min(5, x.text.split(w).length - 1), 0);
@@ -61,7 +61,7 @@ export const HandbookUI = {
   openHandbook(chapter, from = null) {
     const g = this.g;
     this.hbFrom = from;
-    this.hbChapter = (chapter && CHAPTERS.some((c) => c.id === chapter)) ? chapter : (this.hbChapter || CHAPTERS[0].id);
+    this.hbChapter = (chapter && chapters().some((c) => c.id === chapter)) ? chapter : (this.hbChapter || chapters()[0].id);
     this.hbQuery = '';
     if (g.mode !== 'title') g.modal = 'handbook'; // a run stays paused, and the hero stays put in town
     this.prompt?.(null);
@@ -69,7 +69,7 @@ export const HandbookUI = {
       <div class="modal-box panel hb-box">${xBtn('data-act="hb-close"', { label: 'Close the Guide' })}
         <div class="hb-head"><h2>📖 Guide</h2><input class="hb-search" type="search" placeholder="Search the Guide" aria-label="Search the Guide" autocomplete="off" spellcheck="false"></div>
         <div class="hb-main">
-          <nav class="hb-nav">${CHAPTERS.map((c) => `<button class="hb-ch" data-hb-go="${c.id}">${c.icon ? `<img class="px" src="${ICON(c.icon)}" alt="">` : ''}<span>${esc(c.name)}</span></button>`).join('')}</nav>
+          <nav class="hb-nav">${chapters().map((c) => `<button class="hb-ch" data-hb-go="${c.id}">${c.icon ? `<img class="px" src="${ICON(c.icon)}" alt="">` : ''}<span>${esc(c.name)}</span></button>`).join('')}</nav>
           <div class="hb-page"></div>
         </div>
       </div>`);
@@ -94,7 +94,7 @@ export const HandbookUI = {
       page.scrollTop = 0;
       return;
     }
-    const c = CHAPTERS.find((x) => x.id === this.hbChapter) || CHAPTERS[0];
+    const c = chapters().find((x) => x.id === this.hbChapter) || chapters()[0];
     page.innerHTML = `<h3 class="hb-title">${c.icon ? `<img class="px" src="${ICON(c.icon)}" alt="">` : ''}${esc(c.name)}</h3>
       ${c.where ? `<p class="hb-where">${fmt(c.where)}</p>` : ''}
       ${c.sections.length > 2 ? `<div class="hb-toc">${c.sections.map((s, i) => `<button class="hb-link" data-hb-sec="${i}">${esc(s.h)}</button>`).join('')}</div>` : ''}
@@ -114,8 +114,8 @@ export const HandbookUI = {
     } else if (sec != null) this.renderHandbook(+sec);
   },
   handbookStep(d) {
-    const i = CHAPTERS.findIndex((c) => c.id === this.hbChapter);
-    this.hbChapter = CHAPTERS[(i + d + CHAPTERS.length) % CHAPTERS.length].id;
+    const i = chapters().findIndex((c) => c.id === this.hbChapter);
+    this.hbChapter = chapters()[(i + d + chapters().length) % chapters().length].id;
     this.hbQuery = '';
     const inp = this.el.modal.querySelector('.hb-search'); if (inp) inp.value = '';
     this.renderHandbook();

@@ -12,7 +12,10 @@ export const FOE_GROUPS = [
     ids: ['inkking', 'elder', 'colossus', 'night_lord'] },
 ];
 export const FOE_IDS = FOE_GROUPS.flatMap((g) => g.ids);
-export const FOE_GROUP_OF = Object.fromEntries(FOE_GROUPS.flatMap((g) => g.ids.map((id) => [id, g])));
+// (1.65) the rare land's own monsters: they join the zone monsters once you've met them; until then nothing shows that
+// there is more to find, and no goal counts them
+export const RARE_FOES = ['shardlynx', 'veilphantom'];
+export const FOE_GROUP_OF = Object.fromEntries(FOE_GROUPS.flatMap((g) => [...g.ids, ...(g.id === 'zone' ? RARE_FOES : [])].map((id) => [id, g])));
 
 // when: when it shows up · desc: what it does · tip: how to beat it
 export const FOES = {
@@ -47,6 +50,8 @@ export const FOES = {
   glowcap: { when: 'In the Twilight Hollow', desc: 'A hulking ink mushroom with a glowing cap. Slow, tough and hard to push back.', tip: 'Keep away and wear it down; do not let it corner you.' },
   starlurker: { when: 'In the Twilight Hollow', desc: 'An ink angler that dangles a stolen star as a lure and spits orbs of dark starlight.', tip: 'Its lure glows before it shoots: close in on it.' },
   duskwisp: { when: 'In the Twilight Hollow', desc: 'A wisp of shadow the fallen star left behind. It flies straight over trees to reach you.', tip: 'Trees won\'t stop it: keep moving.' },
+  shardlynx: { when: 'In the Aurora Vale, a land few have seen', desc: 'A lynx of living ink with crystals growing out of its back. Fast, and it charges from far away.', tip: 'It runs straight at you: step aside, then hit it.' },
+  veilphantom: { when: 'In the Aurora Vale, a land few have seen', desc: 'A hooded phantom that floats over the clouds on ragged arms and shoots orbs of ink.', tip: 'It floats over trees and pools: close in on it between its shots.' },
   poacher: { when: 'In Snare gang raids', desc: 'Throws nets that slow you down.', tip: 'Dodge sideways when it throws; a netted hero is an easy target.' },
   slinger: { when: 'In Snare gang raids', desc: 'Slings stones at you from long range.', tip: 'Close the gap: it\'s weak up close.' },
   drone: { when: 'In Snare gang raids', desc: 'Grabs a fainted survivalmon and flies off with it.', tip: 'Defeat it and the survivalmon it carries gets back on its feet.' },
@@ -56,5 +61,5 @@ export const FOES = {
   elder: { when: 'Around 4:00', desc: 'A blighted old tree. Roots burst up where you stand, and it calls Thornlings to its side.', tip: 'Keep moving: the roots strike where the red rings show.' },
   colossus: { when: 'Around 6:00', desc: 'Rock from the Night Star, given a body. Slow, huge and very hard to stop.', tip: 'Keep moving: it hits hard but turns slowly.' },
   snareboss: { when: 'Around 6:00', desc: 'The Snare gang\'s boss. Throws nets, slams the ground when you\'re close, and calls the gang.', tip: 'Get out of the red ring before it slams.' },
-  night_lord: { when: 'At 7:30 of every run', desc: 'The last boss of every run. It fires rings of dark orbs, vanishes and reappears beside you, and calls flocks of Inkwings.', tip: 'Slip through the gaps in its orb rings. It doesn\'t leave at 8:00: defeat it to win the run.' },
+  night_lord: { when: 'At 7:30 of every run', desc: 'The last boss of every run. It fires rings of dark orbs, vanishes and reappears beside you, and calls flocks of Inkwings.', tip: 'Slip through the gaps in its orb rings. It never leaves: defeat it to win the run.' },
 };
