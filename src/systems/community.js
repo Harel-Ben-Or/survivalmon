@@ -8,7 +8,7 @@ import { Box } from './collection.js';
 import { Update } from '../core/update.js';
 import { HEROES } from '../content/heroes.js';
 
-export const COMMUNITY_URL = 'https://discord.gg/A3rxF3HQK';
+export const COMMUNITY_URL = 'https://discord.gg/P4vQMmHt93'; // (1.70) never expires
 
 // The last script error of this visit, kept so a report can quote it
 let lastError = '';

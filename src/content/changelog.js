@@ -8,6 +8,10 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.70', date: '20 Dec 2026',
+    notes: ['A new link to our Discord server: the old one was about to stop working'],
+  },
+  {
     v: '1.69', date: '19 Dec 2026',
     notes: [
       { h: '🛒 Buying feels right', t: "When you buy at the Merchant, it drops into what you have, with a sound. The button says what you bought, and the counter goes back to 0." },
