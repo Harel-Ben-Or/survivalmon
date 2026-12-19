@@ -9,7 +9,7 @@ import { ZONES } from '../world/world.js';
 import { ENEMIES } from '../content/creatures.js';
 import { FOE_GROUPS, FOE_IDS, FOE_GROUP_OF, FOES, RARE_FOES } from '../content/bestiary.js';
 import { gateName, gateColor } from '../content/gates.js';
-import { TIERS, PASSIVES, TIER_POWER } from '../content/skills.js';
+import { TIERS, PASSIVES, PASSIVE_IDS, TIER_POWER } from '../content/skills.js';
 import { BUILDINGS, MATERIALS } from '../content/buildings.js';
 import { Box, STARTER_HATCH, NEST_MAX, BRED_HATCH, monName, monStats, STAR_MAX, STAR_BONUS, STAR_GRADE_AT, giveOdds, charmsHeld, charmSplit, TRAIN_XP_PER_MIN, TRAIN_SKILL_EVERY, TRAIN_SKILL_CHANCE } from '../systems/collection.js';
 import { charmPic } from './td_ui.js';
@@ -95,7 +95,7 @@ export const statBars = (s) => {
 };
 // ---------------------------------------------------------------- sorting and filtering
 // Every list of survivalmons (Ranch, team picker, Hatchery, Clinic) has the same bar: how to sort it,
-// and filters by type, group and attack type. Each list remembers its own choice on this device.
+// and filters by basic mon or Legendary, passive, attack type and group. Each list remembers its own choice on this device.
 const SORTS = { power: 'Strongest first', name: 'Name A to Z', grade: 'Best skills first', level: 'Highest level first', stars: 'Most stars first', new: 'Newest first', old: 'Oldest first', stage: 'Most evolved first' };
 const GROUPS = { all: 'All groups', species: 'Basic mons', breed: 'Breeds', evo1: 'First evolutions', evo2: 'Final evolutions' };
 const LIST_SORT = { ranch: 'level', team: 'power', hatchery: 'name', clinic: 'level' };
@@ -120,30 +120,28 @@ const BY = {
 };
 const VIEWS_KEY = 'survivelmon.listViews';
 let views = null;
-const allViews = () => { if (!views) { try { views = JSON.parse(localStorage.getItem(VIEWS_KEY)) || {}; } catch { views = {}; } } return views; };
-export const listView = (key) => ({ sort: LIST_SORT[key] || 'level', type: '', group: 'all', atk: '', line: '', ...allViews()[key] });
+const allViews = () => {
+  if (views) return views;
+  try { views = JSON.parse(localStorage.getItem(VIEWS_KEY)) || {}; } catch { views = {}; }
+  // (1.68) the Type filter is gone (each type has one basic mon): a choice kept from before turns into that basic mon
+  for (const v of Object.values(views)) if (v && 'type' in v) { if (v.type && !v.line) v.line = BASE_IDS.find((id) => SPECIES[id].types[0] === v.type) || ''; delete v.type; }
+  return views;
+};
+export const listView = (key) => ({ sort: LIST_SORT[key] || 'level', group: 'all', atk: '', line: '', pas: '', ...allViews()[key] });
 export function setListView(key, field, value) {
   allViews()[key] = { ...listView(key), [field]: value };
   try { localStorage.setItem(VIEWS_KEY, JSON.stringify(views)); } catch { /* storage unavailable */ }
 }
 // A list, filtered and sorted as its bar says
-// (1.40) line: only the ones that come from one basic mon (a breed of two counts for both)
+// (1.40) line: only the ones that come from one basic mon (a breed of two counts for both); (1.68) pas: only the ones with a passive
 export function viewMons(key, mons, pw = null) {
   const v = listView(key);
   byPw = pw;
   const sort = v.sort === 'power' && !pw ? 'level' : v.sort;
-  const out = mons.filter((m) => (!v.type || SPECIES[m.species].types.includes(v.type)) && (v.group === 'all' || groupOf(m) === v.group) && (!v.atk || atkType(m.species) === v.atk)
-    && (!v.line || SPECIES[m.species].lines.includes(v.line))).sort(BY[sort] || BY.level);
+  const out = mons.filter((m) => (v.group === 'all' || groupOf(m) === v.group) && (!v.atk || atkType(m.species) === v.atk)
+    && (!v.line || SPECIES[m.species].lines.includes(v.line)) && (!v.pas || m.skills.some((k) => k.k === 'p' && k.id === v.pas))).sort(BY[sort] || BY.level);
   byPw = null;
   return out;
-}
-// The bar: sort, type, group (left out where only species show) and attack type, and how many are shown
-export function listBar(key, shown, all, { groups = true } = {}) {
-  const v = listView(key);
-  const sel = (field, label, options, val) => `<select data-lv="${field}" aria-label="${label}">${Object.entries(options).map(([k, t]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  const types = { '': 'All types', ...Object.fromEntries(Object.entries(TYPES).map(([k, t]) => [k, t.name])) };
-  const atks = { '': 'All attacks', ...Object.fromEntries(Object.entries(ATK_TYPES).map(([k, t]) => [k, t.name])) };
-  return `<div class="list-bar" data-list="${key}">${sel('sort', 'Sort', SORTS, v.sort)}${sel('type', 'Type', types, v.type)}${groups ? sel('group', 'Group', groupsNow(), v.group) : ''}${sel('atk', 'Attack type', atks, v.atk)}<span class="lb-count">${shown === all ? `${all} shown` : `${shown} of ${all}`}</span></div>`;
 }
 // One survivalmon in a grid: its picture, level and a grade letter per skill, with small flags
 // (team: gold frame; T training; ! ready to evolve; a lock; an HP bar when hurt). The whole tile is
@@ -159,7 +157,7 @@ export const gridTile = (m, { act = 'mon-open', cls = '', check = null, attrs = 
 // The header's list tools: a Sort button showing the current order and a Filter button with the number
 // of filters on. Both open the same drawer of chips (lvDrawer).
 export function listTools(key, { groups = true } = {}) {
-  const v = listView(key), n = (v.type ? 1 : 0) + (groups && v.group !== 'all' ? 1 : 0) + (v.atk ? 1 : 0) + (v.line ? 1 : 0);
+  const v = listView(key), n = (v.pas ? 1 : 0) + (groups && v.group !== 'all' ? 1 : 0) + (v.atk ? 1 : 0) + (v.line ? 1 : 0);
   const short = { power: 'Power', stars: 'Stars', name: 'A–Z', grade: 'Best', level: 'Level', new: 'Newest', old: 'Oldest', stage: 'Evolved' };
   return `<button class="pg-tool" data-mact="lv-open" data-list="${key}" aria-label="Sort">⇅ ${short[v.sort] || 'Sort'}</button><button class="pg-tool ${n ? 'on' : ''}" data-mact="lv-open" data-list="${key}" aria-label="Filter">Filter${n ? ` <b>${n}</b>` : ''}</button>`;
 }
@@ -167,14 +165,17 @@ export function listTools(key, { groups = true } = {}) {
 export function lvDrawer(key, open, { groups = true } = {}) {
   if (!open) return '';
   const v = listView(key);
-  const chip = (field, val, label, style = '') => `<button class="lv-chip ${v[field] === val ? 'on' : ''}" data-mact="lv-set" data-list="${key}" data-f="${field}" data-v="${val}" ${style}>${esc(label)}</button>`;
+  const chip = (field, val, label, style = '') => `<button class="lv-chip ${v[field] === val ? 'on' : ''}" data-mact="lv-set" data-list="${key}" data-f="${field}" data-v="${val}" ${style}>${field === 'pas' && val ? msIcon({ k: 'p', id: val }) : ''}${esc(label)}</button>`;
+  // a mon's name in its type's color; the Legendaries (once you have one) in a row of their own
+  const mons = (ids) => ids.map((l) => [l, SPECIES[l].name, `style="--c:${TYPES[SPECIES[l].types[0]].color}"`]), legs = ownLines().slice(BASE_IDS.length);
   const row = (title, field, opts) => `<div class="lv-grp"><div class="lv-h">${title}</div><div class="lv-chips">${opts.map(([val, label, st]) => chip(field, val, label, st)).join('')}</div></div>`;
   return `<div class="lv-scrim" data-mact="lv-close"></div><aside class="lv-drawer panel" aria-label="Sort and filter">${xBtn(`data-mact="lv-close"`)}
     ${row('Sort', 'sort', Object.entries(SORTS))}
-    ${row('Type', 'type', [['', 'All'], ...Object.entries(TYPES).map(([k, t]) => [k, t.name, `style="--c:${t.color}"`])])}
-    ${groups ? row('Group', 'group', Object.entries(groupsNow()).map(([k, t]) => [k, k === 'all' ? 'All' : t])) : ''}
+    ${row('Basic mon', 'line', [['', 'All'], ...mons(BASE_IDS)])}
+    ${legs.length ? row('Legendary', 'line', mons(legs)) : ''}
+    ${row('Passive', 'pas', [['', 'All'], ...PASSIVE_IDS.map((k) => [k, PASSIVES[k].name])])}
     ${row('Attack', 'atk', [['', 'All'], ...Object.entries(ATK_TYPES).map(([k, t]) => [k, t.name])])}
-    ${row(ownLines().length > BASE_IDS.length ? 'Basic mon or Legendary' : 'Basic mon', 'line', [['', 'All'], ...ownLines().map((l) => [l, SPECIES[l].name])])}
+    ${groups ? row('Group', 'group', Object.entries(groupsNow()).map(([k, t]) => [k, k === 'all' ? 'All' : t])) : ''}
     <div class="lv-foot"><button class="btn small secondary" data-mact="lv-reset" data-list="${key}">Reset filters</button><button class="btn small" data-mact="lv-close">Done</button></div>
   </aside>`;
 }
@@ -453,7 +454,7 @@ export const MonsUI = {
     this.bindListBars();
     if (screen !== 'ranch') this.freeSel = null; // leaving the Ranch ends Select
     if (this.lvOpen && this.lvOpen !== screen) this.lvOpen = null;
-    const same = this.screen === screen, top = same ? this.el.select.querySelector('.u5-g')?.scrollTop || 0 : 0;
+    const same = this.screen === screen, top = same ? this.el.select.querySelector('.u5-g')?.scrollTop || 0 : 0, dTop = same ? this.el.select.querySelector('.lv-drawer')?.scrollTop || 0 : 0;
     // (1.62 fix) a new page starts with no card or panel left from the last one (reopen5 opens them again on the same page)
     if (!same) { this.sheetId = null; this.pick5 = false; this.swapOut5 = null; this.limPick = null; this.bld5 = null; this.up5 = null; this.trBack = null; }
     this.hideScreens();
@@ -466,6 +467,8 @@ export const MonsUI = {
     this.el.select.classList.add('as-page');
     const g = this.el.select.querySelector('.u5-g');
     if (g) g.scrollTop = top;
+    const dr = dTop && this.el.select.querySelector('.lv-drawer');
+    if (dr) dr.scrollTop = dTop; // (1.68) a tap in the filter leaves it where it was
     this.pageTip(screen);
     if (!sheetReady()) loadSheet().then(() => { if (this.screen === screen) ({ team: () => this.relist('team'), ranch: () => this.relist('ranch'), bag: () => this.showBag() })[screen]?.(); }); // the coin and weapon pictures
   },
@@ -1255,7 +1258,7 @@ export const MonsUI = {
       case 'lv-open': this.lvOpen = el.dataset.list; this.relist(el.dataset.list); break;
       case 'lv-close': { const k = this.lvOpen; this.lvOpen = null; if (k) this.relist(k); break; }
       case 'lv-set': setListView(el.dataset.list, el.dataset.f, el.dataset.v); this.relist(el.dataset.list); break;
-      case 'lv-reset': { const k = el.dataset.list; setListView(k, 'type', ''); setListView(k, 'group', 'all'); setListView(k, 'atk', ''); setListView(k, 'line', ''); this.relist(k); break; }
+      case 'lv-reset': { const k = el.dataset.list; setListView(k, 'pas', ''); setListView(k, 'group', 'all'); setListView(k, 'atk', ''); setListView(k, 'line', ''); this.relist(k); break; }
       case 'sheet-step': {
         const order = (this.sheetList || []).filter((x) => Box.get(x)), i = order.indexOf(this.sheetId);
         if (i >= 0 && order.length) { this.limPick = null; this.showMonSheet(order[(i + +el.dataset.d + order.length) % order.length]); }

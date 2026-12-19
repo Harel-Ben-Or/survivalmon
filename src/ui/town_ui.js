@@ -18,7 +18,7 @@ import { svS, newsWaiting } from './settings_ui.js';
 import { bugInfo } from '../systems/community.js';
 import { MATERIALS } from '../content/buildings.js';
 import { ITEMS } from '../content/shop.js';
-import { pickTile, skillName, viewMons, listBar, gridTile, listTools, lvDrawer, starBadge, stars, skillChips, statBars } from './mons_ui.js';
+import { pickTile, skillName, viewMons, gridTile, listTools, lvDrawer, starBadge, stars, skillChips, statBars } from './mons_ui.js';
 import { Ranking, CARD_SCORE_MAX } from '../systems/ranking.js';
 import { Cloud } from '../systems/cloud.js';
 import { RunSave } from '../systems/runsave.js';

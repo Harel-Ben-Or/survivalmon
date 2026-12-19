@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.68', date: '19 Dec 2026',
+    notes: [
+      { h: '✨ Filter by passive', t: "Show only the survivalmons with the passive you want, like Swift Strike or Lucky Star. It works in the Ranch, the Hatchery, the Clinic and when you pick your team." },
+      { h: '🔎 A simpler filter', t: "Type is gone, because every type has one basic mon anyway. The basic mons' names now have their type's color, and the Legendaries you've freed have a row of their own." },
+      'Fixed the Skip button in the opening story: on the last picture it started the picture over, now it starts the game',
+    ],
+  },
+  {
     v: '1.67', date: '19 Dec 2026',
     notes: [
       { h: '💻 Survivalmon on a computer', t: "Open the game's link in a browser on your computer. The menus, the numbers and the tips now grow with the window, so they are easy to read on a big screen." },

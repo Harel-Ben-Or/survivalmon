@@ -147,7 +147,9 @@ export async function playOpening({ root = document.body, replay = false, onPick
     if (e.target.closest('.story-skip')) {
       if (replay) { finish(); return; }
       const k = list.findIndex((s) => s.pick);
-      if (i < k) go(k); else if (picked) go(list.length - 1);
+      if (i < k) go(k);
+      else if (picked && i >= list.length - 1) finish(); // (1.68) on the last picture: straight into the game (it started the picture over)
+      else if (picked) go(list.length - 1);
       return;
     }
     if (e.target.closest('.story-pick')) return;

@@ -8,7 +8,7 @@
 // sort it. A card you haven't opened yet has a NEW mark and flips in the first time you open it big.
 // Packs are bought at the Merchant into the Bag (1.42) and opened from the Bag here (openFromBag).
 import { screenRect } from '../core/bigscreen.js';
-import { SPECIES, SIZE, fmtH, fmtW, sizeLabel, weightLabel } from '../content/species.js';
+import { SPECIES, TYPES, SIZE, fmtH, fmtW, sizeLabel, weightLabel } from '../content/species.js';
 import { MEDALS, MEDAL_IDS } from '../systems/achievements.js';
 import { CARD_MONS, CARD_LOOK, CARD_STYLE, cardSheet, cardIndex, cardFlavour, hasCards } from '../content/cards.js';
 import { NPCS } from '../content/npcs.js';
@@ -147,7 +147,7 @@ export const CardsUI = {
     const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), per = two ? PER_PAGE * 2 : PER_PAGE;
     const spreads = Math.max(1, Math.ceil(list.length / per)), pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
     const page = (v.pg[pgKey(v)] = Math.min(v.pg[pgKey(v)] || 0, spreads - 1));
-    const chip = (f, val, label) => `<button class="lv-chip ${v[f] === val ? 'on' : ''}" data-mact="bnd-set" data-f="${f}" data-v="${val}">${esc(label)}</button>`;
+    const chip = (f, val, label, c = '') => `<button class="lv-chip ${v[f] === val ? 'on' : ''}" data-mact="bnd-set" data-f="${f}" data-v="${val}" ${c ? `style="--c:${c}"` : ''}>${esc(label)}</button>`;
     const all = entries(), mine = all.filter((e) => e.sec === v.sec && (v.sec !== 'pack' || e.ser === v.ser)), fresh = mine.filter((e) => e.isNew).length;
     // the sections, as tabs: Achievement cards and (1.44) one per Collection series, how many you have of each, a red dot for new ones
     const tab = (s, ser) => {
@@ -160,7 +160,7 @@ export const CardsUI = {
         <div class="lv-grp"><div class="lv-h">Sort</div><div class="lv-chips">${chip('sort', 'num', 'Number')}${chip('sort', 'tier', 'Rarest first')}${chip('sort', 'newest', 'Newest')}${pack ? chip('sort', 'level', 'Highest level') : ''}</div></div>
         <div class="lv-grp"><div class="lv-h">Tier</div><div class="lv-chips">${chip('tier', 'all', 'Every tier')}${tiers.map((t) => chip('tier', t, TIERS[t].name)).join('')}</div></div>
         ${pack ? `<div class="lv-grp"><div class="lv-h">Kind</div><div class="lv-chips">${chip('cat', 'all', 'Every kind')}${Object.entries(CATS[v.ser]).map(([k, n]) => chip('cat', k, n)).join('')}</div></div>` : ''}
-        <div class="lv-grp"><div class="lv-h">Basic mon or its breeds</div><div class="lv-chips">${chip('mon', 'all', 'Any')}${CARD_MONS.map((sp) => chip('mon', sp, Box.known(sp) ? SPECIES[sp].name : '???')).join('')}</div></div>
+        <div class="lv-grp"><div class="lv-h">Basic mon or its breeds</div><div class="lv-chips">${chip('mon', 'all', 'Any')}${CARD_MONS.map((sp) => (Box.known(sp) ? chip('mon', sp, SPECIES[sp].name, TYPES[SPECIES[sp].types[0]].color) : chip('mon', sp, '???'))).join('')}</div></div>
         <div class="bk-more-foot"><button class="btn small secondary" data-mact="bnd-reset">Reset</button><button class="btn small" data-mact="bnd-more">Done</button></div></div>` : '';
     const empty = !list.length ? `<div class="bk-none small">No ${(pack ? SER_TAB[v.ser] : SECS[v.sec]).toLowerCase()} match.${nFilters || v.show !== 'all' ? ' Try fewer filters.' : ''}</div>` : '';
     return `<div class="bk-wrap">

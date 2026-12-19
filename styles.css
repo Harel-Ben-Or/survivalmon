@@ -1434,6 +1434,8 @@ body .tbtn.pause-btn { top: calc(var(--strip) + var(--mini) + 28px + env(safe-ar
 .lv-h { font-size: calc(12px * var(--ts)); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
 .lv-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .lv-chip { font: 800 calc(13px * var(--ts)) var(--font); color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--c, var(--panel-edge)); border-radius: 14px; padding: 4px 10px; min-height: 32px; cursor: pointer; }
+.lv-chip[style] { color: var(--c); color: color-mix(in srgb, var(--c) 74%, #fff); } /* (1.68) a mon's name in its type's color, light enough to read */
+.lv-chip .sk.ms { --s: 20px; display: inline-block; margin: -3px 5px -3px -3px; vertical-align: middle; }
 .lv-chip.on { background: var(--gold); color: var(--ink); border-color: var(--ink); }
 .lv-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; }
 
