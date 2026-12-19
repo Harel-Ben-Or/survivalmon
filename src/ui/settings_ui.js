@@ -94,7 +94,7 @@ export const SettingsUI = {
     if (fs) sound.push({ icon: 'full', name: 'Fullscreen', line: "Hides the browser's bars", btn: document.fullscreenElement ? 'Leave' : 'Go fullscreen', act: 'set-fs' });
     else if (ios) sound.push({ icon: 'full', name: 'Full screen', line: 'Add the game to your Home Screen', btn: 'How', act: 'set-ios' });
     const play = [
-      { icon: 'pad', name: 'Controls', line: ctl === 'auto' ? `Auto picks ${g.touchMode ? 'touch' : 'keyboard'} here` : ctl === 'touch' ? 'The stick and buttons on screen' : 'Keyboard: WASD or arrows', seg: [['auto', 'Auto'], ['touch', 'Touch'], ['keys', 'Keys']], on: ctl },
+      { icon: 'pad', name: 'Controls', line: ctl === 'auto' ? `Auto picks ${g.touchMode ? 'touch' : g.mouse ? 'keyboard and mouse' : 'keyboard'} here` : ctl === 'touch' ? 'The stick and buttons on screen' : 'Keyboard: WASD or arrows', seg: [['auto', 'Auto'], ['touch', 'Touch'], ['keys', 'Keys']], on: ctl },
       // (1.60) a tester asked for bigger words and buttons: menus, dialogs and tips grow (Game.applyTextSize)
       { icon: 'text', name: 'Text size', line: 'Menus, tips and their buttons', seg: [['normal', '<i class="st5-a" style="font-size:9px">A</i>', 'Normal'], ['large', '<i class="st5-a" style="font-size:11.5px">A</i>', 'Large'], ['larger', '<i class="st5-a" style="font-size:14px">A</i>', 'Larger']], on: st.textSize || 'normal', act: 'set-ts' },
       { icon: 'bulb', name: "Moss's tips", line: 'A tip the first time you open something', sw: 'guide', on: Meta.guideOn },

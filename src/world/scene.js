@@ -281,13 +281,13 @@ export const SceneMode = {
     el.classList.toggle('ready', n >= b.text.length);
     // over the speaker's head, kept on the screen
     const x = a.you ? this.player.x : a.x, y = a.you ? this.player.y : a.y;
-    const p = this.worldToScreen(x, y - 38), W = this.ui.root.clientWidth, H = this.ui.root.clientHeight;
+    const p = this.worldToUi(x, y - 38), W = this.ui.root.clientWidth, H = this.ui.root.clientHeight;
     const w = el.offsetWidth, h = el.offsetHeight;
     let left = Math.round(p.x - w / 2);
     left = Math.max(8, Math.min(W - w - 8, left));
     // over their head; but someone standing in front of you (lower on the screen) talks from under
     // their feet, so the bubble doesn't cover you and the others behind them
-    const above = Math.round(p.y - h - 6), below = Math.round(this.worldToScreen(x, y + 8).y + 6);
+    const above = Math.round(p.y - h - 6), below = Math.round(this.worldToUi(x, y + 8).y + 6);
     const front = !a.you && y > this.player.y + 12;
     let top = front ? below : above;
     if (front && top + h > H - 8 && above >= 8) top = above; // no room under them

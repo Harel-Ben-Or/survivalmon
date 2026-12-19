@@ -12,7 +12,7 @@ export const GUIDE = { npc: 'moss', name: 'Moss', role: 'Your guide' };
 
 const WORDS = {
   touch: { move: 'drag on the left side of the screen', act: 'tap !', dash: 'tap DASH', bag: 'the bag button under the map' },
-  keys: { move: 'use WASD or the arrow keys', act: 'press E', dash: 'press Space', bag: 'B or the bag button under the map' },
+  keys: { move: 'use WASD, the arrow keys or hold the left mouse button', act: 'press E', dash: 'press Space', bag: 'B or the bag button under the map' },
 };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export function guideText(s, touch, name) {
@@ -240,6 +240,8 @@ b_team: [ // (1.65) five short pointers, the owner's order
     { t: 'Your towers come in a line, picked by chance from your 5. Drag the one at the front onto a green spot: only that one can go, and then the next one moves up. Every summon costs a few more berries than the last.', focus: '.td-line' }, // (1.65)
     { t: 'Ready? Tap Go to send in the first wave.', focus: '.td-go' },
   ],
+  // (1.67) on a computer only (town_ui.js)
+  computer: ["Playing on a computer, {name}? Hold the left mouse button and your hero walks toward the cursor. Right-click to dash, and click a door or a person near you to go in or talk. A game controller works too: 📖 Guide has every button."],
   td_zoom: ["You can zoom in on the board, {name}! Pinch with two fingers (or roll the mouse wheel) to see the spots up close, and drag the grass to look around. Double-tap the grass to zoom in there, or back out to the whole board."], // (1.63)
   // (1.65) for players who knew the board before the line
   td_line165: [

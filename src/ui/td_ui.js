@@ -4,6 +4,7 @@
 // (tdRewards). (1.48, the user's idea) The Watchtower: a small picker of the basic mons at the side, your team and the
 // breeds it makes big, an i on each for its skill and numbers; the level card opens the level chart; a second
 // section upgrades towers with mon coins.
+import { screenRect } from '../core/bigscreen.js';
 import { SPECIES, TYPES, STONE_OF, BASE_IDS } from '../content/species.js';
 import { artURL } from '../gfx/art.js';
 import { iconURL } from '../gfx/assets.js';
@@ -541,9 +542,9 @@ export const TDUI = {
     const H = this.tdH;
     if (!H || this.screen !== 'td') return;
     const W = window.innerWidth, Ht = window.innerHeight;
-    const side = Math.min((W - 150) / 448, (Ht - 30) / 224) > Math.min(W / 448, (Ht - 100) / 224);
+    const k = this.g.uiK, side = Math.min((W - 150 * k) / 448, (Ht - 30 * k) / 224) > Math.min(W / 448, (Ht - 100 * k) / 224); // (1.67: the HUD is k times bigger on a computer)
     this.el.hud.classList.toggle('td-side', side);
-    const st = H.strip.getBoundingClientRect(), sl = H.slotsBox.getBoundingClientRect(), bt = H.btnsBox.getBoundingClientRect(), br = H.bar.getBoundingClientRect();
+    const st = screenRect(H.strip, k), sl = screenRect(H.slotsBox, k), bt = screenRect(H.btnsBox, k), br = screenRect(H.bar, k);
     this.g.tdBox = side ? { l: sl.right + 6, t: st.bottom + 2, r: bt.left - 6, b: Ht - 6 } : { l: 0, t: st.bottom, r: W, b: br.top };
   },
   tdNoMerge(D, on) {
@@ -596,8 +597,8 @@ export const TDUI = {
     if (!t) { el.classList.add('hidden'); return; }
     const sp = SPECIES[t.species], g = this.g, L = g.tdLayout(), V = g.view;
     el.innerHTML = `<b>${esc(sp.name)}</b> <small>${kindName(t.species)}</small><div><b>${esc(sp.unique?.name || '')}:</b> ${esc(tdSkillLine(t.species))}</div>`;
-    const x = (L.ox + t.hx * L.s) * V.scale, y = (L.oy + (t.hy - 22) * L.s) * V.scale;
-    const B = g.tdBox || { l: 0, r: window.innerWidth };
+    const k = g.uiK, x = (L.ox + t.hx * L.s) * V.scale / k, y = (L.oy + (t.hy - 22) * L.s) * V.scale / k;
+    const B = g.tdBox ? { l: g.tdBox.l / k, r: g.tdBox.r / k } : { l: 0, r: window.innerWidth / k };
     el.style.left = `${Math.max(B.l + 4, Math.min(B.r - 244, x - 120))}px`;
     el.style.top = `${Math.max(30, y - 70)}px`;
     el.classList.remove('hidden');

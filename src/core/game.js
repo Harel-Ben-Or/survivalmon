@@ -1,6 +1,9 @@
 // Game: owns state, the main loop, town/world/house modes and rendering.
 import { Input } from './input.js';
 import { Audio } from './audio.js';
+import { applyBig, isComputer } from './bigscreen.js';
+import { Mouse } from './mouse.js';
+import { Pad } from './pad.js';
 import { SpatialHash } from './spatial.js';
 import { rand, TAU, clamp, dist2, choice, formatTime } from './util.js';
 import { buildAssets, SPR, ICON } from '../gfx/assets.js';
@@ -104,6 +107,7 @@ export class Game {
     this.activeCombos = new Set();
     this.resetRunState();
     this.ui = new UI(this);
+    this.uiK = 1; // (1.67) how many times bigger the menus are drawn: only a computer's big screen raises it (core/bigscreen.js)
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => this.autoPause());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.autoPause(); this.saveOnHide(); } else this.clearPending(); });
@@ -121,7 +125,8 @@ export class Game {
   // never so far that a page has less than 560x250 to fit in (a small phone gets less than it asked for)
   applyTextSize() {
     const want = { large: 1.15, larger: 1.3 }[this.settings.textSize] || 1;
-    const z = Math.max(1, Math.min(want, innerWidth / 560, innerHeight / 250));
+    const k = this.uiK || 1, z = Math.max(1, Math.min(want, innerWidth / k / 560, innerHeight / k / 250));
+    this.textK = Math.round(z * 100) / 100;
     document.documentElement.style.setProperty('--uizoom', String(Math.round(z * 100) / 100));
   }
 
@@ -192,6 +197,7 @@ export class Game {
     this.bankClosedRun();
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear this save
     this.ui.init();
+    if (isComputer()) { this.mouse = new Mouse(this); this.pad = new Pad(this); } // (1.67) a phone or a tablet has neither
     this.newWorld();
     this.freshWorld = true;
     this.toTitle();
@@ -218,6 +224,7 @@ export class Game {
   }
 
   resize() {
+    this.uiK = applyBig();
     this.applyTextSize();
     const W = window.innerWidth, H = window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
@@ -516,6 +523,7 @@ export class Game {
   // ------------------------------------------------------------ update
   update(dt) {
     this.realTime += dt;
+    this.pad?.tick(dt); this.mouse?.tick(); // (1.67)
     if (this.mode !== 'title') {
       Meta.data.played = (Meta.data.played || 0) + dt; // total time played, shown on the player list
       if ((this.playSaveT = (this.playSaveT || 0) + dt) >= 30) { this.playSaveT = 0; Meta.save(); }
@@ -1329,6 +1337,11 @@ export class Game {
     let y = onHero ? snap(P.y) + snap(this.cam.y - P.y) : snap(this.cam.y);
     if (this.shakeT > 0 && !this.modal) { x += Math.round(rand(-this.shakeAmt, this.shakeAmt)); y += Math.round(rand(-this.shakeAmt, this.shakeAmt)); }
     return { x, y };
+  }
+  // the same spot for something placed inside #ui, which a computer draws bigger (1.67)
+  worldToUi(x, y) {
+    const p = this.worldToScreen(x, y), k = this.uiK || 1;
+    return k === 1 ? p : { x: p.x / k, y: p.y / k };
   }
   worldToScreen(x, y) {
     if (this.mode === 'house' || (this.mode === 'town' && this.townRoom)) { const z = (this.townRoom && this.roomZoom) || 1; return { x: (x + this.roomOff.x) * z * this.view.scale, y: (y + this.roomOff.y) * z * this.view.scale }; }

@@ -7,6 +7,7 @@
 
 import { LEGENDS, LEGEND_IDS } from './legendary.js';
 import { Box } from '../systems/collection.js';
+import { isComputer } from '../core/bigscreen.js';
 
 const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here, or back after a break? Read this first. Every other part of the game has its own chapter on the left.', sections: [
   { h: 'What is Survivalmon?', body: [
@@ -943,6 +944,39 @@ const LEGENDARIES = { id: 'legends', name: 'Legendaries', icon: 'starseed', wher
   ] },
 ] };
 
-const ALL = [START, RUNS, HERO, WEAPONS, TREE, MONS, LEVELS, EGGS, BREEDING, EVOLVING, LEGENDARIES, STARS, TOWN, TRAINING, SHRINE, MONEY, REWARDS, STATS, GATES, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];
+// (1.67) only on a computer: a phone's Guide stays as it was
+const COMPUTER = { id: 'computer', name: 'On a computer', icon: 'mirror', where: 'You are playing on one now.', when: isComputer, sections: [
+  { h: 'Mouse and keyboard', body: [
+    { tbl: [['To', 'Mouse', 'Keyboard'],
+      ['Move', 'Hold the left button: your hero walks toward the cursor', 'WASD or the arrow keys'],
+      ['Dash (a quick dodge)', 'Right-click: toward the cursor, or the way you are walking', 'Space'],
+      ['Enter, search, talk', 'Click the door, chest or person when the speech bubble shows', 'E'],
+      ['The ultimate ★', 'Click ★', 'Q'],
+      ['Use an item (in a run)', 'Click the bag under the map', 'B'],
+      ['Pick a level-up card', 'Click it', '1, 2 or 3'],
+      ['Pause, or go back', 'The ✕ of a menu', 'Esc'],
+      ['Sound on or off', '', 'M']] },
+  ] },
+  { h: 'Game controller', body: [
+    'Plug one in and press any button. The names are the ones of an Xbox controller.',
+    { tbl: [['Button', 'While you walk', 'In a menu'],
+      ['Left stick', 'Move', 'Moves the pointer'],
+      ['D-pad', 'Move', 'Jumps from button to button'],
+      ['A', 'Enter, search, talk', 'Press (hold it to drag)'],
+      ['B', 'Dash', 'Back'],
+      ['Y', 'The ultimate ★', ''],
+      ['X', 'The bag in a run, 📋 Menu in town', ''],
+      ['Right stick', '', 'Scroll'],
+      ['LB and RB', '', 'The one before and the next one (cards, survivalmons)'],
+      ['Start', 'Pause, or ⚙️ Settings in town', 'Back'],
+      ['Select', 'Shows the pointer, to reach the buttons at the top', '']] },
+  ] },
+  { h: 'A big screen', body: [
+    'The menus, the numbers in a run and the tips grow with your window, so make it bigger or press **Fullscreen** (F11 in most browsers). **Text size** in **⚙️ Settings** makes them bigger still.',
+    'With **☁️ Cloud save** (in ⚙️ Settings) you can play the same save on your phone and on your computer.',
+  ] },
+] };
+
+const ALL = [START, COMPUTER, RUNS, HERO, WEAPONS, TREE, MONS, LEVELS, EGGS, BREEDING, EVOLVING, LEGENDARIES, STARS, TOWN, TRAINING, SHRINE, MONEY, REWARDS, STATS, GATES, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];
 // The chapters in the book now (a chapter's `when`: only then)
 export const chapters = () => ALL.filter((c) => !c.when || c.when());

@@ -8,6 +8,16 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.67', date: '19 Dec 2026',
+    notes: [
+      { h: '💻 Survivalmon on a computer', t: "Open the game's link in a browser on your computer. The menus, the numbers and the tips now grow with the window, so they are easy to read on a big screen." },
+      { h: '🖱️ Play with the mouse', t: "Hold the left button and your hero walks toward the cursor. Right-click to dash. Click a door, a chest or a person near you to use it. The keyboard works as before." },
+      { h: '🎮 Play with a game controller', t: "Plug one in and press any button. The left stick moves, A opens and talks, B dashes, and every menu works with it too." },
+      'New in the Guide on a computer: a chapter with every key, mouse button and controller button',
+      'On phones and tablets nothing has changed',
+    ],
+  },
+  {
     v: '1.66', date: '19 Dec 2026',
     notes: [
       "When you share the game's link, it now shows a picture of the Legendaries and a few words about the game",

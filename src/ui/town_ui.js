@@ -1,5 +1,6 @@
 // Town screens, mixed into UI: the town HUD, "Choose your team" at Enter the Wild (drag or tap
 // survivalmons into the slots), the Training Hall and the town menu.
+import { screenRect } from '../core/bigscreen.js';
 import { iconURL } from '../gfx/assets.js';
 import { artURL, npcFaceURL, setHeroLook, heroLookURL } from '../gfx/art.js';
 import { NPCS, npcLines, npcStage } from '../content/npcs.js';
@@ -158,7 +159,7 @@ export const TownUI = {
     el.hidden = false;
     if (el.dataset.id !== id) { el.dataset.id = id; el.querySelector('b').textContent = name; }
     const small = el.querySelector('small'); if (small.textContent !== why) small.textContent = why;
-    const p = g.worldToScreen(at[0], at[1]), W = this.root.clientWidth, H = this.root.clientHeight;
+    const p = g.worldToUi(at[0], at[1]), W = this.root.clientWidth, H = this.root.clientHeight;
     // kept clear of the HUD: the chips along the top, and taller stacks in the top corners
     const mx = 70, bottom = H - 70, safeTop = (sx) => (sx < 140 || sx > W - 140 ? 92 : 50);
     const on = p.x > 24 && p.x < W - 24 && p.y - 52 > safeTop(p.x) && p.y < H - 40;
@@ -341,6 +342,7 @@ export const TownUI = {
     else if (free && !this.guide && !Meta.tipSeen('town154')) this.tip('town154'); // (1.54) the black bar in town
     else if (Meta.data.evoNudge && free && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
     else if (this.rwReady > 0 && !Meta.tipSeen('rewards') && realRun && free && !this.guide) this.tip('rewards'); // (1.30) after the first run, once (1.34: the first real one, not the road)
+    else if (this.g.mouse && !this.g.touchMode && Meta.data.runs >= 2 && free && !this.guide && !Meta.tipSeen('computer')) this.tip('computer'); // (1.67) the mouse and the controller, on a computer only
     else if (Meta.data.runs >= 3 && free && !this.guide && !Meta.tipSeen('handbook')) this.tip('handbook');
     else if (this.treeLeft?.() > 0 && !Meta.tipSeen('tree') && realRun && free && !this.guide) this.tip('tree'); // (1.34) points to spend in the Skill tree
     else if (Cloud.visible && !Cloud.on && Meta.data.runs >= 6 && free && !this.guide && !Meta.tipSeen('cloud')) this.tip('cloud'); // (1.37) keep the game safe online
@@ -364,7 +366,7 @@ export const TownUI = {
   fitT5() {
     const top = this.el.hud.querySelector('.t-chips.t5 .t-top'), room = this.el.hud.querySelector('.t5-room');
     if (!top || !room) return;
-    const w = Math.ceil(top.getBoundingClientRect().width);
+    const w = Math.ceil(screenRect(top, this.g.uiK).width / this.g.uiK);
     if (!w) { requestAnimationFrame(() => this.fitT5()); return; }
     room.style.width = `${w + 6}px`;
     // on a small screen, what doesn't fit whole is left out (never half a number): it's all in 👤 Player

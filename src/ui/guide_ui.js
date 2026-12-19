@@ -3,6 +3,7 @@
 // come while one is open wait their turn. The game waits while the box is open (Game.update), and
 // keys go to the box first (UI.onKey).
 import { GUIDE, TIPS, PAGE_TIPS, guideText } from '../content/guide.js';
+import { screenRect } from '../core/bigscreen.js';
 import { npcFaceURL } from '../gfx/art.js';
 import { Meta } from '../systems/meta.js';
 import { Audio } from '../core/audio.js';
@@ -59,7 +60,7 @@ export const GuideUI = {
     focus[0]?.scrollIntoView?.({ block: 'nearest' });
     for (const f of focus) f.classList.add('guide-focus');
     this.guideFocus = focus;
-    const r = focus[0]?.getBoundingClientRect();
+    const k = this.g.uiK, r = focus[0] && screenRect(focus[0], k), z = k > 1 ? k * (this.g.textK || 1) : 1;
     el.className = `guide-layer${r && r.top + r.height / 2 > window.innerHeight * 0.55 ? ' at-top' : ''}`;
     // Moss guides you in town, once you've met him (he runs up to you at the gate the first time);
     // everywhere else (a run, a house, the end of a run) the tips are plain hints, with no one talking
@@ -76,7 +77,7 @@ export const GuideUI = {
             <button class="btn small" data-guide="next">${last ? 'Got it' : 'Next ›'} <span class="key">E</span></button>
           </div>
         </div>
-      </div>${page.arrow && r ? `<i class="guide-arrow" style="left:${Math.round(r.left + r.width / 2)}px;top:${Math.round(r.top)}px">▼</i>` : ''}`;
+      </div>${page.arrow && r ? `<i class="guide-arrow" style="left:${Math.round((r.left + r.width / 2) / z)}px;top:${Math.round(r.top / z)}px">▼</i>` : ''}`;
   },
   clearGuideFocus() {
     for (const f of this.guideFocus || []) f.classList.remove('guide-focus');

@@ -304,7 +304,8 @@ export class UI {
           <b>DASH</b> — quick dodge &nbsp;·&nbsp; <b>II</b> — pause, team & stats<br><br>`
       : `<span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> / arrows — move &nbsp;·&nbsp; <span class="key">Space</span> — dash<br>
           <span class="key">E</span> — enter houses, search chests, crates, shelves &nbsp;·&nbsp; walk out the door to leave<br>
-          <span class="key">Esc</span> — pause, team & stats &nbsp;·&nbsp; <span class="key">M</span> — mute<br><br>`;
+          <span class="key">Esc</span> — pause, team & stats &nbsp;·&nbsp; <span class="key">M</span> — mute<br>
+          <b>Mouse</b> — hold the left button to walk to the cursor &nbsp;·&nbsp; right-click to dash &nbsp;·&nbsp; click a door or a person near you<br><br>`;
     this.openModal(`
       <div class="modal-box panel">${xBtn('data-act="close"')}
         <h2>How to play</h2>
@@ -520,15 +521,16 @@ export class UI {
     const el = this.el.prompt;
     if (!label || this.g.modal || this.guide) {
       if (this.promptLabel !== null) this.touch?.setAction(null);
-      el.classList.add('hidden'); this.promptLabel = null; return;
+      el.classList.add('hidden'); this.promptLabel = null; this.promptAt = null; return;
     }
     if (this.promptLabel !== label) {
       el.querySelector('.txt').innerHTML = this.g.touchMode ? esc(label) : `<span class="key">E</span> ${esc(label)}`;
       this.promptLabel = label;
       this.touch?.setAction(label === 'Leave' ? null : label);
+      if (this.g.pad?.active) this.g.pad.labels(); // (1.67) a controller player sees A from the first moment
     }
     if (label === 'Leave') el.querySelector('.txt').textContent = '↓ Leave';
-    const p = this.g.worldToScreen(wx, wy);
+    const p = this.g.worldToUi(wx, wy); this.promptAt = { x: wx, y: wy };
     el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
     el.classList.remove('hidden');
   }

@@ -7,6 +7,7 @@
 // the big card. Pages turn with ‹ › or a swipe. Chips filter it (owned, missing, new, kind, tier, mon) and
 // sort it. A card you haven't opened yet has a NEW mark and flips in the first time you open it big.
 // Packs are bought at the Merchant into the Bag (1.42) and opened from the Bag here (openFromBag).
+import { screenRect } from '../core/bigscreen.js';
 import { SPECIES, SIZE, fmtH, fmtW, sizeLabel, weightLabel } from '../content/species.js';
 import { MEDALS, MEDAL_IDS } from '../systems/achievements.js';
 import { CARD_MONS, CARD_LOOK, CARD_STYLE, cardSheet, cardIndex, cardFlavour, hasCards } from '../content/cards.js';
@@ -190,7 +191,7 @@ export const CardsUI = {
   bndFit() {
     const book = this.el.select.querySelector('[data-bk]'), body = book?.closest('.pg-body') || book?.closest('.u5-g'), nav = book?.parentElement; // (1.54: or the new-look page's grid)
     if (!book || !body) return;
-    const top = book.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+    const uk = this.g.uiK, top = (screenRect(book, uk).top - screenRect(body, uk).top) / (uk > 1 ? uk * (this.g.textK || 1) : 1) + body.scrollTop;
     const roomH = body.clientHeight - parseFloat(getComputedStyle(body).paddingBottom) - top - 2 * BK.pad - BK.padT - BK.padB - (COLS - 1) * BK.gap;
     const arrows = [...nav.children].filter((c) => c !== book).reduce((w, c) => w + c.offsetWidth, 0) + 2 * (parseFloat(getComputedStyle(nav).columnGap) || 0);
     const roomW = nav.clientWidth - arrows - 2 * BK.pad;
@@ -360,7 +361,7 @@ export const CardsUI = {
     if (e.set === 'medal') { (Box.data.cardsSeen ||= {})[`${e.sp}_${e.k}`] = 1; Box.save(); } else markSeen(e.id);
     const body = e.set === 'medal' ? this.medalCardHTML(e.sp, e.k) : this.packCardHTML(e.id);
     const many = this.cardPool.length > 1;
-    const a = src?.isConnected ? src.getBoundingClientRect() : null; // before the modal replaces a dex page's strip
+    const a = src?.isConnected ? screenRect(src, this.g.uiK) : null; // before the modal replaces a dex page's strip
     this.openModal(`${xBtn('data-mact="card-close"', { label: from ? 'Back' : 'Close', screen: true })}<div class="mc-view"><div class="mc-row-big">
       ${many ? '<button class="btn small secondary mc-step" data-mact="card-step" data-d="-1" aria-label="Previous card">‹</button>' : ''}
       <div class="mc-big ${flip ? 'mc-flipin' : ''}">${body}</div>
@@ -375,9 +376,9 @@ export const CardsUI = {
   cardZoom(a, flip) {
     const big = this.el.modal.querySelector('.mc-big');
     if (!a?.width || !big || !big.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const b = big.getBoundingClientRect();
+    const uk = this.g.uiK, b = screenRect(big, uk), z = uk > 1 ? uk * (this.g.textK || 1) : 1;
     if (!b.width) return;
-    const from = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${a.width / b.width})`;
+    const from = `translate(${(a.left + a.width / 2 - (b.left + b.width / 2)) / z}px, ${(a.top + a.height / 2 - (b.top + b.height / 2)) / z}px) scale(${a.width / b.width})`;
     big.classList.remove('mc-flipin');
     big.animate(flip
       ? [{ transform: `${from} perspective(800px) rotateY(180deg)`, filter: 'brightness(2.2)' }, { filter: 'brightness(1.4)', offset: 0.6 }, { transform: 'none', filter: 'none' }]
