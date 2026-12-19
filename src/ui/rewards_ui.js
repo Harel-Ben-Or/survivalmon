@@ -64,6 +64,28 @@ function goalGot(lines) {
     return { ic, n, text: mat ? mat[1].name : rest };
   });
 }
+// (1.69) Claim all: equal prizes added up into one tile each (five lots of Skyfall Shards are one total), money first,
+// then gear, card packs, survivalmons and the rest; gear and survivalmons keep a tile each
+const amount = (p) => p.v ?? (/^[\d,]+$/.test(p.n || '') ? +p.n.replace(/,/g, '') : p.n ? NaN : 1);
+const MONEY = ['shard', 'coin', 'spirit', 'starseed'];
+function addUp(list) {
+  const out = [], at = new Map();
+  for (const p of list) {
+    const v = amount(p), key = p.gear || p.mon || !(v >= 0) ? null : p.pack ? `p:${p.pack}` : MONEY.includes(p.ic) ? p.ic : `${p.ic}|${p.text || p.name}`;
+    if (key && at.has(key)) { const q = at.get(key); q.v += v; q.n = q.v < 1e6 ? q.v.toLocaleString('en-US') : short(q.v); if (q.pack && q.v > 1 && !/s$/.test(q.text)) q.text += 's'; continue; }
+    const q = { ...p, v };
+    if (key) at.set(key, q);
+    out.push(q);
+  }
+  const rank = (p) => (MONEY.includes(p.ic) ? 0 : p.gear ? 1 : p.pack ? 2 : p.mon ? 3 : 4);
+  return out.sort((a, b) => rank(a) - rank(b));
+}
+// [kind, packs] lists with the same kind put together: opened in one go
+function samePacks(list) {
+  const by = new Map();
+  for (const [kind, packs] of list) by.set(kind, [...(by.get(kind) || []), ...packs]);
+  return [...by];
+}
 export const RewardsUI = {
   openRewards(tab) { this.showRewards(tab); },
   // how many prizes wait in each tab
@@ -150,7 +172,7 @@ export const RewardsUI = {
   // ---------------------------------------------------------------- what you got
   rw5GotHTML() {
     const { got, packs } = this.rwGot;
-    const tile = (p, i) => `<div class="rw5-it ${p.gear ? `g-${p.gear}` : ''} ${p.pack ? 'pk' : ''}" style="--d:${i * 60}ms;${p.gear ? `--tc:${GEAR_TIERS[p.gear].color}` : ''}">${partPic(p)}<b>${p.n ? esc(p.n) : ''}</b><small>${esc(p.text || p.name || '')}</small></div>`;
+    const tile = (p, i) => `<div class="rw5-it ${p.gear ? `g-${p.gear}` : ''} ${p.pack ? 'pk' : ''}" style="--d:${Math.min(i * 45, 600)}ms;${p.gear ? `--tc:${GEAR_TIERS[p.gear].color}` : ''}">${partPic(p)}<b>${p.n ? esc(p.n) : ''}</b><small>${esc(p.text || p.name || '')}</small></div>`;
     const pk = packs.length ? packs[0] : null;
     return `<div class="u5-g rw5-got"><div class="rw5-its">${got.map(tile).join('')}</div>
       <div class="rw5-gf">${pk ? `<button class="u5-b open" data-mact="rw5-packs">Open the ${pk[1].length > 1 ? `${pk[1].length} packs` : 'pack'}</button>` : '<button class="u5-b y" data-mact="rw5-ok">Great!</button>'}</div></div>`;
@@ -159,7 +181,10 @@ export const RewardsUI = {
   rw5Show(title, res) {
     if (!res || !res.got?.length) { this.showRewards(); return; }
     Audio.play('coin'); Audio.play('levelup');
-    this.rwGot = { title, got: res.got, packs: res.packs ? (Array.isArray(res.packs[0]) ? res.packs : [res.packs]) : [] };
+    // packs: [kind, packs] from one claim, a list of those from Claim all. (1.69 fix) an empty list is no packs: it was
+    // taken for a pack, so Claim all gave everything but never showed it
+    const packs = !res.packs?.length ? [] : Array.isArray(res.packs[0]) ? res.packs : [res.packs];
+    this.rwGot = { title, got: res.got, packs: samePacks(packs) };
     this.last.trw = null; this.last.tmenu = null;
     this.updateTownHUD?.();
     this.showRewards();
@@ -177,7 +202,7 @@ export const RewardsUI = {
       const got = Offline.claim();
       if (!got) return null;
       Analytics.track('offline_claim', { hours: Math.round((got.secs / 3600) * 10) / 10, coins: got.coins, where: Offline.where().name });
-      return { got: [{ ic: 'coin', n: short(got.coins), text: 'coins' }, { ic: 'spirit', n: short(got.spirit), text: 'Spirit Drops' }, ...Object.entries(got.mats).filter(([, n]) => n > 0).map(([k, n]) => ({ ic: MATERIALS[k].icon, n: short(n), text: MATERIALS[k].name }))] };
+      return { got: [{ ic: 'coin', n: short(got.coins), v: got.coins, text: 'coins' }, { ic: 'spirit', n: short(got.spirit), v: got.spirit, text: 'Spirit Drops' }, ...Object.entries(got.mats).filter(([, n]) => n > 0).map(([k, n]) => ({ ic: MATERIALS[k].icon, n: short(n), v: n, text: MATERIALS[k].name }))] };
     }
     return null;
   },
@@ -194,7 +219,7 @@ export const RewardsUI = {
     for (let i = 0; i < 40; i++) { const g = Goals.active().find((x) => Goals.done(x)); if (!g) break; take(this.rw5Claim('goal', { dataset: { id: g.id } })); }
     if (Offline.ready) take(this.rw5Claim('off'));
     Analytics.track('rewards_claim_all', { n: got.length });
-    return { got, packs };
+    return { got: addUp(got), packs };
   },
   rw5Act(act, el) {
     switch (act) {

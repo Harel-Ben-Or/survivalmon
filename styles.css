@@ -2483,7 +2483,7 @@ body.touch .t-chips { right: calc(64px + env(safe-area-inset-right)); }
 .rw-item.g-m { border-color: #ff4f6d; box-shadow: 0 0 14px rgba(255,79,109,.55); }
 .rw-item.g-e { border-color: #b46cff; }
 @keyframes rwPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rw-item, .rw-day.now { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rw-item, .rw-day.now, .rw5-it, .u5-b.m6-ok { animation: none !important; } }
 @media (max-height: 420px) { .rw-day .rw-pic { height: 24px; } .rw-day .rw-pic img { width: 22px; height: 22px; } .rw-day .rw-pic .rw-pack { height: 24px; } .rw-day .rw-plus { display: none; } }
 
 /* (1.30) the Stats screen (stats_ui.js): every stat with where it comes from; the Workshop's "if you equip it" */
@@ -3293,6 +3293,11 @@ body.in-scene .ult-btn { visibility: hidden !important; }
 .u5-kv b { position: relative; color: #f2efe2; }
 .u5-gain { position: absolute; right: 100%; top: 50%; margin-right: 6px; font: 600 12.5px/1 var(--font-title); font-style: normal; color: var(--up); white-space: nowrap; pointer-events: none; animation: u5pf 1.6s ease-out forwards; }
 .u5-od { display: flex; gap: 7px; flex-wrap: wrap; }
+/* (1.69) bought: the pictures that drop into "You have", and the button that says so */
+.u5-mp .u5-mpk, .u5-mp .u5-big { position: relative; }
+.m6-fly { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+.u5-b.m6-ok:disabled { opacity: 1; animation: m6ok .3s ease-out; }
+@keyframes m6ok { 0% { transform: scale(.97); } 60% { transform: scale(1.02); } 100% { transform: none; } }
 .u5-od span { display: inline-flex; align-items: center; gap: 2px; font: 800 9.5px/1 var(--font); color: #e6e1d0; }
 .u5-od span i { width: 7px; height: 7px; border-radius: 50%; background: var(--t); }
 .u5-step { display: flex; align-items: center; gap: 6px; }
@@ -3831,7 +3836,8 @@ button.u5-gp:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .rw5-it img { width: 30px; height: 30px; object-fit: contain; } .rw5-it .pkpic { width: auto; height: 34px; }
 .rw5-it .rw-gear { display: grid; place-items: center; } .rw5-it .rw-mon { width: 34px; height: 34px; }
 .rw5-it b { font: 600 14px/1 var(--font-title); color: var(--gold); } .rw5-it small { font: 700 9.5px/1.2 var(--font); color: #dfe7e2; }
-.rw5-gf { display: flex; justify-content: center; } .rw5-gf .u5-b { min-width: 140px; }
+.rw5-gf { display: flex; justify-content: center; position: sticky; bottom: -12px; margin: 0 -4px -12px; padding: 16px 0 12px; background: linear-gradient(transparent, #12232a 45%); pointer-events: none; } .rw5-gf .u5-b { pointer-events: auto; } /* (1.69) always in reach, the tiles fade behind it */
+ .rw5-gf .u5-b { min-width: 140px; }
 @keyframes rw5in { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
 @media (max-width: 720px) { .pg-settings .u5-pn { width: 190px; } .pg-rewards .u5-pn { width: 180px; } .pg-bag .u5-pn { width: 200px; } }
 @media (max-width: 600px) {

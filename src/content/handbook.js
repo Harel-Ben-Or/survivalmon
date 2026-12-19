@@ -583,7 +583,7 @@ const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', wh
 
 const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Open after your first run. Card packs and goods you own are in **📋 Menu → 👤 Player** at the top right in town.", sections: [
   { h: 'The Merchant', body: [
-    'Pick **Packs**, **Gear**, **Goods**, **Eggs** or **Materials** at the left. Tap an offer to see it on the right, choose how many with **− and +** (hold one to count fast), then **Buy**.',
+    'Pick **Packs**, **Gear**, **Goods**, **Eggs** or **Materials** at the left. Tap an offer to see it on the right, choose how many with **− and +** (hold one to count fast), then **Buy**. What you bought drops into **You have**, and the counter goes back to 0.',
     'The colour says what it costs: a **gold** button costs coins, a **purple** one Skyfall Shards, and a **green** one is free.',
     '**Stall Lv** at the top shows the Merchant\'s level: tap it to upgrade the stall.',
   ] },
@@ -795,7 +795,7 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
 const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', where: '**📋 Menu** at the top right in town, then **🎁 Rewards**. The Menu shows how many prizes wait.', sections: [
   { h: 'One page for every prize', body: [
     'Rewards has six tabs on the left: **Login, Daily, Weekly, Big gifts, Goals** and **Offline**. A number on a tab shows how many prizes wait there.',
-    'The right side lists everything that is ready. **Claim all** takes it all at once and shows what you got together; card packs then open one kind at a time.',
+    'The right side lists everything that is ready. **Claim all** takes it all at once and shows what you got together, with equal prizes added up; card packs then open one kind at a time.',
   ] },
   { h: 'Login calendar', body: [
     'Every day you open the game you can claim the next day of a **28-day calendar**. Missing a day loses nothing: the calendar waits for you, and after day 28 it starts again.',

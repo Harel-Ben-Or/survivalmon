@@ -473,6 +473,9 @@ function goodsOffers() {
     text: itemText(it.id, g), cost: itemPrice(it.id, g, tier), limit: Math.max(0, STACK_MAX - Meta.itemCount(itemKey(it.id, g))), held: inBag(it.id), heldLabel: 'In your bag', tag: inBag(it.id) || '' }));
 }
 
+// (1.69) how long the Buy button says what you bought (the +7 by "You have" lasts as long)
+const BOUGHT_MS = 1600;
+
 export const MerchantUI = {
   // ------------------------------------------------------------ the Merchant
   showMerchant() {
@@ -524,18 +527,21 @@ export const MerchantUI = {
   // how many of an offer you can buy now (what's left to buy, and what you can pay for)
   m6Max(o) { return o.kind === 'free' ? (freePackReady(o.id) ? 1 : 0) : Math.min(o.limit, afford(o.cost)); },
   m6Panel(o) {
-    const st = this.m6, max = this.m6Max(o), n = Math.max(1, Math.min(st.n, max || 1));
+    // (1.69) after buying, the counter is at 0 until you count up again (or tap the offer again)
+    const st = this.m6, max = this.m6Max(o), n = st.n === 0 ? 0 : Math.max(1, Math.min(st.n, max || 1));
     st.n = n;
     const pic = o.kind === 'pack' || o.kind === 'free' ? `<span class="u5-mpk">${picOf(o)}</span>` : `<span class="u5-big" ${o.tc ? `style="--tc:${o.tc}"` : ''}>${picOf(o)}</span>`;
     const head = `<div class="u5-mh">${pic}<div><div class="u5-mn">${esc(o.name)}</div>${o.grade ? `<span class="u5-gr">Grade ${o.grade}</span>` : ''}</div></div>`;
     if (o.kind === 'free') return `${head}<p class="u5-mt">${esc(o.text)}</p><span class="u5-sp"></span><button class="u5-b gift u5-go" data-mact="m6-buy">Take it</button>`;
-    const gain = st.gain && st.gain.key === o.key && performance.now() - st.gain.at < 1600 ? `<em class="u5-gain" style="animation-delay:-${Math.round(performance.now() - st.gain.at)}ms">+${st.gain.n}</em>` : '';
+    const fresh = st.gain && st.gain.key === o.key && performance.now() - st.gain.at < BOUGHT_MS;
+    const gain = fresh ? `<em class="u5-gain" style="animation-delay:-${Math.round(performance.now() - st.gain.at)}ms">+${st.gain.n}</em>` : '';
     const held = o.heldLabel ? `<div class="u5-kv"><span>${o.heldLabel}</span><b>${gain}${short(o.held)}</b></div>` : '';
     const daily = o.daily ? `<div class="u5-kv"><span>Today</span><b>${o.limit ? `${o.limit} left` : 'sold out'} · ${o.daily} a day</b></div>` : '';
     const cant = o.limit < 1 ? (o.locked ? 'Win North Gate Lv 1 first' : o.kind === 'goods' ? 'Your bag is full of these' : o.daily ? 'Sold out today' : 'You have it with all 5 stars') : '';
     return `${head}<p class="u5-mt">${esc(o.text)}</p>${o.P ? odds(o.P) : ''}${held}${daily}<span class="u5-sp"></span>
       <div class="u5-step"><button data-mact="m6-n" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="One less">−</button><b>${n}</b><button data-mact="m6-n" data-d="1" ${n >= max ? 'disabled' : ''} aria-label="One more">+</button></div>
-      <button class="u5-b ${tone(o.cost)} u5-go" data-mact="m6-buy" ${max >= 1 ? '' : 'disabled'}>${cant || `Buy ${n} ${price(o.cost, n)}`}</button>${o.note ? `<span class="u5-mu u5-note">${o.note}</span>` : ''}`;
+      ${fresh && !n ? `<button class="u5-b gift u5-go m6-ok" disabled>✓ ${st.gain.free ? 'It\'s yours' : `Bought ${st.gain.k}`}</button>`
+    : `<button class="u5-b ${tone(o.cost)} u5-go" data-mact="m6-buy" ${max >= 1 && n ? '' : 'disabled'}>${cant || (max >= 1 && !n ? 'Choose how many' : `Buy ${n || 1} ${price(o.cost, n || 1)}`)}</button>`}${o.note ? `<span class="u5-mu u5-note">${o.note}</span>` : ''}`;
   },
   // − and + (and holding them): only the panel is drawn again
   step6(d, k = 1) {
@@ -548,6 +554,40 @@ export const MerchantUI = {
     const pn = this.el.select.querySelector('.u5-pn');
     if (pn) pn.innerHTML = bag ? this.b6Panel(o) : this.m6Panel(o);
     return true;
+  },
+  // (1.69) bought: the offer's picture drops into "You have" (up to 5 of them), that number and the counter run to their
+  // new values, and the button says what you bought for a moment. Only the pictures move: nothing else changes place.
+  buyFx6(o, k, n0) {
+    const pn = this.el.select.querySelector('.u5-pn'), box = pn?.querySelector('.u5-mpk, .u5-big'), pic = box?.firstElementChild, have = pn?.querySelector('.u5-kv b'), step = pn?.querySelector('.u5-step b');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    clearTimeout(this.buyT);
+    this.buyT = setTimeout(() => { // the button is the Buy button again
+      const x = this.screen === 'merchant' && this.m6.n === 0 && this.m6list?.find((y) => y.key === this.m6.pick[this.m6.sec]), p = this.el.select.querySelector('.u5-pn');
+      if (x && p) p.innerHTML = this.m6Panel(x);
+    }, BOUGHT_MS + 30);
+    if (!pn || calm || !box?.animate) return;
+    const run = (el, from, to, ms, text) => { // a number counts to its new value (from a moment later than the tap)
+      if (!el || from === to) return;
+      const t0 = performance.now(), draw = () => { if (!el.isConnected) return; const t = Math.min(1, (performance.now() - t0) / ms); text(Math.round(from + (to - from) * t)); if (t < 1) requestAnimationFrame(draw); };
+      draw();
+    };
+    run(step, n0, 0, 320, (v) => { step.textContent = v; });
+    pic?.animate([{ transform: 'none' }, { transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    if (!pic || !have || !o.heldLabel) return;
+    const a = box.getBoundingClientRect(), b = have.getBoundingClientRect(), z = a.width / (box.offsetWidth || 1) || 1;
+    const dx = (b.left + b.width / 2 - a.left - a.width / 2) / z, dy = (b.top + b.height / 2 - a.top - a.height / 2) / z, m = Math.min(5, k);
+    for (let i = 0; i < m; i++) {
+      const c = document.createElement('span');
+      c.className = 'm6-fly';
+      c.append(pic.cloneNode(true));
+      box.append(c);
+      c.animate([{ transform: 'none', opacity: 0.95 }, { transform: `translate(${dx * 0.35}px, ${dy * 0.2 - 10}px) scale(.8)`, opacity: 1, offset: 0.4 }, { transform: `translate(${dx}px, ${dy}px) scale(.22)`, opacity: 0.35 }],
+        { duration: 460, delay: i * 80, easing: 'ease-in-out', fill: 'both' }).onfinish = () => {
+        if (!c.isConnected) return;
+        c.remove(); Audio.play('gem');
+        have.animate([{ transform: 'none' }, { transform: 'scale(1.3)', color: '#8ef0a6' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+      };
+    }
   },
   // holding − or + counts on, faster and faster (then 10 at a time); the tap that ends a hold doesn't count again
   bindHold6() {
@@ -699,20 +739,24 @@ export const MerchantUI = {
   merchAct(act, el) {
     switch (act) {
       case 'm6-sec': this.m6.sec = el.dataset.s; this.m6.n = 1; Audio.play('click'); this.showMerchant(); return true;
-      case 'm6-pick': if (this.m6.pick[this.m6.sec] !== el.dataset.k) { this.m6.pick[this.m6.sec] = el.dataset.k; this.m6.n = 1; } this.showMerchant(); return true;
+      case 'm6-pick': if (this.m6.pick[this.m6.sec] !== el.dataset.k || !this.m6.n) { this.m6.pick[this.m6.sec] = el.dataset.k; this.m6.n = 1; } this.showMerchant(); return true;
       case 'm6-n': this.step6(+el.dataset.d); return true;
       case 'm6-hero': if (this.m6.gh !== el.dataset.h) { this.m6.gh = el.dataset.h; this.m6.n = 1; Audio.play('click'); } this.showMerchant(); return true;
       case 'm6-buy': {
         const st = this.m6, o = this.m6list?.find((x) => x.key === st.pick[st.sec]);
-        if (!o) return true;
-        const got = this.buy6(o, Math.min(st.n, this.m6Max(o)));
+        if (!o || (!st.n && o.kind !== 'free')) return true;
+        const n0 = st.n, got = this.buy6(o, o.kind === 'free' ? 1 : Math.min(st.n, this.m6Max(o)));
         if (!got) { this.toast('Not enough to pay for that.'); return true; }
         Audio.play(o.kind === 'egg' || o.kind === 'gear' || o.kind === 'set' || o.kind === 'free' ? 'chest' : 'coin');
-        st.gain = { key: o.kind === 'free' ? `p:${o.id}` : o.key, n: got, at: performance.now() };
+        // n: how many more you have (a swap gives many materials each), k: how many you bought
+        const k = o.kind === 'swap' ? got / EXCHANGE.find((e) => e.mat === o.id).n : got;
+        st.gain = { key: o.kind === 'free' ? `p:${o.id}` : o.key, n: got, k, free: o.kind === 'free', at: performance.now() };
+        st.n = 0;
         if (o.kind === 'free') st.pick.packs = `p:${o.id}`;
         this.showMerchant();
         const mons = this.m6hatch;
         this.m6hatch = null;
+        if (!mons?.length) this.buyFx6(this.m6list.find((x) => x.key === st.gain.key) || o, k, n0);
         if (mons?.length) this.showHatched(mons, () => this.showMerchant());
         return true;
       }

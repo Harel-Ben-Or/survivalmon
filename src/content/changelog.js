@@ -8,6 +8,14 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.69', date: '19 Dec 2026',
+    notes: [
+      { h: '🛒 Buying feels right', t: "When you buy at the Merchant, it drops into what you have, with a sound. The button says what you bought, and the counter goes back to 0." },
+      'Fixed Claim all in Rewards: it gave you everything, but sometimes the screen did not change',
+      'Claim all now adds up equal prizes, so you see one total',
+    ],
+  },
+  {
     v: '1.68', date: '19 Dec 2026',
     notes: [
       { h: '✨ Filter by passive', t: "Show only the survivalmons with the passive you want, like Swift Strike or Lucky Star. It works in the Ranch, the Hatchery, the Clinic and when you pick your team." },
