@@ -8,6 +8,18 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.71', date: '20 Dec 2026',
+    notes: [
+      { h: '🎬 Better animations', t: "We looked at every animation in the game and fixed more than 350 of them. Attacks look like attacks, and a survivalmon that faints really falls down." },
+      { h: '✨ Elites and wild survivalmons come alive', t: "The ones with a gold or a blue outline used to slide along like a picture. Now they walk and attack like all the others." },
+      'Heroes: weapons and scarves no longer change shape or disappear while you walk and dash, in any outfit',
+      'Fixed a few survivalmons, and the Night Lord, who walked backwards',
+      'Frozen monsters now really stand still',
+      'Some attack effects were cut off at the edge or vanished suddenly: fixed',
+      "New words on the game's page, so more new players can find it",
+    ],
+  },
+  {
     v: '1.70', date: '20 Dec 2026',
     notes: ['A new link to our Discord server: the old one was about to stop working'],
   },

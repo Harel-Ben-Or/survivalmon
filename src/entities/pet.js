@@ -382,6 +382,8 @@ export class Pet {
     m.anim = a.motion === 'fly' || this.moving || this.state === 'roll' ? 'move' : 'idle';
     m.at = this.g.realTime + this.seed;
     if (this.atkT >= 0 && a.anim?.attack) { m.anim = 'attack'; m.frame = Math.floor(this.atkT * ANIM_FPS.attack); }
+    // (1.71) a charge plays its attack pictures over the whole charge (it only walked, and the drawn charges never showed)
+    else if (this.state === 'roll' && a.anim?.attack && !this.rollQ?.spin && !this.rollQ?.leap) { const n = a.anim.attack.length; m.anim = 'attack'; m.frame = Math.max(0, Math.min(n - 1, Math.floor((1 - this.rollT / (this.rollQ?.time || 0.6)) * n))); }
     if (this.state === 'roll' && this.rollQ?.hop) m.bob += Math.sin(Math.max(0, this.rollT) / (this.rollQ.time || 0.6) * Math.PI) * (this.rollQ.leap ? 14 : 10);
     if (this.hopT > 0) m.bob += Math.sin(this.hopT / 0.3 * Math.PI) * 8;
     if (this.state === 'roll' && this.rollQ?.spin && a.anim?.ball && this.spinA != null) {

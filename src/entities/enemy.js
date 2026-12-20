@@ -80,6 +80,7 @@ export class Enemy {
     this.fainted = false; this.faintT = 0; this.moving = false;
     this.colors = this.corrupted ? ['#3a2448', '#c050ff', '#ffffff'] : this.wild ? [TYPES[SPECIES[this.wild].type].color, '#ffffff'] : COLORS[type] || BLIGHT_COLORS;
     this.atkT = -1; // time into its attack animation (-1 = not attacking)
+    this.animT = 0; // the clock of its drawn frames
     this.petCd = 0;
     this.vx = 0; this.vy = 0; this.kbx = 0; this.kby = 0;
     this.anim = rand(0, 4); this.face = 1;
@@ -98,7 +99,7 @@ export class Enemy {
 
   update(g, dt) {
     const P = g.player;
-    if (this.atkT >= 0) { this.atkT += dt; if (this.atkT * ANIM_FPS.attack >= 6) this.atkT = -1; }
+    if (this.atkT >= 0 && !(this.freeze > 0)) { this.atkT += dt; if (this.atkT * ANIM_FPS.attack >= 6) this.atkT = -1; }
     if (this.fainted) {
       this.faintT -= dt;
       this.flash = 0;
@@ -111,6 +112,7 @@ export class Enemy {
       return;
     }
     this.flash = Math.max(0, this.flash - dt);
+    if (!(this.freeze > 0)) this.animT += dt * (this.chill > 0 ? 0.6 : 1); // (1.71) its drawn frames stop in the ice and slow down in the cold
     this.chill = Math.max(0, this.chill - dt);
     this.freeze = Math.max(0, this.freeze - dt);
     if (this.freezeGuard > 0) this.freezeGuard -= dt; // see wcore.tryFreeze
@@ -262,7 +264,7 @@ export class Enemy {
     let top, left;
     if (a) {
       const m = creatureMotion(a.motion, t, this.moving, this.wob, !!a.anim);
-      if (a.anim) { m.anim = a.anim.idle && !this.moving ? 'idle' : 'move'; m.at = t + this.wob; }
+      if (a.anim) { m.anim = a.anim.idle && !this.moving ? 'idle' : 'move'; m.at = this.animT + this.wob; }
       if (this.state === 'swell' && a.anim?.attack) { m.anim = 'attack'; m.frame = Math.min(5, Math.floor((0.7 - this.timer) * 9)); }
       else if (this.atkT >= 0 && a.anim?.attack) { m.anim = 'attack'; m.frame = Math.floor(this.atkT * ANIM_FPS.attack); }
       m.sx *= this.scale; m.sy *= this.scale; m.bob *= this.scale;

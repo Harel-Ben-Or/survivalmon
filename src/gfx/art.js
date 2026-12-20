@@ -190,6 +190,28 @@ function silhouette(src, color) {
   g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
   return c;
 }
+// An animation frame in white (the hit flash) or with its outline. Only the last TINT_MAX are kept, and the canvas of
+// the oldest is used again for the next one, so a long fight with many kinds of monsters doesn't fill a phone's memory.
+const TINT_MAX = 220, TINT_OUTLINE = { elite: '#ffd84a', catch: '#5ff0ff' };
+const tints = { flash: new Map(), elite: new Map(), catch: new Map() };
+let tintN = 0;
+function tinted(src, kind) {
+  const M = tints[kind];
+  let c = M.get(src);
+  if (c) { M.delete(src); M.set(src, c); return c; } // (the one used last goes to the end)
+  if (tintN >= TINT_MAX) {
+    const from = Object.values(tints).reduce((a, b) => (b.size > a.size ? b : a)), [k, old] = from.entries().next().value;
+    from.delete(k); c = old;
+  } else { c = canvasOf(1, 1); tintN++; }
+  const p = kind === 'flash' ? 0 : 1, g = c.getContext('2d'), color = TINT_OUTLINE[kind] || '#ffffff';
+  c.width = src.width + 2 * p; c.height = src.height + 2 * p; // (this also wipes it)
+  if (p) for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(src, dx, dy); else g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-over';
+  if (p) g.drawImage(src, 1, 1);
+  M.set(src, c);
+  return c;
+}
 // 1px coloured outline around the sprite; result is padded by 1px on every side
 function outlined(src, color) {
   const sil = silhouette(src, color);
@@ -254,7 +276,21 @@ function makeCreature(id, canvas) {
 function cut(img, x, y, w, h) { const c = canvasOf(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h); return c; }
 // Sheets drawn facing left. The game treats every sprite as facing right, so these are mirrored as
 // they load; otherwise they walk backwards.
-const FACES_LEFT = new Set(['emberpup', 'leafkit', 'puddlit', 'magmaul', 'lilypaw', 'lotusage', 'blossomwisp']);
+const FACES_LEFT = new Set(['emberpup', 'leafkit', 'puddlit', 'magmaul', 'lilypaw', 'lotusage', 'blossomwisp',
+  'blazewing', 'phoenowl', 'titanowl', 'earthshaker', 'seraphwyrm', 'night_lord']); // (1.71: these six walked backwards)
+// (1.71) Flyers and blobs whose standing row is a copy of the first six moving pictures: it jumped back at its end, so they
+// stand with the whole moving loop (8 pictures, which joins)
+const IDLE_IS_MOVE = new Set([
+  'argentwing', 'aurorafae', 'aurowl', 'blazewing', 'blizzowl', 'bloater', 'blob', 'blossomwisp', 'bogcrab', 'borealis', 'brainstowl', 'buzzowl',
+  'celestowl', 'cherumoth', 'chromoth', 'cinderimp', 'constellia', 'cosmowl', 'cragowl', 'cyclonleaf', 'drakefly', 'dreamhaze', 'dreammoth', 'drone',
+  'duskmoth', 'earthshaker', 'eclipsowl', 'emperorwing', 'faedragon', 'flashwing', 'flitterdrake', 'florafae', 'fogwing', 'fortunelle', 'frostfae',
+  'gemmoth', 'geniowl', 'glarewing', 'glimmerwyrm', 'glimmoth', 'gloomowl', 'gustleaf', 'hailstrix', 'halomoth', 'hazewing', 'helioswing', 'inkking',
+  'inkwing', 'kaleidomoth', 'ladymoth', 'luckwing', 'lunamoth', 'magnowl', 'megavolt', 'midnyx', 'mirrorwing', 'mistmoth', 'moonveil', 'nacrewing',
+  'night_lord', 'nocturna', 'omniscowl', 'pearlescia', 'pearlmoth', 'petalwisp', 'phantasia', 'phoenowl', 'prismoth', 'pulsowl', 'pyrefly',
+  'reverimoth', 'selenara', 'seraphwing', 'shardooze', 'skimmerwyrm', 'skypulsar', 'skyrend', 'slumberwing', 'solarfly', 'stardustwing', 'starstrix',
+  'stormleaf', 'stormphoenix', 'stormscarab', 'tempestowl', 'tempestrix', 'teslowl', 'thunderbeetle', 'thunderhalo', 'thundragon', 'titanowl',
+  'twinklemoth', 'typhowl', 'voltwyvern', 'wiltsprite', 'wishmoth', 'zapdrake',
+]);
 // A sheet's animations: move, idle, attack (or a roller's curl-up and its turning ball) and faint
 function cutAnims(id, sheet) {
   const c = sheet.width / 8, rows = Math.round(sheet.height / c);
@@ -264,6 +300,7 @@ function cutAnims(id, sheet) {
   const roller = SPECIES[id]?.q?.spin;
   for (const [kind, row] of ANIM_ROWS) {
     if (row >= rows) continue;
+    if (kind === 'idle' && anim.move && IDLE_IS_MOVE.has(id)) { anim.idle = anim.move; continue; }
     const k = roller && kind === 'attack' ? 'curl' : kind;
     const frames = Array.from({ length: ANIM_FRAMES[k] }, (_, i) => frame(i, row));
     if (row >= 2 && frames.every(blank)) continue; // e.g. a roller still without its curl-up
@@ -454,11 +491,8 @@ export function creatureMotion(kind, t, moving, seed = 0, animated = false) {
 // o: { left, flash, outline: 'elite' | 'catch', bob, sx, sy, alpha, anim: 'move' | 'idle', at: seconds }
 export function drawCreature(ctx, s, x, y, o = {}) {
   const left = !!o.left;
-  let img = left ? s.L : s.R;
-  if (o.flash) img = left ? s.LF : s.RF;
-  else if (o.outline === 'elite') img = left ? s.LE : s.RE;
-  else if (o.outline === 'catch') img = left ? s.LC : s.RC;
-  else if (o.anim && s.anim?.[o.anim]) {
+  let img = null;
+  if (o.anim && s.anim?.[o.anim]) {
     const fr = s.anim[o.anim];
     let i;
     if (o.frame !== undefined) i = Math.max(0, Math.min(fr.length - 1, o.frame)); // attack and faint play once
@@ -466,7 +500,15 @@ export function drawCreature(ctx, s, x, y, o = {}) {
     const f = fr[i];
     if (f) img = left ? f.L : f.R;
   }
-  if (o.blight) img = blightTint(img); // a survivalmon under the Blight's control
+  // a white hit flash, or an elite's or a wild survivalmon's outline, goes on the frame being shown (1.71: until then
+  // those were drawn from the one standing picture, so elites and wild survivalmons slid along without moving)
+  const tint = o.flash ? 'flash' : o.outline;
+  if (tint && img) img = tinted(img, tint);
+  else if (tint === 'flash') img = left ? s.LF : s.RF;
+  else if (tint === 'elite') img = left ? s.LE : s.RE;
+  else if (tint === 'catch') img = left ? s.LC : s.RC;
+  else if (!img) img = left ? s.L : s.R;
+  if (o.blight && !(tint && o.anim)) img = blightTint(img); // a survivalmon under the Blight's control
   const pad = (img.width - s.w) / 2;
   const sx = o.sx ?? 1, sy = o.sy ?? 1;
   const ax = (left ? s.w - s.ax : s.ax) + pad, ay = s.ay + pad;
@@ -537,17 +579,21 @@ export async function loadNpcArt(ids, base = 'assets/sprites') {
     const a = row(k * 4 + 1), n = row(k * 4 + 2), e = row(k * 4 + 3);
     const walk = n.length && e.length ? { south: a, north: n, east: e, west: e.map((f) => flip(f)) } : null;
     const b = bbox(dirs.south);
-    NPC_ART[id] = { dirs, idle: walk ? null : a, walk, w: C, h: C, ax: (b.x0 + b.x1 + 1) / 2, ay: b.y1 + 1 };
+    // (1.71) the standing and walking rows are drawn lower in their cells than the turns, so each row has its own feet
+    // line (the lowest one of its pictures): with the turns' line they sank 6 px and jumped whenever they turned
+    const feet = (fr) => (fr?.length ? Math.max(...fr.map((f) => bbox(f).y1)) + 1 : b.y1 + 1);
+    const ays = { idle: feet(a), south: feet(a), north: feet(n), east: feet(e), west: feet(e) };
+    NPC_ART[id] = { dirs, idle: walk ? null : a, walk, w: C, h: C, ax: (b.x0 + b.x1 + 1) / 2, ay: b.y1 + 1, ays };
   });
 }
 const WALK4 = { east: 'east', 'south-east': 'east', 'north-east': 'east', west: 'west', 'south-west': 'west', 'north-west': 'west', south: 'south', north: 'north' };
 // One of them at (x, y) (their feet), facing dir; t = seconds, for the walk or idle cycle
 export function drawNpcArt(ctx, a, x, y, dir, t, moving) {
-  let img;
-  if (moving && a.walk) { const cyc = a.walk[WALK4[dir]]; img = cyc[Math.floor(t * 9) % cyc.length]; }
-  else if (!moving && a.idle?.length && dir === 'south') img = a.idle[Math.floor(t * 5) % a.idle.length];
+  let img, ay = a.ay;
+  if (moving && a.walk) { const w = WALK4[dir], cyc = a.walk[w]; img = cyc[Math.floor(t * 9) % cyc.length]; ay = a.ays[w]; }
+  else if (!moving && a.idle?.length && dir === 'south') { img = a.idle[Math.floor(t * 5) % a.idle.length]; ay = a.ays.idle; }
   else img = a.dirs[dir] || a.dirs.south;
-  ctx.drawImage(img, snap(x - a.ax / WS), snap(y - a.ay / WS), a.w / WS, a.h / WS);
+  ctx.drawImage(img, snap(x - a.ax / WS), snap(y - ay / WS), a.w / WS, a.h / WS);
 }
 // A face for the talk box: the head and shoulders of their south turn, as a data URL
 const faceCache = new Map();
@@ -585,7 +631,7 @@ export function artCanvas(kind, src0) {
   return c;
 }
 export const hasArt = (id) => !!CREATURE[id];
-// The Blight's dark tint, cached per frame
+// The Blight's dark tint, cached per frame (never put on a tinted() canvas: those are used again for other frames)
 const blightCache = new WeakMap();
 function blightTint(src) {
   let c = blightCache.get(src);
@@ -849,6 +895,15 @@ export async function loadVfxArt(base = 'assets/sprites/vfx') {
   for (const [id, d] of Object.entries(VFX_DATA)) VFX[id] = { ...d, dur: d.f.length / d.fps };
   // (their frames are [x, y, w, h, offset x, offset y] in their own picture: the id stands in for the page)
   for (const [id, d] of Object.entries(VFX_NEW)) VFX[id] = { ...d, own: true, f: d.f.map((f) => f && [id, ...f]), dur: d.f.length / d.fps };
+  // (1.71) small repairs: loops that jumped at their end now play there and back, and an effect that stopped while it was
+  // still big melts away over its last three pictures
+  for (const id of ['zone_xenonewt', 'evm_wintergrove']) if (VFX[id]) { const f = id === 'evm_wintergrove' ? VFX[id].f.slice(0, 7) : VFX[id].f; VFX[id].f = [...f, ...f.slice(1, -1).reverse()]; }
+  if (VFX.evo_prismtalon) VFX.evo_prismtalon.f[6] = VFX.evo_prismtalon.f[5]; // (its ring broke for one picture)
+  for (const v of Object.values(VFX)) {
+    if (v.loop) continue;
+    const size = (f) => (f ? f[3] * f[4] : 0);
+    v.melt = size(v.f[v.f.length - 1]) > 0.4 * Math.max(...v.f.map(size));
+  }
 }
 // Starts fetching the pictures of these effects (the ones that are fetched on demand and not asked for yet)
 export function warmVfx(ids) {
@@ -867,6 +922,8 @@ export const hasVfx = (id) => !!(id && VFX[id]);
 // Seconds into an effect when its attack lands
 export const vfxHitTime = (id) => { const v = VFX[id]; return v ? (v.hit ?? Math.floor(v.f.length / 3)) / v.fps : 0; };
 // Draws an effect t seconds in, its origin at (x, y). o: rot, scale, alpha, flip. Returns false once a one-shot is over.
+// (1.71) a ring or pool that was gone from one picture to the next: the picture before it stays on a moment, fainter
+const VFX_GHOST = { evo_hailstrix: 12, evo_thornwyrm: 13, evo_astrotoad: 13, evo_rimewyrm: 11, mw_frost: 10, evo_scrapdrake: 12, zap_cosmic: 7, evo_abyssfin: 11 };
 export function drawVfx(ctx, id, t, x, y, o = {}) {
   const v = VFX[id];
   if (!v) return false;
@@ -877,14 +934,19 @@ export function drawVfx(ctx, id, t, x, y, o = {}) {
   const img = v.own ? VFX_OWN[id] : VFX_IMG[f[0]];
   if (!img) { if (v.own) warmVfx([id]); return true; }
   const s = (o.scale || 1) / WS;
-  if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
-  if (o.rot || o.flip) {
-    ctx.save(); ctx.translate(x, y);
-    if (o.rot) ctx.rotate(o.rot);
-    if (o.flip) ctx.scale(-1, 1);
-    ctx.drawImage(img, f[1], f[2], f[3], f[4], (f[5] - v.ax) * s, (f[6] - v.ay) * s, f[3] * s, f[4] * s);
-    ctx.restore();
-  } else ctx.drawImage(img, f[1], f[2], f[3], f[4], snap(x + (f[5] - v.ax) * s), snap(y + (f[6] - v.ay) * s), f[3] * s, f[4] * s);
-  if (o.alpha !== undefined) ctx.globalAlpha = 1;
+  const blit = (f, img) => {
+    if (o.rot || o.flip) {
+      ctx.save(); ctx.translate(x, y);
+      if (o.rot) ctx.rotate(o.rot);
+      if (o.flip) ctx.scale(-1, 1);
+      ctx.drawImage(img, f[1], f[2], f[3], f[4], (f[5] - v.ax) * s, (f[6] - v.ay) * s, f[3] * s, f[4] * s);
+      ctx.restore();
+    } else ctx.drawImage(img, f[1], f[2], f[3], f[4], snap(x + (f[5] - v.ax) * s), snap(y + (f[6] - v.ay) * s), f[3] * s, f[4] * s);
+  };
+  const melt = v.melt && i >= v.f.length - 3 ? (v.f.length - i) / 4 : 1, gone = VFX_GHOST[id], was = gone && v.f[gone - 1], wasImg = was && (v.own ? img : VFX_IMG[was[0]]), a = (o.alpha ?? 1) * melt;
+  if (wasImg && (i === gone || i === gone + 1)) { ctx.globalAlpha = (o.alpha ?? 1) * (i === gone ? 0.5 : 0.25); blit(was, wasImg); ctx.globalAlpha = 1; }
+  if (o.alpha !== undefined || melt < 1) ctx.globalAlpha = a;
+  blit(f, img);
+  if (o.alpha !== undefined || melt < 1) ctx.globalAlpha = 1;
   return true;
 }

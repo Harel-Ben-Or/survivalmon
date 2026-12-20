@@ -1,7 +1,8 @@
 # Survivalmon
 
-A free pixel-art survival roguelite and creature collector. Catch, breed and evolve **442 survivalmons**, grow a
-town and survive the night. It runs in your browser, on a phone or a computer: no download, no ads, no purchases.
+A free pixel-art monster-taming survival roguelite and creature collector. Catch, breed and evolve
+**442 survivalmons**, grow a town and survive the night. It runs in your browser, on a phone or a computer: no
+download, no ads, no purchases.
 
 **Play: https://harel-ben-or.github.io/survivalmon/**
 
