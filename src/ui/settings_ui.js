@@ -31,6 +31,7 @@ const P = {
   chart: 'M1.5 13h13v1.6h-13zM2.6 8h2.6v4H2.6zM6.7 3.5h2.6V12H6.7zM10.8 6h2.6v6h-2.6z',
   play: 'M4 2.2l9.5 5.8L4 13.8z',
   chat: 'M1.5 2.5h13v8.5H8.4L4.8 14v-3h-3.3zM4.5 6v1.6h1.6V6zm2.7 0v1.6h1.6V6zm2.7 0v1.6h1.6V6z',
+  info: 'M8 1.2a6.8 6.8 0 1 1 0 13.6A6.8 6.8 0 0 1 8 1.2zM7 7v4.6h2V7zM7 4.2v1.7h2V4.2z',
   bug: 'M5.6 4.4a2.4 2.4 0 0 1 4.8 0zM4.2 5.4h7.6V10a3.8 3.8 0 0 1-7.6 0zM1.2 6.6h2.2V8H1.2zM12.6 6.6h2.2V8h-2.2zM1.2 10.2h2.2v1.4H1.2zM12.6 10.2h2.2v1.4h-2.2z',
   door: 'M3 1.5h8.5v13H3zM8.8 7.3v1.6h1.4V7.3z',
   pen: 'M11.2 1.8l3 3-8.4 8.4-3.8.8.8-3.8z',
@@ -108,6 +109,7 @@ export const SettingsUI = {
     const help = [];
     if (!run) help.push({ icon: 'play', name: 'Watch the opening', line: 'The story from the start', btn: 'Watch', act: 'set-opening' });
     help.push({ icon: 'chat', name: 'Community', line: 'Our Discord server: news, tips, bugs', btn: 'Open', link: COMMUNITY_URL });
+    help.push({ icon: 'info', name: 'About the game', line: 'What it is, questions and answers', btn: 'Open', link: 'about.html' }); // (1.73)
     help.push({ icon: 'bug', name: 'Copy bug info', line: 'For a bug report: your version and device', btn: 'Copy', act: 'set-bug' });
     if (!run) help.push({ icon: 'door', name: 'Title screen', line: 'Back to the start screen', btn: 'Go', act: 'set-title' });
     return [
@@ -121,7 +123,7 @@ export const SettingsUI = {
     let c;
     if (r.sw) c = `<button class="st5-sw ${r.on ? 'on' : ''}" role="switch" aria-checked="${r.on}" aria-label="${esc(r.name)}" data-mact="set-sw" data-k="${r.sw}"><i></i><b>${r.on ? 'On' : 'Off'}</b></button>`;
     else if (r.seg) c = `<span class="st5-seg" role="radiogroup" aria-label="${esc(r.name)}">${r.seg.map(([v, n, lab]) => `<button class="${v === r.on ? 'on' : ''}" role="radio" aria-checked="${v === r.on}"${lab ? ` aria-label="${lab}" title="${lab}"` : ''} data-mact="${r.act || 'set-ctl'}" data-v="${v}">${n}</button>`).join('')}</span>`;
-    else if (r.link) c = `<a class="u5-b sm st5-bt" href="${r.link}" target="_blank" rel="noopener" data-act="community">${r.btn}</a>`;
+    else if (r.link) c = `<a class="u5-b sm st5-bt" href="${r.link}" target="_blank" rel="noopener"${r.link === COMMUNITY_URL ? ' data-act="community"' : ''}>${r.btn}</a>`;
     else c = `<button class="u5-b sm st5-bt" data-mact="${r.act}">${r.btn}</button>`;
     return `<div class="st5-row"><span class="st5-ic">${svS(r.icon)}</span><div class="st5-ri"><div><b>${r.name}</b>${r.isNew ? '<em class="st5-new">NEW</em>' : ''}</div><small>${r.line}</small></div>${c}</div>`;
   },

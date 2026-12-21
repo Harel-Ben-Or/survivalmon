@@ -4,11 +4,11 @@ A free pixel-art monster-taming survival roguelite and creature collector. Catch
 **442 survivalmons**, grow a town and survive the night. It runs in your browser, on a phone or a computer: no
 download, no ads, no purchases.
 
-**Play: https://harel-ben-or.github.io/survivalmon/**
+**Play: https://harel-ben-or.github.io/survivalmon/** · [About the game, with questions and answers](https://harel-ben-or.github.io/survivalmon/about.html) · [Trailer](https://youtu.be/D6wLUBbG_c4)
 
 ![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
 
-**What's in the game now** (version 1.66, December 2026):
+**What's in the game now** (version 1.73, December 2026):
 
 - **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
   and 3), and 18 Legendary forms.
@@ -17,6 +17,7 @@ download, no ads, no purchases.
   breed: three more lines, up to Leviathunder, Galaxadrake and Quetzalord.
 - **8 lands**: Leafy Meadow, Lakelands, Seashell Shore, Stony Quarry, Ember Fields, Windy Highlands, Blossom Glades
   and Twilight Hollow. Two basic mons and three monsters call each one home.
+- **Treasure chests** in 5 tiers that you open after a run, and 27 artifacts that change how your runs work.
 - **5 heroes**, 40 gear sets, and four gates out of town with 4 levels each.
 - **Tower Defense**, where your survivalmons are the towers, and **Infiniwild**, an endless night past the last gate.
 - **Google Play**: planned for around New Year 2027.

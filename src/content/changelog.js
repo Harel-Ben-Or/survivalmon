@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.73', date: '21 Dec 2026',
+    notes: [
+      'Survivalmon has an About page now: what the game is, and answers to common questions. Know someone who might like it? Send them there. You can find it in ⚙️ Settings, under Help and more',
+    ],
+  },
+  {
     v: '1.72', date: '21 Dec 2026',
     notes: [
       { h: '🎁 Treasure chests', t: "Runs now fill up with treasure chests, and you open them when the run is over. Elites and wild survivalmons sometimes leave one, and the Night Lord always does. There are five tiers, from Wood to Mythic, and every land has its own chests. You keep them all, even if you fall." },
