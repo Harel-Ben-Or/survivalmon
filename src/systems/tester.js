@@ -19,6 +19,8 @@ import { FOE_IDS, RARE_FOES } from '../content/bestiary.js';
 import { LEGENDS, LEGEND_BASE } from '../content/legendary.js';
 import { CARD_MONS } from '../content/cards.js';
 import { ALL_CARDS } from './cardpacks.js';
+import { ARTS } from '../content/chests.js';
+import { Chests } from './chests.js';
 
 const FLAG = 'survivelmon.makeTester'; // the id of a test player whose save is still to be filled
 export const TESTER_ON = !/\.github\.io$/i.test(location.hostname);
@@ -52,7 +54,7 @@ export const Tester = {
     D.gateWon = Object.fromEntries(GATE_SIDES.map((s) => [s, GATE_LEVELS]));
     D.gates = GATE_SIDES.length * GATE_LEVELS;
     D.allGates = true; D.starseeds = 300;
-    for (const id of ['clinic', 'hall', 'merchant', 'shrine', 'survilection', 'watchtower', 'workshop']) D.unlocked[id] = true; // (the portal opens in the ending)
+    for (const id of ['clinic', 'hall', 'merchant', 'shrine', 'survilection', 'vault', 'watchtower', 'workshop']) D.unlocked[id] = true; // (the portal opens in the ending)
     for (const id of Object.keys(BUILDINGS)) D.buildings[id] = 5;
     for (const h of HEROES) D.heroes[h.id] = true;
     // the Training Hall half way (runs of about 2 minutes)
@@ -65,6 +67,9 @@ export const Tester = {
       D.gear[h] = Object.fromEntries(SLOTS.map((s) => [s, { own: Object.fromEntries(sets.map((x) => [x, true])), on: sets[0], lv: Object.fromEntries(sets.map((x) => [x, 10])) }]));
     }
     D.gearV = 2;
+    // (1.72) every artifact, at levels 1 to 5, three of them equipped; and ten chests waiting in the Vault
+    D.art = { own: Object.fromEntries(ARTS.map((a, i) => [a.id, 1 + (i % 5)])), on: ['tooth', 'moon', 'star'] };
+    Chests.keep([[0, null], [0, 'grass'], [1, 'fairy'], [1, 'water'], [2, 'rock'], [2, 'fire'], [2, null], [3, 'storm'], [3, 'shore'], [4, null]].map(([t, land]) => ({ t, land, from: 'lord' })), { g: 8, c: 40, m: 4, h: 'rowan' });
     for (const it of ITEMS) Meta.addItem(it.id, 1, 5, false);
 
     // every survivalmon at Lv 50 (one save at the end, not one for each)

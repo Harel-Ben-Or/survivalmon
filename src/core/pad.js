@@ -9,7 +9,7 @@ import { isComputer } from './bigscreen.js';
 const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, SELECT = 8, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
 const DEAD = 0.22, KEYS = { E: 'A', Enter: 'A', Esc: 'B', Q: 'Y', SPACE: 'B', Space: 'B' };
 const CAN = 'button, a[href], input, select, textarea, label, [role="button"], [role="tab"], [data-mact], [data-act], [data-talk], [data-guide], [data-use], .card, .clickable';
-const LAYERS = ['.scene-layer', '.story', '#guide', '#modal:not(.hidden)', '#title:not(.hidden)', '#select:not(.hidden)', '#hud:not(.hidden)'];
+const LAYERS = ['.scene-layer', '.story', '#guide', '.op', '.ch-room', '#modal:not(.hidden)', '#title:not(.hidden)', '#select:not(.hidden)', '#hud:not(.hidden)'];
 const tap = (code) => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code, key: code.replace('Key', ''), bubbles: true, cancelable: true })); };
 
 export class Pad {

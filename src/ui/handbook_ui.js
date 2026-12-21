@@ -23,10 +23,11 @@ function fmt(s) {
 }
 // the same line as plain words, for search
 const plain = (s) => String(s).replace(/\*\*/g, '').replace(/\{[im]:[\w-]+\}/g, '').replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => txt || chapters().find((c) => c.id === id)?.name || id);
-const blockText = (b) => (typeof b === 'string' ? plain(b) : b.ul ? b.ul.map(plain).join(' ') : b.tbl ? b.tbl.map((r) => r.map(plain).join(', ')).join('. ') : b.note ? plain(b.note) : '');
+const blockText = (b) => (typeof b === 'function' ? blockText(b()) : typeof b === 'string' ? plain(b) : b.ul ? b.ul.map(plain).join(' ') : b.tbl ? b.tbl.map((r) => r.map(plain).join(', ')).join('. ') : b.note ? plain(b.note) : '');
 
 // one block of a section: a paragraph, a list, a table (first row is the header) or a note
 function block(b) {
+  if (typeof b === 'function') return block(b()); // (1.72) one that depends on the save
   if (typeof b === 'string') return `<p>${fmt(b)}</p>`;
   if (b.ul) return `<ul>${b.ul.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>`;
   if (b.tbl) {

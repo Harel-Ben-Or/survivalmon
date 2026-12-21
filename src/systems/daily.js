@@ -18,6 +18,8 @@ import { PACKS, SERIES, giftPack, packOwnedCount } from './cardpacks.js';
 import { dayKey } from '../content/shop.js';
 import { Profiles } from './profiles.js';
 import { Analytics } from './analytics.js';
+import { Artifacts } from './artifacts.js';
+import { ART } from '../content/chests.js';
 
 // ---------------------------------------------------------------- what the save counts
 const how = (k) => Object.values(Box.data.dex || {}).reduce((s, r) => s + (r.how?.[k] || 0), 0);
@@ -63,7 +65,8 @@ const can = {
 const L = (n) => Array(n).fill('l');
 // The login calendar: day 1 ... 28, then round again
 export const LOGIN = [
-  { shards: 100 }, { packs: { basic: 3 } }, { shards: 150 }, { evo: 2, egg: 1 }, { shards: 200 }, { packs: { premium: 2 } },
+  { shards: 100 }, { packs: { basic: 3 }, art: 'sprout' }, // (1.72) day 2: your first artifact (once; who was past it already gets it with the next claim)
+  { shards: 150 }, { evo: 2, egg: 1 }, { shards: 200 }, { packs: { premium: 2 } },
   { gear: ['l'], shards: 300 }, // day 7
   { shards: 150 }, { packs: { basic: 3 } }, { shards: 200 }, { seeds: 20 }, { shards: 250 }, { packs: { premium: 3 } },
   { gear: L(2), shards: 500 }, // day 14
@@ -72,6 +75,7 @@ export const LOGIN = [
   { shards: 250 }, { packs: { basic: 5 } }, { shards: 300 }, { seeds: 30 }, { shards: 400 }, { packs: { premium: 5 } },
   { gear: ['M'], shards: 1500 }, // day 28
 ];
+const GIFT_ART = 'sprout';
 export const BIG_DAYS = [7, 14, 21, 28];
 
 // Missions: a pool each; a day's 3 (a week's 5) are picked from the ones you can do, the same for everyone
@@ -83,7 +87,7 @@ export const DAILY = [
   { id: 'd_boss', text: 'Defeat 3 bosses', c: 'bosses', need: 3 },
   { id: 'd_elite', text: 'Defeat 10 elites', c: 'elites', need: 10 },
   { id: 'd_catch', text: 'Catch a wild survivalmon', c: 'catch', need: 1 },
-  { id: 'd_chests', text: 'Open 6 chests in runs', c: 'chests', need: 6 },
+  { id: 'd_chests', text: 'Open 4 treasure chests', c: 'chests', need: 4 },
   { id: 'd_play', text: 'Play for 20 minutes', c: 'play', need: 1200, unit: 'play' },
   { id: 'd_train', text: 'Buy 3 Training Hall levels', c: 'train', need: 3 },
   { id: 'd_gear', text: 'Level up gear 3 times', c: 'gearUp', need: 3, ok: can.workshop },
@@ -97,7 +101,7 @@ export const WEEKLY = [
   { id: 'w_kills', text: 'Defeat 15,000 monsters', c: 'kills', need: 15000 },
   { id: 'w_boss', text: 'Defeat 25 bosses', c: 'bosses', need: 25 },
   { id: 'w_catch', text: 'Catch 8 wild survivalmons', c: 'catch', need: 8 },
-  { id: 'w_chests', text: 'Open 50 chests in runs', c: 'chests', need: 50 },
+  { id: 'w_chests', text: 'Open 25 treasure chests', c: 'chests', need: 25 },
   { id: 'w_play', text: 'Play for 3 hours', c: 'play', need: 3 * 3600, unit: 'play' },
   { id: 'w_gear', text: 'Level up gear 25 times', c: 'gearUp', need: 25, ok: can.workshop },
   { id: 'w_hatch', text: 'Hatch 5 eggs', c: 'hatch', need: 5, ok: can.hatched },
@@ -158,10 +162,15 @@ export const Daily = {
   // the calendar day (1-28) to claim next (or, once claimed today, the one claimed)
   loginDay() { const n = this.login.n - (this.loginReady() ? 0 : 1); return (Math.max(0, n) % LOGIN.length) + 1; },
   loginRound() { return Math.floor(Math.max(0, this.login.n - (this.loginReady() ? 0 : 1)) / LOGIN.length) + 1; },
+  // a day's prize as it would be paid now: the gift artifact goes to everyone from their second claim on, once
+  loginPrize(day) {
+    const { art, ...r } = LOGIN[day - 1], own = Artifacts.lv(GIFT_ART) > 0, next = day === (this.login.n % LOGIN.length) + 1;
+    return !own && (next ? this.login.n >= 1 : art) ? { ...r, art: GIFT_ART } : r;
+  },
   claimLogin() {
     if (!this.loginReady()) return null;
     const day = (this.login.n % LOGIN.length) + 1;
-    const got = this.pay(LOGIN[day - 1]);
+    const got = this.pay(this.loginPrize(day));
     this.login.n++; this.login.last = dayKey();
     Meta.save();
     Analytics.track('login_claim', { day, total: this.login.n });
@@ -264,6 +273,11 @@ export const Daily = {
       for (let i = 0; i < n; i++) { const cards = giftPack(kind); if (cards) list.push(cards); }
       if (list.length) { packs = [kind, list]; got.push({ pack: kind, n: String(list.length), text: `${PACKS[kind].name}${list.length > 1 ? 's' : ''}` }); }
     }
+    if (r.art) { // (1.72) an artifact, equipped right away when there's a free slot
+      const a = Artifacts.gain(r.art), slot = a.res === 'new' ? Artifacts.freeSlot() : -1;
+      if (slot >= 0) Artifacts.equip(r.art, slot);
+      got.push({ art: r.art, text: a.res === 'new' ? `${ART[r.art].name}, your ${Artifacts.count === 1 ? 'first ' : ''}artifact` : `${ART[r.art].name}, Lv ${a.lv}` });
+    }
     Meta.save(); Box.save();
     return { got, packs };
   },
@@ -283,6 +297,7 @@ export const Daily = {
     for (const [kind, n] of Object.entries(r.packs || {})) out.push({ pack: kind, n: String(n), name: `${PACKS[kind].name}${n > 1 ? 's' : ''}` });
     const tiers = this.gearTiers(r);
     for (const t of ['m', 'l', 'e']) { const n = tiers.filter((x) => x === t).length; if (n) out.push({ gear: t, n: String(n), name: `${GEAR_TIERS[t].name} gear` }); }
+    if (r.art) out.push({ art: r.art, n: '', name: ART[r.art].name });
     return out;
   },
   // a gear picture for a tier: a piece of the hero you play from that tier's first set

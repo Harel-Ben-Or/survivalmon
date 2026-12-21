@@ -6,6 +6,8 @@
 // [[gates|the gates]] a link to another chapter.
 
 import { LEGENDS, LEGEND_IDS } from './legendary.js';
+import { CHESTS as TCHESTS, SHOP_CHESTS, ROLL, DROP, LANDS, ARTS, artText } from './chests.js';
+import { Artifacts } from '../systems/artifacts.js';
 import { Box } from '../systems/collection.js';
 import { isComputer } from '../core/bigscreen.js';
 
@@ -55,8 +57,8 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
   ] },
   { h: 'Bosses and the Night Lord', body: [
     { tbl: [['Time', 'Boss'], ['2:00', 'The Ink King'], ['4:00', 'The Blighted Elder'], ['6:00', 'The Star Colossus'], ['7:30', 'The **Night Lord**']] },
-    'Every boss drops a **gear piece**, a gold chest, coins, berries and materials, often an egg (35%), and an evolution stone 40% of the time at North Gate Lv 1, more past each gate (always from South Gate Lv 2 on). The three bosses before the Night Lord also give a **skill pick**: one survivalmon skill goes up a grade for the rest of the run.',
-    '**Elite** monsters (bigger and tougher) come every 20 seconds. They drop a chest and berries, and sometimes gear.',
+    'Every boss drops coins, berries and materials, often an egg (35%), and an evolution stone 40% of the time at North Gate Lv 1, more past each gate (always from South Gate Lv 2 on). After each of the three bosses before the Night Lord you pick **one of three cards**: a new treasure chest, an upgrade for one you have, or a skill up (see [[chests]]). The Night Lord always leaves a Gold or a Star chest.',
+    '**Elite** monsters (bigger and tougher) come every 20 seconds. They drop coins, berries and materials, and sometimes a treasure chest.',
     'Big groups come at set times, sometimes in a ring around you. A ring always leaves a gap to run through.',
   ] },
   { h: 'Winning a run', body: [
@@ -65,15 +67,15 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
   ] },
   { h: 'How a run ends, and what you keep', body: [
     'A run ends when you beat the Night Lord, when your health runs out, or when you tap **End run** in the pause menu (tap it twice).',
-    '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit Drops, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Gear, coins, stones, shards, eggs and berries still on the ground are picked up for you, and treasure chests left on the ground are opened for you.',
-    '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill picks. Only a **won** run opens a new gate level.',
+    '**You keep everything you found, however the run ends, even if you fell:** coins, Spirit Drops, Skyfall Shards, materials, gear, eggs, evolution stones and every survivalmon you freed. Everything still on the ground is picked up for you, treasure chests too. You open your chests right after the run (see [[chests]]).',
+    '**What every run starts over:** your hero\'s level and cards, your weapon\'s level and evolves, and skill ups. Only a **won** run opens a new gate level.',
     'At the end your survivalmons share the EXP they earned (see [[levels|Levels and EXP]]). If you close the game in the middle of a run, it waits for you: continue it or end it the next time you play (see Leaving in the middle of a run).',
-    '**The run summary** shows each currency and material as what you have now, with what this run added in green: **1.09M (+1.07M)**. Down the left are the run\'s numbers (bosses, elites, damage, coins a minute, chests...). On the right is every gear piece you got (**New**, a blueprint **BP**, a star **★** or turned into materials), the stones, eggs and survivalmons you found, and what each of your team did: damage with its share, damage taken and healing. The pause menu\'s **This run** tab shows the same while the run goes on.',
+    '**The run summary** shows each currency and material as what you have now, with what this run added in green: **1.09M (+1.07M)**. Down the left are the run\'s numbers (bosses, elites, damage, coins a minute, chests...). On the right is what was in your chests: every gear piece (**New**, a blueprint **BP**, a star **★** or turned into materials), the stones, eggs and survivalmons you found, and what each of your team did: damage with its share, damage taken and healing. The pause menu\'s **This run** tab shows the same while the run goes on.',
   ] },
   { h: 'Houses and buildings', body: [
     'Walk to a door in the wild and use ! (or E) to step inside. **Inside, the clock stops and nothing can hurt you.** Search shelves, crates, barrels, pots, cupboards and chests for coins, berries, materials, hearts and EXP.',
     { ul: [
-      '**Chests** come in wood, silver and gold. Better chests hold more, and can hold gear, evolution stones and eggs.',
+      '**The chests inside buildings** open on the spot. They come in wood, silver and gold. Better ones hold more, and can hold gear, evolution stones and eggs.',
       'Only chests and altars inside buildings give the **Move speed, Pickup range and EXP gain** cards.',
       'Shrines have **altars**: gear, a stone or an egg. Every land has its own shrines, and the Blossom Glades the most.',
       'Now and then a building has a trapdoor to a basement full of gold and a gold chest.',
@@ -153,7 +155,7 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
       'The color shows how rare a card is: cream is **Common**, blue is **Rare** (1.4× as strong) and purple is **Epic** (1.8×). Luck makes Rare and Epic come more often.',
       'About 1 level-up in 3 has a gold **weapon card** (see [[weapons]]).',
       'The strip on top of a card says who it is for: your hero, your team, one survivalmon or your weapon. The change shows as an arrow, like Attack 175% → 181%.',
-      '**Reroll** swaps the cards for new ones, free: 3 times a run for hero cards (level-ups and chests) and 3 times for team cards (the berry bar and a boss\'s skill up). Then no more. Lucky Draw in a skill tree adds hero card rerolls.',
+      '**Reroll** swaps the cards for new ones, free: 3 times a run for hero cards (level-ups and chests) and 3 times for team cards (the berry bar and a boss\'s Skill up). Then no more. Lucky Draw in a skill tree adds hero card rerolls.',
     ] },
     '**Move speed, Pickup range and EXP gain** cards only come from chests and altars inside buildings.',
     'Some cards stop coming once your hero has enough of that stat, counting the Training Hall, gear and cards together: **Attack speed** at +45% (Training Hall Attack speed Lv 15 is already there), **Crit chance** at 40%, **Armor** at 16 (Training Hall Armor Lv 8), **Move speed** at +70% and **Extra projectiles** at 2.',
@@ -272,7 +274,7 @@ const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's 
       ['Sharp Claws', '6% → 22% chance of a critical hit'],
       ['Gem Nose', '5% → 18% more coins and materials'],
       ['Lucky Star', 'Wild survivalmons appear 6% → 22% more often']] },
-    '**Raising a grade:** a boss\'s skill pick (for that run only), 3 stars (its own attack, for good), evolving (its own attack, for good), and a small chance while training at the Ranch (for good). Breeding passes grades on (see [[breeding]]).',
+    '**Raising a grade:** the Skill up card after a boss (for that run only), 3 stars (its own attack, for good), evolving (its own attack, for good), and a small chance while training at the Ranch (for good). Breeding passes grades on (see [[breeding]]).',
   ] },
   { h: 'Types', body: [
     'There are 16 types: Fire, Water, Grass, Storm, Rock, Fairy, Shadow, Ice, Toxic, Metal, Light, Dragon, Mind, Cosmic, Sand and Bug. A survivalmon\'s type says which evolution stone it needs (see [[evolving]]). Fairy-type attacks hurt night creatures more.',
@@ -331,7 +333,7 @@ const LEVELS = { id: 'levels', name: 'Levels and EXP', icon: 'up_exp', where: 'Y
 
 const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Granny Wren's **Hatchery**. Open after your first run.", sections: [
   { h: 'Eggs hatch at once', body: [
-    'Every egg you get **hatches the moment you get it**: from a boss, a chest, an altar, a house, a goal, a mission, a daily gift, Tower Defense or the Merchant. The new survivalmon joins your team if there is room, or waits at the Ranch.',
+    'Every egg you get **hatches the moment you get it**: from a boss, a treasure chest, an altar, a house, a goal, a mission, a daily gift, Tower Defense or the Merchant. The new survivalmon joins your team if there is room, or waits at the Ranch.',
     'In a run it shows up like a catch, and the run summary lists it under **Hatched**.',
   ] },
   { h: 'Nests are for bred eggs', body: [
@@ -342,7 +344,7 @@ const EGGS = { id: 'eggs', name: 'Eggs and hatching', icon: 'egg', where: "Grann
   ] },
   { h: 'Where eggs come from', body: [
     { ul: [
-      'Bosses (35%), gold and silver chests, altars, and searching houses.',
+      'Bosses (35%), treasure chests, altars, and searching houses.',
       'Goals, Tower Defense, and Moss\'s starter bundle.',
       'The Merchant\'s Eggs, for Skyfall Shards (below).',
       'Breeding two basic mons (see [[breeding]]): the only eggs that take a nest.',
@@ -404,7 +406,7 @@ const EVOLVING = { id: 'evolving', name: 'Evolving', icon: 'stone_fire', where: 
   ] },
   { h: 'Evolution stones', body: [
     { tbl: [['Stone', 'Type', 'Stone', 'Type'], ['Ember Stone', 'Fire', 'Dusk Stone', 'Shadow'], ['Tide Stone', 'Water', 'Frost Stone', 'Ice'], ['Leaf Stone', 'Grass', 'Venom Stone', 'Toxic'], ['Thunder Stone', 'Storm', 'Steel Stone', 'Metal'], ['Earth Stone', 'Rock', 'Sun Stone', 'Light'], ['Moon Stone', 'Fairy', 'Dragon Stone', 'Dragon'], ['Dream Stone', 'Mind', 'Comet Stone', 'Cosmic'], ['Dune Stone', 'Sand', 'Beetle Stone', 'Bug']] },
-    'Stones drop from **bosses** (40% at North Gate Lv 1, more past each gate, always from South Gate Lv 2 on), gold and silver chests, altars, elites and freed wild survivalmons, and come from goals and Tower Defense wins. Harder gates drop them more often. Most stones that drop are ones your team needs. They wait at your Ranch.',
+    'Stones drop from **bosses** (40% at North Gate Lv 1, more past each gate, always from South Gate Lv 2 on), treasure chests, altars, elites and freed wild survivalmons, and come from goals and Tower Defense wins. Harder gates drop them more often. Most stones that drop are ones your team needs. They wait at your Ranch.',
   ] },
   { h: 'Evolve now or later', body: [
     'When a run ends, you are asked **once** in town about each survivalmon that can evolve. Tap **Not now** and it stays as it is for good, so you can raise it to Lv 70 in this form. You can evolve it any time later from its page at the Ranch, or from the pause menu in a run.',
@@ -439,12 +441,13 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
       ['Ranch', 'Dell', 'Your survivalmons, training, stars, Starseeds', 'After your first run'],
       ['Hatchery', 'Granny Wren', 'Eggs and breeding ([[eggs]])', 'After your first run'],
       ['Clinic', 'Doc Poppy', 'Healing survivalmons (a new player\'s first heal is free)', 'After your first run'],
-      ['Merchant', 'Mags', 'Card packs, gear, goods, eggs and materials ([[bag]])', 'After your first run'],
+      ['Merchant', 'Mags', 'Card packs, treasure chests, gear, goods, eggs and materials ([[bag]])', 'After your first run'],
       ['Workshop', 'Tamsin', 'Gear and tools ([[gear]])', 'After your first run'],
       ['Spirit Shrine', 'Keeper Sol', 'Upgrades for every survivalmon ([[shrine]])', 'After your first run'],
       ['Survilection', 'Quill', 'Every survivalmon and monster, achievements, cards ([[survilection]])', 'After your first wild catch'],
       ['Hall of Fame', 'Champion Brann', 'Rankings of every player ([[hall]])', 'After your first run'],
       ['Watchtower', 'Old Marlo', 'Tower Defense ([[td]])', 'When you have had 5 different basic mons'],
+      ['Treasure Vault', 'Nobody', 'Your artifacts, and chests you left for later ([[chests]])', 'With your first artifact, or when you leave a chest for later'],
       ['Starfall Tower', 'Keeper Vesper', 'A piece of the star fell on it. Its portal goes to [[infini|Infiniwild]], from the Depth you pick', 'Sealed until you win every gate at Lv 4']] },
     'An arrow over a door points to the next place worth a visit. When you are new, Moss shows you **one more place each time you come home**, as soon as you can use it.',
   ] },
@@ -526,7 +529,7 @@ const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 
     { tbl: [['', 'Comes from', 'Spent on'],
       ['{i:coin} **Coins**', 'Monsters (more from elites and bosses), chests, coin piles, freeing wild survivalmons, goals, Tower Defense', 'Training Hall, building upgrades, the Merchant, the Clinic, gear levels and tools, Hearthvale card packs'],
       ['{i:spirit} **Spirit Drops**', 'Monsters your survivalmons defeat (not your hero\'s), freeing (10), hatching (10), evolving (25), each medal (25), goals, Tower Defense', 'Spirit Shrine upgrades and research'],
-      ['{i:shard} **Skyfall Shards**', 'Achievements, bosses at gates Lv 2 and up, your first Tower Defense win, update gifts', 'The Merchant\'s gear, eggs and materials, finishing builds and research, Premium card packs'],
+      ['{i:shard} **Skyfall Shards**', 'Achievements, bosses at gates Lv 2 and up, treasure chests, your first Tower Defense win, update gifts', 'The Merchant\'s gear, eggs, materials and treasure chests, finishing builds and research, Premium card packs'],
       ['**Coins of a kind**', 'Freeing spare survivalmons', 'Stars and Basic mon upgrades ([[stars]])'],
       ['{i:starseed} **Starseeds**', 'Bosses in Infiniwild', 'Levels 71 to 100 ([[levels]])'],
       ['{i:mat_wood} {i:mat_stone} {i:mat_clay} {i:mat_iron} **Materials**', 'Gathering in runs, bosses, elites, chests, goals, Tower Defense, the Merchant (for shards)', 'Buildings, tools, gear levels, some goods'],
@@ -583,7 +586,7 @@ const GATES = { id: 'gates', name: 'Gates and difficulty', icon: 'up_damage', wh
 
 const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' stall, the **Merchant**. Open after your first run. Card packs and goods you own are in **📋 Menu → 👤 Player** at the top right in town.", sections: [
   { h: 'The Merchant', body: [
-    'Pick **Packs**, **Gear**, **Goods**, **Eggs** or **Materials** at the left. Tap an offer to see it on the right, choose how many with **− and +** (hold one to count fast), then **Buy**. What you bought drops into **You have**, and the counter goes back to 0.',
+    'Pick **Packs**, **Chests**, **Gear**, **Goods**, **Eggs** or **Materials** at the left. Tap an offer to see it on the right, choose how many with **− and +** (hold one to count fast), then **Buy**. What you bought drops into **You have**, and the counter goes back to 0.',
     'The colour says what it costs: a **gold** button costs coins, a **purple** one Skyfall Shards, and a **green** one is free.',
     '**Stall Lv** at the top shows the Merchant\'s level: tap it to upgrade the stall.',
   ] },
@@ -673,7 +676,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
     'A piece gives more when its level is higher, when it has stars, and when its tier is higher.',
   ] },
   { h: 'Tiers and sets', body: [
-    { tbl: [['Tier', 'Strength', 'On the ground'], ['Regular', '×1', 'a pale blue beam'], ['Epic', '×1.25', 'a purple beam'], ['Legendary', '×1.5', 'a gold beam'], ['Mythic', '×1.8', 'a red beam']] },
+    { tbl: [['Tier', 'Strength', 'Color'], ['Regular', '×1', 'pale blue'], ['Epic', '×1.25', 'purple'], ['Legendary', '×1.5', 'gold'], ['Mythic', '×1.8', 'red']] },
     'Every hero has **8 sets** of 6 pieces: 3 Regular, 2 Epic, 1 Legendary and 2 Mythic.',
     { tbl: [['Hero', 'Regular', 'Epic', 'Legendary', 'Mythic'],
       ['You (bow)', 'Ranger, Gale, Prospector', 'Hawkeye, Nightstalker', 'Skyfall', 'Comet, Eclipse'],
@@ -684,15 +687,14 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
   ] },
   { h: 'Where gear comes from', body: [
     { ul: [
-      'Every **boss** drops a piece.',
-      'Elite monsters sometimes do (8%), and so does a wild survivalmon you free (12%).',
-      'Chests and altars in the wild: gold chests most often, then silver, then plain ones. Luck helps.',
+      '**Treasure chests**, opened after a run: this is where almost all gear comes from. A better chest holds more pieces (see [[chests]]).',
+      'The chests and altars inside buildings, now and then. Luck helps.',
       '**7 in 10** pieces are for the hero you play, and 3 in 10 for one of your other heroes. Until a friend joins you, every piece is for the hero you play.',
       'The **Merchant\'s Gear** sells gear for any of your heroes: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, the day\'s Legendary piece for 800, and whole sets (all 6 pieces) for 300, 1,000 or 5,000.',
     ] },
-    '**Epic:** none at North Gate Lv 1, 8% of drops at East Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
-    '**Legendary:** a Night Lord can leave one from the South Gate Lv 1 (10%), and from the **North Gate Lv 2** on he always does. From North Gate Lv 2 the other bosses have a 3% chance too. It is always a piece for the hero you play.',
-    '**Mythic:** Night Lords in [[infini|Infiniwild]] leave Mythic pieces from Depth 4 on: 2% at Depth 4, 3% more every Depth, up to 12% from Depth 8, and one piece a run at most. The login calendar and big gifts give some too (see [[rewards]]), and 10 Legendary [[cards|card stamps]] buy one.',
+    '**Epic:** none at North Gate Lv 1, 8% of pieces at East Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
+    '**Legendary:** the Night Lord\'s chest can hold one from the South Gate Lv 1 (10%), and from the **North Gate Lv 2** on it always does. Other chests from the South Gate Lv 1 on have a small chance too: 1% for each piece in a Silver chest, 3% in a Gold one and 8% in a Star one. It is always a piece for the hero you play.',
+    '**Mythic:** in the Mythic chests that Night Lords leave in [[infini|Infiniwild]], from Depth 4 on. It is a piece in 2% of runs won at Depth 4, 3% more every Depth, up to 12% from Depth 8. The login calendar and big gifts give some too (see [[rewards]]), and 10 Legendary [[cards|card stamps]] buy one.',
   ] },
   { h: 'Levels', body: [
     'Tap a piece at the Workshop, then tap its price on the right to level it up (with **×5** or **×10** at the top it levels that many at once). A level belongs to the piece, so it keeps it when you swap pieces.',
@@ -748,7 +750,7 @@ const INFINI = { id: 'infini', name: 'Infiniwild', icon: 'starseed', where: 'The
     'A won Depth 1 pays 9 Starseeds, Depth 5 pays 23, Depth 10 pays 42.',
   ] },
   { h: 'Other rewards', body: [
-    { ul: ['45% of gear drops are Epic. Every Night Lord leaves a Legendary piece.', 'From **Depth 4**, the Night Lord can leave **Mythic** gear, one piece a run at most (see [[gear]]).', 'Skyfall Shards, and the achievement Into the Scar for Depth 1, 3, 5 and 8.'] },
+    { ul: ['45% of the gear in chests is Epic. Every Night Lord\'s chest holds a Legendary piece.', 'From **Depth 4**, the Night Lord can leave a **Mythic chest**, and it can hold **Mythic** gear (see [[chests]]).', 'Skyfall Shards, and the achievement Into the Scar for Depth 1, 3, 5 and 8.'] },
     'Your record is the deepest Depth you have won. It is on the Hall of Fame\'s Best Depth board.',
   ] },
 ] };
@@ -792,6 +794,41 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
 ] };
 
 // (1.30) the Rewards window (systems/daily.js)
+// (1.72) treasure chests and artifacts: the numbers come from content/chests.js
+const T4 = TCHESTS.slice(0, 4);
+const CHESTS_CH = { id: 'chests', name: 'Treasure chests and artifacts', icon: 'chest_pick', where: 'You find chests in runs and open them right after. The **Treasure Vault** in town, between the Hatchery and the Ranch, keeps your artifacts and the chests you left for later.', sections: [
+  { h: 'Finding chests', body: [
+    'You carry your chests with you: the counter at the top right shows how many. **You keep them all, even if you fall**, and open them when the run is over.',
+    { ul: [
+      'Every run starts with one Wood chest.',
+      `An elite leaves a chest ${DROP.elite}% of the time, and a wild survivalmon you free ${DROP.wild}% of the time. Most are Wood, some Silver, a few Gold.`,
+      'After each of the first three bosses, the **Roll** card gives one.',
+      `The **Night Lord** always leaves a Gold chest, or a Star chest ${DROP.lord[3]}% of the time.`,
+      `The **Merchant** sells them for {i:shard} Skyfall Shards: ${Object.entries(SHOP_CHESTS).map(([t, n]) => `${TCHESTS[t].name} for ${n.toLocaleString('en-US')}`).join(', ')}. They all come from one land, another one every day, and they hold what your hardest gate would give.`,
+    ] },
+    'A chest that falls in the wild looks like the land it fell in. Its eggs and materials come from there, and it can hold an artifact that no other chest has.',
+  ] },
+  { h: 'After a boss: pick one of three', body: [
+    '**Roll:** a new chest. Later bosses roll better ones:',
+    { tbl: [['Boss', ...T4.map((c) => c.name)], ...ROLL.map((r, i) => [['2:00', '4:00', '6:00'][i], ...r.map((p) => `${p}%`)])] },
+    '**Upgrade:** works on your best chest that isn\'t a Star chest yet. It goes up one tier 40% of the time, two tiers 10% and three tiers 2%. If it fails, the chest stays as it is, and your next upgrade is 15% more likely to work.',
+    '**Skill up:** one skill of a survivalmon goes up a grade for the rest of the run.',
+  ] },
+  { h: 'What chests hold', body: [
+    { tbl: [['Chest', 'Prizes', 'Gear', 'Legendary gear', 'An artifact'], ...TCHESTS.map((c) => [c.name, String(c.prizes), c.gear < 1 ? `1, ${c.gear * 100}% of the time` : String(c.gear), c.id === 'mythic' ? '1 for sure, or Mythic' : c.leg ? `${c.leg}% a piece` : 'Never', c.art ? `${c.art}%` : 'Never'])] },
+    'The other prizes are coins, materials, evolution stones, eggs, Skyfall Shards and card packs. Coins, materials and gear get better with every gate. A Star chest always holds an Epic piece or better.',
+    'Legendary gear starts at the South Gate Lv 1. From the North Gate Lv 2 on, the Night Lord\'s chest always holds a Legendary piece.',
+    '**Mythic chests** only come from Night Lords in [[infini|Infiniwild]], from Depth 4 on: 5% of the time there, and more every Depth, up to 30%.',
+  ] },
+  { h: 'Artifacts', body: [
+    'An artifact changes how your runs work, with any hero and any team. Equip it in a slot next to **Go**. You can change them before every run, for free.',
+    { tbl: [['Slot', 'Opens'], ['First', 'With your first artifact. You get the Sprout Charm on your second day in Rewards'], ['Second', 'When you win the West Gate Lv 1'], ['Third', 'When you win the West Gate Lv 2']] },
+    'An artifact goes up a level only when you find the same one again, up to Lv 5. After that, another one turns into Skyfall Shards.',
+    `There are ${ARTS.length} artifacts. Each of the ${Object.keys(LANDS).length} lands has one that only its own chests hold.`,
+  ] },
+  { h: 'The artifacts you found', body: [() => { const own = ARTS.filter((a) => Artifacts.lv(a.id)); return own.length ? { tbl: [['Artifact', 'What it does'], ...own.map((a) => [`${a.name} (Lv ${Artifacts.lv(a.id)})`, artText(a.id, Artifacts.lv(a.id)).replace(/<\/?b>/g, '**')])] } : 'None yet. Chests that are Silver or better can hold one.'; }] },
+] };
+
 const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', where: '**📋 Menu** at the top right in town, then **🎁 Rewards**. The Menu shows how many prizes wait.', sections: [
   { h: 'One page for every prize', body: [
     'Rewards has six tabs on the left: **Login, Daily, Weekly, Big gifts, Goals** and **Offline**. A number on a tab shows how many prizes wait there.',
@@ -799,7 +836,7 @@ const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', wh
   ] },
   { h: 'Login calendar', body: [
     'Every day you open the game you can claim the next day of a **28-day calendar**. Missing a day loses nothing: the calendar waits for you, and after day 28 it starts again.',
-    'Most days give Skyfall Shards, card packs, evolution stones, eggs or Starseeds. The big days give gear for the hero you play:',
+    'Your second claim also gives the **Sprout Charm**, your first artifact (see [[chests]]). Most days give Skyfall Shards, card packs, evolution stones, eggs or Starseeds. The big days give gear for the hero you play:',
     { tbl: [['Day', 'Prize'], ['7', 'A Legendary piece + 300 {i:shard}'], ['14', '2 Legendary pieces + 500 {i:shard}'], ['21', 'A Legendary piece + 800 {i:shard}'], ['28', 'A **Mythic** piece + 1,500 {i:shard} (2 Legendary pieces until Infiniwild opens)']] },
     'A piece you already have becomes a blueprint of it, like a drop. Card packs from Rewards open right away.',
   ] },
@@ -807,7 +844,7 @@ const REWARDS = { id: 'rewards', name: 'Rewards and missions', icon: 'shard', wh
     { ul: [
       '**3 daily missions**, new at midnight: 30 {i:shard} each, and **100 {i:shard} + 2 Hearthvale Packs** for claiming all 3.',
       '**5 weekly missions**, new on Monday: 120 {i:shard} each, and **400 {i:shard} + a Legendary piece** for claiming all 5.',
-      'Missions are things like going on runs, defeating bosses and elites, catching, hatching, opening chests, levelling gear or playing for a while. Everything you do after they come counts.',
+      'Missions are things like going on runs, defeating bosses and elites, catching, hatching, opening treasure chests, levelling gear or playing for a while. Everything you do after they come counts.',
       'Missions only ask for what you can already do: no Tower Defense mission before the Watchtower opens.',
     ] },
   ] },
@@ -977,6 +1014,6 @@ const COMPUTER = { id: 'computer', name: 'On a computer', icon: 'mirror', where:
   ] },
 ] };
 
-const ALL = [START, COMPUTER, RUNS, HERO, WEAPONS, TREE, MONS, LEVELS, EGGS, BREEDING, EVOLVING, LEGENDARIES, STARS, TOWN, TRAINING, SHRINE, MONEY, REWARDS, STATS, GATES, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];
+const ALL = [START, COMPUTER, RUNS, HERO, WEAPONS, TREE, MONS, LEVELS, EGGS, BREEDING, EVOLVING, LEGENDARIES, STARS, TOWN, TRAINING, SHRINE, MONEY, REWARDS, STATS, GATES, CHESTS_CH, GEAR, BAG, SURVILECTION, CARDS, INFINI, TD, HALL, SETTINGS];
 // The chapters in the book now (a chapter's `when`: only then)
 export const chapters = () => ALL.filter((c) => !c.when || c.when());

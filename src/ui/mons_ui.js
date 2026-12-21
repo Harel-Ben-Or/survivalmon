@@ -29,6 +29,7 @@ import { eggURL } from '../gfx/eggs.js';
 import { cardsNew } from './cards_ui.js';
 import { xBtn } from './xbtn.js';
 import { Infini } from '../systems/infini.js';
+import { Artifacts } from '../systems/artifacts.js';
 import { spIcon } from './tree_ui.js';
 import { SKILL_ART, SKILL_COLS } from '../content/skill_art.js';
 import { attackInfoMon, attackGrades, gradeHTML, toHTML, powerInfoMon } from './attack_info.js';
@@ -518,9 +519,10 @@ export const MonsUI = {
       <div class="u5-wp">${W.html}</div>
       <div class="u5-l">Passives</div><div class="u5-ps" style="--n:${Math.max(5, passiveRows5(team))}">${passives5(team)}</div>
       <span class="u5-sp"></span>${inf ? `<div class="u5-dn">${this.depthNote()}</div>` : ''}
-      <button class="u5-b y u5-go" data-act="go">${sv5('play')}${inf ? `Depth ${depth}` : 'Go'}</button>`;
+      <div class="ch-go">${this.artSlots()}<button class="u5-b y u5-go" data-act="go">${sv5('play')}${inf ? `Depth ${depth}` : 'Go'}</button></div>`; // (1.72) the artifact slots (chest_ui.js)
     const knewTeam = Meta.tipSeen('b_team');
     this.page5('team', { title, mid, tools: Box.mons.length ? listTools('team') : '', grid, panel, drawer: lvDrawer('team', this.lvOpen === 'team') });
+    if (Artifacts.any) this.tip('artslot'); // (1.72)
     if (knewTeam) this.tip('pick140'); else Meta.markTip('pick140'); // (1.40) the new look, for players who knew the old one (1.42 fix: not for new players)
     this.reopen5();
   },

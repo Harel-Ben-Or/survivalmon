@@ -8,6 +8,20 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.72', date: '21 Dec 2026',
+    notes: [
+      { h: '🎁 Treasure chests', t: "Runs now fill up with treasure chests, and you open them when the run is over. Elites and wild survivalmons sometimes leave one, and the Night Lord always does. There are five tiers, from Wood to Mythic, and every land has its own chests. You keep them all, even if you fall." },
+      { h: '👑 Beat a boss, pick one of three', t: "Roll a new chest, upgrade your best one, or raise a skill for the rest of the run. An upgrade that fails never breaks the chest, and it makes the next one more likely to work." },
+      { h: '🔮 27 artifacts', t: "Chests that are Silver or better can hold an artifact. An artifact changes how your runs work: bosses that come in pairs, a chest that turns into a Mimic, a second moon after the Night Lord. Equip it next to Go. Your first one is a gift: it comes with your next daily reward." },
+      { h: '🏛️ The Treasure Vault', t: "A new building between the Hatchery and the Ranch. Your artifacts stand on its shelves, and chests you want to open later wait there." },
+      'The Merchant sells treasure chests too, for Skyfall Shards. They come from another land every day',
+      'Elites and bosses no longer drop gear on the ground: it is in the treasure chests now. Houses still hide some',
+      'The skill that went up after every boss is now one of the three cards',
+      'The Treasure Hunter set: every chest you find gives 10% more damage, up to 40%',
+      'Chest missions ask for fewer chests: 4 a day and 25 a week',
+    ],
+  },
+  {
     v: '1.71', date: '20 Dec 2026',
     notes: [
       { h: '🎬 Better animations', t: "We looked at every animation in the game and fixed more than 350 of them. Attacks look like attacks, and a survivalmon that faints really falls down." },

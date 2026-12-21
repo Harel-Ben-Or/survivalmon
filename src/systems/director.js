@@ -1,12 +1,13 @@
 // Decides what spawns, when and where over a run.
 import { WAVES, EVENTS, ENEMIES, TOUGH } from '../content/creatures.js';
-import { weightedChoice, rand, TAU, dist2 } from '../core/util.js';
+import { weightedChoice, choice, rand, TAU, dist2 } from '../core/util.js';
 import { Audio } from '../core/audio.js';
-import { SPECIES, LIVE_NEW } from '../content/species.js';
+import { SPECIES, LIVE_NEW, BASE_IDS } from '../content/species.js';
 import { ZONES, RARE_LAND } from '../world/world.js';
 import { LEGENDS, LEGEND, LEGEND_BASE } from '../content/legendary.js';
 import { Infini, seedDrop } from './infini.js';
 import { Meta } from './meta.js';
+import { artOn, artK } from './artifacts.js';
 
 // The longest run. Waves, bosses and monster scaling were written for a 25 minute run; PACE
 // plays them faster (Game.stage = time * PACE), so the longest run covers their first 20 minutes:
@@ -152,7 +153,7 @@ export class Director {
     this.nightSpawns(dt);
     this.eliteT -= dt;
     if (this.eliteT <= 0) {
-      this.eliteT = 20;
+      this.eliteT = artOn(g, 'lantern') ? 10 : 20; // (1.72) the Ink Lantern: twice as many
       const pool = Object.keys(w.pool);
       this.spawn(pool[(Math.random() * pool.length) | 0], { elite: true }); // 'native' resolves in spawn()
     }
@@ -168,6 +169,7 @@ export class Director {
           g.ui.tip('wild');
           Audio.play('combo');
           this.wildDue = false;
+          this.wildFriend();
         } else { this.catchT = 2; this.wildDue = true; } // no free spot right now: try again shortly
       }
     }
@@ -186,13 +188,20 @@ export class Director {
   trigger(ev) {
     const g = this.g, P = g.player;
     if (ev.type === 'boss' && this.finalBoss && ev.enemy !== 'night_lord') return; // the Night Lord is the run's last boss
-    if (ev.type === 'boss' && ev.enemy === 'night_lord' && g.enemies.some((e) => e.type === 'night_lord')) return; // only one at a time
+    if (ev.type === 'boss' && ev.enemy === 'night_lord' && !ev.solo && g.enemies.some((e) => e.type === 'night_lord')) return; // only one at a time (ev.solo: a run coming back, runsave.js)
     if (ev.type === 'boss') {
       const p = this.spawnPos(!!ENEMIES[ev.enemy].flying) || { x: P.x + 150, y: P.y };
       const boss = g.spawnEnemy(ev.enemy, p.x, p.y);
+      if (artOn(g, 'drum') && !ev.solo) { // (1.72) the War Drum: a second one comes along (Game.onBossDeath)
+        const two = g.spawnEnemy(ev.enemy, p.x + 34, p.y + 14);
+        two.drumK = artK(g, 'drum');
+        two.maxHp *= two.drumK; two.hp = two.maxHp;
+        boss.pair = two; two.pair = boss;
+      }
       g.bossBar(boss);
-      g.banner(`${ENEMIES[ev.enemy].name} appears!`, '#ff6a5a', true);
+      g.banner(`${ENEMIES[ev.enemy].name} appears!`, '#ff6a5a', true, boss.pair ? 'The War Drum called a second one' : '');
       Audio.play('boss');
+      g.fx?.boss?.(boss);
       g.ui.tip('boss');
       return boss;
     }
@@ -217,6 +226,14 @@ export class Director {
       }
     }
   }
+  // (1.72) the Siren Shell: some wild survivalmons bring a friend (any basic mon of this land, never a rare one)
+  wildFriend() {
+    const g = this.g;
+    if (!artOn(g, 'shell') || Math.random() >= artK(g, 'shell')) return;
+    let sp = wildMon(g.world.zoneAtPx(g.player.x, g.player.y));
+    if (SPECIES[sp].legend) sp = choice(BASE_IDS);
+    if (this.spawn('wild', { wild: sp, corrupted: true })) g.feed(`It brought a friend: ${SPECIES[sp].name}!`, '#c8a0ff');
+  }
   // A survivalmon the star turned strange comes for you (once your first egg has hatched): beat it to free it
   turned() {
     const g = this.g, base = this.spawnPos(false);
@@ -224,6 +241,7 @@ export class Director {
     const sp = wildMon(g.world.zoneAtPx(g.player.x, g.player.y), 0.6);
     g.spawnEnemy('wild', base.x, base.y, { wild: sp, corrupted: true });
     g.feed(...wildNews(sp, ' attacks'));
+    this.wildFriend();
     Audio.play('combo');
     g.ui.tip('wild');
   }

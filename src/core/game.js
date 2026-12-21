@@ -30,6 +30,10 @@ import { Director, RUN_LENGTH, PACE, wildMon, wildNews } from '../systems/direct
 import { rollContainer, levelUpOptions, applyLevelCard, rollStone } from '../systems/loot.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
+import { Chests } from '../systems/chests.js';
+import { Artifacts, artOn, artK } from '../systems/artifacts.js';
+import { SILVER } from '../content/chests.js';
+import { loadChestArt } from '../gfx/chestart.js';
 import { TownMode, drawPortalGlow } from '../world/town.js';
 import { SceneMode } from '../world/scene.js';
 import { StoryRoad } from '../world/story_road.js';
@@ -51,7 +55,7 @@ import { Shrine } from '../systems/shrine.js';
 import { Spirit } from '../systems/spirit.js';
 import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
 import { Infini, depthMult, INF_TIER } from '../systems/infini.js';
-import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, legendChance, bossLegendChance, mythicChance, MYTHIC_PER_RUN, pieceName, SALVAGE } from '../content/gear.js';
+import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, SHOP_CAP, itemName, parseKey } from '../content/shop.js';
 import { UI } from '../ui/ui.js';
@@ -175,12 +179,13 @@ export class Game {
     // (1.27) bosses, elites, chests and loot are for the run report (ui/run_report.js): loot.gear holds each piece
     // picked up and what became of it, loot.stones the stones' ids, loot.eggs the basic mons that hatched from eggs
     this.runStats = { damage: 0, taken: 0, coins: 0, casts: 0, houses: 0, chars: {}, bosses: 0, elites: 0, chests: 0, loot: { gear: [], stones: [], eggs: [] } };
-    this.mythicDrops = 0; // (1.30) Mythic pieces from Night Lords this run (MYTHIC_PER_RUN)
+    this.moonWon = false; this.moonEnd = 0; // (1.72) the Second Moon
     this.runOver = false; // true from the Night Lord's fall to the end screen: no more cards to pick
   }
 
   async boot() {
     buildAssets();
+    loadChestArt(); // (1.72) treasure chests and artifacts, in the background
     await loadArt();
     await loadWorldArt(SPR);
     await Promise.all([loadProjArt(SPR), loadVfxArt(), loadNpcArt(NPC_IDS), loadIconArt([...Object.keys(ICON), ...EXTRA_ICONS]), loadGearIcons(GEAR_ORDER, SLOTS)]);
@@ -292,6 +297,7 @@ export class Game {
       this.tierMult = depthMult(start);
       this.infini = { start, depth: start, beaten: 0 };
     }
+    this.art = resume ? { ...(resume.art || {}) } : story ? {} : Artifacts.forRun(); // (1.72) the artifacts equipped as it starts: { id: level }
     this.blessing = { dmg: 0, haste: 0, def: 0, end: 0 };
     this.runId = (this.runId || 0) + 1;
     this.activeCombos = new Set();
@@ -356,6 +362,7 @@ export class Game {
     this.tierOdds = Shrine.odds();
     this.canCatch = Box.data.firstHatch;
     this.storyRun = story;
+    Chests.startRun(this); // (1.72) the run's treasure chests: one Wood chest to start with
     this.storyHatched = false;
     if (!opts.silent) Analytics.track(resume ? 'run_resume' : 'run_start', { gate: this.tier || 0, hero: heroId, team: Box.team().length, run_no: (Meta.data.runs || 0) + 1, story, ...(this.infini ? { depth: this.infini.start } : {}), ...(resume ? { seconds: Math.round(resume.time), away_min: Math.round((Date.now() - (resume.at || Date.now())) / 60000) } : {}) });
     if (story) this.startStoryRoad();
@@ -374,7 +381,7 @@ export class Game {
     this.snapCamera();
     this.mode = 'world'; this.modal = null;
     this.ui.showHUD();
-    if (!resume) { this.darkStep = this.infini ? 2 : 0; this.dark = this.darkness(); this.finalStand = false; } // (the Scar is always night)
+    if (!resume) { this.darkStep = this.infini ? 2 : 0; this.dark = this.darkness(); this.finalStand = false; Chests.bury(this); } // (the Scar is always night)
     if (resume && opts.silent) return; // (being ended at once: no banner, tips or bosses)
     if (resume) {
       RunSave.bosses(this, resume);
@@ -399,6 +406,7 @@ export class Game {
   }
   gameOver() {
     if (this.mode === 'end') return;
+    if (this.moonWon) { this.moonSets(600); return; } // (1.72) the Second Moon: the run was already won
     this.endRun('died');
   }
   victory() {
@@ -419,27 +427,31 @@ export class Game {
   // kind: 'timeup' | 'won' | 'died' | 'quit' (ended from the pause menu) | 'arrived' (the story's road:
   // you reached Hearthvale's gate and walk straight into town). Coins are banked either way.
   endRun(kind) {
+    if (this.moonWon && kind !== 'arrived') kind = 'won'; // (1.72) left during the Second Moon: the Night Lord had fallen
     const P = this.player, won = kind === 'won';
     if (this.mode === 'house') { P.x = P.worldX; P.y = P.worldY; this.ui.setPaused(false); this.snapCamera(); }
     if (this.scene) this.endScene(true);
     this.mode = 'end'; this.modal = null; this.endWon = won;
     RunSave.clear(); // (1.37) the run is over: nothing waits any more
     this.timers = []; this.prism = null; this.seaWaves = []; this.shakeT = 0; // attacks still on their way don't land (or shake) after the run
+    const chestCoinK = this.fx?.chestCoinK || 1;
     this.fx = null; // (and the gear sets' effects end with it)
     this.sweepGround(); // whatever was left on the ground comes along (systems/pickups.js)
+    const chests = this.chestsGot = this.storyRun ? 0 : Chests.bank(this, chestCoinK); // (1.72) the run's treasure chests are yours however it ended: opened next (ui/chest_ui.js)
     // the mon EXP pool (what your survivalmons defeated) is split evenly between everyone on the team
     // (1.34) except on the road to Hearthvale: no EXP there, the first survivalmon starts its first real run at Lv 1
     const pool = this.storyRun ? 0 : Math.round((this.monPool || 0) * P.stats.petXp);
     if (pool > 0 && P.pets.length) {
       const share = Math.max(1, Math.floor(pool / P.pets.length));
       const before = new Map(P.pets.map((p) => [p.mon.id, { level: p.mon.level, xp: p.mon.xp }])); // the run summary fills their EXP bars from here
-      for (const p of P.pets) Box.addXp(p.mon, share);
+      const sprout = artK(this, 'sprout') || 0; // (1.72) the Sprout Charm: more for those that can still grow up
+      for (const p of P.pets) Box.addXp(p.mon, Math.round(share * (sprout && SPECIES[p.mon.species]?.stage < 3 ? 1 + sprout : 1)));
       this.poolShare = { pool, share, before };
     }
     this.checkEvolve(P.pets.map((p) => p.mon)); // asked in town, once each (see checkEvolve)
     const hurt = Box.afterRun(P.pets, 0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest'));
     if (hurt && Meta.unlock('clinic') && !Meta.flowOn) this.unlockNote = 'The Clinic is open: heal your hurt survivalmons there.';
-    Meta.count('chests', this.runStats.chests || 0); Meta.count('elites', this.runStats.elites || 0); // (1.30) for the missions
+    Meta.count('elites', this.runStats.elites || 0); // (1.30) for the missions
     Meta.bankMats(P.mats);
     Meta.addShards(P.shards || 0);
     if (!this.infini) Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, this.time); // (an endless Infiniwild run isn't a gate run's time)
@@ -474,7 +486,7 @@ export class Game {
     Ranking.submit(this.best); // the ranking (systems/ranking.js): this save's newest results
     Cloud.autoSave(); // (1.37) and the cloud save, when the player is signed in (systems/cloud.js)
     this.clearPending();
-    Analytics.track('run_end', { kind, seconds: Math.round(this.time), level: P.level, kills: P.kills, gate: this.tier || 0, coins: earned, caught: P.caught.length, team: P.pets.length, story: !!this.storyRun, best: newBest,
+    Analytics.track('run_end', { kind, seconds: Math.round(this.time), level: P.level, kills: P.kills, gate: this.tier || 0, coins: earned, caught: P.caught.length, team: P.pets.length, story: !!this.storyRun, best: newBest, chests, artifacts: Object.keys(this.art || {}).join(' '),
       ...(this.infini ? { depth: this.infini.depth, start: this.infini.start, beaten: this.infini.beaten } : {}) });
     if (this.gateOpened.length) Analytics.track('gate_open', { gate: this.gateOpened[0], opened: this.gateOpened.length, won: this.tier || 0 });
     Analytics.person({ runs: Meta.data.runs || 0, best_seconds: Math.round(this.best.time), gates: Meta.gates || 0, mons: Box.mons.length });
@@ -498,6 +510,7 @@ export class Game {
       coins: Math.floor(P.coins), spirit: Math.floor(P.spirit), shards: P.shards || 0, mats: { ...P.mats }, time: this.time, kills: P.kills,
       pets: P.pets.map((p) => ({ id: p.mon.id, hp: p.fainted ? 0 : p.hp / p.maxHp })),
       pool: this.storyRun ? 0 : Math.round((this.monPool || 0) * P.stats.petXp), // the mon EXP pool, split as at a run's end (none on the road)
+      chests: this.storyRun ? [] : this.chests || [], worth: Chests.worth(this), // (1.72) its treasure chests go to the Vault
     });
   }
   clearPending() { try { localStorage.removeItem(PENDING_KEY); } catch { /* ignore */ } }
@@ -517,7 +530,8 @@ export class Game {
     Meta.data.bestTime = Math.max(Meta.data.bestTime || 0, r.time || 0);
     Meta.bank(r.coins || 0);
     Meta.addSpirit(r.spirit || 0);
-    this.unlockNote = `Your last run was closed before it ended. You kept its ${r.coins || 0} coins, ${r.spirit || 0} Spirit Drops${share ? `, ${share} EXP for each survivalmon` : ''} and the materials you gathered.`;
+    if (r.chests?.length) { Chests.keep(r.chests, r.worth || {}); Meta.unlock('vault'); } // (1.72)
+    this.unlockNote = `Your last run was closed before it ended. You kept its ${r.coins || 0} coins, ${r.spirit || 0} Spirit Drops${share ? `, ${share} EXP for each survivalmon` : ''} and the materials you gathered.${r.chests?.length ? ' Its chests are waiting in the Treasure Vault.' : ''}`;
   }
 
   // ------------------------------------------------------------ update
@@ -606,6 +620,7 @@ export class Game {
     // (1.65) the clock counts up and nothing happens at 8:00; from his arrival on (7:30) the clock says what to do.
     if (this.runLength < RUN_LENGTH && this.time >= this.runLength) { this.timeUp(); return; }
     if (this.director?.finalBoss) this.finalStand = true;
+    if (this.moonEnd && this.time >= this.moonEnd) this.moonSets(0);
     if (this.storyRun) this.updateStoryRoad(dt); // the road to Hearthvale: its own monsters and moments
     else this.director.update(dt);
     this.enemyHash.clear();
@@ -665,8 +680,37 @@ export class Game {
     else if (P.teamPicks > 0 && !this.modal && !this.ui.tip('teambar')) this.openLevelUp('team');
     else if (P.houseBonus > 0 && !this.ui.tip('house_card')) this.openLevelUp('house');
     else if (P.bonusPicks > 0 && !this.modal) this.openLevelUp('bonus');
-    else if (P.skillPicks > 0 && !this.modal && !this.ui.tip('skillpick')) this.openLevelUp('skill');
+    else if (P.skillPicks > 0 && !this.modal && !this.ui.tip('bosspick')) this.openBossPick();
   }
+
+  // (1.72, the owner) After every boss but the last: one of three cards. Roll a new chest, upgrade your best one, or raise
+  // a survivalmon's skill (free before). The Greedy Star takes two of them, or all three at Lv 5. (ui/chest_ui.js draws them)
+  // What you took is noted at once, so a run closed on the result screen comes back with it.
+  openBossPick() {
+    const star = artOn(this, 'star');
+    this.bossPick ||= { i: Chests.bossIndex(this), left: star >= 5 ? 3 : star ? 2 : 1, used: [] };
+    this.modal = 'bosspick';
+    this.ui.prompt(null);
+    Audio.play('levelup');
+    this.ui.showBossPick();
+  }
+  skillLeft() { return levelUpOptions(this.player, 'skill')[0]?.kind === 'skill'; } // is there a skill that can still go up?
+  bossCard(id) {
+    const B = this.bossPick;
+    if (!B || B.used.includes(id) || (id === 'up' && !Chests.targets(this).length)) return;
+    if (id === 'skill') { this.openLevelUp('skill', (card) => { this.bossTook('skill'); this.ui.bossSkillDone(card, Chests.book(this)); }); return; }
+    const res = id === 'roll' ? { roll: Chests.roll(this, B.i) } : { up: Chests.upgrade(this) };
+    this.bossTook(id, res);
+    this.ui.bossResult(res);
+  }
+  bossTook(id, res = {}) {
+    const B = this.bossPick;
+    B.used.push(id); B.left--;
+    if (B.left <= 0 || !['roll', 'up', 'skill'].some((k) => !B.used.includes(k) && (k !== 'up' || Chests.targets(this).length))) { this.bossPick = null; this.donePick('skill'); }
+    Analytics.track('boss_pick', { card: id, boss: B.i + 1, ...(res.roll ? { tier: res.roll.t } : {}), ...(res.up ? { from: res.up[0]?.was, tier: res.up[0]?.now } : {}) });
+    RunSave.write(this);
+  }
+  bossPickNext() { this.ui.closeModal(); this.modal = null; if (this.bossPick) this.openBossPick(); }
 
   updateHouse(dt) {
     const P = this.player, room = this.room;
@@ -783,30 +827,6 @@ export class Game {
       this.toast('Everything here has been searched.');
     }
   }
-  // Chests dropped by elites (1) and bosses (2) open where you pick them up.
-  openWorldChest(n) {
-    const P = this.player;
-    this.runStats.chests++;
-    Audio.play('chest');
-    this.applyDrops(rollContainer(P, { type: 'chest', tier: n > 1 ? 'gold' : 'wood', wild: true }), P.x, P.y - 14, true);
-    this.fx?.chest?.();
-  }
-  // (1.25) A treasure chest still on the ground when the run ends (pickups.js sweepGround): opened for you,
-  // quietly, keeping what lasts past the run (coins, berries' survivalmon EXP, stones, materials, eggs,
-  // gear); its hearts and EXP gems only mattered during the run. Only chests in the wild: a chest inside a
-  // building is never on the ground.
-  sweepChest(n, x, y) {
-    const P = this.player, s = this.swept;
-    this.runStats.chests++;
-    for (const d of rollContainer(P, { type: 'chest', tier: n > 1 ? 'gold' : 'wood', wild: true }).drops) {
-      if (d.kind === 'coin') { const v = Math.round(d.value * (this.tierMult?.coins || 1) * (this.fx?.chestCoinK || 1)); P.coins += v; this.runStats.coins += v; }
-      else if (d.kind === 'berry') { if (P.pets.length) this.monPool = (this.monPool || 0) + d.value * P.pets.length * (this.tierMult?.petXp || 1); }
-      else if (d.kind === 'stone') { Box.addItem(d.value); this.noteStone(d.value); s.stones++; }
-      else if (d.kind === 'mats') this.addMats(d.value);
-      else if (d.kind === 'egg') { this.findEgg(x, y); s.eggs++; }
-      else if (d.kind === 'gear') { const gear = this.rollGear(); if (gear) { s.gear++; if ('lm'.includes(GEAR_SETS[gear.set]?.tier)) s.legend++; this.collectGear(gear); } }
-    }
-  }
   // The zone you're in (checked twice a second); the HUD shows it under the radar.
   updateZone(dt) {
     // (1.65) the rare land's full colours: the dark fades away as you walk in, over a second (renderLighting)
@@ -884,6 +904,7 @@ export class Game {
     this.particles.burst(o.x, o.y - 6, { n: 14, colors: ['#ffe07a', '#ffffff', '#c8a46a'], speed: 60, life: 0.5, up: 20 });
     this.particles.text(o.x, o.y - 14, `+${n} ${MATERIALS[k].name}`, '#ffe07a');
     Audio.play('coin');
+    Chests.mine(this, o); // (1.72) the Singing Geode
   }
   addMats(m) { for (const [k, v] of Object.entries(m)) this.player.mats[k] += Math.max(1, Math.round(v * (this.matMult || 1))); }
   gatherTime() { return Meta.gatherSpeed(); }
@@ -913,11 +934,6 @@ export class Game {
     const P = this.player;
     this.addEffect({ type: 'ring', x: P.x, y: P.y, R: 18, life: 0.3, color: '#ffe07a' });
     this.particles.burst(P.x, P.y - 8, { n: 8, colors: ['#ffe07a', '#ffffff'], speed: 60, life: 0.3 });
-  }
-  dropGear(x, y) {
-    const gear = this.rollGear();
-    if (gear) this.spawnPickup('gear', x, y, gear);
-    else this.addMats({ iron: 2, wood: 3 });
   }
   collectGear(v) {
     const set = v.set || HERO_SETS[v.hero][0], name = pieceName(v.hero, set, v.slot), heroName = Meta.heroName(v.hero);
@@ -1180,21 +1196,21 @@ export class Game {
 
   // Hero level-ups (gems), team upgrades (the berry bar), evolves (after an "Evolve the weapon" card),
   // chest picks and a boss's skill pick all open here. The level shown is the one this pick is for.
-  openLevelUp(extra = null) {
+  openLevelUp(extra = null, after = null) { // after(card): called in place of donePick (1.72: the Skill up card)
     const P = this.player;
     const want = extra || 'hero';
     const cards = levelUpOptions(P, want);
     // a skill pick with no skill left to raise turns into a bonus pick
     const kind = this.levelKindNow = want === 'skill' && cards[0]?.kind !== 'skill' ? 'bonus' : want;
     const level = kind === 'hero' ? P.level - P.pendingLevels + 1 : kind === 'team' ? P.teamLevel + 1 : kind === 'evolve' ? this.evolveTier : 0;
-    if (!cards.length) { this.donePick(want); return; }
+    if (!cards.length) { if (after) after(null); else this.donePick(want); return; }
     this.modal = 'levelup';
     this.ui.prompt(null);
     Audio.play(kind === 'evolve' ? 'combo' : 'levelup');
     this.ui.showLevelUp(cards, (card) => {
       applyLevelCard(P, card);
-      this.donePick(want);
       this.modal = null;
+      if (after) after(card); else this.donePick(want);
     }, kind, level);
   }
   donePick(kind) {
@@ -1205,34 +1221,48 @@ export class Game {
   rerollLevelUp() { return levelUpOptions(this.player, this.levelKindNow); }
 
   onBossDeath(e) {
-    // a skill pick for your team (not after the last boss: the run is won then)
-    const skillUp = this.player.pets.length && e.type !== 'night_lord';
-    this.banner(`${e.def.name} defeated!`, '#7af08a', true, skillUp ? 'Pick a survivalmon skill to power up' : '');
-    if (skillUp) this.player.skillPicks++;
-    this.spawnPickup('chest', e.x - 10, e.y, 2);
-    if (Math.random() < 0.35) this.spawnPickup('egg', e.x + 10, e.y);
-    this.dropGear(e.x - 14, e.y + 6);
-    // a Night Lord may leave a Legendary piece: sometimes at the East and West Gates' Lv 1, always from the
-    // North Gate Lv 2 on (1.22); the bosses before him, rarely (bossLegendChance)
-    const lgc = e.type === 'night_lord' ? legendChance(this.tier || 0) : bossLegendChance(this.tier || 0);
-    if (Math.random() < lgc) { const g = this.rollGear('l'); if (g) this.spawnPickup('gear', e.x + 16, e.y + 8, g); }
-    // (1.23) an Infiniwild Night Lord may leave a Mythic piece, for the hero you play (1.30: deeper only, rarer, one a run at most)
-    if (this.infini && e.type === 'night_lord' && (this.mythicDrops || 0) < MYTHIC_PER_RUN && Math.random() < mythicChance(this.infini.depth)) {
-      const g = this.rollGear('m'); if (g) { this.mythicDrops = (this.mythicDrops || 0) + 1; this.spawnPickup('gear', e.x - 18, e.y - 10, g); }
+    const lord = e.type === 'night_lord', twin = e.pair && !e.pair.dead ? e.pair : null;
+    this.shake(8, 0.5);
+    // (1.72) the War Drum: bosses come in pairs. The first of the two to fall leaves a Silver chest, the other one the rest
+    if (twin) {
+      twin.pair = null;
+      Chests.drop(this, SILVER, e.x - 10, e.y, 'drum');
+      this.banner(`${e.def.name} defeated!`, '#7af08a', true, 'Its twin is still standing');
+      this.bossBar(twin);
+      return;
     }
+    // (1.72) one of three cards: a chest, an upgrade or a skill (not after the last boss: the run is won then)
+    const pick = !lord && !this.storyRun;
+    this.banner(`${e.def.name} defeated!`, '#7af08a', true, pick ? 'Pick your reward: one of three cards' : '');
+    if (pick) { this.player.skillPicks++; this.bossSeen = (this.bossSeen || 0) + 1; }
+    // (1.72) all their gear is in chests now; the Night Lord always leaves one, Gold or better
+    if (lord) Chests.lord(this, e);
+    if (Math.random() < 0.35) this.spawnPickup('egg', e.x + 10, e.y);
     this.addMats({ wood: 4, stone: 4, clay: 2, iron: 2 });
     for (let i = 0; i < 12; i++) this.spawnPickup('coin', e.x + rand(-20, 20), e.y + rand(-14, 14), 3);
     for (let i = 0; i < 10; i++) this.spawnPickup('berry', e.x + rand(-20, 20), e.y + rand(-14, 14));
     if (Math.random() < 0.4 * this.player.stats.luck * (this.tierMult?.stone || 1)) this.spawnPickup('stone', e.x, e.y - 12, this.rollStone());
-    this.shake(8, 0.5);
     if (this.boss === e) this.boss = null;
     this.ui.bossBar(null);
     const run = this.runId;
     if (this.infini) this.director.infBossDown(e); // Starseeds; the Night Lord wins the Depth (1.36)
-    if (e.type === 'night_lord') {
-      this.runOver = true;
-      setTimeout(() => this.mode === 'world' && this.runId === run && this.winRun(), 1500);
+    if (!lord) return;
+    if (artOn(this, 'moon') && !this.moonWon) { // (1.72) the Second Moon: won, and the run goes on for a while
+      const sec = artK(this, 'moon');
+      this.moonWon = true; this.moonEnd = this.time + sec;
+      setTimeout(() => { if (this.mode === 'world' && this.runId === run && this.moonEnd) { this.banner('The second moon rises!', '#ffb0e0', true, `${sec} more seconds. Every elite drops a chest`); Audio.play('starfall'); } }, 1500);
+      return;
     }
+    this.runOver = true;
+    setTimeout(() => this.mode === 'world' && this.runId === run && this.winRun(), 1500);
+  }
+  // The Second Moon goes down (its time is up, or you fell): the run ends as the win it already was
+  moonSets(wait) {
+    if (this.runOver) return;
+    const run = this.runId;
+    this.moonEnd = 0; this.runOver = true;
+    this.player.hp = Math.max(1, this.player.hp); this.player.iframes = 99;
+    setTimeout(() => this.mode === 'world' && this.runId === run && this.winRun(), wait);
   }
   // The Night Lord is down. The first win at a gate's Lv 1 (North, South, East, West) finds a friend:
   // they come running up to you right here, before the end screen.
@@ -1484,7 +1514,13 @@ export class Game {
   // How far along the 25 minute timeline of waves, bosses and monster scaling this run is.
   get stage() { return this.time * PACE; }
   // Time of day, in the old 25 minute day: the longest run goes from morning to full night.
-  get dayMinute() { return this.infini ? 25 : (this.time / RUN_LENGTH) * 25; } // (Infiniwild: always night)
+  get dayMinute() {
+    if (this.infini) return 25; // (Infiniwild: always night)
+    let t = this.time;
+    if (artOn(this, 'hourglass')) t *= 2; // (1.72) the Cracked Hourglass and the Candle Stub move the night
+    if (artOn(this, 'candle')) t = Math.max(0, t - artK(this, 'candle'));
+    return (t / RUN_LENGTH) * 25;
+  }
 
   nightLevels() {
     const m = this.dayMinute;
@@ -1517,7 +1553,7 @@ export class Game {
     if (this.mode !== 'world') return;
     const V = this.view, top = 18, m = 10;
     for (const e of this.enemies) {
-      if (e.dead || !(e.wild || e.boss)) continue;
+      if (e.dead || !(e.wild || e.boss || e.mimic)) continue;
       const sx = e.x - cam.x, sy = e.y - 10 - cam.y;
       if (sx > 0 && sx < V.w && sy > top && sy < V.h) continue;
       const cx = V.w / 2, cy = V.h / 2, dx = sx - cx, dy = sy - cy;
@@ -1526,7 +1562,7 @@ export class Game {
       const pulse = 1 + Math.sin(this.realTime * 6) * 0.15;
       ctx.save(); ctx.translate(Math.round(ax), Math.round(ay)); ctx.rotate(a); ctx.scale(pulse, pulse);
       ctx.fillStyle = '#0e1a1d'; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -6); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = e.boss ? '#ff5a4a' : e.corrupted ? '#c8a0ff' : '#5ae8ff';
+      ctx.fillStyle = e.boss ? '#ff5a4a' : e.mimic ? '#ffd84a' : e.corrupted ? '#c8a0ff' : '#5ae8ff';
       ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-3, -4); ctx.lineTo(-3, 4); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
@@ -1565,7 +1601,7 @@ export class Game {
     for (const l of this.world.lights) light(l.x, l.y, l.r * 1.6, 1, true);
     for (const o of this.world.nodes) light(o.x, o.y - 10, 44, 0.8); // the mines show in the dark (1.42)
     for (const p of this.projectiles) if (p.glow) light(p.x, p.y - p.z, 26, 0.8, true);
-    for (const k of this.pickups) if (k.kind === 'gear') light(k.x, k.y - 12, 36, 0.85, true);
+    for (const k of this.pickups) if (k.kind === 'gear' || k.kind === 'tchest') light(k.x, k.y - 12, 36, 0.85, true);
     for (const z of this.zones) if (z.glow) light(z.x, z.y, z.r * 1.8, 0.7, true);
     for (const e of this.effects) if (e.type === 'explosion' || e.type === 'zap') light(e.x ?? (e.pts && e.pts[e.pts.length - 1][0]), e.y ?? (e.pts && e.pts[e.pts.length - 1][1]), 60, 1 - e.age / e.maxLife, true);
     const ctx = this.ctx;

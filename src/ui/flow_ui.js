@@ -12,6 +12,8 @@ import { Box, rollSkills } from '../systems/collection.js';
 import { Shrine, SHRINE_NODES } from '../systems/shrine.js';
 import { Cloud } from '../systems/cloud.js';
 import { Daily } from '../systems/daily.js';
+import { Artifacts } from '../systems/artifacts.js';
+import { Chests } from '../systems/chests.js';
 
 import { SPECIES, BASE_IDS, evoLevel, canBreed, breedResult } from '../content/species.js';
 import { Analytics } from '../systems/analytics.js';
@@ -32,6 +34,7 @@ const STOPS = [
   { id: 'evolve', tip: 'fl_evolve', place: ['ranch'], always: true, ready: () => Box.mons.some((m) => { const s = SPECIES[m.species]; return s.evo && !s.legend && m.level >= evoLevel(s); }), skip: () => Box.mons.some((m) => SPECIES[m.species].stage >= 3) },
   { id: 'ranch', tip: 'fl_ranch', place: ['ranch'], ready: () => Object.values(Box.data.dex).some((r) => r.how?.bred) },
   { id: 'workshop', tip: 'fl_workshop', place: ['workshop'], ready: hasGear },
+  { id: 'vault', tip: 'fl_vault', place: ['vault'], ready: () => Artifacts.any || Chests.waiting > 0 }, // (1.72)
   { id: 'clinic', tip: 'fl_clinic', place: ['clinic'], ready: () => Box.hurtMons().length > 0 },
   { id: 'shrine', tip: 'fl_shrine', place: ['shrine'], ready: () => Meta.spirit >= cheapest() },
   // the free visits, when nothing above is waiting
@@ -44,7 +47,7 @@ const STOPS = [
 // tips about the town that come by themselves: while the way goes on it shows them, one at a time, in its own order
 const HELD = new Set(['rewards', 'handbook', 'mystats', 'tree', 'cloud', 'goals', 'achv', 'cards', 'hatched', 'gates', 'watchtower', 'news']);
 // what the arrow says over each place on the way
-const WHY = { gate: 'Head out on a run', training: 'Spend your coins', clinic: 'Your first heal is free', hatchery: 'Breed your first egg', watchtower: 'Play Tower Defense', gate_e: 'A new gate is open', hall: 'See how you rank', ranch: 'Where your survivalmons rest', workshop: 'Equip your new gear', shrine: 'Spend your Spirit Drops', merchant: 'Your first card pack is free', survilection: 'Everything you have met' };
+const WHY = { gate: 'Head out on a run', training: 'Spend your coins', clinic: 'Your first heal is free', hatchery: 'Breed your first egg', watchtower: 'Play Tower Defense', gate_e: 'A new gate is open', hall: 'See how you rank', vault: 'See your artifacts and chests', ranch: 'Where your survivalmons rest', workshop: 'Equip your new gear', shrine: 'Spend your Spirit Drops', merchant: 'Your first card pack is free', survilection: 'Everything you have met' };
 // what the first run home opens (the Watchtower still needs 5 basic mons, the Survilection a first catch)
 const OPENS = ['clinic', 'shrine', 'workshop', 'merchant', 'hall'];
 

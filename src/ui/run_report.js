@@ -12,6 +12,11 @@ import { pieceName, setTier, gearIcon } from '../content/gear.js';
 import { TIERS, PASSIVES } from '../content/skills.js';
 import { formatTime } from '../core/util.js';
 import { MW, mwIconURL } from '../systems/monweapons.js';
+import { chestHTML, artHTML } from '../gfx/chestart.js';
+import { chestName, landName } from '../systems/chests.js';
+import { ART } from '../content/chests.js';
+import { TIERS as GEAR_TIERS } from '../content/gear.js';
+import { PACKS, packPicHTML } from '../systems/cardpacks.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
@@ -63,7 +68,7 @@ export function statsHTML(g, { time, level, kills, zone, ended } = {}) {
     ['Damage', short(dmg), dmg.toLocaleString()],
     ['Hero took', short(C.hero?.taken || 0)],
     ['Coins a min', short(P.coins / min)],
-    ['Chests', R.chests || 0],
+    ['Chests', (ended ? g.chestsGot || 0 : (g.chests || []).length) || 0], // (1.72) the treasure chests you carry, or brought home
     I ? null : ['Houses', R.houses || 0],
     ['Caught', P.caught.length],
     ['Team ups', P.teamLevel || 0],
@@ -144,13 +149,21 @@ export function lootHTML(g, { ended } = {}) {
   const caught = caughtMons.length
     ? caughtMons.map((m) => `<span class="end-pic rr-mon" title="${esc(monName(m))}"><img class="px" src="${artURL('creature', m.species)}" alt="">${skillDots(m)}</span>`).join('')
     : P.caught.map((id) => `<span class="end-pic rr-mon" title="${esc(SPECIES[id].name)}"><img class="px" src="${artURL('creature', id)}" alt=""></span>`).join('');
+  // (1.72) treasure chests: on the pause menu the ones you carry; at the end what was in the ones you opened
+  const mine = ended ? [] : [...(g.chests || [])].sort((a, b) => b.t - a.t);
+  const chests = mine.map((c) => `<span class="rr-item" title="${chestName(c)}${c.land ? ` from the ${landName(c)}` : ''}">${chestHTML(c, 26)}</span>`).join('');
+  const arts = (L.arts || []).map((a) => `<span class="rr-gear" style="--tc:${GEAR_TIERS[ART[a.id].t].color}" title="${esc(ART[a.id].name)} Lv ${a.lv}">${artHTML(a.id, 28)}<i class="rr-badge ${a.res === 'new' ? 'new' : 'star'}">${a.res === 'new' ? 'New' : a.res === 'level' ? `Lv ${a.lv}` : 'shards'}</i></span>`).join('');
+  const packs = (L.packs || []).map((id) => `<span class="rr-item" title="${esc(PACKS[id]?.name || 'Card pack')}">${packPicHTML(id, 'rr-pk')}</span>`).join('');
   const lines = [
+    chests && ['Chests', mine.length, chests],
+    arts && ['Artifacts', L.arts.length, arts],
     gear && ['Gear', L.gear.length, gear],
     stones && ['Found', L.stones.length, stones],
+    packs && ['Card packs', L.packs.length, packs],
     eggs && ['Hatched', L.eggs.length, eggs],
     caught && ['Caught', P.caught.length, caught], // (they're at your Ranch: the tooltip on each says who)
   ].filter(Boolean);
-  if (!lines.length) return `<div class="rr-loot"><em class="rr-none">No gear, stones, eggs or catches ${ended ? 'this run' : 'yet'}</em></div>`;
+  if (!lines.length) return `<div class="rr-loot"><em class="rr-none">${ended ? 'No gear, stones, eggs or catches' : 'No chests, stones, eggs or catches'} ${ended ? 'this run' : 'yet'}</em></div>`;
   return `<div class="rr-loot">${lines.map(([k, n, html]) => `<div class="rr-lrow"><span class="rr-label">${k} <b>${n}</b></span><div class="rr-pics">${html}</div></div>`).join('')}</div>`;
 }
 

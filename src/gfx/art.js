@@ -256,7 +256,7 @@ function motionOf(id) {
   for (let s = id; s; s = SPECIES[s]?.from) if (MOTION[s]) return MOTION[s];
   return 'walk';
 }
-function makeCreature(id, canvas) {
+export function makeCreature(id, canvas) {
   const b = bbox(canvas);
   const a = {
     id, w: canvas.width, h: canvas.height,
@@ -676,7 +676,7 @@ const WORLD_ART = {
   pot: ['world/pot'], pot_broken: ['world/pot_broken'], rock: ['world/rock'], rock_big: ['world/rock_big'], stump: ['world/stump'],
   fence_h: ['world/fence_h'], fence_v: ['world/fence_v'],
   town_gate: ['town/gate'], town_gate_s: ['town/gate_s'], town_gate_e: ['town/gate_e'], town_gate_w: ['town/gate_w'], town_dummy: ['town/dummy'], town_clinic: ['town/clinic'], town_workshop: ['town/workshop'],
-  town_training: ['town/training'], town_hatchery: ['town/nursery'], town_library: ['town/library'], town_merchant: ['town/merchant'], town_ranch: ['town/ranch'], town_hall: ['town/hall'], town_portal: ['town/portal'], town_portal_sealed: ['town/portal_sealed'], town_watchtower: ['town/watchtower'],
+  town_training: ['town/training'], town_hatchery: ['town/nursery'], town_library: ['town/library'], town_merchant: ['town/merchant'], town_ranch: ['town/ranch'], town_hall: ['town/hall'], town_portal: ['town/portal'], town_portal_sealed: ['town/portal_sealed'], town_watchtower: ['town/watchtower'], town_vault: ['town/vault'],
   bed_r: ['interior/bed_r'], bed_b: ['interior/bed_b'], bed_g: ['interior/bed_g'], table: ['interior/table'], chair: ['interior/chair'],
   bookshelf: ['interior/bookshelf'], bookshelf2: ['interior/bookshelf', true], fireplace: ['interior/fireplace'], stove: ['interior/stove'],
   cupboard: ['interior/cupboard'], plant: ['interior/plant'], clock: ['interior/clock'], altar: ['interior/altar'], tp_portal: ['interior/portal'],

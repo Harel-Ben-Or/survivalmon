@@ -113,7 +113,7 @@ export const GEAR_SETS = {
   treasure: { hero: 'rowanf', name: 'Treasure Hunter set', tier: 'r', color: '#d8a868', shot: { icon: true }, bonus: [
     B('Fetch: your boomerang picks up everything it flies over and brings it to you'),
     B('Chests hold 50% more coins. Monsters pay 15% more coins', { coins: 0.15 }),
-    B('Treasure Fever: every chest you open gives you and your survivalmons 5% more damage until the run ends (up to 40%)')],
+    B('Treasure Fever: every chest you find gives you and your survivalmons 10% more damage until the run ends (up to 40%)')],
     pieces: { helmet: 'Explorer Hat', armor: 'Explorer Jacket', gloves: 'Explorer Gloves', boots: 'Explorer Boots', main: 'Compass Boomerang', off: 'Brass Compass' } },
   falcon: { hero: 'rowanf', name: 'Falcon set', tier: 'e', color: '#8fb0e0', shot: { icon: true, trail: '#c8dcff' }, bonus: [
     B('Talon Strike: the first foe each throw hits takes a sure critical hit'),

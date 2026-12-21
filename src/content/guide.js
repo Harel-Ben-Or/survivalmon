@@ -60,12 +60,26 @@ export const TIPS = {
   lowhp: ["You're hurt! Your health doesn't come back by itself: red hearts, berries and Regen cards heal you. Keep moving!"],
   boss: [
     { t: 'A boss! Its health is the bar at the top. Keep moving and let your weapon and team wear it down.', focus: '.bossbar' },
-    'Beat it for treasure and a skill pick.',
+    'Beat it and you can pick one of three cards: a new treasure chest, a better one, or a stronger skill.',
   ],
-  skillpick: ['A skill pick! One survivalmon skill goes up a grade for the rest of this run: D, C, B, A, then S.'],
+  // (1.72) treasure chests and artifacts
+  bosspick: [
+    'You beat a boss, so pick one of three cards. Roll gives you a new treasure chest. Upgrade tries to make your best chest better, and it never breaks.',
+    'Skill up raises one skill of a survivalmon a grade for the rest of this run: D, C, B, A, then S. Stronger now, or better prizes later? You choose!',
+  ],
+  chest: [{ t: 'A treasure chest! You carry it with you, and it opens after the run. This counter shows how many you have. You keep them all, even if you fall.', focus: '.ch-chip' }],
+  buried: ['You dug up the buried chest! Your Torn Map marks a new spot in every run.'],
+  chestroom: ['Time to open your chests! A better chest holds more, and Silver chests or better can hold an artifact. Tap Later to leave them in the Treasure Vault.'],
+  artslot: [{ t: 'This is your artifact slot. An artifact changes how your runs work, with any hero and any team. Tap it to equip another one.', focus: '.ch-go .ch-s' }],
+  shopchests: [{ t: 'Mags sells treasure chests too, for a lot of Skyfall Shards! They come from another land every day, and each land has an artifact that only its own chests hold.', focus: '.u5-og' }],
+  fl_vault: ["The Treasure Vault is open, {name}! Your artifacts stand on its shelves, and chests you didn't open yet wait there. Follow the arrow!"],
+  b_vault: [
+    { t: "Every artifact you find stands here. The dark ones are still out there, in a chest somewhere.", focus: '.ch-sh' },
+    { t: 'Equip the ones you like. Finding the same one again raises its level, up to Lv 5.', focus: '.u5-pn' },
+  ],
   sunset: ["The sun is setting. The Blight grows stronger in the dark, and night creatures come out. They hate light: stay close to your lantern's glow."],
   swarm: ['A swarm of dark creatures! They come in a pack from one side. Keep moving and let them bunch up.'],
-  gear: ['Gear for your hero! Tamsin at the Workshop in town levels it up. Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on. Purple light is Epic gear, gold is Legendary. From the North Gate Lv 2 on, every Night Lord leaves a Legendary piece, and other bosses sometimes do.'],
+  gear: ['Gear for your hero! Tamsin at the Workshop in town levels it up. Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on. Purple is Epic gear, gold is Legendary. From the North Gate Lv 2 on, the Night Lord\'s chest always holds a Legendary piece.'],
   blueprint: ['A blueprint! A gear piece you already have comes as a blueprint of it. Blueprints add stars to that piece (5 for the first star, then 6, 7, 8 and 9), and each star makes it 10% stronger, up to 5 stars. After that it turns into materials. Tamsin keeps count at the Workshop.'],
   // (1.25) in town, after 3 losses in a row at the same Lv 2+ gate with no evolved survivalmon on the team
   // (the balance bots that never evolved lost the Lv 2-4 gates 10 to 25 times; Game.endRun, town_ui)
@@ -135,7 +149,7 @@ export const TIPS = {
     'Every set has its own effects: equip 2, 4 or 6 pieces of one set to turn them on, and all 6 to take the set\'s look. Tap a set\'s name to read them. With nothing tapped, the right side adds up your Active bonuses.',
   ],
   b_merchant: [
-    { t: 'Mags sells card packs, gear for any of your heroes (whole sets too), goods for your bag in runs, eggs that hatch at once, and materials. Pick one here.', focus: '.u5-rail' },
+    { t: 'Mags sells card packs, treasure chests, gear for any of your heroes (whole sets too), goods for your bag in runs, eggs that hatch at once, and materials. Pick one here.', focus: '.u5-rail' },
     { t: 'Tap an offer, choose how many with − and + (hold to count fast), then Buy. A gold button costs coins, a purple one Skyfall Shards, and a green one is free.', focus: '.u5-mp .u5-step, .u5-mp .u5-go' },
     'Goods wait in your bag: use them in a run with {bag}. A bigger stall sells stronger goods.',
   ],
@@ -150,7 +164,7 @@ export const TIPS = {
   clinic154: [{ t: "New look! Tap a survivalmon's price to heal just that one, or Heal everyone on the right. Tap its picture to see it on the right first.", focus: '.cl5-g' }],
   work152: [{ t: "New look, {name}! Your heroes and Tools are on the left now. Tap a piece to see it on the right, then Equip it or tap its price to level it up. With nothing tapped, the right side shows your Active bonuses.", focus: '.ws5-rail' }],
   train151: [{ t: "New look, {name}! Upgrades buy with one tap on their price (×5 or ×10 up top buys more at once), and the right side adds up everything the hall gives you. Each hero's Skill tree is on the left too, under Upgrades.", focus: '.th5-rail' }],
-  shop142: [{ t: 'New look! Pick Packs, Gear, Goods, Eggs or Materials here, tap an offer, choose how many with − and +, then Buy. Card packs you buy wait in 📋 Menu → 👤 Player: open them there, as many as you like at once.', focus: '.u5-rail' }],
+  shop142: [{ t: 'New look! Pick Packs, Chests, Gear, Goods, Eggs or Materials here, tap an offer, choose how many with − and +, then Buy. Card packs you buy wait in 📋 Menu → 👤 Player: open them there, as many as you like at once.', focus: '.u5-rail' }],
   b_bag: [
     { t: 'Your Player page holds everything you own, and your stats. Wallet: coins, Skyfall Shards, Spirit Drops, Starseeds, materials and each basic mon\'s coins. Packs: card packs to open. Goods: things for your runs.', focus: '.u5-rail' },
     'Tap anything to see where it comes from and what it\'s for. To open card packs, pick Packs, choose how many with − and +, then Open.',
@@ -267,4 +281,4 @@ b_team: [ // (1.65) five short pointers, the owner's order
 };
 
 // town pages that have their own tip
-export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', bag: 'b_bag', settings: 'b_settings', rewards: 'b_rewards5', team: 'b_team', watchtower: 'b_watchtower2' };
+export const PAGE_TIPS = { training: 'b_training', hatchery: 'b_hatchery', ranch: 'b_ranch', clinic: 'b_clinic', shrine: 'b_shrine', survilection: 'b_survilection', workshop: 'b_workshop', merchant: 'b_merchant', bag: 'b_bag', settings: 'b_settings', rewards: 'b_rewards5', team: 'b_team', vault: 'b_vault', watchtower: 'b_watchtower2' };

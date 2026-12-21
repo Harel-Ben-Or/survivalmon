@@ -44,6 +44,7 @@ export const UNLOCK_TEXT = {
   hall: 'Opens after your first run',
   portal: 'sealed since the star fell. It opens when you win every gate at Lv 4',
   watchtower: 'Opens when you have 5 different basic mons',
+  vault: 'Opens with your first artifact, or when you leave a chest for later',
 };
 
 // The Merchant's goods are in content/shop.js.

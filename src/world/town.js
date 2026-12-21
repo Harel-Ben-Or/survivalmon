@@ -46,6 +46,7 @@ const BUILDINGS = [
   { id: 'hatchery', name: 'Hatchery', spr: 'town_hatchery', door: [11, 23], always: true, yard: T.DIRT },
   { id: 'ranch', name: 'Ranch', spr: 'town_ranch', door: [25, 23], always: true, yard: T.DIRT }, // the pasture is beside it
   { id: 'watchtower', name: 'Watchtower', spr: 'town_watchtower', door: [4, 27] }, // Tower Defense (td/td.js): opens with 5 different basic mons
+  { id: 'vault', name: 'Treasure Vault', spr: 'town_vault', at: [272, 347], door: [16, 21] }, // (1.72) artifacts and chests left for later (ui/chest_ui.js)
   // (1.24) Infiniwild: always there, glowing in a clearing in the woods below the pasture; it opens once every
   // gate is won at Lv 4 (the Scar), and its keeper inside sends you in at the Depth you pick
   { id: 'portal', name: 'Starfall Tower', spr: 'town_portal', door: [33, 31], bushes: false, shut: 'sealed' }, // (1.24) a piece of the star hit it; Infiniwild is through its portal
@@ -247,6 +248,7 @@ export class Town {
     // the water only (two boxes round the oval, so you can walk past its grassy corners)
     this.solid(19 * TILE + 2, 24.4 * TILE, 4 * TILE - 4, 1.6 * TILE); this.solid(19.6 * TILE + 2, 23.6 * TILE + 4, 2.8 * TILE - 4, 3 * TILE - 4);
     for (const b of BUILDINGS) {
+      if (b.id === 'vault' && SPR[b.spr]) { const rng = this.rng; this.rng = mulberry32(72); this.building(b); this.rng = rng; continue; } // (its own dice: every bush and flower placed before 1.72 stays where it was)
       if (SPR[b.spr]) this.building(b);
       else if (b.door) this.doors.push({ ...b, x: b.door[0] * TILE + 8, y: b.door[1] * TILE + 8, py: b.door[1] * TILE - 26 }); // art missing: the door still works
     }
@@ -604,6 +606,7 @@ export const TownMode = {
     this.resetRunState();
     if (this.scene) this.endScene(true); // nothing from the run's scene comes along into town
     this.mode = 'town'; this.modal = null; this.boss = null;
+    if (Meta.data.chests?.length) Meta.unlock('vault'); // (1.72) chests left unopened wait there
     const P = this.player = new Player(this, Meta.hero);
     const at = fromRun ? this.town.gateSpawns[gateSide(this.tier || 0)] || this.town.gateSpawn : this.town.spawn;
     P.x = at.x; P.y = at.y; P.dir = 'down'; P.faceAngle = Math.PI / 2;
@@ -767,7 +770,7 @@ export const TownMode = {
     if (mags) { this.talkTo(mags); return; }
     Audio.play('door');
     if (d.gate) { this.ui.showTeam(d.gate); return; }
-    const screens = { merchant: 'showMerchant' };
+    const screens = { merchant: 'showMerchant', vault: 'showVault' };
     this.ui[screens[d.id]]?.();
   },
 

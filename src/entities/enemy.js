@@ -15,7 +15,7 @@ import { DEPTH_STEPS } from '../systems/infini.js';
 
 let nextId = 1;
 const COLORS = {
-  slime: ['#6fd16a', '#3e9a46'], slime_blue: ['#5ab0f0', '#3a78c0'], slime_red: ['#f06a5a', '#ffd84a'], bat: ['#7a4fb0', '#9a6ad0'],
+  mimic: ['#c99a6b', '#ffd84a'], slime: ['#6fd16a', '#3e9a46'], slime_blue: ['#5ab0f0', '#3a78c0'], slime_red: ['#f06a5a', '#ffd84a'], bat: ['#7a4fb0', '#9a6ad0'],
   shroom: ['#e0483e', '#f2e2c4'], shroom_blue: ['#4a7ad8', '#f2e2c4'], wisp: ['#cfeaff', '#8fb8e8'], beetle: ['#2f7f9f', '#6fc4e0'],
   wolf: ['#8d8fa6', '#5d5f78'], spore: ['#b07ad8', '#e6c8ff'], imp: ['#d84a3a', '#7a2a3a'], golem: ['#9a948a', '#6cc24e'],
   shardlynx: ['#2a2238', '#6ae0e8'], veilphantom: ['#2a2238', '#a8d8b8'],
@@ -120,6 +120,15 @@ export class Enemy {
     this.root = Math.max(0, this.root - dt);
     this.contactCd = Math.max(0, this.contactCd - dt);
     this.petCd = Math.max(0, this.petCd - dt);
+    if (this.mimic) { // (1.72) a chest that turned into a Mimic: beat it in time, or it hops away and the chest stays as it was
+      if (Math.random() < dt * 5) g.particles.add({ x: this.x + rand(-9, 9), y: this.y - rand(2, 16), vx: 0, vy: -14, life: 0.6, color: '#ffd84a' });
+      if ((this.mimicT -= dt) <= 0) {
+        this.dead = true;
+        g.particles.burst(this.x, this.y - 6, { n: 18, colors: ['#c99a6b', '#ffffff'], speed: 70, life: 0.4 });
+        g.feed('The Mimic hopped away. Your chest is still yours', '#d8d0c0');
+        return;
+      }
+    }
     if (this.wild && !this.corrupted) {
       this.fleeT -= dt;
       if (this.fleeT <= 0) {
@@ -270,7 +279,7 @@ export class Enemy {
       m.sx *= this.scale; m.sy *= this.scale; m.bob *= this.scale;
       drawCreature(ctx, a, fx, fy - this.z, {
         left: this.face < 0, flash: this.flash > 0, alpha, ...m, blight: this.corrupted,
-        outline: this.elite ? 'elite' : this.catchable && !this.corrupted ? 'catch' : undefined,
+        outline: this.elite || this.mimic ? 'elite' : this.catchable && !this.corrupted ? 'catch' : undefined,
       });
       top = fy - this.z - m.bob - bodyH; left = fx - bodyW / 2;
     } else {
@@ -309,7 +318,7 @@ export class Enemy {
       ctx.fillStyle = this.corrupted ? '#c050ff' : '#7af0ff'; ctx.fillRect(Math.round(fx) - 2, my, 5, 5);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(fx) - 1, my + 1, 2, 2);
     }
-    if ((this.elite || this.catchable) && this.hp < this.maxHp) {
+    if ((this.elite || this.catchable || this.mimic) && this.hp < this.maxHp) {
       const w = 18, bx = Math.round(fx - w / 2), by = Math.round(fy + 3);
       ctx.fillStyle = '#2b1d24'; ctx.fillRect(bx - 1, by - 1, w + 2, 4);
       ctx.fillStyle = this.corrupted ? '#c050ff' : this.catchable ? '#7af0ff' : '#ffd84a';

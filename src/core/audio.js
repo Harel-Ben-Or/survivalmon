@@ -73,14 +73,14 @@ for (const name of SFX_NAMES) {
     .then((b) => { if (b) buffers[name] = b; }).catch(() => {});
 }
 const voices = {};
-function playBuffer(name, buf) {
+function playBuffer(name, buf, vol = null, rate = 1) {
   const live = (voices[name] ||= []);
   if (live.length >= (MAX[name] || 2)) return;
   const src = ctx.createBufferSource();
   src.buffer = buf;
-  if (VARY[name]) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * VARY[name];
+  src.playbackRate.value = vol == null ? 1 + (Math.random() * 2 - 1) * (VARY[name] || 0) : rate;
   const g = ctx.createGain();
-  g.gain.value = VOL[name] ?? 0.5;
+  g.gain.value = vol ?? VOL[name] ?? 0.5;
   src.connect(g); g.connect(sfxGain);
   live.push(src);
   src.onended = () => { const i = live.indexOf(src); if (i >= 0) live.splice(i, 1); g.disconnect(); };
@@ -221,6 +221,8 @@ export const Audio = {
     lastPlayed.set(name, now);
     if (buffers[name]) playBuffer(name, buffers[name]); else SYNTH[name]?.();
   },
+  // (1.72) an effect at its own loudness and pitch (the chest opening: ui/chest_open.js)
+  fx(name, vol = 0.5, rate = 1) { if (!muted && sfxOn && buffers[name] && ensure() && ctx.state === 'running') playBuffer(name, buffers[name], vol, rate); },
   toggleMute() {
     muted = !muted;
     if (master) master.gain.value = muted ? 0 : 1;

@@ -9,6 +9,7 @@ import { updateMain, hasTree } from '../content/evolve.js';
 import { TAU, rand } from '../core/util.js';
 import { armorBlock, heroSheet, GROW, rankAtkK, rankHpK } from '../systems/power.js';
 import { Ranger } from '../systems/ranger.js';
+import { artOn, artK } from '../systems/artifacts.js';
 
 // The dash: how long it moves you and how fast, how long its animation runs (it ends as you land),
 // and how long each after-image takes to fade
@@ -149,7 +150,9 @@ export class Player {
       for (const [k, v] of Object.entries(m)) run[k] = v - (base[k] || 0);
       parts = [this.parts.train, this.parts.gear, this.parts.tree, this.parts.cards, run];
     }
-    return statsFromMods(m, { hero: this.hero.id, rank: this.rank, parts });
+    const st = statsFromMods(m, { hero: this.hero.id, rank: this.rank, parts });
+    if (artOn(this.g, 'crown')) st.maxHp = Math.max(1, Math.round(st.maxHp / 2)); // (1.72) the Glass Crown
+    return st;
   }
 
   addXp(n) {
@@ -204,6 +207,14 @@ export class Player {
         this.iframes = 2.5;
         this.g.feed('Phoenix Feather! You rise again!', '#f6a03a');
         this.g.explode(this.x, this.y, 110, 200, { element: 'fire', big: true, knock: 300 });
+      } else if (artOn(this.g, 'bear') && !this.g.artUsed.bear) { // (1.72) the Patchwork Bear falls for you, once a run
+        this.g.artUsed.bear = 1;
+        this.hp = Math.max(1, Math.round(this.stats.maxHp * artK(this.g, 'bear')));
+        this.iframes = 3;
+        this.g.banner('The bear fell for you!', '#ffc890', false, 'You are back on your feet');
+        this.g.particles.burst(this.x, this.y - 10, { n: 34, colors: ['#c98a5a', '#ffe0b0', '#ffffff'], speed: 100, life: 0.8, up: 40 });
+        this.g.explode(this.x, this.y, 100, 0, { raw: true, small: true, knock: 320 });
+        Audio.play('heal');
       } else {
         this.hp = 0;
         this.g.gameOver();

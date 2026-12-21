@@ -6,6 +6,7 @@
 // card packs then open like bought ones.
 import { iconURL } from '../gfx/assets.js';
 import { packPicHTML } from '../systems/cardpacks.js';
+import { artHTML } from '../gfx/chestart.js';
 import { artURL } from '../gfx/art.js';
 import { Daily, LOGIN, BIG_DAYS, DAILY_REW, DAILY_BONUS, WEEKLY_REW, WEEKLY_BONUS, untilTomorrow, untilMonday } from '../systems/daily.js';
 import { TIERS as GEAR_TIERS } from '../content/gear.js';
@@ -36,6 +37,7 @@ const num = (have, m) => (m.unit === 'play' ? `${Math.floor(have / 60)}/${Math.f
 // a prize's picture: a currency icon, a gear piece (in its tier's colour) or a card pack
 function partPic(p) {
   if (p.pack) return packPicHTML(p.pack, 'rw-pack');
+  if (p.art) return artHTML(p.art, 32, 'rw-art'); // (1.72) an artifact
   if (p.gear) { const ic = p.ic || Daily.gearIconFor(p.gear); return `<i class="rw-gear" style="--tc:${GEAR_TIERS[p.gear].color}">${ic ? `<img class="px" src="${icon(ic, 3)}" alt="">` : ''}</i>`; }
   if (p.mon) return `<img class="px rw-mon" src="${artURL('creature', p.mon)}" alt="">`; // (1.31) a survivalmon that hatched from a prize egg
   return p.ic ? `<img class="px" src="${icon(p.ic, 2)}" alt="">` : '';
@@ -71,13 +73,13 @@ const MONEY = ['shard', 'coin', 'spirit', 'starseed'];
 function addUp(list) {
   const out = [], at = new Map();
   for (const p of list) {
-    const v = amount(p), key = p.gear || p.mon || !(v >= 0) ? null : p.pack ? `p:${p.pack}` : MONEY.includes(p.ic) ? p.ic : `${p.ic}|${p.text || p.name}`;
+    const v = amount(p), key = p.gear || p.mon || p.art || !(v >= 0) ? null : p.pack ? `p:${p.pack}` : MONEY.includes(p.ic) ? p.ic : `${p.ic}|${p.text || p.name}`;
     if (key && at.has(key)) { const q = at.get(key); q.v += v; q.n = q.v < 1e6 ? q.v.toLocaleString('en-US') : short(q.v); if (q.pack && q.v > 1 && !/s$/.test(q.text)) q.text += 's'; continue; }
     const q = { ...p, v };
     if (key) at.set(key, q);
     out.push(q);
   }
-  const rank = (p) => (MONEY.includes(p.ic) ? 0 : p.gear ? 1 : p.pack ? 2 : p.mon ? 3 : 4);
+  const rank = (p) => (MONEY.includes(p.ic) ? 0 : p.gear ? 1 : p.art ? 1 : p.pack ? 2 : p.mon ? 3 : 4);
   return out.sort((a, b) => rank(a) - rank(b));
 }
 // [kind, packs] lists with the same kind put together: opened in one go
@@ -130,12 +132,12 @@ export const RewardsUI = {
   rw5_login() {
     const ready = Daily.loginReady(), day = Daily.loginDay();
     const tile = (r, i) => {
-      const d = i + 1, big = BIG_DAYS.includes(d), parts = Daily.prizeParts(r), main = parts.find((p) => p.gear) || parts.find((p) => p.pack) || parts[0];
+      const d = i + 1, big = BIG_DAYS.includes(d), parts = Daily.prizeParts(Daily.loginPrize(d)), main = parts.find((p) => p.gear) || (day === d && parts.find((p) => p.art)) || parts.find((p) => p.pack) || parts[0];
       const got = d < day || (d === day && !ready), now = d === day && ready, tag = now ? 'button' : 'div';
       return `<${tag} class="rw5-d ${big ? 'big' : ''} ${got ? 'got' : ''} ${now ? 'now' : ''}" ${now ? 'data-mact="rw5-login"' : ''} ${main.gear ? `style="--tc:${GEAR_TIERS[main.gear].color}"` : ''} title="${esc(parts.map((p) => `${p.n} ${p.name}`).join(', '))}">
-        <span class="rw5-dd">${big ? '★' : ''}${d}</span>${partPic(main)}<b>${main.gear ? `${main.n > 1 ? `${main.n}× ` : ''}${GEAR_TIERS[main.gear].name}` : esc(main.n)}</b>${parts.length > 1 ? `<small>+${parts.filter((p) => p !== main).map((p) => esc(p.n)).join(' +')}</small>` : ''}${got ? '<i class="rw5-tk">✓</i>' : ''}</${tag}>`;
+        <span class="rw5-dd">${big ? '★' : ''}${d}</span>${partPic(main)}<b>${main.gear ? `${main.n > 1 ? `${main.n}× ` : ''}${GEAR_TIERS[main.gear].name}` : main.art ? 'Artifact' : esc(main.n)}</b>${parts.length > 1 ? `<small>+${parts.filter((p) => p !== main).map((p) => esc(p.n)).join(' +')}</small>` : ''}${got ? '<i class="rw5-tk">✓</i>' : ''}</${tag}>`;
     };
-    const today = ready ? `<div class="rw5-today"><span>Day ${day}:</span>${chips(LOGIN[day - 1])}<span class="u5-sp"></span><button class="u5-b y sm" data-mact="rw5-login">Claim day ${day}</button></div>` : '';
+    const today = ready ? `<div class="rw5-today"><span>Day ${day}:</span>${chips(Daily.loginPrize(day))}<span class="u5-sp"></span><button class="u5-b y sm" data-mact="rw5-login">Claim day ${day}</button></div>` : '';
     return `<div class="u5-g rw5-cal">${today}${LOGIN.map(tile).join('')}<p class="rw5-note rw5-wide">Open the game on a new day to claim the next prize. Missing a day loses nothing: the calendar waits for you. Days 7, 14, 21 and 28 give Legendary gear, and day 28 a Mythic piece${Daily.infiniOpen() ? '' : ' (two Legendary pieces until the Starfall Tower opens)'}.</p></div>`;
   },
   rw5Missions(kind) {

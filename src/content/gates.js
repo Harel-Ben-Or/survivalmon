@@ -6,7 +6,7 @@
 // (monsters have more health and hit harder) and it pays more.
 // A gate's tier says how hard it is, its place in the circle: North Lv 1 is 0, East Lv 1 is 1, South Lv 1 is
 // 2, West Lv 1 is 3, North Lv 2 is 4, ... West Lv 4 is 15.
-import { epicChance, legendChance, bossLegendChance } from './gear.js';
+import { epicChance, legendChance } from './gear.js';
 import { lateMult } from './economy.js';
 
 export const GATE_SIDES = ['north', 'east', 'south', 'west']; // the circle, clockwise (1.26; was north, south, east, west)
@@ -53,6 +53,6 @@ export function gateBlurb(tier) {
   if (!tier) return 'Where the Blight first fell. Monsters and rewards as you know them.';
   const m = tierMult(tier), x = (v) => `×${v >= 10 ? Math.round(v).toLocaleString() : +v.toFixed(1)}`;
   const ep = Math.round(epicChance(tier) * 100), lg = Math.round(legendChance(tier) * 100);
-  const gear = ` Gear: ${ep}% of drops are Epic${lg >= 100 ? `, and the Night Lord always leaves a Legendary piece (the other bosses: ${Math.round(bossLegendChance(tier) * 100)}%)` : lg ? `, and the Night Lord leaves a Legendary piece ${lg}% of the time` : ''}.`;
+  const gear = ` Chests: ${ep}% of the gear is Epic${lg >= 100 ? ', and the Night Lord\'s chest always holds a Legendary piece' : lg ? `, and the Night Lord's chest holds a Legendary piece ${lg}% of the time` : ''}.`;
   return `The Blight is thicker: monsters have ${x(m.hp)} health and hit ${x(m.dmg)} harder. Rewards: ${x(m.coins)} coins, ${x(m.mats)} materials, ${x(m.spirit)} Spirit Drops, ${x(m.xp)} EXP, ${x(m.petXp)} survivalmon EXP, wild survivalmons ${m.wildLv} levels higher.${gear}`;
 }

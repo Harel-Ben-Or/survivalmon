@@ -78,6 +78,8 @@ export const ENEMIES = {
   // ---- the Snare: a poacher gang that catches survivalmons and uses the Blight to control them
   poacher: { name: 'Snare Netter', hp: 40, speed: 36, dmg: 9, xp: 5, r: 7, anim: 6, behavior: 'netter', range: 95, fireCd: 3.2, projDmg: 5 },
   slinger: { name: 'Snare Slinger', hp: 28, speed: 38, dmg: 7, xp: 4, r: 6, anim: 6, behavior: 'ranged', proj: 'p_pebble', range: 140, fireCd: 2.0, projDmg: 8 },
+  // (1.72) one of your own treasure chests, with teeth (the Mimic Tooth artifact: systems/chests.js mimic)
+  mimic: { name: 'Mimic', hp: 300, speed: 40, dmg: 11, xp: 30, r: 9, anim: 8, behavior: 'charger', knockRes: 0.7, scale: 0.85 },
   drone: { name: 'Cage Drone', hp: 30, speed: 52, dmg: 5, xp: 5, r: 6, anim: 8, behavior: 'drone', flying: true },
 
   king_slime: { name: 'King Slime', hp: 1100, speed: 30, dmg: 20, xp: 120, r: 20, anim: 4, boss: true, behavior: 'kingslime', knockRes: 1 },

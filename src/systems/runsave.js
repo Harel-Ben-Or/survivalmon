@@ -51,7 +51,10 @@ export const RunSave = {
       v: VERSION, at: Date.now(), ver: window.SURVIVALMON_VERSION || '',
       hero: P.hero.id, seed: g.world.seed, used: g.world.usedState(), rooms,
       tier: g.tier || 0, infini: g.infini ? { ...g.infini } : null, runLength: g.runLength, time: g.time,
-      blessing: { ...g.blessing }, boosts: g.boosts || {}, itemUses: g.itemUses || {}, rr: { ...g.rr }, mythicDrops: g.mythicDrops || 0,
+      blessing: { ...g.blessing }, boosts: g.boosts || {}, itemUses: g.itemUses || {}, rr: { ...g.rr },
+      // (1.72) treasure chests, the boss cards on offer, the artifacts of this run
+      chests: (g.chests || []).map((c) => ({ ...c })), upBonus: g.upBonus || 0, bossSeen: g.bossSeen || 0, bossPick: g.bossPick || null,
+      art: g.art || {}, artUsed: g.artUsed || {}, moon: g.moonWon ? r2(g.moonEnd || 0.01) : 0,
       runStats: g.runStats, darkStep: g.darkStep || 0, finalStand: !!g.finalStand, monPool: g.monPool || 0, evolveTier: g.evolveTier || 0,
       // what the run's cards added (the town's part is worked out again on continuing: an upgrade bought meanwhile counts)
       typeAdd: Object.fromEntries(Object.entries(g.typeUp || {}).map(([t, u]) => [t, { dmg: u.dmg - (g.heroBonus?.types?.[t] || 0), n: u.n, jumps: u.jumps || 0, eff: u.eff || 0 }])),
@@ -72,7 +75,7 @@ export const RunSave = {
       },
       pets: P.pets.map((p) => ({ id: p.mon.id, hp: p.fainted ? 0 : r2(p.hp / p.maxHp), boost: [...p.boost].map(([s, n]) => [p.mon.skills.indexOf(s), n]).filter(([i]) => i >= 0) })),
       petLv: [...(g.runStart?.petLv || [])],
-      bosses: g.enemies.filter((e) => e.boss && !e.dead).map((e) => [e.type, r2(e.hp / e.maxHp)]),
+      bosses: g.enemies.filter((e) => e.boss && !e.dead).map((e) => [e.type, r2(e.hp / e.maxHp), e.drumK || 1, e.pair && !e.pair.dead ? 1 : 0]),
       ground: g.pickups.filter((k) => !k.taken).map((k) => [k.kind, Math.round(k.x), Math.round(k.y), k.value]),
       // for the "Continue your run?" box
       sum: { where: g.infini ? `Infiniwild Depth ${g.infini.depth}` : gateName(g.tier || 0), time: g.time, kills: P.kills, coins: Math.floor(P.coins), level: P.level },
@@ -85,7 +88,11 @@ export const RunSave = {
     g.time = s.time; g.runLength = s.runLength || g.runLength;
     Object.assign(g.blessing, s.blessing || {});
     g.boosts = s.boosts || {}; g.itemUses = s.itemUses || {}; g.rr = { ...g.rr, ...(s.rr || {}) };
-    g.mythicDrops = s.mythicDrops || 0;
+    // (1.72) a run left in an older version comes back with a Wood chest and its boss cards worked out from the clock
+    if (s.chests) g.chests = s.chests.map((c) => ({ ...c }));
+    g.upBonus = s.upBonus || 0; g.bossPick = s.bossPick || null; g.artUsed = s.artUsed || {};
+    g.bossSeen = s.bossSeen ?? Math.max(s.P?.skillPicks || 0, s.time < 240 ? 1 : s.time < 360 ? 2 : 3);
+    if (s.moon) { g.moonWon = true; g.moonEnd = s.moon; }
     if (s.runStats) g.runStats = { ...g.runStats, ...s.runStats };
     g.darkStep = s.darkStep || 0; g.dark = g.darkness(); g.finalStand = !!s.finalStand;
     g.monPool = s.monPool || 0; g.evolveTier = s.evolveTier || 0;
@@ -139,14 +146,22 @@ export const RunSave = {
     g.world.restoreUsed(s.used);
     g.world.savedRooms = new Map((s.rooms || []).map(([id, o, b]) => [id, { o, b }]));
     // what was lying on the ground
-    for (const [kind, x, y, value] of s.ground || []) { g.spawnPickup(kind, x, y, value); const k = g.pickups[g.pickups.length - 1]; if (k) { k.vx = 0; k.vy = 0; } }
+    for (let [kind, x, y, value] of s.ground || []) {
+      if (kind === 'chest') { kind = 'tchest'; value = { t: value > 1 ? 2 : 0, land: null, from: 'elite' }; } // (from before 1.72)
+      g.spawnPickup(kind, x, y, value);
+      const k = g.pickups[g.pickups.length - 1]; if (k) { k.vx = 0; k.vy = 0; }
+    }
     g.effects.length = 0;
   },
   // once the run is on screen: the bosses that were still up, with the health they had left
   bosses(g, s) {
-    for (const [type, hp] of s.bosses || []) {
-      const b = g.director.trigger({ type: 'boss', enemy: type });
-      if (b) b.hp = Math.max(1, b.maxHp * hp);
+    const twins = {};
+    for (const [type, hp, k = 1, pair = 0] of s.bosses || []) {
+      const b = g.director.trigger({ type: 'boss', enemy: type, solo: true });
+      if (!b) continue;
+      if (k < 1) b.maxHp *= k;
+      b.drumK = k; b.hp = Math.max(1, b.maxHp * hp);
+      if (pair) { if (twins[type]) { b.pair = twins[type]; twins[type].pair = b; } else twins[type] = b; }
     }
   },
   // a house's containers opened before the run was left (Game.enterHouse / the basement)

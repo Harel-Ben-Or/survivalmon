@@ -1,17 +1,21 @@
-// Pickups mixin for Game: EXP gems, coins, hearts, magnets, bombs, chests, eggs.
+// Pickups mixin for Game: EXP gems, coins, hearts, magnets, bombs, eggs, and (1.72) the run's treasure chests ('tchest',
+// kept closed until the run is over: systems/chests.js) and the Torn Map's buried one ('buried').
 import { rand, dist2, TAU } from '../core/util.js';
 import { Audio } from '../core/audio.js';
 import { SPR, ICON } from '../gfx/assets.js';
 import { ICON_ART, snap } from '../gfx/art.js';
 import { STONES } from '../content/species.js';
 import { Box } from './collection.js';
+import { Chests, chestName, landName } from './chests.js';
+import { CHESTS, MYTHIC, STAR } from '../content/chests.js';
+import { drawChest } from '../gfx/chestart.js';
 import { GEAR_SETS, TIERS, gearIcon } from '../content/gear.js';
 import { TILE } from '../world/world.js';
 
 // A gear drop by tier: [beam half-width, beam height, sparkles, how much bigger the piece floats]
 const GEAR_DROP = { r: [3.5, 32, 4, 1.2], e: [5, 44, 7, 1.3], l: [7, 64, 11, 1.5], m: [8, 76, 14, 1.6] };
 
-const SPRITE = { xp1: 'gem_s', xp5: 'gem_m', xp25: 'gem_l', coin: 'coin', heart: 'heart', magnet: 'magnet_pick', bomb: 'bomb_pick', chest: 'chest_pick', egg: 'egg' };
+const SPRITE = { xp1: 'gem_s', xp5: 'gem_m', xp25: 'gem_l', coin: 'coin', heart: 'heart', magnet: 'magnet_pick', bomb: 'bomb_pick', egg: 'egg' };
 
 export const Pickups = {
   spawnPickup(kind, x, y, value = 1) {
@@ -45,6 +49,12 @@ export const Pickups = {
       this.addEffect({ type: 'flashring', x, y, R: T === 'm' ? 40 : T === 'l' ? 34 : T === 'e' ? 24 : 16, life: 0.35, color: TIERS[T].color });
       if (T !== 'r') { this.particles.burst(x, y - 6, { n: T === 'm' ? 32 : T === 'l' ? 26 : 14, colors: [TIERS[T].color, '#ffffff'], speed: 70, life: 0.6, up: 30 }); Audio.play(T === 'l' || T === 'm' ? 'levelup' : 'chest'); }
     }
+    if (kind === 'tchest') { // (1.72) a treasure chest lands with a flash in its tier's colour
+      const T = CHESTS[value.t];
+      this.addEffect({ type: 'flashring', x, y, R: 18 + value.t * 7, life: 0.4, color: T.c });
+      this.particles.burst(x, y - 6, { n: 10 + value.t * 6, colors: [T.c, '#ffffff'], speed: 70, life: 0.6, up: 30 });
+      Audio.play(value.t >= STAR ? 'levelup' : 'chest');
+    }
   },
   updatePickups(dt) {
     const P = this.player, S = P.stats;
@@ -69,7 +79,7 @@ export const Pickups = {
         }
       }
       const d2 = dist2(k.x, k.y, P.x, P.y);
-      const pullable = k.kind === 'xp' || k.kind === 'coin' || k.kind === 'heart' || k.kind === 'berry' || k.kind === 'shard';
+      const pullable = k.fly || k.kind === 'xp' || k.kind === 'coin' || k.kind === 'heart' || k.kind === 'berry' || k.kind === 'shard';
       if (pullable && (k.magnet || d2 < mr2) && k.t > 0.25) {
         k.magnet = true;
         const d = Math.sqrt(d2) || 1;
@@ -77,7 +87,7 @@ export const Pickups = {
         k.x += ((P.x - k.x) / d) * sp * dt;
         k.y += ((P.y - 4 - k.y) / d) * sp * dt;
       }
-      if (d2 < 100 && k.t > 0.25) this.collect(k);
+      if (d2 < (k.kind === 'tchest' || k.kind === 'buried' ? 196 : 100) && k.t > 0.25) this.collect(k);
     }
     this.pickups = this.pickups.filter((k) => !k.taken);
     let xp = 0; for (const k of this.pickups) if (k.kind === 'xp') xp++;
@@ -106,7 +116,7 @@ export const Pickups = {
     switch (k.kind) {
       case 'xp': P.addXp(k.value); Audio.play('gem'); break;
       case 'coin': { const v = k.value * (this.tierMult?.coins || 1); P.coins += v; this.runStats.coins += v; Audio.play('coin'); break; }
-      case 'heart': P.heal(20 * S.heartMult); Audio.play('heal'); break;
+      case 'heart': P.heal(20 * S.heartMult); this.fx?.heart?.(); Audio.play('heal'); break;
       case 'magnet': for (const o of this.pickups) if (o.kind === 'xp') { o.magnet = true; o.t = Math.max(o.t, 0.3); } Audio.play('levelup'); break;
       case 'bomb':
         this.addEffect({ type: 'flashring', x: P.x, y: P.y, R: 260, life: 0.5, color: '#ffffff' });
@@ -116,7 +126,22 @@ export const Pickups = {
             this.damageEnemy(e, e.boss ? 300 : 99999, { raw: true, silent: true, bomb: true });
         }
         this.shake(6, 0.4); Audio.play('explode'); break;
-      case 'chest': this.openWorldChest(k.value); break;
+      case 'buried':
+        this.particles.burst(k.x, k.y, { n: 26, colors: ['#8a5a36', '#c99a6b', '#e3c48c'], speed: 80, life: 0.6, up: 40 });
+        this.feed('X marks the spot!', '#ffe07a');
+        this.ui.tip('buried');
+        // falls through: what was buried is a chest like any other
+      case 'tchest': {
+        const c = k.value, T = CHESTS[c.t], land = landName(c);
+        Chests.take(this, c);
+        this.particles.burst(k.x, k.y - 8, { n: 18, colors: [T.c, '#ffffff'], speed: 70, life: 0.5, up: 26 });
+        this.feed(`${chestName(c)}${land ? ` from the ${land}` : ''}`, T.c);
+        this.ui.chestBump?.();
+        this.ui.tip('chest');
+        this.fx?.chest?.();
+        Audio.play('chest');
+        break;
+      }
       case 'egg': this.findEgg(k.x, k.y); break;
       case 'gear':
         this.particles.burst(k.x, k.y - 8, { n: 16, colors: [TIERS[GEAR_SETS[k.value.set]?.tier || 'r'].color, '#ffffff'], speed: 60, life: 0.5, up: 24 });
@@ -132,8 +157,8 @@ export const Pickups = {
     }
   },
   // (1.22) When a run ends, what still lies on the ground comes home with you: gear, coins, evolution
-  // stones, Skyfall Shards, eggs, the survivalmon EXP of berries and (1.25) treasure chests, opened for you
-  // (Game.sweepChest). What only matters during the run (EXP gems, hearts, magnets, bombs) stays behind. this.swept counts it for the run
+  // stones, Skyfall Shards, eggs, the survivalmon EXP of berries and treasure chests (1.72: a chest still buried stays
+  // there). What only matters during the run (EXP gems, hearts, magnets, bombs) stays behind. this.swept counts it for the run
   // summary; no tips pop up while it runs (this.sweeping).
   sweepGround() {
     const P = this.player, s = (this.swept ||= { gear: 0, legend: 0, stones: 0, eggs: 0, chests: 0 });
@@ -148,7 +173,7 @@ export const Pickups = {
           case 'shard': k.taken = true; P.shards = (P.shards || 0) + k.value; break;
           case 'egg': k.taken = true; this.findEgg(k.x, k.y); s.eggs++; break;
           case 'berry': k.taken = true; if (P.pets.length) this.monPool = (this.monPool || 0) + P.pets.length * (this.tierMult?.petXp || 1); break;
-          case 'chest': k.taken = true; s.chests++; this.sweepChest(k.value, k.x, k.y); break; // (1.25)
+          case 'tchest': k.taken = true; s.chests++; Chests.take(this, k.value); break;
         }
       }
     } finally { this.sweeping = false; }
@@ -156,6 +181,7 @@ export const Pickups = {
   },
   drawPickups(ctx, cam) {
     for (const k of this.pickups) {
+      if (k.kind === 'tchest' || k.kind === 'buried') { this.drawTChest(ctx, k, k.x - cam.x, k.y - cam.y); continue; }
       const key = SPRITE[k.icon] || k.icon;
       const art = ICON_ART[key], s = SPR[key];
       const img = art ? art.img : s ? s.frames[0] : ICON[key];
@@ -165,7 +191,7 @@ export const Pickups = {
       const x = snap(k.x - cam.x - w / 2), y = snap(k.y - cam.y - h - 2 + bob);
       if (x < -20 || y < -20 || x > this.view.w + 20 || y > this.view.h + 20) continue;
       if (k.kind === 'gear') { this.drawGearDrop(ctx, k, snap(k.x - cam.x), snap(k.y - cam.y), img, w, h, bob); continue; }
-      if (k.kind === 'chest' || k.kind === 'egg' || k.kind === 'stone' || k.kind === 'shard') {
+      if (k.kind === 'egg' || k.kind === 'stone' || k.kind === 'shard') {
         ctx.globalAlpha = 0.35 + 0.2 * Math.sin(this.time * 6);
         ctx.fillStyle = k.kind === 'shard' ? '#b08aff' : '#ffe07a';
         ctx.beginPath(); ctx.ellipse(x + w / 2, y + h, 12, 5, 0, 0, TAU); ctx.fill();
@@ -173,6 +199,44 @@ export const Pickups = {
       }
       ctx.drawImage(img, x, y, w, h);
     }
+  },
+  // (1.72) A treasure chest on the ground: its land's own look, a glow and a ring in its tier's colour, a beam of light from Gold
+  // up and rising sparkles. A buried one is only an X in the dirt.
+  drawTChest(ctx, k, x, y) {
+    const V = this.view;
+    if (x < -40 || y < -20 || x > V.w + 40 || y > V.h + 60) return;
+    x = snap(x); y = snap(y);
+    if (k.kind === 'buried') {
+      ctx.fillStyle = 'rgba(90,56,30,.55)'; ctx.beginPath(); ctx.ellipse(x, y, 11, 5, 0, 0, TAU); ctx.fill();
+      ctx.lineCap = 'round';
+      for (const [c, w] of [['#3a1620', 4.5], ['#ff4f6d', 2.5]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - 6, y - 3); ctx.lineTo(x + 6, y + 3); ctx.moveTo(x + 6, y - 3); ctx.lineTo(x - 6, y + 3); ctx.stroke(); }
+      ctx.lineCap = 'butt'; ctx.lineWidth = 1;
+      return;
+    }
+    const c = k.value, col = CHESTS[c.t].c, t = this.time + k.bob, pulse = 0.5 + 0.5 * Math.sin(t * 4), grow = Math.min(1, k.t / 0.25);
+    const R = 15 + c.t * 1.5, bh = (c.t >= 2 ? 34 + c.t * 9 : 0) * grow;
+    ctx.save();
+    if (bh) {
+      const g = ctx.createLinearGradient(0, y - bh, 0, y), bw = 5 + c.t;
+      g.addColorStop(0, col + '00'); g.addColorStop(0.6, col + '50'); g.addColorStop(1, col + 'a0');
+      ctx.fillStyle = g; ctx.fillRect(x - bw, y - bh, bw * 2, bh);
+    }
+    ctx.translate(x, y); ctx.scale(1, 0.42);
+    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, R * 1.3);
+    g.addColorStop(0, col + 'b0'); g.addColorStop(1, col + '00');
+    ctx.globalAlpha = 0.6 + 0.4 * pulse; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.3, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.55 + 0.35 * pulse; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.4, 0, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = 1;
+    const hop = k.t < 0.45 ? Math.sin((k.t / 0.45) * Math.PI) * 12 : Math.max(0, Math.sin(t * 2.6) - 0.86) * 14; // it drops in, then gives a small hop now and then
+    if (!drawChest(ctx, c, x, y + 2 - hop, c.t === MYTHIC ? 0.95 : 0.85)) { const s = SPR.chest_pick; if (s) ctx.drawImage(s.frames[0], x - s.w / 2, y - s.h - hop, s.w, s.h); }
+    for (let i = 0; i < 3 + c.t * 2; i++) {
+      const ph = (t * 0.5 + i / (3 + c.t * 2)) % 1, sx = x + Math.sin(i * 12.9898 + k.bob) * (R * 0.9), sy = y - 2 - ph * (18 + c.t * 6), s = i % 3 ? 0.5 : 1;
+      ctx.globalAlpha = Math.sin(ph * Math.PI);
+      ctx.fillStyle = col; ctx.fillRect(snap(sx - s - 0.5), snap(sy - 0.25), s * 2 + 1, 0.5); ctx.fillRect(snap(sx - 0.25), snap(sy - s - 0.5), 0.5, s * 2 + 1);
+    }
+    ctx.globalAlpha = 1;
   },
   // A gear piece on the ground: a beam of light, a ring and rising sparkles in its tier's colour (pale
   // blue, purple, or gold with slowly turning rays), the piece itself floating a little bigger.

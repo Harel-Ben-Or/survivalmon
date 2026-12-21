@@ -9,6 +9,8 @@ import { TIERS, PASSIVES, tierOdds } from '../content/skills.js';
 import { SHARD_DROP } from '../content/shop.js';
 import { Box, rollSkills } from './collection.js';
 import { Meta } from './meta.js';
+import { Chests } from './chests.js';
+import { artOn, artK, isNight } from './artifacts.js';
 
 // How long a freed survivalmon's celebration lasts (seconds): the flash, the change back, a happy hop
 const FREED_T = 1.5;
@@ -507,6 +509,11 @@ export const Combat = {
     // a weapon evolve that adds to your survivalmons' hits (Pip's sling)
     const h = this.wPetHit;
     if (o.pet && h && h.w === this.player?.main && dmg > 0) h.fn(this, e, { crit, dmg }, o);
+    // (1.72) the Dusk Mirror: at night an attack of your team's may hit a second time
+    if (o.pet && !o.raw && !o.echo && e.hp > 0 && this.art?.mirror && isNight(this) && Math.random() < artK(this, 'mirror')) {
+      this.particles.add({ x: e.x + 4, y: e.y - e.hgt * 0.6, vx: 0, vy: -10, life: 0.35, color: '#c9a0ff', size: 2 });
+      this.damageEnemy(e, base, { ...o, echo: true, knock: 0, silent: true });
+    }
     return { crit, dmg };
   },
 
@@ -544,12 +551,12 @@ export const Combat = {
     // berries fill the team bar: 1 from 15% of monsters, 3 from an elite, 10 from a boss
     if (chance(0.15 * (this.fx?.berryK || 1))) this.spawnPickup('berry', cx + rand(-4, 4), cy);
     if (e.elite) {
-      this.spawnPickup('chest', cx, cy, 1);
-      if (Math.random() < 0.08) this.dropGear(cx + 8, cy);
+      Chests.elite(this, e); // (1.72) one of the run's treasure chests, now and then
       if (Math.random() < 0.3) this.addMats({ [choice(['wood', 'stone', 'clay'])]: 2 });
       for (let i = 0; i < 3; i++) this.spawnPickup('berry', cx + rand(-10, 10), cy + rand(-6, 6));
       if (chance(0.03 * S.luck)) this.spawnPickup('stone', cx - 8, cy, this.rollStone());
     }
+    if (e.mimic) Chests.mimicDown(this, e);
     if (this.tier >= 4) this.dropShards(e, cx, cy);
     if (e.boss) { Meta.data.bossKills = (Meta.data.bossKills || 0) + 1; this.onBossDeath(e); } // (for the goals)
     if (S.healOnKill && chance(S.healOnKill)) P.heal(2);
@@ -567,7 +574,7 @@ export const Combat = {
   // Night Lord more, an elite now and then and any other monster very rarely. Gear sets with shard
   // luck make all of it more likely.
   dropShards(e, x, y) {
-    const lv = Math.floor(this.tier / 4), luck = 1 + (this.heroBonus?.shards || 0);
+    const lv = Math.floor(this.tier / 4), luck = (1 + (this.heroBonus?.shards || 0)) * (artOn(this, 'hourglass') && isNight(this) ? artK(this, 'hourglass') : 1);
     let n = 0;
     if (e.boss) n = Math.floor((e.type === 'night_lord' ? SHARD_DROP.nightLord : SHARD_DROP.boss) * lv * luck + Math.random());
     else if (chance((e.elite ? SHARD_DROP.elite : SHARD_DROP.kill) * lv * luck)) n = 1;
@@ -628,7 +635,7 @@ export const Combat = {
     if (Meta.unlock('survilection') && !Meta.flowOn) this.toast('The Survilection is open in town!');
     this.fx?.wild?.();
     if (Math.random() < 0.04 * (this.tierMult?.stone || 1)) this.spawnPickup('stone', e.x, e.y - 8, STONE_OF[SPECIES[species].type]);
-    if (Math.random() < 0.12) this.dropGear(e.x + 10, e.y);
+    Chests.wild(this, e); // (1.72)
     if (o.petRef || o.by) this.monPool = (this.monPool || 0) + 4 * Math.max(1, P.pets.length) * (this.tierMult?.petXp || 1);
     // a freed survivalmon leaves 5 berries as its thanks
     for (let i = 0; i < 5; i++) this.spawnPickup('berry', e.x + rand(-12, 12), e.y + rand(-8, 8));

@@ -11,7 +11,7 @@
 //   hit(e, res, dmg, st, x)     after a weapon hit (st.charged: it came from a Legendary set's charged attack)
 //   dmgK(e, o), critAdd(e, o)   every hit on a foe (not raw ones): damage multiplier, extra crit chance
 //   kill(e, o)                  a foe fell
-//   dash(), caught(p), berry(n), chest(), wild(), levelUp(), petFaint(pet), tick(dt), draw(ctx, cam)
+//   dash(), caught(p), berry(n), chest(), wild(), levelUp(), petFaint(pet), boss(e), heart(), tick(dt), draw(ctx, cam)
 //   block(dmg) -> true          the hero's hit is blocked
 //   hurtK(), speedK(), petHurtK(pet)   multipliers: damage the hero takes, move speed, damage a mon takes
 // and reads fx.dashK (dash recharge), fx.berryK (berry drops) and fx.chestCoinK (coins in chests).
@@ -27,6 +27,7 @@ const PULLED = { xp: 1, coin: 1, heart: 1, berry: 1, shard: 1 };
 
 import { treeHooks } from './treefx.js';
 import { mwHooks } from './monweapons.js';
+import { artHooks } from './artifacts.js';
 export function makeFx(g, hero) {
   const H = {}, s = {}, fx = { s, n: {}, dashK: 1, berryK: 1, chestCoinK: 1, sets: {} };
   const tally = (k) => { fx.n[k] = (fx.n[k] || 0) + 1; }; // how often each effect went off (for tools/fxtest.js)
@@ -241,12 +242,12 @@ export function makeFx(g, hero) {
       if (L >= 2) fx.chestCoinK *= 1.5;
       if (L < 3) return;
       on('chest', () => {
-        if ((s.fever || 0) >= 8) return;
+        if ((s.fever || 0) >= 4) return;
         s.fever = (s.fever || 0) + 1;
-        buff('fever', 'dmg', 0.05 * s.fever);
-        say(`Treasure Fever +${5 * s.fever}%`, '#ffd84a');
+        buff('fever', 'dmg', 0.1 * s.fever);
+        say(`Treasure Fever +${10 * s.fever}%`, '#ffd84a');
       });
-      on('dmgK', (e, o) => (o.src === 'main' ? 1 + 0.05 * (s.fever || 0) : 1));
+      on('dmgK', (e, o) => (o.src === 'main' ? 1 + 0.1 * (s.fever || 0) : 1));
     },
     falcon(L) {
       on('fired', (w, st, ok) => { if (ok) s.talon = true; });
@@ -860,12 +861,13 @@ export function makeFx(g, hero) {
   }
   // (1.34) the archer's skill tree registers its run effects here too (systems/treefx.js)
   if (treeHooks(g, on, { say, ring, every, buff, near, around, pets })) any = true;
+  if (artHooks(g, on, { say, ring, buff, around, pets })) any = true; // (1.72) the artifacts equipped (systems/artifacts.js)
   if (mwHooks(g, on)) any = true; // (1.34) the mon weapons' Stone Shield, open foes, spreading poison
   if (!any) return null;
 
   const run = (k) => { const L = H[k]; return L ? (...a) => { for (const f of L) f(...a); } : null; };
   const mul = (k) => { const L = H[k]; return L ? (...a) => { let v = 1; for (const f of L) v *= f(...a); return v; } : null; };
-  for (const k of ['wstat', 'fired', 'hitX', 'hit', 'kill', 'dash', 'caught', 'berry', 'chest', 'wild', 'levelUp', 'petFaint', 'tick', 'draw']) fx[k] = run(k);
+  for (const k of ['wstat', 'fired', 'hitX', 'hit', 'kill', 'dash', 'caught', 'berry', 'chest', 'wild', 'levelUp', 'petFaint', 'boss', 'heart', 'tick', 'draw']) fx[k] = run(k);
   for (const k of ['dmgK', 'cdK', 'hurtK', 'speedK', 'petHurtK', 'petHasteK', 'petSpeedK']) fx[k] = mul(k);
   fx.pre = H.pre ? (w, st) => { let v = st; for (const f of H.pre) v = f(w, v) || v; return v; } : null;
   fx.critAdd = H.critAdd ? (e, o) => { let v = 0; for (const f of H.critAdd) v += f(e, o); return v; } : null;
