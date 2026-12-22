@@ -30,6 +30,7 @@ export const StoryRoad = {
   roadBlob(x, y, opts) { return this.world.walkable(x, y) ? this.spawnEnemy('blob', x, y, opts) : null; },
 
   updateStoryRoad(dt) {
+    if (this.road.fight) { this.updateFirstFight(dt); return; } // (1.77) the other beginning (first_fight.js)
     const S = this.road, P = this.player, { R, cx, crater, gateY } = this.roadSpots();
     const ty = P.y / TILE, V = this.view;
     // each moment once; the play stats get it too, to see where new players stop

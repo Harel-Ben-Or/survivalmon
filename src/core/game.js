@@ -38,6 +38,9 @@ import { loadChestArt } from '../gfx/chestart.js';
 import { TownMode, drawPortalGlow } from '../world/town.js';
 import { SceneMode } from '../world/scene.js';
 import { StoryRoad } from '../world/story_road.js';
+import { FirstFight } from '../world/first_fight.js';
+import { Freeing } from '../world/freeing.js';
+import { FirstStart } from '../systems/firststart.js';
 import { TDMode } from '../td/td.js';
 import { reunionScene, FRIEND_AT_TIER } from '../content/story_scenes.js';
 import { HEROES } from '../content/heroes.js';
@@ -265,6 +268,8 @@ export class Game {
   saveSettings() { save(SETTINGS_KEY, this.settings); }
 
   // ------------------------------------------------------------ flow
+  // the opening is told and the egg is still in your arms: the escape comes next, however often the game was closed
+  get escapeWaits() { return !!Meta.data.sawOpening && !Meta.data.metWren && !Box.mons.length && Box.eggs.some((e) => e.kind === 'starter'); }
   toTitle() {
     this.mode = 'title'; this.modal = null;
     this.ui.showTitle();
@@ -280,8 +285,9 @@ export class Game {
     // the story's first run, out of the ruins: the road to Hearthvale, no clock; the egg Hollis gave
     // you hatches on the way
     // (until you reach Hearthvale: a road closed half way, or lost, is walked again)
-    const story = !resume && Meta.data.sawOpening && !Meta.data.metWren && !Box.mons.length && Box.eggs.some((e) => e.kind === 'starter');
-    if (story) { this.world = new World(undefined, { story: true }); this.tileGround?.attach(this.world); this.zoneNow = null; this.zoneT = 0; }
+    const story = !resume && this.escapeWaits;
+    const fight = story && FirstStart.kind === 'fight'; // (1.77) half a minute in the ruins instead of the road
+    if (story) { this.world = new World(undefined, { story: fight ? 'fight' : true }); this.tileGround?.attach(this.world); this.zoneNow = null; this.zoneT = 0; }
     else if (resume) { this.world = new World(resume.seed); this.tileGround?.attach(this.world); this.zoneNow = null; this.zoneT = 0; }
     else if (!this.freshWorld) this.newWorld();
     this.freshWorld = false;
@@ -371,7 +377,7 @@ export class Game {
     Chests.startRun(this); // (1.72) the run's treasure chests: one Wood chest to start with
     this.storyHatched = false;
     if (!opts.silent) Analytics.track(resume ? 'run_resume' : 'run_start', { gate: this.tier || 0, hero: heroId, team: Box.team().length, run_no: (Meta.data.runs || 0) + 1, story, ...(this.infini ? { depth: this.infini.start } : {}), ...(resume ? { seconds: Math.round(resume.time), away_min: Math.round((Date.now() - (resume.at || Date.now())) / 60000) } : {}) });
-    if (story) this.startStoryRoad();
+    if (fight) this.startFirstFight(); else if (story) this.startStoryRoad();
     for (const mon of Box.team()) if (mon.hp > 0) this.addPet(mon, true);
     this.applyTeamPassives();
     if (!Meta.data.tester && !resume) Ranking.noteTeam(this); // (1.23) the Hall of Fame's Team Power: hero + team as the run starts
@@ -401,17 +407,19 @@ export class Game {
     const goal = this.runLength >= RUN_LENGTH ? 'defeat the Night Lord' : `survive ${formatTime(this.runLength)}`;
     const banner = () => {
       if (this.mode !== 'world') return;
-      if (story) this.banner('Run to Hearthvale!', '#ffffff', false, 'Follow the arrow. Hollis said Granny Wren would help.');
+      if (fight) this.banner('Hold them off!', '#ffffff', false, 'Your egg is warm. It is about to hatch!');
+      else if (story) this.banner('Run to Hearthvale!', '#ffffff', false, 'Follow the arrow. Hollis said Granny Wren would help.');
       else if (this.infini) this.banner(`Infiniwild: Depth ${this.infini.depth}: ${goal}!`, '#ff4f6d', true, this.infini.depth > Infini.best ? `Win it and Depth ${this.infini.depth + 1} opens. It is always night here.` : 'It is always night here.');
       else if (this.tier) this.banner(`${gateName(this.tier)}: ${goal}!`, gateColor(this.tier), true, gateBlurb(this.tier));
       else this.banner(`${goal[0].toUpperCase()}${goal.slice(1)}! Every monster you defeat pays coins.`, '#ffffff', false, 'The Blight is weak in daylight. It grows stronger after sunset.');
     };
-    if (!Meta.data.runs) this.ui.tip('run_start', banner); else if (this.infini) { if (!this.ui.tip('infini_run2', banner)) banner(); } else banner(); // a new player's first run: Moss first
+    if (!Meta.data.runs) this.ui.tip(fight ? 'fight_start' : 'run_start', banner); else if (this.infini) { if (!this.ui.tip('infini_run2', banner)) banner(); } else banner(); // a new player's first run: Moss first
     if (Meta.bagSize()) this.ui.tip('bag');
     if (this.heroZoneK() >= 2) this.ui.tip('danger'); // (1.32) once the danger bonus starts to count
   }
   gameOver() {
     if (this.mode === 'end') return;
+    if (this.storyRun && this.road?.fight) { this.endFirstFight(true); return; } // (1.77) nobody is lost in the first fight
     if (this.moonWon) { this.moonSets(600); return; } // (1.72) the Second Moon: the run was already won
     this.endRun('died');
   }
@@ -438,6 +446,7 @@ export class Game {
     if (this.mode === 'house') { P.x = P.worldX; P.y = P.worldY; this.ui.setPaused(false); this.snapCamera(); }
     if (this.scene) this.endScene(true);
     this.mode = 'end'; this.modal = null; this.endWon = won;
+    this.freeing = null; document.body.classList.remove('freeing');
     RunSave.clear(); // (1.37) the run is over: nothing waits any more
     this.timers = []; this.prism = null; this.seaWaves = []; this.shakeT = 0; // attacks still on their way don't land (or shake) after the run
     const chestCoinK = this.fx?.chestCoinK || 1;
@@ -456,7 +465,7 @@ export class Game {
     }
     this.checkEvolve(P.pets.map((p) => p.mon)); // asked in town, once each (see checkEvolve)
     const hurt = Box.afterRun(P.pets, 0.5 + Meta.buildingBonus('clinic', 'rest') + Shrine.bonus('rest'));
-    if (hurt && Meta.unlock('clinic') && !Meta.flowOn) this.unlockNote = 'The Clinic is open: heal your hurt survivalmons there.';
+    if (hurt && !this.storyRun && Meta.unlock('clinic') && !Meta.flowOn) this.unlockNote = 'The Clinic is open: heal your hurt survivalmons there.';
     Meta.count('elites', this.runStats.elites || 0); // (1.30) for the missions
     Meta.bankMats(P.mats);
     Meta.addShards(P.shards || 0);
@@ -513,6 +522,7 @@ export class Game {
     if (!inRun || waits) return;
     const P = this.player;
     save(PENDING_KEY, {
+      story: !!this.storyRun,
       coins: Math.floor(P.coins), spirit: Math.floor(P.spirit), shards: P.shards || 0, mats: { ...P.mats }, time: this.time, kills: P.kills,
       pets: P.pets.map((p) => ({ id: p.mon.id, hp: p.fainted ? 0 : p.hp / p.maxHp })),
       pool: this.storyRun ? 0 : Math.round((this.monPool || 0) * P.stats.petXp), // the mon EXP pool, split as at a run's end (none on the road)
@@ -537,7 +547,7 @@ export class Game {
     Meta.bank(r.coins || 0);
     Meta.addSpirit(r.spirit || 0);
     if (r.chests?.length) { Chests.keep(r.chests, r.worth || {}); Meta.unlock('vault'); } // (1.72)
-    this.unlockNote = `Your last run was closed before it ended. You kept its ${r.coins || 0} coins, ${r.spirit || 0} Spirit Drops${share ? `, ${share} EXP for each survivalmon` : ''} and the materials you gathered.${r.chests?.length ? ' Its chests are waiting in the Treasure Vault.' : ''}`;
+    if (!r.story) this.unlockNote = `Your last run was closed before it ended. You kept its ${r.coins || 0} coins, ${r.spirit || 0} Spirit Drops${share ? `, ${share} EXP for each survivalmon` : ''} and the materials you gathered.${r.chests?.length ? ' Its chests are waiting in the Treasure Vault.' : ''}`;
   }
 
   // ------------------------------------------------------------ update
@@ -568,7 +578,7 @@ export class Game {
       if (!this.modal) {
         if (this.mode === 'world') this.updateWorld(dt);
         else this.updateHouse(dt);
-      }
+      } else if (this.modal === 'freeing') this.updateFreeing(dt); // (1.77) your first one breaks free: everything else waits
       // (1.37) the run is written down every 10 s, so closing the app (or a crash) never loses it
       if ((this.runSaveT = (this.runSaveT || 0) + dt) >= 10) {
         this.runSaveT = 0;
@@ -680,7 +690,7 @@ export class Game {
   // team upgrades from the berry bar, chest picks, then a boss's skill pick
   openPicks() {
     const P = this.player;
-    if (this.modal || this.runOver) return; // (the Night Lord is down: the run is won, nothing left to pick)
+    if (this.modal || this.runOver || (this.storyRun && this.road?.fight)) return; // (the Night Lord is down: the run is won, nothing left to pick; no cards in the first fight)
     if (P.evolvePicks > 0) { if (!this.ui.tip('evolve')) this.openLevelUp('evolve'); }
     else if (P.pendingLevels > 0 && !this.ui.tip('levelup') && !(this.mw && mwCards(this).length && this.ui.tip('mweapon')) && !(Meta.data.runs >= 2 && this.ui.tip('rerolls'))) this.openLevelUp(); // (1.34) once: mon weapons; (Dec 12) once: rerolls
     else if (P.teamPicks > 0 && !this.modal && !this.ui.tip('teambar')) this.openLevelUp('team');
@@ -1355,7 +1365,7 @@ export class Game {
   followCamera(dt) {
     const P = this.player;
     // on the road to Hearthvale the camera looks a little ahead, down the road
-    const tx = P.x - this.view.w / 2, ty = P.y - 8 + (this.storyRun && this.mode === 'world' ? 28 : 0) - this.view.h / 2;
+    const tx = P.x - this.view.w / 2, ty = P.y - 8 + (this.storyRun && !this.road?.fight && this.mode === 'world' ? 28 : 0) - this.view.h / 2;
     const k = 1 - Math.exp(-10 * dt);
     this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * k;
     this.clampCamera();
@@ -1399,6 +1409,7 @@ export class Game {
 
   renderWorld() {
     const ctx = this.ctx, V = this.view;
+    if (this.freeing?.snap) { this.drawFreeing(ctx); return; }
     const cam = this.renderCam();
     const playing = this.mode === 'world' || (this.mode === 'end' && this.player);
     ctx.fillStyle = '#245f2b'; ctx.fillRect(0, 0, V.w, V.h);
@@ -1424,10 +1435,12 @@ export class Game {
     }
     if (playing) {
       for (const e of this.enemies) {
+        if (this.freeing) continue; // (only the one breaking free, drawn on its own)
         if (e.x < cam.x - 60 || e.x > cam.x + V.w + 60 || e.y < cam.y - 40 || e.y > cam.y + V.h + 80) continue;
         list.push({ y: e.y, e });
       }
-      for (const p of P.pets) list.push({ y: p.y, pet: p });
+      const F = this.freeing;
+      for (const p of P.pets) if (!F || Math.abs(p.x - F.x) > 24 || Math.abs(p.y - F.y) > 22) list.push({ y: p.y, pet: p });
       list.push({ y: P.y, player: P });
       for (const a of this.sceneActors || []) list.push({ y: a.y, actor: a });
       if (this.storyRun && this.world.story) this.drawStoryRoad(ctx, cam, list);
@@ -1453,14 +1466,17 @@ export class Game {
       else if (it.player) { it.player.draw(ctx, cam); heroDrawn = true; }
     }
     if (playing) {
-      this.drawProjectiles(ctx, cam);
-      for (const w of this.player.weapons) if (WEAPONS[w.id].draw && w.id !== 'thornaura') WEAPONS[w.id].draw(ctx, this, w, cam);
-      this.drawEffects(ctx, cam);
-      this.particles.draw(ctx, cam);
+      if (!this.freeing) { // (1.77: no attacks or falling monsters over your first one breaking free)
+        this.drawProjectiles(ctx, cam);
+        for (const w of this.player.weapons) if (WEAPONS[w.id].draw && w.id !== 'thornaura') WEAPONS[w.id].draw(ctx, this, w, cam);
+        this.drawEffects(ctx, cam);
+        this.particles.draw(ctx, cam);
+      }
       if (heroDrawn && !heroBehind) P.draw(ctx, cam, true);
       P.drawHpBar(ctx, cam);
       this.renderLighting(cam);
       this.drawNodeBadges(ctx, cam);
+      if (this.freeing) { this.drawFreeing(ctx, cam); return; }
       this.particles.drawNumbers(ctx, cam);
       this.drawEdgeArrows(ctx, cam);
     }
@@ -1701,5 +1717,5 @@ export class Game {
   }
 }
 
-Object.assign(Game.prototype, Combat, Pickups, TownMode, SceneMode, StoryRoad, TDMode);
+Object.assign(Game.prototype, Combat, Pickups, TownMode, SceneMode, StoryRoad, FirstFight, Freeing, TDMode);
 export { HEROES, TAU };

@@ -30,6 +30,11 @@ export const TIPS = {
     'Run! Those ink blobs crawled out of the star, and they are after you. {Move} to run: your bow fires all by itself.',
     { t: 'Follow the arrow down the road to Hearthvale: the top of the screen shows how far it still is. Your egg is warm, and it will hatch on the way.', focus: '.hud-strip .timer' },
   ],
+  // (1.77) the same moment for a player whose game begins with the first fight (world/first_fight.js)
+  fight_start: [
+    'Ink blobs crawled out of the star, and they are after you! {Move} to keep away: your bow fires all by itself.',
+    { t: 'Hold out until the clock runs down. Your egg is warm: it is about to hatch!', focus: '.hud-strip .timer' },
+  ],
   levelup: [
     'Level up! The blue gems are EXP, and a full bar lets you pick one card. Each card shows the stat now and after.',
     'Sometimes one card trains your weapon. At weapon level 3 it says "Evolve the weapon": take it to choose how your weapon changes!',
@@ -194,7 +199,8 @@ b_team: [ // (1.65) five short pointers, the owner's order
   ],
   // (1.75) once, from December 1 to January 6 (content/season.js)
   xmas: ["Merry Christmas! Hearthvale is all white until January 6, whatever the weather is where you live. Come and see the big tree in the middle of the square, and come back at night, when all the lights are on.",
-    'I have a present for you too: Santa costumes for you and all your friends! Put them on in 📋 Menu → 👤 Player → Wardrobe. They go over your gear and are only for looks. They are yours to keep.'],
+    'I have a present for you too: Santa costumes for you and all your friends! Put them on in 📋 Menu → 👤 Player → Wardrobe. They go over your gear and are only for looks. They are yours to keep.',
+    "And there's a present under the big tree every day until January 6. Walk up to it and open it! It is only there that day, so come by again tomorrow."], // (1.76: content/presents.js)
   hatched: [
     'Your first survivalmon! It fights beside you in runs, and earns EXP for every monster it defeats.',
     'Wild survivalmons will start turning up in runs now too. Catch as many as you can!',

@@ -267,6 +267,7 @@ export const TownSky = {
       light(P.x, P.y - 8, 62, 0.72 * k, 'moon'); // you can always see where you are
       if (k > 0.03) {
         for (const l of lit) light(l.x, l.y + l.r * 0.12, l.r, this.lampOn(l, k) * (1 + 0.04 * Math.sin(now * 7 + l.seed * 9)), l.col);
+        if (town.giftOn) light(town.present.x, town.present.y - 9, 46, 0.95 * k); // (1.76) the day's present
         for (const p of P.pets) { const g = monGlow(p.mon?.species); if (g) light(p.x, p.y - 8, 34, 0.7 * k, g); }
         for (const m of town.ranch) { const g = monGlow(m.species); if (g) light(m.x, m.y - 8, 26, 0.6 * k, g); }
         for (const n of town.npcs || []) if (!n.hidden) light(n.x, n.y - 8, 22, 0.4 * k, 'moon');

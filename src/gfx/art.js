@@ -247,7 +247,7 @@ function changed(path, bytes) {
 // kind 1: the box of what is drawn, as text; 2: is it empty (0 or 1). undefined: not known
 function measured(src, kind) {
   if (!src.__k || globalThis.__measure) return undefined;
-  const i = src.__k.indexOf('|'), path = src.__k.slice(0, i), M = MEASURED[path];
+  const i = src.__k.indexOf('|'), path = src.__k.slice(0, i), M = ANIM_PACK && path.startsWith('creatures/new/') ? null : MEASURED[path]; // (the Claude link has an atlas of its own, laid out in another way)
   return M && !(DEV && changed(path, M[0])) ? M[kind]?.[src.__k.slice(i + 1).replace('~', '')] : undefined;
 }
 function bbox(src) {

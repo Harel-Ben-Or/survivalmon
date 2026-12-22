@@ -169,6 +169,12 @@ export const Chests = {
     Meta.save();
     return c;
   },
+  // (1.76) the chest in a day's present at Christmas (systems/presents.js), worth what a bought one is
+  present(t, land) {
+    const g = Meta.topTier(), m = tierMult(g), c = { t, land, from: 'present', g, c: m.coins, m: m.mats, h: Meta.hero };
+    this.list.push(c);
+    return c;
+  },
   bought() { return this.list.filter((c) => c.from === 'shop').sort((a, b) => a.t - b.t); },
   // What a run still open is worth, for one that's banked without being ended (Game.saveOnHide / bankClosedRun)
   worth(g) { return { g: g.tier || 0, c: g.tierMult?.coins || 1, m: g.matMult || 1, h: g.player.hero.id, ...(g.infini ? { d: g.infini.depth } : {}) }; },

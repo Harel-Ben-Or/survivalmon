@@ -8,7 +8,7 @@ download, no ads, no purchases.
 
 ![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
 
-**What's in the game now** (version 1.76, December 2026):
+**What's in the game now** (version 1.77, December 2026):
 
 - **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
   and 3), and 18 Legendary forms.
@@ -119,7 +119,16 @@ Run it locally with `npm run dev` (http://localhost:5173). There's no build step
 A new game opens with the Starfall: a young ranger carrying eggs to the village at night sees a star fall
 and come down, wakes in the morning by its smoking crater, picks the one egg to carry, and runs as ink
 blobs crawl out of the smoke. That escape is the first run, and it ends at the village gate, where Ollie
-asks your name. Watch it again from the town menu (▶ Watch the opening). The rest of the story is
+asks your name.
+
+Since 1.77 a new game has one of two escapes, half and half by chance, to see which keeps more new players
+(`src/systems/firststart.js`): the road to Hearthvale (`src/world/story_road.js`), or the first fight (`src/world/first_fight.js`):
+half a minute in the ruins, with the egg hatching after 3 seconds and a first wild survivalmon to free, that ends by itself.
+The anonymous play stats note `start: walk` or `start: fight` with everything that player does; games begun before have no
+note. When one has won, set `TEST` to false and `EVERYONE` to it. On localhost and the test link, Settings → The town's sky →
+Test: first start picks one.
+
+Watch the opening again from the town menu (▶ Watch the opening). The rest of the story is
 planned in the story doc (chapters at the 2:00, 4:00 and 6:00 bosses and the Night Lord).
 
 ## Sound

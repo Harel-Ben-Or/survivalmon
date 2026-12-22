@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.77', date: '23 Dec 2026',
+    notes: [
+      'If you close the game during the escape from Brightnest, you start there again when you come back.',
+      'No more notes over the welcome at the gate of Hearthvale.',
+    ],
+  },
+  {
     v: '1.76', date: '22 Dec 2026',
     notes: [
       'The game opens faster now, most of all when you come back.',

@@ -17,6 +17,8 @@ export const CHRISTMAS_THINGS = [
   ['xcane', 25.4, 20.2, 0], ['xcane', 32.6, 20.2, 0], ['xcane', 26.9, 25.3, 0], ['xcane', 31.1, 25.3, 0], ['xcane', 26.9, 30.4, 0], ['xcane', 31.1, 30.4, 0], ['xcane', 26.9, 35, 0], ['xcane', 31.1, 35, 0],
   ['xcane', 11.6, 22.4, 0], ['xcane', 46.4, 22.4, 0],
 ];
+// (1.76) where the day's present lies (content/presents.js): in front of the big tree, in tiles
+export const PRESENT_AT = [29, 23.4];
 // Santa hats for the four golden statues by the Hall of Fame: [x, y] of the hat's brim in px, and the row its statue stands on (tiles)
 export const CHRISTMAS_HATS = [[667, 205, 14.7], [695, 238, 16.3], [768, 237, 16.4], [792, 218, 15.1]];
 // Strings of colored lights over the roads, from lantern to lantern: [x, y] in tiles

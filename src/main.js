@@ -2,6 +2,7 @@
 import { Game } from './core/game.js';
 import { Audio } from './core/audio.js';
 import { Update } from './core/update.js';
+import { FirstStart } from './systems/firststart.js';
 import { Analytics } from './systems/analytics.js';
 import { Ranking } from './systems/ranking.js';
 import { Meta } from './systems/meta.js';
@@ -18,6 +19,7 @@ window.game = game; // handy for debugging in the console
 // anonymous play stats (systems/analytics.js): only on the live site, with a key, and while allowed.
 // Started before loading, so a load that fails or crawls is counted too.
 Analytics.init(game.settings);
+Analytics.note = () => FirstStart.note;
 Ranking.init(game.settings);
 const iPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 window.addEventListener('survivalmon-slow', (e) => { Analytics.track('load_slow', { progress: e.detail, iphone: iPhone }); Analytics.flush(); });

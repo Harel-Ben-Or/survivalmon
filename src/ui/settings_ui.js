@@ -138,6 +138,7 @@ export const SettingsUI = {
       rows.push({ icon: 'sky', name: 'Test: weather', line: 'Only on the test link', seg: [['', 'Off'], ...Object.entries(KINDS)], on: T.kind || '', act: 'set-trykind' });
       rows.push({ icon: 'sky', name: 'Test: hour', line: 'Only on the test link', seg: [['', 'Off'], ...Object.entries(TIMES)], on: T.time || '', act: 'set-trytime' });
       rows.push({ icon: 'sky', name: 'Test: Christmas', line: 'Only on the test link', seg: [['', 'By date'], ['on', 'On'], ['off', 'Off']], on: T.xmas || '', act: 'set-tryxmas' });
+      rows.push({ icon: 'heart', name: 'Test: first start', line: 'For the next new player on this device. Only on the test link', seg: [['', 'By chance'], ['walk', 'Walk'], ['fight', 'Fight']], on: st.firstStart || '', act: 'set-firststart' });
     }
     for (const r of rows) if (r.seg) r.tall = true; // (its choices go under the words, so both can be read)
     return rows;
@@ -236,6 +237,7 @@ export const SettingsUI = {
         g.saveSettings(); Audio.play('click'); this.closeModal(); this.showSettings(this.setView);
         return true;
       }
+      case 'set-firststart': st.firstStart = el.dataset.v || null; g.saveSettings(); this.showSettings(this.setView); return true;
       case 'set-trykind': case 'set-trytime': case 'set-tryxmas': {
         st.skyTest = { ...(st.skyTest || {}), [act.slice(7)]: el.dataset.v || null }; g.saveSettings();
         this.showSettings(this.setView);

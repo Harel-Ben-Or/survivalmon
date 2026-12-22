@@ -83,6 +83,8 @@ const LOOK = {
 // width; things happen as you pass hatchY, ambushY, signY and chaseY; gateY: the arch at the end.
 // (1.25) Half as long as before (the gate was at 84): new players were giving up on the way.
 export const STORY_ROAD = { x: 16, ruinY: 12, ruinR: 10, spawnY: 15, hw: 6, hatchY: 25, ambushY: 33, signY: 39, chaseY: 43, gateY: 52 };
+// (1.77) ...or only the ruins, a wide round clearing closed in by the forest (world/first_fight.js)
+export const STORY_FIGHT = { x: 16, ruinY: 16, ruinR: 14, spawnY: 17, hw: 6, only: true };
 
 const key = (cx, cy) => (cx + 32768) * 65536 + (cy + 32768);
 const ihash = (a, b, c) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35) ^ Math.imul(c + 0x27d4eb2f, 0x165667b1); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return h >>> 0; };
@@ -91,7 +93,7 @@ export class World {
   constructor(seed = (Math.random() * 1e9) | 0, opts = {}) {
     this.seed = seed;
     this.infinite = true;
-    this.story = opts.story ? STORY_ROAD : null; // the road to Hearthvale instead of the open wild
+    this.story = opts.story ? (opts.story === 'fight' ? STORY_FIGHT : STORY_ROAD) : null; // the road to Hearthvale (or its beginning) instead of the open wild
     this.chunks = new Map();
     this.objects = []; this.houses = []; this.nodes = []; this.lights = [];
     this.activeKey = null;
@@ -99,7 +101,7 @@ export class World {
     // the village plaza is in the middle of chunk (0, 0)
     this.center = { tx: CHUNK / 2, ty: CHUNK / 2 };
     this.spawn = { x: this.center.tx * TILE + 8, y: (this.center.ty + 3) * TILE };
-    if (this.story) this.spawn = { x: STORY_ROAD.x * TILE + 8 - 14, y: STORY_ROAD.spawnY * TILE };
+    if (this.story) this.spawn = { x: this.story.x * TILE + 8 - 14, y: this.story.spawnY * TILE };
     this.flowDist = new Int16Array(FLOW * FLOW);
     this.flowX0 = 0; this.flowY0 = 0;
     this.flowFrom = -1;
@@ -453,12 +455,12 @@ class Chunk {
     for (let ty = this.ty0; ty < this.ty0 + CHUNK; ty++) for (let tx = this.tx0; tx < this.tx0 + CHUNK; tx++) {
       const wob = (fbm(tx * 0.13, ty * 0.13, s + 3) - 0.5) * 4; // the forest's edge wanders a little
       const dx = Math.abs(tx - R.x), dr = Math.hypot(tx - R.x, (ty - R.ruinY) * 1.15);
-      const ruins = dr <= R.ruinR + wob, road = ty > R.ruinY && ty < R.gateY && dx <= R.hw + wob;
-      const arch = ty >= R.gateY && ty <= R.gateY + 1 && dx <= 1;
+      const ruins = dr <= Math.min(R.ruinR + wob, 15), road = !R.only && ty > R.ruinY && ty < R.gateY && dx <= R.hw + wob;
+      const arch = !R.only && ty >= R.gateY && ty <= R.gateY + 1 && dx <= 1;
       let t = T.GRASS;
       if (!ruins && !road && !arch) t = T.DARK;
       else if (ruins && dr < R.ruinR - 3 && fbm(tx * 0.23, ty * 0.23, s + 9) > 0.53) t = T.ASH; // scorched patches
-      if (t !== T.DARK && dx <= 1 && ty >= R.ruinY + 1 && ty <= R.gateY + 1) t = T.DIRT;
+      if (!R.only && t !== T.DARK && dx <= 1 && ty >= R.ruinY + 1 && ty <= R.gateY + 1) t = T.DIRT;
       const k = this.idx(tx, ty);
       this.tiles[k] = t;
       // the middle of the way stays clear (trees only near the forest's edge)
@@ -475,6 +477,7 @@ class Chunk {
       });
     }
     // the signpost halfway, and berry bushes to brush past
+    if (R.only) { this.placeTrees(); this.placeDecor(); this.wallIn(); return; }
     if (this.inb(R.x + 3, R.signY)) this.prop('sign', R.x + 3, R.signY, false);
     for (const [ox, oy] of [[-4, R.signY + 2], [4, R.signY - 3], [-3, R.ambushY - 6], [5, R.chaseY - 8]]) {
       const tx = R.x + ox, ty = oy;
@@ -489,9 +492,10 @@ class Chunk {
     }
     this.placeTrees();
     this.placeDecor();
-    // the forest is a wall here: the road is the only way
-    for (let k = 0; k < this.tiles.length; k++) if (this.tiles[k] === T.DARK && !this.solid[k]) this.solid[k] = SOLID.WALL;
+    this.wallIn();
   }
+  // the forest is a wall in the story: the road is the only way
+  wallIn() { for (let k = 0; k < this.tiles.length; k++) if (this.tiles[k] === T.DARK && !this.solid[k]) this.solid[k] = SOLID.WALL; }
 
   makeVillage() {
     const { tx: cx, ty: cy } = this.world.center;

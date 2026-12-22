@@ -26,6 +26,7 @@ const os = () => {
 function where() {
   const g = globalThis.game;
   if (!g) return { where: 'loading' };
+  if (g.storyRun && g.mode === 'world' && g.road?.fight) return { where: 'fight', left: Math.round(g.fightLeft()) };
   if (g.storyRun && g.mode === 'world') return { where: 'road', left: g.roadLeft?.() ?? -1 };
   if (g.ui?.screen === 'story') return { where: 'opening' };
   return { where: g.mode === 'world' ? 'run' : g.mode || '' };
@@ -33,7 +34,7 @@ function where() {
 export const Analytics = {
   key: POSTHOG_KEY, host: POSTHOG_HOST,
   forceLive: false, // (for testing on localhost)
-  settings: null,
+  settings: null, note: null,
   queue: [],
   timer: 0,
   id: null,
@@ -72,6 +73,7 @@ export const Analytics = {
         $lib: 'survivalmon', $lib_version: globalThis.SURVIVALMON_VERSION || '',
         version: globalThis.SURVIVALMON_VERSION || '',
         installed: standalone, source: this.source,
+        ...(this.note?.() || {}), // (1.77) which of the two beginnings this player got (firststart.js)
         ...props,
       },
     });

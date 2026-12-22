@@ -29,7 +29,8 @@ import { tdOpen } from '../td/td.js';
 import { lightsOf, TownSky } from './townsky.js';
 import { Sky } from '../systems/sky.js';
 import { CHRISTMAS_GIFT } from '../content/costumes.js';
-import { CHRISTMAS_THINGS, CHRISTMAS_STRINGS, CHRISTMAS_HATS } from '../content/season.js';
+import { CHRISTMAS_THINGS, CHRISTMAS_STRINGS, CHRISTMAS_HATS, PRESENT_AT } from '../content/season.js';
+import { Presents } from '../systems/presents.js';
 
 // (1.75) Round Town (the owner's pick, Dec 22): a wall around everything (it grows with the Gatehouse), a gate on each side, the square in the
 // middle and a ring road past every door. Everything below is in tiles (16 px), from the town's top left.
@@ -281,6 +282,7 @@ export class Town {
     if (xmas) {
       for (const [spr, x, y, w, h] of CHRISTMAS_THINGS) { const [px, py] = at(x, y); this.prop(spr, px, py, w, h); this.shadows.push({ x: px, y: py - 1, rx: (SPR[spr]?.w || 20) * 0.42, ry: w ? 6 : 3 }); }
       for (const [x, y] of CHRISTMAS_STRINGS) { const [px, py] = at(x, y); this.objects.push({ spr: 'xstring', x: px, y: py, sortY: py + 1 }); }
+      const [gx, gy] = at(...PRESENT_AT); this.present = { x: gx, y: gy }; // (1.76) the day's present: drawn while it's there to open (renderTown)
     }
     // lanterns along every road (the ones on a road's right side hang to the left, over it)
     for (const [x, y] of [[cx - 1.7, 9], [cx - 1.7, 13.4], [cx - 1.7, 28], [cx - 1.7, 32.6], [cx - 1.7, 37.4], [cx - 1.7, 41.8], [24.9, 18], [25, 23.6], [21.5, 12.6], [18.4, 18], [19.6, 25.6], [14.4, 22.6], [15.2, 15.2], [17.4, 30.6], [23.4, 41], [10.6, 29.4]]) {
@@ -760,7 +762,7 @@ export const TownMode = {
     if (lv) notes.push(`Spirit Shrine research finished: better skill tiers (level ${lv}).`);
     const hatched = Box.hatchReady(), newHatch = Box.data.newHatch; // (1.31) newHatch: an egg hatched at once since the last visit
     if (newHatch) { delete Box.data.newHatch; Box.save(); }
-    const way = Meta.flowOn; // (1.65) a new player's way shows each place in its own time: no list of what opened
+    const way = Meta.flowOn || (this.fromRoad && !Meta.data.metWren); // (1.77: nor over the welcome at the gate, where that way begins) (1.65) a new player's way shows each place in its own time: no list of what opened
     if ((hatched.length || newHatch) && Meta.unlock('merchant') && !way) notes.push('The Merchant opened a stall by the square.');
     if (Box.mons.length >= 3 && Meta.unlock('shrine') && !way) notes.push('The Spirit Shrine is open: upgrades for every survivalmon.');
     if (Meta.data.runs > 0 && Meta.unlock('hall') && !way) notes.push('The Hall of Fame opened past the Workshop: see how you rank against everyone who plays.');
@@ -835,7 +837,11 @@ export const TownMode = {
       if (dd < wd) { wd = dd; who = n; }
     }
     const act = Input.wasPressed('KeyE') || Input.wasPressed('Enter');
-    if (who && (!near || wd < bd)) {
+    const gift = town.present, gd = gift && dist2(P.x, P.y, gift.x, gift.y); // (1.76) the day's present under the big tree
+    if (gift && gd < 24 * 24 && gd < (who ? wd : 1e9) && gd < (near ? bd : 1e9) && Presents.ready) {
+      this.ui.prompt("Open today's present", gift.x, gift.y - 24);
+      if (act) this.ui.openPresent();
+    } else if (who && (!near || wd < bd)) {
       this.ui.prompt(`Talk to ${NPCS[who.id].name}`, who.x, who.y - 34);
       if (act) this.talkTo(who);
     } else if (near) {
@@ -933,6 +939,8 @@ export const TownMode = {
       if (left > cam.x + V.w + 8 || left + s.w < cam.x - 8 || top > cam.y + V.h + 8 || top + s.h < cam.y - 8) continue;
       list.push({ y: o.sortY, o, s, left, top });
     }
+    town.giftOn = !!(town.present && SPR.xpresent && Presents.ready); // (townsky.js lights it at night)
+    if (town.giftOn) list.push({ y: town.present.y, gift: town.present });
     for (const m of town.ranch) list.push({ y: m.y, m });
     for (const d of town.dummies) list.push({ y: d.y, dummy: d });
     for (const t of town.trainees) list.push({ y: t.y, trainee: t });
@@ -976,6 +984,12 @@ export const TownMode = {
         drawCreature(ctx, a, x, y, { left: m.left, ...creatureMotion(a.motion, now, m.moving, m.seed, !!a.anim), anim: a.motion === 'fly' || m.moving ? 'move' : 'idle', at: now + m.seed });
         if (m.stars >= 5) drawStarShine(ctx, x, y, a.ch, now, m.seed);
         if (m.sleep) drawZs(ctx, x + a.cw * 0.2, y - a.ch * 0.75, now + m.seed);
+      } else if (it.gift) { // (1.76) the day's present: it shines, and hops now and then
+        const s = SPR.xpresent, x = snap(it.gift.x) - cam.x, y = snap(it.gift.y) - cam.y, h = (now % 2.6) / 0.42, up = h < 1 ? Math.sin(h * Math.PI) * 4 : 0;
+        ctx.globalAlpha = 0.28; ctx.fillStyle = '#1a2a40'; ctx.beginPath(); ctx.ellipse(x, y - 1, 10, 3.5, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+        drawStarShine(ctx, x, y, s.h, now, 0, 'glow');
+        ctx.drawImage(s.frames[0], snap(x - s.ax), snap(y - s.ay - up), s.w, s.h);
+        drawStarShine(ctx, x, y, s.h, now, 0);
       } else if (it.dummy) drawDummy(ctx, it.dummy, cam, this);
       else if (it.trainee) drawTrainee(ctx, it.trainee, cam, now);
       else if (it.actor) this.drawSceneActor(ctx, it.actor, cam, now);

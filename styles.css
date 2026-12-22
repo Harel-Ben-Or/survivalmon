@@ -191,6 +191,7 @@ a.t-pill, a.btn { display: inline-block; text-decoration: none; text-align: cent
 /* ---------- banners & toasts */
 #banners { position: absolute; left: 0; right: 0; top: 30%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .banner { font-size: calc(26px * var(--ts-big)); padding: 6px 18px; text-align: center; text-shadow: 2px 2px 0 var(--ink); background: rgba(31,58,64,.85); border: 3px solid var(--ink); border-radius: 8px; animation: pop .35s ease-out, fade 3.2s forwards; }
+.banner.high { position: relative; top: -18vh; } /* (1.77) clear of the one breaking free (world/freeing.js) */
 .banner.big { font-family: var(--font-title); font-weight: 600; font-size: calc(26px * var(--ts-big)); padding: 12px 22px; border-color: var(--gold); }
 .banner .sub { display: block; font-family: var(--font); font-size: calc(16px * var(--ts)); color: var(--text); margin-top: 6px; }
 #toasts { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -1302,7 +1303,9 @@ body.in-scene #hud, body.in-scene .town-hud, body.in-scene #touch, body.in-scene
 :root { --strip: 26px; --mini: 96px; --hud-fs: 14px; }
 @media (max-height: 480px) { :root { --strip: 20px; --mini: 60px; --hud-fs: 12px; } }
 @media (max-height: 300px) { :root { --strip: 22px; --mini: 40px; --hud-fs: 12px; } }
-#hud { pointer-events: none; }
+#hud { pointer-events: none; transition: opacity .25s; }
+#touch { transition: opacity .25s; }
+body.freeing #hud, body.freeing #touch, body.freeing .place-arrow { opacity: 0; } /* (1.77) your first survivalmon breaks free: nothing over it (world/freeing.js) */
 #hud .xpbar { height: 4px; border-bottom: 1px solid var(--ink); background: #1a2a30; }
 #hud .hud-strip { position: absolute; top: 4px; left: 0; right: 0; height: var(--strip); display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right));
@@ -4422,3 +4425,14 @@ html.big .up-card .kb { margin-top: 6px; }
 .wd-now { display: flex; align-items: center; justify-content: center; font: 800 calc(12.5px * var(--ts)) var(--font); color: #8be28a; }
 @media (max-width: 720px) { .wd-a { grid-template-columns: minmax(110px, 150px) minmax(0, 1fr); } .wd-cv { width: 192px; height: 192px; margin-left: -96px; bottom: -18px; } .wd-cs { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
 @media (max-height: 345px) { .wd-cv { width: 192px; height: 192px; margin-left: -96px; bottom: -18px; } .wd-c { height: 96px; } .wd-hs button { height: 30px; min-width: 30px; } .wd-hs img { width: 22px; height: 22px; } .wd-go { grid-template-rows: 30px 30px; gap: 4px; } .wd-b { height: 30px; } .wd-l { display: none; } }
+/* (1.76) the day's Christmas present (presents_ui.js): every line has its height from the start, so nothing moves when it opens */
+.modal-box.xp-box { width: min(440px, calc(100vw / var(--uiz, 1) - 20px)); gap: 6px; }
+.modal .xp-box h2 { margin: 0; padding: 0 34px; text-align: center; font-size: calc(22px * var(--ts-big)); }
+@media (max-height: 500px) { .modal .xp-box h2 { font-size: calc(18px * var(--ts-big)); } }
+.xp-pic { display: flex; align-items: center; justify-content: center; gap: 22px; height: var(--h, 126px); }
+.xp-pic img { height: calc(var(--h, 126px) * .84); width: auto; image-rendering: pixelated; } .xp-pic img.xp-gift { height: calc(var(--h, 126px) * .95); }
+.xp-in { display: grid; place-items: center; animation: chIn .35s cubic-bezier(.2, 1.7, .4, 1); filter: drop-shadow(0 0 12px rgba(255, 216, 74, .55)); }
+.xp-what { margin: 0; min-height: 24px; font: 600 calc(18px * var(--ts))/1.3 var(--font-title); color: var(--gold); text-align: center; }
+.xp-b { min-height: 46px; display: flex; align-items: center; }
+.xp-next { margin: 0; min-height: 18px; font: 700 calc(13px * var(--ts))/1.35 var(--font); color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .xp-in { animation: none; } }

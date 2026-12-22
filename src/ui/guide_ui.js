@@ -12,10 +12,12 @@ import { Input } from '../core/input.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 
+const IN_FIGHT = new Set(['fight_start', 'caught']);
 export const GuideUI = {
   // Shows tip `id` if the guide is on and the tip hasn't shown before. `done` runs when the tip is closed,
   // or right away if it doesn't show. Returns true while the tip is showing or waiting its turn.
   tip(id, done) {
+    if (this.g.storyRun && this.g.road?.fight && this.g.mode === 'world' && !IN_FIGHT.has(id)) { done?.(); return false; } // (1.77) every tip stops the game: only two in the first fight, the rest come when they come up again
     if (!TIPS[id] || !Meta.guideOn || Meta.tipSeen(id) || this.flowHolds(id)) { done?.(); return false; } // (1.65: flow_ui.js keeps a new player's tips in order)
     this.guideQ ||= [];
     const has = this.guide?.id === id ? this.guide : this.guideQ.find((q) => q.id === id);

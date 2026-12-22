@@ -1251,6 +1251,7 @@ export const MonsUI = {
     if (act.startsWith('td-') && this.tdAct(act, el)) return; // Tower Defense (td_ui.js)
     if (this.shopAct(act, el)) return;
     if (act.startsWith('wd-') && this.wardrobeAct(act, el)) return; // (1.75) the Wardrobe
+    if (act.startsWith('xp-') && this.presentAct(act)) return; // (1.76) the day's Christmas present
     if (act.startsWith('m6-') && this.merchAct(act, el)) return; // (1.42) the Merchant and the Bag (shop_ui.js MerchantUI)
     if (act.startsWith('set-') && this.setAct(act, el)) return; // (1.53) Settings (settings_ui.js)
     if (act.startsWith('rw5-') && this.rw5Act(act, el)) return; // (1.53) the Rewards page (rewards_ui.js)

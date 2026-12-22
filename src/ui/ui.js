@@ -35,6 +35,7 @@ import { LuckUI } from './luck_ui.js'; // (1.65)
 import { FlowUI } from './flow_ui.js'; // (1.65) a new player's way through the town
 import { StatsUI } from './stats_ui.js';
 import { WardrobeUI } from './wardrobe_ui.js';
+import { PresentsUI } from './presents_ui.js';
 import { SettingsUI } from './settings_ui.js'; // (1.53)
 import { TreeUI, SpiritUI } from './tree_ui.js';
 import { MW, mwText, mwDps, mwIconURL } from '../systems/monweapons.js';
@@ -414,8 +415,8 @@ export class UI {
     H.time.parentElement.classList.toggle('inf', !!I);
     // the story's road has no clock: how far it still is to Hearthvale instead. (1.65) The clock counts up
     // from 0:00 and keeps going until the Night Lord falls; the label names him once he is out, and an Infiniwild Depth
-    this.set('time', H.time, 'text', g.storyRun ? `${g.roadLeft()} m` : formatTime(g.time));
-    this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', g.storyRun ? 'to Hearthvale' : g.moonEnd ? `Second Moon ${formatTime(Math.max(0, g.moonEnd - g.time))}` : g.finalStand ? 'defeat the Night Lord' : I ? `Depth ${I.depth}` : '');
+    this.set('time', H.time, 'text', g.road?.fight && g.storyRun ? formatTime(Math.ceil(g.fightLeft())) : g.storyRun ? `${g.roadLeft()} m` : formatTime(g.time));
+    this.set('timeLbl', H.time.parentElement.querySelector('small'), 'text', g.road?.fight && g.storyRun ? (!g.fightLeft() && g.road.wild && !g.road.wild.dead ? 'free it!' : 'hold out') : g.storyRun ? 'to Hearthvale' : g.moonEnd ? `Second Moon ${formatTime(Math.max(0, g.moonEnd - g.time))}` : g.finalStand ? 'defeat the Night Lord' : I ? `Depth ${I.depth}` : '');
     H.time.parentElement.classList.toggle('final', !!g.finalStand && !g.moonEnd);
     const m = g.dayMinute;
     const blight = Math.round(((g.dark?.dmg ?? 1) - 1) * 10) * 10; // how much harder monsters hit, to the nearest 10%
@@ -1116,7 +1117,7 @@ export class UI {
       }
       case 'play':
         if (g.touchMode) this.enterFullscreen();
-        if (Box.isEmpty && !Box.eggs.length) this.startOpening(); else { g.toTown(); if (RunSave.has() && !this.modalKind && !g.modal && !this.guide && !document.querySelector('.story')) this.showRunWaiting(null); } // (1.37) a run left before its end
+        if (Box.isEmpty && !Box.eggs.length) this.startOpening(); else if (g.escapeWaits) g.startRun(Meta.hero); /* (1.77) closed on the way out: not to town without a survivalmon */ else { g.toTown(); if (RunSave.has() && !this.modalKind && !g.modal && !this.guide && !document.querySelector('.story')) this.showRunWaiting(null); } // (1.37) a run left before its end
         break;
       case 'box': this.showRanch(); break;
       case 'town': g.toTown(true); break;
@@ -1168,6 +1169,7 @@ export class UI {
     }
     if (e.repeat && this.modalKind) return;
     if (this.chestKey(e)) return; // (1.72)
+    if (this.presentKey(e)) return; // (1.76)
     if (this.screen === 'profiles' && !this.modalKind) {
       if (e.target.classList?.contains('prof-input')) { if (k === 'Enter' || k === 'NumpadEnter') this.profAct('save-name', e.target); else if (k === 'Escape') this.showProfiles(); return; }
       if (k === 'Escape') this.back();
@@ -1271,6 +1273,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, LuckUI, FlowUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI, ChestUI, WardrobeUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, LuckUI, FlowUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI, ChestUI, WardrobeUI, PresentsUI);
 
 export { iconOf };

@@ -33,6 +33,7 @@ import { GATE_SIDES, gateName, gateColor, tierOf } from '../content/gates.js';
 import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
 import { Analytics } from '../systems/analytics.js';
+import { FirstStart } from '../systems/firststart.js';
 import { xBtn } from './xbtn.js';
 import { gateMapSVG, gateInfo } from './gate_map.js';
 import { plan, affordCoins, times, BUY_NS } from './bulk.js';
@@ -130,7 +131,7 @@ export const TownUI = {
     const hide = () => { if (this.placeArrow) this.placeArrow.hidden = true; };
     // (1.25) on the road to Hearthvale (the first run) it points to the town's gate the whole way
     if (g.storyRun && g.mode === 'world') {
-      if (!g.world?.story || g.road?.done.has('arrive') || g.modal || this.guide || this.modalKind) return hide();
+      if (!g.world?.story || g.road?.fight || g.road?.done.has('arrive') || g.modal || this.guide || this.modalKind) return hide();
       const { cx, gateY } = g.roadSpots();
       return this.showPlaceArrow('road', [cx, gateY + 16], 'Hearthvale', `${g.roadLeft()} m, follow the arrow`);
     }
@@ -743,7 +744,8 @@ export const TownUI = {
   // A new game: the opening plays, the egg is picked inside it, and its escape is the first run
   // (which ends at the village gate, where Ollie asks your name).
   async startOpening() {
-    Analytics.track('opening_start');
+    const start = FirstStart.pick(this.g.settings); // (1.77) the road or the first fight, by chance
+    Analytics.track('opening_start', { start });
     if (!Meta.gender) await this.openCreator(false); // a new game: boy or girl, and your name, first
     this.hideScreens();
     this.screen = 'story';
