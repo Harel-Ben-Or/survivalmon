@@ -34,6 +34,7 @@ import { OfflineUI } from './offline_ui.js'; // (1.46)
 import { LuckUI } from './luck_ui.js'; // (1.65)
 import { FlowUI } from './flow_ui.js'; // (1.65) a new player's way through the town
 import { StatsUI } from './stats_ui.js';
+import { WardrobeUI } from './wardrobe_ui.js';
 import { SettingsUI } from './settings_ui.js'; // (1.53)
 import { TreeUI, SpiritUI } from './tree_ui.js';
 import { MW, mwText, mwDps, mwIconURL } from '../systems/monweapons.js';
@@ -1099,7 +1100,7 @@ export class UI {
       case 'mystats': this.toggleTDrop?.(false); this.openStats(); break; // (1.53) Stats is in the Bag
       case 'stx-tab': case 'stx-hero': this.stxAct(t.dataset.act, t); break;
       case 'tree': if (this.modalKind === 'townmenu') this.closeModal(); this.openTree(); break;
-      case 'mybag': this.toggleTDrop?.(false); if (this.b6 && this.b6.sec === 'stats') this.b6.sec = 'wallet'; this.statsBack = null; this.showBag(); break; // (1.42) the Bag
+      case 'mybag': this.toggleTDrop?.(false); if (this.b6 && this.b6.sec === 'stats') this.b6.sec = 'wallet'; if (Meta.data.costumes?.fresh) { this.b6 ||= { sec: 'wallet', pick: {}, n: 1 }; this.b6.sec = 'wardrobe'; } this.statsBack = null; this.showBag(); break; // (1.42) the Bag
       case 'tr-node': case 'tr-plus': case 'tr-minus': case 'tr-reset': case 'tr-hero': this.treeAct(t.dataset.act, t); break;
       case 'rank': Audio.play('click'); this.openRanking(); break;
       case 'rank-tab': case 'rank-mon': case 'rank-back': case 'rank-retry': case 'rank-toggle': this.rankAct(t.dataset.act, t); break;
@@ -1226,6 +1227,7 @@ export class UI {
       if (k === 'Escape') this.talkAct('bye');
       else if (k === 'KeyE' || k === 'Enter') this.talkAct(this.talk && NPCS_ACT(this.talk.n.id) && !this.gateBlocked(this.talk.n.id) ? 'act' : 'chat');
       else if (k === 'Space') this.talkAct('chat');
+      else if (k === 'KeyU') this.talkAct('upgrade'); // (1.75) the keeper's building
       return;
     }
     if (this.lvOpen && !this.modalKind && k === 'Escape') { const l = this.lvOpen; this.lvOpen = null; this.relist(l); return; } // the sort/filter drawer closes first
@@ -1269,6 +1271,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, LuckUI, FlowUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI, ChestUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, LuckUI, FlowUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI, ChestUI, WardrobeUI);
 
 export { iconOf };

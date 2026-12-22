@@ -419,6 +419,13 @@ export const Meta = {
   minSlotLevel(hero) { return Math.min(...SLOTS.map((s) => (this.hasGear(hero, s) ? this.slotLevel(hero, s) : 0))); },
   // The set the hero wears in all 6 slots (their outfit changes to it), or null
   fullSet(hero) { const a = this.worn(hero, SLOTS[0]); return a && SLOTS.every((s) => this.worn(hero, s) === a) ? a : null; },
+  // (1.75) costumes (content/costumes.js): the ones you have, and which one each hero has on over their gear
+  ownsCostume(id) { return !!this.data.costumes?.own?.includes(id); },
+  giveCostume(id) { const C = (this.data.costumes ||= { own: [], on: {}, fresh: 0 }); if (C.own.includes(id)) return false; C.own.push(id); C.fresh = 1; this.save(); return true; },
+  costumeOn(hero) { const id = this.data.costumes?.on?.[hero]; return id && this.ownsCostume(id) ? id : null; },
+  wearCostume(hero, id) { const C = (this.data.costumes ||= { own: [], on: {}, fresh: 0 }); if (id && !C.own.includes(id)) return; if (id) C.on[hero] = id; else delete C.on[hero]; this.save(); },
+  // what the hero looks like: a costume, a full set, or null (their own look)
+  heroLook(hero) { return this.costumeOn(hero) || this.fullSet(hero); },
   // Hero stat mods from the pieces the hero wears
   gearMods(hero) {
     const m = {};

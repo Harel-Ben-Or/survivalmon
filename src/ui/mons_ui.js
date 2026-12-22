@@ -1,7 +1,8 @@
 // Survivalmon screens, mixed into UI: starter eggs, hatching, the Ranch, the Hatchery (eggs and
 // breeding), the Clinic, the Survilection and the Spirit Shrine.
+import { bldLine } from './build_ui.js';
 import { iconURL } from '../gfx/assets.js';
-import { artURL, artCanvas } from '../gfx/art.js';
+import { artURL, artCanvas, heroOutfit } from '../gfx/art.js';
 import { SPECIES, TYPES, STONES, ATK_TYPE_IDS, STONE_OF, STARTERS, DEX_IDS, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, evoLevel, BREED_LEVEL, canBreed, breedsLeft, MAX_PET_LEVEL, LIMIT_LEVEL, seedCost, seedsFor, petXpFor, breedResult, ATK_TYPES, atkType,
   SIZE, sizeLabel, weightLabel, weightOf, monSize, fmtH, fmtW, H5, H95, W5, W95 } from '../content/species.js';
 import { MEDALS, MEDAL_IDS, ACHIEVEMENTS, tierName, tiersReached } from '../systems/achievements.js';
@@ -227,7 +228,8 @@ export const tile5 = (m, o = {}) => `<div class="u5-t ${o.ring ? 'ring' : ''} ${
 // the hero's picture cut to its pixels (the sprite has room around it), at a height
 const heroCut5 = {};
 function heroPic5(id, h) {
-  let a = heroCut5[id];
+  const key = `${id}:${heroOutfit(id) || Meta.gender}`; // (their look can change: a set's outfit, a costume)
+  let a = heroCut5[key];
   if (!a) {
     const c = artCanvas('hero', id);
     if (!c) return `<img class="px" src="${iconURL('hero', id, 2)}" alt="" style="height:${h}px">`;
@@ -238,7 +240,7 @@ function heroPic5(id, h) {
     const w = x1 - x0 + 1, hh = y1 - y0 + 1, o = document.createElement('canvas');
     o.width = w; o.height = hh;
     o.getContext('2d').drawImage(c, x0, y0, w, hh, 0, 0, w, hh);
-    a = heroCut5[id] = { url: o.toDataURL(), w, h: hh };
+    a = heroCut5[key] = { url: o.toDataURL(), w, h: hh };
   }
   return `<img class="px" src="${a.url}" alt="" style="height:${h}px;width:${Math.round((a.w * h) / a.h)}px">`;
 }
@@ -308,7 +310,6 @@ const DX5_CARD = '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="t
 const DX5_CUP = 'M4 1.8h8v1.6h2.4v2.2a3.3 3.3 0 0 1-3.2 3.3A3.6 3.6 0 0 1 8.8 11v1.4h2.4v2H4.8v-2h2.4V11a3.6 3.6 0 0 1-2.4-2.1 3.3 3.3 0 0 1-3.2-3.3V3.4H4zM3 4.8v.8a1.9 1.9 0 0 0 1 1.6V4.8zm10 0h-1v2.4a1.9 1.9 0 0 0 1-1.6z';
 // (1.54) the Spirit Shrine's rail, and an upgrade row's "now → next" in few words (like the Training Hall's)
 const SH5_SECS = ['Attack', 'Guard', 'Wild', 'tree', 'research']; // ((1.56) tree: the Spirit tree, ui/tree_ui.js SpiritUI)
-const SV_UP = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 2 14 9H10v5H6V9H2z"/></svg>';
 const STEP_N = /[+−-]?\d[\d,.]*%?/;
 function stepLine(a, b) {
   const mb = b.match(STEP_N);
@@ -483,6 +484,7 @@ export const MonsUI = {
     this.bld5 = id;
     this.openModal(`<div class="modal-box panel u5-bldbox">${xBtn('data-mact="bld5-close"')}<div class="u5-bldt">${esc(BUILDINGS[id].name)}</div>${this.buildingPanel(id)}</div>`);
     this.modalKind = 'bld5';
+    if (this.g.mode === 'town') this.tip('upgrade'); // the first time only
   },
   // after a page is drawn again: the card or the building panel that was open opens again
   reopen5() {
@@ -895,8 +897,7 @@ export const MonsUI = {
     const btn = `<button class="u5-b y u5-go hb-go" data-mact="breed" ${pv && !full ? '' : 'disabled'}><img class="px" src="${eggURL(null, 2)}" alt="">${full ? 'All nests are full' : sure ? 'Tap again to breed' : 'Breed'}</button>`;
     const first = this.screen !== 'hatchery', knew = Meta.tipSeen('b_hatchery'); // (1.45) the new-look tip, only for players who knew the old page
     const tops = this.screen === 'hatchery' ? [...this.el.select.querySelectorAll('.hb-g')].map((g) => g.scrollTop) : [];
-    const bld = this.g.mode === 'town' ? `<button class="u5-b gh sm u5-stall" data-mact="bld5" data-b="hatchery" aria-label="The Hatchery: level ${Meta.buildingLevel('hatchery')}, upgrade">${sv5('up')}<span class="hb-tl">Hatchery </span>Lv ${Meta.buildingLevel('hatchery')}</button>` : '';
-    this.page5('hatchery', { title: 'Hatchery', mid: nests, tools: bld + (ready.length ? listTools('hatchery', { groups: false }) : ''),
+    this.page5('hatchery', { title: 'Hatchery', mid: nests, tools: ready.length ? listTools('hatchery', { groups: false }) : '',
       grid: `<div class="hb-3">${side(A, 'A', 0)}<div class="hb-mid">${egg}${btn}</div>${side(B, 'B', 1)}</div>`, panel: '',
       drawer: lvDrawer('hatchery', this.lvOpen === 'hatchery', { groups: false }) });
     this.el.select.querySelectorAll('.hb-g').forEach((g, i) => { g.scrollTop = tops[i] || 0; });
@@ -967,7 +968,7 @@ export const MonsUI = {
     const panel = `${pick}<div class="cl5-rs"><b>${hurt.length ? `${hurt.length} hurt` : 'Nobody hurt'}</b><small>Survivalmons that stay home heal ${rest}% each run for free.${hurt.length && !sel ? ' Tap one to see it here.' : ''}</small>
         ${hurt.length ? `<button class="u5-b y cl5-go" data-mact="heal-all" ${Meta.coins >= total ? '' : 'disabled'}>Heal everyone · ${coin(total)}</button>` : ''}</div>
       <span class="u5-sp"></span>
-      <button class="th5-hall" data-mact="bld5" data-b="clinic"><b>${SV_UP}Clinic · Lv ${lv}</b><span>${lv >= B.discount.length ? `Healing ${Math.round(B.discount.at(-1) * 100)}% cheaper, resting heals more` : `Lv ${lv + 1}: healing ${Math.round(B.discount[lv] * 100)}% cheaper, ${Math.round((0.5 + B.rest[lv]) * 100)}% rest`}</span></button>`;
+      ${bldLine('clinic', `${lv >= B.discount.length ? `Healing ${Math.round(B.discount.at(-1) * 100)}% cheaper, resting heals more` : `Lv ${lv + 1}: healing ${Math.round(B.discount[lv] * 100)}% cheaper, ${Math.round((0.5 + B.rest[lv]) * 100)}% rest`}`)}`;
     this.page5('clinic', { title: 'Clinic', mid: `<span class="u5-mu">${!hurt.length ? 'heal hurt survivalmons' : shown.length === hurt.length ? `${hurt.length} hurt survivalmon${hurt.length === 1 ? '' : 's'}` : `${shown.length} of ${hurt.length} shown`}</span>`,
       tools: hurt.length ? listTools('clinic') : '', grid, panel, drawer: lvDrawer('clinic', this.lvOpen === 'clinic') });
     look('clinic154');
@@ -1199,7 +1200,7 @@ export const MonsUI = {
       return `<button class="${k === S ? 'on' : ''}" data-mact="sh5-sec" data-s="${k}" aria-pressed="${k === S}">${pic}<span>${{ research: 'Research', tree: 'Spirit tree' }[k] || k}</span>${k === 'research' && (canResearch || (r && r.done <= Date.now())) ? '<i class="u5-dot">!</i>' : tl ? `<i class="u5-dot">${tl}</i>` : ''}</button>`;
     }).join('')}</nav>`;
     if (S === 'tree') { this.spiritPage(rail); look('shrine154'); this.tip('spirittree'); return; } // (1.56) the Spirit tree (ui/tree_ui.js SpiritUI)
-    const hall = `<button class="th5-hall" data-mact="bld5" data-b="shrine"><b>${SV_UP}Spirit Shrine · Lv ${lv}</b><span>${lv >= 5 ? 'Team Attack and Team HP have no top level' : `Lv ${lv + 1} raises the top levels and research`}</span></button>`;
+    const hall = bldLine('shrine', lv >= 5 ? 'Team Attack and Team HP have no top level' : `Lv ${lv + 1} raises the top levels and research`);
     const spirit = (n, short) => `<span class="u5-pc ${short ? 'short' : ''}"><img class="px" src="${icon('spirit', 2)}" alt="">${bigNum(n)}</span>`;
     const bar = (o) => `<div class="sh5-odds">${o.map((v, i) => `<i style="width:${v}%;background:${G5[i]}"></i>`).join('')}</div><div class="sh5-ol">${o.map((v, i) => `<span><b style="color:${G5[i]}">${TIERS[i]}</b> ${v}%</span>`).join('')}</div>`;
     const rs = r ? `<button class="u5-b gh sh5-go" disabled>Researching… <b data-until="${r.done}">${mmss(Math.max(0, (r.done - Date.now()) / 1000))}</b></button>
@@ -1249,6 +1250,7 @@ export const MonsUI = {
   monsAct(act, el) {
     if (act.startsWith('td-') && this.tdAct(act, el)) return; // Tower Defense (td_ui.js)
     if (this.shopAct(act, el)) return;
+    if (act.startsWith('wd-') && this.wardrobeAct(act, el)) return; // (1.75) the Wardrobe
     if (act.startsWith('m6-') && this.merchAct(act, el)) return; // (1.42) the Merchant and the Bag (shop_ui.js MerchantUI)
     if (act.startsWith('set-') && this.setAct(act, el)) return; // (1.53) Settings (settings_ui.js)
     if (act.startsWith('rw5-') && this.rw5Act(act, el)) return; // (1.53) the Rewards page (rewards_ui.js)
@@ -1309,7 +1311,12 @@ export const MonsUI = {
       case 'hero5': this.showHero5(); break;
       case 'bld5': this.showBld5(el.dataset.b); break;
       case 'up5': this.showUp5(el.dataset.line); break;
-      case 'm5-close': case 'bld5-close': case 'up5-close': this.bld5 = null; this.up5 = null; this.closeModal(); break;
+      case 'm5-close': case 'bld5-close': case 'up5-close': {
+        const talk = this.modalKind === 'bld5' && this.bldTalk; // (1.75) opened from the talk box: back to the talk
+        this.bld5 = null; this.up5 = null; this.bldTalk = null; this.closeModal();
+        if (talk) { this.talk = talk; this.g.modal = 'talk'; this.renderTalk(); }
+        break;
+      }
       case 'tr-info': { const back = this.modalKind === 'monsheet' ? this.sheetId : null; if (back) this.closeMonSheet(); this.trBack = back; Audio.play('click'); this.showTrainInfo(); break; }
       case 'tr-close': { const back = this.trBack; this.trBack = null; this.closeModal(); if (back && Box.get(back)) this.showMonSheet(back); break; }
       case 'info5': this.toast(el.dataset.k === 'trspot' ? 'An empty training spot: tap a survivalmon, then Train on its card.' : INFO5[el.dataset.k] || ''); break;

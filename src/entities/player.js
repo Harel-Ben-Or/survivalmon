@@ -256,7 +256,7 @@ export class Player {
       Audio.play('dash');
       if (!solids) g.fx?.dash?.(); // (gear sets that do something on a dash; not inside a building)
     }
-    const sk = !solids && g.fx?.speedK ? g.fx.speedK() : 1;
+    const sk = !solids && g.fx?.speedK ? g.fx.speedK() : g.mode === 'town' && !g.townRoom ? 1.3 : 1; // (1.75: a quicker step through the bigger town)
     let vx = mv.x * S.speed * sk, vy = mv.y * S.speed * sk;
     if (this.netT > 0) {
       this.netT = Math.max(0, this.netT - dt);

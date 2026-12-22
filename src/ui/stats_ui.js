@@ -165,7 +165,7 @@ export const StatsUI = {
     }).join('');
     const table = team.length ? `<div class="stx-tw"><table class="stx-team"><thead><tr><th>Survivalmon</th><th>Lv</th><th>HP</th><th>Attack</th><th>Speed</th><th>Defense</th><th>Crit</th><th>Power</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="small stx-note">With the team bonuses on, as in a run. Attack 100 = an average Lv 1; Speed 100 = a normal attack rate; Defense = less damage taken.</p>`
-      : '<p class="small stx-note">No team yet: pick your team at Enter the Wild.</p>';
+      : '<p class="small stx-note">No team yet: pick your team at a gate.</p>';
     return `${this.stxRowsHTML(TEAM_ROWS, ev, since)}<h3 class="stx-h">Your team</h3>${table}`;
   },
   // Everything else that helps: coins, catches, EXP, materials, shards, attack types

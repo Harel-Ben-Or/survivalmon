@@ -1,5 +1,6 @@
 // Town screens, mixed into UI: the town HUD, "Choose your team" at Enter the Wild (drag or tap
 // survivalmons into the slots), the Training Hall and the town menu.
+import { Sky } from '../systems/sky.js';
 import { screenRect } from '../core/bigscreen.js';
 import { iconURL } from '../gfx/assets.js';
 import { artURL, npcFaceURL, setHeroLook, heroLookURL } from '../gfx/art.js';
@@ -16,7 +17,8 @@ import { Daily } from '../systems/daily.js';
 import { packsHeldTotal } from '../systems/cardpacks.js';
 import { svS, newsWaiting } from './settings_ui.js';
 import { bugInfo } from '../systems/community.js';
-import { MATERIALS } from '../content/buildings.js';
+import { MATERIALS, BUILDINGS, buildingCost } from '../content/buildings.js';
+import { homeBuilding, bldLine, countdown, upArrow } from './build_ui.js';
 import { ITEMS } from '../content/shop.js';
 import { pickTile, skillName, viewMons, gridTile, listTools, lvDrawer, starBadge, stars, skillChips, statBars } from './mons_ui.js';
 import { Ranking, CARD_SCORE_MAX } from '../systems/ranking.js';
@@ -326,7 +328,7 @@ export const TownUI = {
     if (this.th.set && this.last.tset !== dot) { this.last.tset = dot; this.th.set.querySelector('.t-set-dot').hidden = !dot; this.th.set.classList.toggle('ready', dot); }
     // (1.53) the shorter-Menu tip is only for players who knew the old Menu (checked once, before this visit's tips)
     // (1.54) the town's black bar: its tip only for players who knew the old town (a run done before this visit)
-    if (!this.m154) { this.m154 = true; if (!Meta.tipSeen('town154') && !(Meta.data.runs > 0)) Meta.markTip('town154'); }
+    if (!this.m154) { this.m154 = true; if (!(Meta.data.runs > 0)) for (const t of ['town154', 'town175']) if (!Meta.tipSeen(t)) Meta.markTip(t); }
     if (!this.m153) { this.m153 = true; if (!Meta.tipSeen('menu153') && !['rewards', 'mystats', 'goals', 'news', 'handbook', 'offline'].some((k) => Meta.tipSeen(k))) Meta.markTip('menu153'); }
     // (1.34) never during a story scene: the box covered Granny Wren's welcome on a new player's first visit
     const free = this.screen === 'town' && !this.g.modal && !this.g.scene;
@@ -340,6 +342,8 @@ export const TownUI = {
     else if (news && free && !Meta.tipSeen('news') && realRun) this.tip('news'); // (1.65: a new player's first real run comes first, so nothing talks right after the gift)
     else if (free && !this.guide && !Meta.tipSeen('menu153')) this.tip('menu153'); // (1.53) the shorter Menu, for players who knew the old one
     else if (free && !this.guide && !Meta.tipSeen('town154')) this.tip('town154'); // (1.54) the black bar in town
+    else if (free && !this.guide && !Meta.tipSeen('town175')) this.tip('town175'); // (1.75) the new town
+    else if (free && !this.guide && Sky.christmas() && realRun && !Meta.tipSeen('xmas')) this.tip('xmas'); // (1.75) Christmas in town
     else if (Meta.data.evoNudge && free && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
     else if (this.rwReady > 0 && !Meta.tipSeen('rewards') && realRun && free && !this.guide) this.tip('rewards'); // (1.30) after the first run, once (1.34: the first real one, not the road)
     else if (this.g.mouse && !this.g.touchMode && Meta.data.runs >= 2 && free && !this.guide && !Meta.tipSeen('computer')) this.tip('computer'); // (1.67) the mouse and the controller, on a computer only
@@ -476,14 +480,13 @@ export const TownUI = {
     }).join('');
     const ladders = TRAINING.filter((u) => u.ladder).map((u) => u.name);
     const sum = TRAINING.map((u) => { const L = Meta.level(u.id); return `<div class="th5-sl${u.id === sel ? ' on' : ''}${L ? '' : ' no'}"><img class="px" src="${icon(u.icon, 2)}" alt=""><span>${esc(L ? u.desc(L) : `${u.name}: not trained yet`)}</span></div>`; }).join('');
-    const UP = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 2 14 9H10v5H6V9H2z"/></svg>';
     this.page5('training', {
       title: 'Upgrades', mid: '<span class="u5-mu">for every hero, for good</span>',
-      tools: `<span class="qty-bar th5-qty" role="group" aria-label="How many to buy at once">${BUY_NS.map((k) => `<button class="u5-b gh sm${k === N ? ' on' : ''}" data-mact="buy-n" data-n="${k}" aria-pressed="${k === N}">×${k}</button>`).join('')}</span><button class="u5-b gh sm u5-stall" data-mact="bld5" data-b="training">${UP}Hall Lv ${lv}</button>`,
+      tools: `<span class="qty-bar th5-qty" role="group" aria-label="How many to buy at once">${BUY_NS.map((k) => `<button class="u5-b gh sm${k === N ? ' on' : ''}" data-mact="buy-n" data-n="${k}" aria-pressed="${k === N}">×${k}</button>`).join('')}</span>`,
       rail: this.trainRail(),
       grid: `<div class="u5-g th5-rows">${rows}</div>`,
       panel: `<div class="th5-st">From the Training Hall</div><div class="th5-sum">${sum}</div>
-        <button class="th5-hall" data-mact="bld5" data-b="training"><b>${UP}Training Hall · Lv ${lv}</b><span>${lv >= 5 ? `${ladders.slice(0, -1).join(', ')} and ${ladders.at(-1)} have no top level` : `Lv ${lv + 1} raises the top levels`}</span></button>`,
+        ${bldLine('training', lv >= 5 ? `${ladders.slice(0, -1).join(', ')} and ${ladders.at(-1)} have no top level` : `Lv ${lv + 1} raises the top levels`)}`,
     });
     this.el.select.querySelector('.pg-training .u5-pn')?.classList.add('th5-upn');
   },
@@ -522,12 +525,26 @@ export const TownUI = {
           <div class="talk-actions">
             ${def.act && !this.gateBlocked(n.id) ? `<button class="btn small" data-talk="act">${esc(first ? 'Head to the wild' : def.act[0])} <span class="key">E</span></button>` : ''}
             ${first ? '' : `<button class="btn small secondary" data-talk="chat">Chat${def.act && !this.gateBlocked(n.id) ? '' : ' <span class="key">E</span>'}</button>
-            <button class="btn small secondary" data-talk="bye">Bye <span class="key">Esc</span></button>`}
+            <button class="btn small secondary" data-talk="bye">Bye <span class="key">Esc</span></button>${this.upgradeBtn(n.id)}`}
           </div>
         </div>
       </div>`);
     this.modalKind = 'talk';
     this.el.modal.classList.add('talk-modal');
+  },
+  // (1.75) The one way to upgrade a building: its keeper's Upgrade button, in the same place for every building (the right
+  // end of the talk box's row). It says where the building is: the next level, how long it still builds, or the top level.
+  upgradeBtn(npc) {
+    const id = homeBuilding(npc);
+    if (!id) return '';
+    const L = Meta.buildingLevel(id), job = Meta.building(id), c = buildingCost(id, L), can = !job && c && Meta.canAfford(c);
+    const say = job ? `<b>Building</b><i data-until="${job.done}">${countdown(Math.max(0, (job.done - Date.now()) / 1000))}</i>` : c ? `<b>Upgrade</b><i>Lv ${L} → ${L + 1}</i>` : `<b>Lv ${L}</b><i>Top level</i>`;
+    return `<button class="btn small tk-up${can ? ' can' : ''}${c || job ? '' : ' top'}" data-talk="upgrade" aria-label="${esc(BUILDINGS[id].name)}, level ${L}${c ? ': upgrade' : ''}">${upArrow(12)}<span>${say}</span> <span class="key">U</span></button>`;
+  },
+  // a building just got done: its keeper's talk box, or its window, shows the new level at once
+  builtNow(ids) {
+    if (this.modalKind === 'talk' && this.talk && ids.includes(homeBuilding(this.talk.n.id))) this.renderTalk();
+    else if (this.modalKind === 'bld5' && ids.includes(this.bld5)) this.showBld5(this.bld5);
   },
   talkAct(what) {
     if (what.startsWith('name-')) { this.nameAct(what); return; }
@@ -535,6 +552,14 @@ export const TownUI = {
     if (what === 'seq-next') { this.seqNext?.(); return; }
     if (!this.talk) return;
     const { n } = this.talk, def = NPCS[n.id];
+    if (what === 'upgrade') {
+      const id = !this.flowFirst() && homeBuilding(n.id);
+      if (!id) return;
+      Audio.play('click');
+      this.bldTalk = this.talk; // closing the building's window goes back to the talk
+      this.showBld5(id);
+      return;
+    }
     if (what === 'chat') {
       const lines = this.talkLines(n.id);
       this.talk.i = (this.talk.i + 1) % lines.length;

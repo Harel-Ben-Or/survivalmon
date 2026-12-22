@@ -1,5 +1,9 @@
 // PixelLab sprite art: loads the PNGs and prepares flipped, hit-flash and outlined variants.
 // World art is drawn at 2x the logical resolution (WS), so a 64px sprite is 32 logical px.
+import { WALLS } from '../content/town_wall_sheet.js';
+import { TOWN_WINTER } from '../content/town_winter.js';
+import { TOWN_XMAS, XMAS_THINGS, XMAS_BULBS } from '../content/town_xmas.js';
+import { TOWN_SHEET } from '../content/town_sheet.js';
 import { W2_MOTION } from '../content/species_wave2.js';
 import { SPECIES, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, DEX_IDS, LIVE_NEW } from '../content/species.js';
 import { NEW_MOTION } from '../content/species_new.js';
@@ -122,14 +126,16 @@ export function setHeroOutfit(hero, art) {
 export const heroOutfit = (hero) => HERO_ART[hero]?.outfit || null;
 // (1.23) Any player's hero as a picture, for the Hall of Fame podium: the hero, boy or girl, in the set
 // outfit they had on (null: their own look). Resolves to a data URL ('' when the art isn't there).
+// that look's whole art (walking, dashing), whatever the hero has on right now
+export async function heroLookArt(hero, gender, set) {
+  const base = hero === 'rowan' ? HERO_ART[gender === 'girl' ? 'you_girl' : 'you_boy'] : HERO_BASE[hero] || HERO_ART[hero];
+  return (set && (await loadOutfit(hero, set, gender).catch(() => null))) || base;
+}
 const LOOK_URLS = {};
 export function heroLookURL(hero, gender, set) {
   const key = `${hero}:${gender}:${set || ''}`;
   return (LOOK_URLS[key] ||= (async () => {
-    const base = hero === 'rowan' ? HERO_ART[gender === 'girl' ? 'you_girl' : 'you_boy'] : HERO_BASE[hero] || HERO_ART[hero];
-    let src = base?.dirs.south;
-    if (set) { const art = await loadOutfit(hero, set, gender).catch(() => null); if (art) src = art.dirs.south; }
-    const c = src && artCanvas('hero', src);
+    const src = (await heroLookArt(hero, gender, set))?.dirs.south, c = src && artCanvas('hero', src);
     return c ? c.toDataURL() : '';
   })());
 }
@@ -675,8 +681,7 @@ const WORLD_ART = {
   crate: ['world/crate'], crate_open: ['world/crate_open'], barrel: ['world/barrel'], barrel_open: ['world/barrel_open'],
   pot: ['world/pot'], pot_broken: ['world/pot_broken'], rock: ['world/rock'], rock_big: ['world/rock_big'], stump: ['world/stump'],
   fence_h: ['world/fence_h'], fence_v: ['world/fence_v'],
-  town_gate: ['town/gate'], town_gate_s: ['town/gate_s'], town_gate_e: ['town/gate_e'], town_gate_w: ['town/gate_w'], town_dummy: ['town/dummy'], town_clinic: ['town/clinic'], town_workshop: ['town/workshop'],
-  town_training: ['town/training'], town_hatchery: ['town/nursery'], town_library: ['town/library'], town_merchant: ['town/merchant'], town_ranch: ['town/ranch'], town_hall: ['town/hall'], town_portal: ['town/portal'], town_portal_sealed: ['town/portal_sealed'], town_watchtower: ['town/watchtower'], town_vault: ['town/vault'],
+  town_dummy: ['town/dummy'], town_portal: ['town/portal'], town_portal_sealed: ['town/portal_sealed'],
   bed_r: ['interior/bed_r'], bed_b: ['interior/bed_b'], bed_g: ['interior/bed_g'], table: ['interior/table'], chair: ['interior/chair'],
   bookshelf: ['interior/bookshelf'], bookshelf2: ['interior/bookshelf', true], fireplace: ['interior/fireplace'], stove: ['interior/stove'],
   cupboard: ['interior/cupboard'], plant: ['interior/plant'], clock: ['interior/clock'], altar: ['interior/altar'], tp_portal: ['interior/portal'],
@@ -735,7 +740,7 @@ export const ICON_ART = {};
 // each pixel's brightness picks one of a few gold shades, so they need no art of their own. SPR gets
 // statue_<id> (facing right) and statue_<id>_l (facing left).
 const GOLD = [[58, 36, 8], [122, 82, 20], [184, 128, 28], [232, 176, 48], [255, 216, 74], [255, 241, 168]];
-export function addStatues(SPR, ids) {
+export function addStatues(SPR, ids, as = 'statue', pad = 5) {
   for (const id of ids) {
     const a = CREATURE[id];
     if (!a) continue;
@@ -752,14 +757,14 @@ export function addStatues(SPR, ids) {
       }
       gg.putImageData(d, 0, 0);
       // the plinth (native px): the statue's feet stand on its top
-      const pw = w + 10 * WS, ph = 9 * WS, c = canvasOf(Math.max(w, pw), h + ph - 2 * WS), g = c.getContext('2d');
+      const pw = w + pad * 2 * WS, ph = 9 * WS, c = canvasOf(Math.max(w, pw), h + ph - 2 * WS), g = c.getContext('2d');
       const px = Math.round((c.width - pw) / 2), py = h - 2 * WS;
       g.fillStyle = '#2b2d36'; g.fillRect(px, py, pw, ph);
       g.fillStyle = '#6e7482'; g.fillRect(px + WS, py + WS, pw - 2 * WS, ph - 2 * WS);
       g.fillStyle = '#9aa0ae'; g.fillRect(px + WS, py + WS, pw - 2 * WS, 3 * WS);
       g.fillStyle = '#c4c9d4'; g.fillRect(px + WS, py + WS, pw - 2 * WS, WS);
       g.drawImage(gold, Math.round((c.width - w) / 2), 0);
-      SPR[`statue_${id}${suffix}`] = { w: c.width / WS, h: c.height / WS, ax: c.width / WS / 2, ay: c.height / WS, frames: [c], png: true };
+      SPR[`${as}_${id}${suffix}`] = { w: c.width / WS, h: c.height / WS, ax: c.width / WS / 2, ay: c.height / WS, frames: [c], png: true };
     }
   }
 }
@@ -770,6 +775,70 @@ function cropped(src, flipIt) {
   const c = canvasOf(w, h);
   c.getContext('2d').drawImage(src, b.x0, b.y0, w, h, 0, 0, w, h);
   return flipIt ? flip(c) : c;
+}
+
+// (1.75) The town's bigger pictures, fetched when they are needed: the wall of the Gatehouse's level (one of five), and the
+// winter pictures (every building and that wall under snow) the first time it snows. Each gives true when something new
+// came, false when it was there already or didn't load (then the town shows what it has).
+const TOWN_ART = 'assets/sprites/town', townArt = { wall: 0, wallSnow: 0, winter: false, busy: {} };
+const once = (key, run) => (townArt.busy[key] ||= run().finally(() => { delete townArt.busy[key]; }));
+export const townWallLevel = () => townArt.wall; // the wall that is there now (0: none yet)
+export const loadTownWall = (SPR, level) => (townArt.wall === level ? Promise.resolve(false) : once(`wall${level}`, async () => {
+  const img = await loadImage(`${TOWN_ART}/wall_${level}.webp`);
+  if (!img) return false;
+  for (const n of Object.keys(SPR)) if (n.startsWith('tw_wall_')) delete SPR[n];
+  WALLS[level].forEach(([foot, p], i) => {
+    const [x, y, w, h, tx, ty] = p || [0, 0, 1, 1, 0, foot * WS];
+    SPR[`tw_wall_${i}`] = { w: w / WS, h: h / WS, ax: 0, ay: foot - ty / WS, frames: [p ? cut(img, x, y, w, h) : canvasOf(1, 1)], png: true, at: [tx / WS, foot], wall: true };
+  });
+  townArt.wall = level; townArt.wallSnow = 0;
+  return true;
+}));
+export async function loadTownWinter(SPR, level, xmas = false) {
+  let news = false;
+  const kind = xmas ? 'xmas' : 'winter'; // at Christmas: the same pictures with their decorations on, and what stands around town then
+  if (townArt.winter !== kind) news = await once(kind, async () => {
+    const img = await loadImage(`${TOWN_ART}/lantern_${kind}.webp`);
+    if (!img) return false;
+    for (const [name, [x, y, w, h, ax, ay]] of Object.entries(xmas ? TOWN_XMAS : TOWN_WINTER)) {
+      const s = SPR[name] || SPR[`tw_${name}`], left = SPR[`tw_${name}_l`], c = cut(img, x, y, w, h), bulbs = xmas && XMAS_BULBS[name];
+      if (s) s.winter = { img: c, w: w / WS, h: h / WS, ax: ax / WS, ay: ay / WS, bulbs };
+      if (left) left.winter = { img: flip(c), w: w / WS, h: h / WS, ax: (w - ax) / WS, ay: ay / WS, bulbs: bulbs && bulbs.map(([bx, by, k]) => [w - 1 - bx, by, k]) };
+    }
+    if (xmas) {
+      const thing = (name, c, ax, ay, bulbs) => { const s = SPR[name] = { w: c.width / WS, h: c.height / WS, ax: ax / WS, ay: ay / WS, frames: [c], png: true }; s.winter = { img: c, w: s.w, h: s.h, ax: s.ax, ay: s.ay, bulbs }; };
+      for (const [name, [x, y, w, h, ax, ay]] of Object.entries(XMAS_THINGS)) thing(name, cut(img, x, y, w, h), ax, ay, XMAS_BULBS[name]);
+      thing('xstring', ...lightString(108));
+    }
+    townArt.winter = kind;
+    return true;
+  });
+  if (townArt.wall === level && townArt.wallSnow !== level) news = await once(`snow${level}`, async () => {
+    const img = await loadImage(`${TOWN_ART}/wall_${level}w.webp`);
+    if (!img || townArt.wall !== level) return false;
+    WALLS[level].forEach(([foot, p, q], i) => {
+      const s = SPR[`tw_wall_${i}`];
+      if (!s || !q) return;
+      const [x, y, w, h, tx, ty] = q;
+      s.winter = { img: cut(img, x, y, w, h), w: w / WS, h: h / WS, ax: s.at[0] - tx / WS, ay: foot - ty / WS };
+    });
+    townArt.wallSnow = level;
+    return true;
+  }) || news;
+  return news;
+}
+
+// A string of colored lights to hang between two lanterns that many art px apart: [picture, its middle, how far down its foot is, its lights]
+function lightString(wide) {
+  const c = canvasOf(wide + 4, 100), g = c.getContext('2d'), bulbs = [], at = (x) => Math.round(8 + 15 * (1 - ((x - wide / 2) / (wide / 2)) ** 2));
+  const COLORS = [['#e8383a', '#ff9a8a'], ['#37b24a', '#a6f08a'], ['#3b82f0', '#a9d4ff'], ['#ffc531', '#fff1a8']];
+  for (let x = 0; x <= wide; x++) { const y = at(x), y2 = at(x + 1); g.fillStyle = '#1d3a26'; g.fillRect(x + 2, Math.min(y, y2), 1, Math.abs(y2 - y) + 2); }
+  for (let i = 0, x = 7; x < wide - 4; i++, x += 9) {
+    const y = at(x), k = i % 4, [a, b] = COLORS[k];
+    g.fillStyle = '#17150f'; g.fillRect(x, y + 1, 5, 7); g.fillStyle = a; g.fillRect(x + 1, y + 3, 3, 4); g.fillStyle = b; g.fillRect(x + 1, y + 3, 1, 2);
+    bulbs.push([x + 2, y + 5, k]);
+  }
+  return [c, wide / 2 + 2, 86, bulbs];
 }
 
 export async function loadWorldArt(SPR, base = 'assets/sprites') {
@@ -817,6 +886,15 @@ export async function loadWorldArt(SPR, base = 'assets/sprites') {
     // a missing sheet or picture: the old pictures stand in, so the map never asks for one it hasn't got
     for (const name of [...L.trees, ...L.small, L.berry, `${L.berry}_picked`]) for (let k = 0; k < 4; k++) SPR[`${name}_${k}`] ||= SPR[`${name}_${k & 1}`] || SPR[LAND_STANDIN[name]];
     for (let k = 0; k < 6; k++) SPR[`${L.house}_${k}`] ||= SPR[`${L.house}_${k % 3}`] || SPR[`${L.house}_0`] || SPR[LAND_STANDIN[L.house]];
+  }
+  // (1.75) the town: every Lantern Town picture is in one sheet (content/town_sheet.js); its ax is its door's middle
+  const lantern = await loadImage(`${base}/town/lantern_town.webp`);
+  if (lantern) for (const [name, [x, y, w, h, ax]] of Object.entries(TOWN_SHEET)) {
+    const c = cut(lantern, x, y, w, h);
+    SPR[`tw_${name}`] = { w: w / WS, h: h / WS, ax: ax / WS, ay: h / WS, frames: [c], png: true };
+    if (name === 'walllamp') SPR.tw_walllamp.ay = h / WS + 13; // (it hangs on the wall, this far over the ground)
+    if (name === 'gate_1') SPR.town_gate = SPR.tw_gate_1; // (the way home at the start of a run: world.js)
+    if (name === 'lantern') SPR.tw_lantern_l = { w: w / WS, h: h / WS, ax: (w - ax) / WS, ay: h / WS, frames: [flip(c)], png: true };
   }
   // the town buildings' furniture (interior/town_props.png): 64px cells in TOWN_PROPS order
   const props = await get('interior/town_props');

@@ -8,6 +8,17 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.75', date: '22 Dec 2026',
+    notes: [
+      { h: 'A new Hearthvale', t: 'The whole town has been rebuilt: a wall all around it, a square with a fountain in the middle and a ring road past every door. Every building is new, and they all belong together now.', img: 'assets/news/town_175.webp' },
+      { h: 'Buildings that grow', t: 'Each upgrade changes how a building looks, from a little hut at Lv 1 to something grand at Lv 5. The Gatehouse changes the most: the whole town wall, its towers and all four gates. While it is being built it stands in scaffolding, with the time left over it.' },
+      { h: 'Your own sky', t: 'Day, night and weather in town follow your own city now. When it rains where you are, it rains in Hearthvale, while a friend far away has sunshine at the same moment. At night the lanterns come on one by one. The game never asks for your location: it knows your city from your device\'s clock. You can change it in Settings.' },
+      { h: 'One way to upgrade', t: 'Talk to a building\'s keeper and tap Upgrade. The button is in the same place for every building, and the old ones are gone from the menus.' },
+      'You walk faster in town.',
+      'At night most survivalmons at the Ranch go to sleep, and when it rains the fire ones hide by the barn while the water ones jump in the puddles.',
+    ],
+  },
+  {
     v: '1.74', date: '22 Dec 2026',
     notes: [
       { h: '🗺️ 100 Treasure cards', t: "A third set of Collection cards: ten for each land, and twenty about treasure chests and artifacts. Win East Gate Lv 1 and Treasure Packs are at the Merchant. The first one is free." },

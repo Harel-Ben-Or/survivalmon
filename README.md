@@ -8,7 +8,7 @@ download, no ads, no purchases.
 
 ![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
 
-**What's in the game now** (version 1.74, December 2026):
+**What's in the game now** (version 1.75, December 2026):
 
 - **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
   and 3), and 18 Legendary forms.
@@ -240,6 +240,16 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
   build (15 min, 45 min, 2 h, then 4 h); the building works at its old level until it's done, and it finishes
   in town (never mid-run).
 
+### The town's sky (1.75)
+
+Day, night and weather in town are the player's own. `src/systems/sky.js` takes the city from the device's time zone (never a location), works out its real sunrise and sunset (`src/content/cities.js`), and reads the weather from one small public list, `town_sky`, in the same Supabase project as the ranking. A job in the database (`private.refresh_town_sky`, every 3 hours) fills that list for all 418 cities from Open-Meteo.com; the game always reads the whole list, so no server learns which city a player is in. Open-Meteo's free service is for games that earn nothing: if that changes, change the source in that function. With no list (offline, or older than 8 hours) the town makes up its own weather. `src/world/townsky.js` draws it all.
+
+### How buildings look (1.75)
+
+Every building with levels has five looks (`src/content/town_looks.js`), all in one sheet, `assets/sprites/town/lantern_town.webp` (`src/content/town_sheet.js` says where each is, where its door is and where its lights are). The town (`src/world/town.js`) is laid out again when a level changes. An upgrade starts from the keeper's Upgrade button in the talk box (`src/ui/build_ui.js`).
+
+The town wall, its towers and all four gates follow the Gatehouse's level. The five walls are drawn by code: `node tools/town_wall.mjs`, then `python tools/town_wall_webp.py`, gives `wall_<level>.webp` and its winter twin `wall_<level>w.webp`, plus `src/content/town_wall_sheet.js`. The game loads only the wall it needs, and the winter pictures (that wall and `lantern_winter.webp`, listed in `src/content/town_winter.js`) the first time it snows. On the ground, snow is the storm land's own snow laid over the town's map (`SnowGround` in `src/world/townsky.js`); trees and stones borrow that land's snowy ones.
+
 ## Survivalmons
 
 - You start by choosing 1 of 5 eggs; it hatches after a minute in the wild. After that, a **wild
@@ -339,7 +349,7 @@ See [PLAN.md](PLAN.md) for the full design, content lists and roadmap.
   - `world/` — trees, houses, barn, shrine, props; `decals/decals.png` — flowers, tufts, crops, lily pads (one sheet)
   - `story/` — the opening: `valley.png` and `crash.png` (256x144 scenes) and `props.png` (64px cells: egg cart, tipped cart, crater, star shard and props for later chapters), drawn by `src/ui/story.js`
   - `npcs.png` — the village's 14 people: 4 rows of 88px cells each (8 turns, then an idle or walk cycles), order in `src/content/npcs.js`
-  - `town/` — the town buildings: gate, Training Hall, Clinic, Workshop, Hatchery, Survilection library
+  - `town/` — the town: `lantern_town.webp` (every building and prop in summer), `lantern_winter.webp` (the same under snow), `wall_1` to `wall_5` (the town walls), the Starfall Tower
   - `interior/` — floors, walls, furniture, chests (`cellar.png` holds the basement props in one sheet: trapdoor,
     ladder, gold piles, candles, pillar, wine rack…; `town_props.png` the furniture of the town's rooms: forge,
     anvil, weapon rack, incubator, nests, medicine shelf, desk…); `icons/` — items, orbs, stones, pickups; `projectiles/`
@@ -363,7 +373,7 @@ See [PLAN.md](PLAN.md) for the full design, content lists and roadmap.
   `src/ui/card_preview.js` — the "now → after" rows on each card;
   `src/systems/armor.js` — how armor cuts damage.
 - `assets/sprites/icons/up_*.png`, `team_*.png` and `atk_*.png` — the upgrade icons (hero upgrades, team upgrades) and the attack type icons (Support uses team_heal.png).
-- `assets/sprites/town/` — the town buildings (`ranch.png` is the Ranch barn).
+- `assets/sprites/town/` — the town's buildings and walls.
 - `icons/trio-*.png` — the app icon (Emberpup, Leafkit and Puddlit together; `trio-art.png` is the 128px original, the rest are sizes of it). The file names change with each new icon, so installed apps notice it.
 - `index.html` — also holds the loading screen (shown until all the art has loaded; `src/gfx/art.js` counts the images).
 - `tools/bot.js` plays whole careers from a fresh save; `tools/sim.js` plays one run with a chosen loadout

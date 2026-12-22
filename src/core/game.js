@@ -1,4 +1,5 @@
 // Game: owns state, the main loop, town/world/house modes and rendering.
+import { Sky } from '../systems/sky.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { applyBig, isComputer } from './bigscreen.js';
@@ -7,7 +8,7 @@ import { Pad } from './pad.js';
 import { SpatialHash } from './spatial.js';
 import { rand, TAU, clamp, dist2, choice, formatTime } from './util.js';
 import { buildAssets, SPR, ICON } from '../gfx/assets.js';
-import { loadArt, loadWorldArt, loadProjArt, loadIconArt, loadGearIcons, loadVfxArt, loadNpcArt, NPC_ART, drawNpcArt, WS, snap, ICON_ART, setHeroLook, addStatues, loadOutfit, setHeroOutfit } from '../gfx/art.js';
+import { loadArt, loadWorldArt, loadTownWall, loadTownWinter, loadProjArt, loadIconArt, loadGearIcons, loadVfxArt, loadNpcArt, NPC_ART, drawNpcArt, WS, snap, ICON_ART, setHeroLook, addStatues, loadOutfit, setHeroOutfit } from '../gfx/art.js';
 import { shotSkin } from '../gfx/shots.js';
 import { makeFx } from '../systems/setfx.js';
 import { NPC_IDS } from '../content/npcs.js';
@@ -100,6 +101,7 @@ export class Game {
     this.shakeAmt = 0; this.shakeT = 0;
     this.mode = 'boot'; this.modal = null;
     this.settings = load(SETTINGS_KEY, { autoCast: false, shake: true, music: true, controls: 'auto' });
+    Sky.settings = this.settings; // (1.75) the town's sky
     Audio.setSfx(this.settings.sfx); // (1.53) Settings → Sounds
     this.applyTextSize();
     this.sawTouch = false;
@@ -190,8 +192,11 @@ export class Game {
     await loadWorldArt(SPR);
     await Promise.all([loadProjArt(SPR), loadVfxArt(), loadNpcArt(NPC_IDS), loadIconArt([...Object.keys(ICON), ...EXTRA_ICONS]), loadGearIcons(GEAR_ORDER, SLOTS)]);
     addStatues(SPR, ['emberpup', 'leafkit', 'puddlit', 'voltowl']); // the Hall of Fame's golden statues
+    addStatues(SPR, ['emberpup', 'leafkit', 'puddlit', 'voltowl'], 'tstat', 2); // (1.75) and the ones outside it, on smaller stands
     this.tileGround = await TileGround.load();
     Meta.load();
+    await loadTownWall(SPR, Math.max(1, Math.min(5, Meta.buildingLevel('gate')))); // (1.75) the town wall of the Gatehouse's level
+    if (Sky.christmas()) this.winterArt = await loadTownWinter(SPR, Math.max(1, Math.min(5, Meta.buildingLevel('gate'))), true); // (1.75) Christmas: the town is white from the first look
     setHeroLook(Meta.gender); // your look: the boy or the girl ranger trainee
     this.dressHeroes();
     Shrine.load();
@@ -922,12 +927,12 @@ export class Game {
     return { hero: h, slot: choice(SLOTS), set: choice(HERO_SETS[h].filter((id) => GEAR_SETS[id].tier === t)) };
   }
   // Every hero wearing all 6 pieces of one set takes that set's look (in town, in runs, on the menus);
-  // the hero's own set is their usual look. An outfit's sheet is loaded the first time it is worn.
+  // the hero's own set is their usual look. (1.75) A costume goes over it all. A sheet is loaded the first time it is worn.
   dressHeroes() {
     return Promise.all(Object.keys(SETS).map((hero) => {
-      const set = Meta.fullSet(hero);
+      const set = Meta.heroLook(hero);
       if (!set || set === HERO_SETS[hero][0]) { setHeroOutfit(hero, null); return null; }
-      return loadOutfit(hero, set, Meta.gender).then((art) => { if (Meta.fullSet(hero) === set) setHeroOutfit(hero, art); });
+      return loadOutfit(hero, set, Meta.gender).then((art) => { if (Meta.heroLook(hero) === set) setHeroOutfit(hero, art); });
     }));
   }
   // A Legendary set's charged attack went off (see updateMain in content/evolve.js)
@@ -1307,6 +1312,7 @@ export class Game {
       if (research) Box.news.push({ kind: 'research', level: research });
       Box.settleTrainingSkills();
       if ((built.length || research) && this.ui.screen !== 'town') this.ui.rerender(); // the open page shows the new level
+      if (built.length) { this.ui.builtNow(built); this.townBuilt(built); } // (1.75) an open talk or window too, and the new look in town
     }
     const achv = checkAchievements();
     if (achv.some((a) => a.name !== 'Skyfall Shards')) { if (this.mode === 'town') this.ui.tip('achv'); else this.achvTip = true; } // told in town

@@ -1,15 +1,17 @@
 // Shop-like screens, mixed into UI: the Workshop (hero gear sets, piece levels and gathering tools; 1.52 in the new look), buying eggs and
 // gear at the Merchant's Skyfall counter, the "upgrade this building" panel shown in every building (upgrades take time;
 // shards finish them at once), and (1.42, MerchantUI at the end) the Merchant's page and the Bag in the new look.
+import { buildWindow, bldLine, upArrow } from './build_ui.js';
 import { iconURL } from '../gfx/assets.js';
 import { artURL } from '../gfx/art.js';
 import { eggURL } from '../gfx/eggs.js';
 import { HEROES } from '../content/heroes.js';
 import { SPECIES, BASE_IDS, ATK_TYPES } from '../content/species.js';
-import { BUILDINGS, buildingCost, buildMins, fmtMins, MATERIALS } from '../content/buildings.js';
+import { BUILDINGS, buildMins, fmtMins, MATERIALS } from '../content/buildings.js';
 import { SLOTS, SLOT_NAME, SLOT_STAT, MILESTONES, HERO_BOOST, HERO_SETS, GEAR_SETS, SET_PIECES, STARS, pieceName, pieceStat, setTier, gearIcon, TOOLS } from '../content/gear.js';
 import { ITEMS, GRADES, SHOP_CAP, STACK_MAX, itemPrice, itemName, itemText, itemKey, EXCHANGE, EGG_OFFERS, eggOfferSpecies, dayKey, BREED_IDS, GEAR_OFFERS, gearOfferSlot, SET_OFFERS } from '../content/shop.js';
 import { Meta, MAT_KEYS } from '../systems/meta.js';
+import { costume } from '../content/costumes.js';
 import { Box, rollSkills, breedEggSkills } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
 import { PACKS, PACK_KINDS, FREE_KINDS, SERIES, TIERS, TIER_IDS, freePackReady, anyFreePack, packOpen, packOwnedCount, packsHeld, packsHeldTotal, buyPacks, takeFreePack, packPicHTML, shownSeries } from '../systems/cardpacks.js';
@@ -27,7 +29,6 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const icon = (id, s = 2) => iconURL('icon', id, s);
 const shardIc = (s = 2) => `<img class="px inline-ic" src="${icon('shard', s)}" alt="Skyfall Shards">`;
 // "1:05:12" / "4:30" (the page's ticker keeps counting it down: see UI.tick)
-const left = (ms) => { const sec = Math.max(0, ms / 1000), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = Math.floor(sec % 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 // "120 coins, 4 wood…" as small icon chips; red where you're short
 // (1.25) 12,345,678 as 12.3M and 118,267,834,412 as 118B, so a cost chip stays short; smaller numbers in full
 export const bigNum = (n) => (n >= 1e12 ? `${+(n / 1e12).toFixed(n >= 1e13 ? 0 : 1)}T` : n >= 1e9 ? `${+(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B` : n >= 1e7 ? `${+(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)}M` : n.toLocaleString());
@@ -42,7 +43,6 @@ const PAGE_BUILDING = { ranch: 'ranch', hatchery: 'hatchery', clinic: 'clinic', 
 // A piece's stars as a small badge on its picture (nothing at 0 stars)
 const REDRAW = { ranch: 'showRanch', hatchery: 'showHatchery', clinic: 'showClinic', shrine: 'showShrine', survilection: 'showSurvilection', workshop: 'showWorkshop', merchant: 'showMerchant', team: 'renderTeam' };
 // (1.52) the Workshop: an arrow for "upgrade the building", and "+42.5% → +44.4% Max HP" (the number anywhere in the text)
-const UP5 = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M8 2 14 9H10v5H6V9H2z"/></svg>';
 const STEP_NUM = /[+−-]?\d[\d,.]*%?/;
 function stepText(a, b) { const mb = b.match(STEP_NUM); if (!mb) return `${esc(a)} → <b>${esc(b)}</b>`; const ma = a && a.match(STEP_NUM); return `${ma ? esc(ma[0]) : '0'} → <b>${esc(mb[0])}</b> ${esc(b.slice(mb.index + mb[0].length).trim())}`; }
 // the Workshop's slots in the doll's order: three on the hero's left, three on the right (a set's pieces go in this order too)
@@ -52,19 +52,7 @@ export const ShopUI = {
   // ------------------------------------------------------------ building levels
   // The building's level and what it does; then the next level (what it adds, its cost and how long it
   // takes to build), or the build going on (time left, and "Finish now" for Skyfall Shards).
-  buildingPanel(id) {
-    const b = BUILDINGS[id], L = Meta.buildingLevel(id), c = buildingCost(id, L), job = Meta.building(id);
-    let next = '<span class="lvl">Max level</span>';
-    if (job) {
-      const rush = Meta.rushCost(id);
-      next = `<div class="bld-next building"><span class="small"><img class="px inline-ic" src="${icon('hammer')}" alt=""> Building Lv ${job.to}: ${esc(b.levelText(job.to))} · <b data-until="${job.done}">${left(job.done - Date.now())}</b> left</span>
-        <button class="btn small rush-btn" data-mact="bld-rush" data-b="${id}" ${Meta.shards >= rush ? '' : 'disabled'}>Finish now ${shardIc()}${rush}</button></div>`;
-    } else if (c) {
-      next = `<div class="bld-next"><span class="small">Lv ${L + 1}: ${esc(b.levelText(L + 1))} · builds in ${fmtMins(buildMins(L))}</span><span class="costs">${costChips(c)}</span>
-        <button class="btn small" data-mact="bld-up" data-b="${id}" ${Meta.canAfford(c) ? '' : 'disabled'}>Upgrade</button></div>`;
-    }
-    return `<div class="panel bld"><div><b>${b.name} · Lv ${L}</b> <span class="small">${esc(b.levelText(L))}</span></div>${next}</div>`;
-  },
+  buildingPanel(id) { return buildWindow(id, { chips: costChips, shard: shardIc(), hammer: icon('hammer') }); },
   pageBuilding(screen) { const id = PAGE_BUILDING[screen]; return id ? this.buildingPanel(id) : ''; },
   rerender() {
     if (this.screen === 'training') { this.renderTraining(); return; }
@@ -94,13 +82,12 @@ export const ShopUI = {
     const keep = this.screen === 'workshop' && this.wsKey === key ? this.el.select.querySelector('.u5-pn')?.scrollTop || 0 : 0;
     this.wsKey = key;
     const qty = `<span class="qty-bar th5-qty" role="group" aria-label="How many to buy at once">${BUY_NS.map((k) => `<button class="u5-b gh sm${k === N ? ' on' : ''}" data-mact="buy-n" data-n="${k}" aria-pressed="${k === N}">×${k}</button>`).join('')}</span>`;
-    const bld = this.g.mode === 'town' ? `<button class="u5-b gh sm u5-stall" data-mact="bld5" data-b="workshop" aria-label="The Workshop: level ${lv}, upgrade">${UP5}Workshop Lv ${lv}</button>` : '';
     if (tools) {
-      this.page5('workshop', { title: 'Tools', mid: '<span class="u5-mu">for every hero</span>', tools: qty + bld, rail: this.wsRail(), grid: `<div class="u5-g th5-rows ws5-rows">${this.wsToolRows()}</div>`, panel: this.wsToolPanel() });
+      this.page5('workshop', { title: 'Tools', mid: '<span class="u5-mu">for every hero</span>', tools: qty, rail: this.wsRail(), grid: `<div class="u5-g th5-rows ws5-rows">${this.wsToolRows()}</div>`, panel: this.wsToolPanel() });
     } else {
       const name = hero === 'rowan' ? 'Your gear' : `${esc(Meta.heroName(hero))}'s gear`;
       const sets = HERO_SETS[hero].map((id) => this.wsSetRow(hero, id)).join('');
-      this.page5('workshop', { title: name, mid: `<span class="u5-mu">${Meta.piecesOwned(hero)}/${SLOTS.length * HERO_SETS[hero].length} found</span>`, tools: qty + bld, rail: this.wsRail(),
+      this.page5('workshop', { title: name, mid: `<span class="u5-mu">${Meta.piecesOwned(hero)}/${SLOTS.length * HERO_SETS[hero].length} found</span>`, tools: qty, rail: this.wsRail(),
         grid: `<div class="u5-g ws5-a">${this.wsDoll(hero)}<div class="ws5-sets">${sets}</div></div>`, panel: this.wsPanel(hero) });
     }
     const pn = this.el.select.querySelector('.pg-workshop .u5-pn'); // (its width comes from .pg-workshop, so the grid never reflows after drawing)
@@ -128,9 +115,10 @@ export const ShopUI = {
     const full = Meta.fullSet(hero), worn = HERO_SETS[hero].map((id) => [id, Meta.setWorn(hero, id)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
     const slot = (s) => { const on = Meta.worn(hero, s); return on ? this.wsPiece(hero, on, s, true) : `<span class="ws5-p empty ds" data-s="${s}"><small>${SLOT_NAME[s]}</small></span>`; };
     const what = full ? `<i style="color:${setTier(full).color}">${esc(GEAR_SETS[full].name)}</i>` : worn.length ? worn.map(([id, n]) => `<i style="color:${setTier(id).color}">${n} ${esc(GEAR_SETS[id].name.replace(/ set$/i, ''))}</i>`).join(' + ') : 'No gear yet';
+    const over = costume(Meta.costumeOn(hero)); // (1.75) a costume hides the set's look: say so
     return `<div class="ws5-doll"><div class="ws5-dc">${DOLL_ORDER.slice(0, 3).map(slot).join('')}</div>
       <div class="ws5-dm"><img class="px ws5-hero" src="${artURL('hero', hero) || iconURL('hero', hero, 4)}" alt="" draggable="false"><b>${esc(Meta.heroName(hero))}</b></div>
-      <div class="ws5-dc">${DOLL_ORDER.slice(3).map(slot).join('')}</div><div class="ws5-dw u5-mu">${what}</div></div>`; // (the line under them keeps its height, so the slots never move)
+      <div class="ws5-dc">${DOLL_ORDER.slice(3).map(slot).join('')}</div><div class="ws5-dw u5-mu">${what}${over ? ` <span>under the ${esc(over.name)} costume</span>` : ''}</div></div>`; // (the line under them keeps its height, so the slots never move)
   },
   // a set as a row: its name (tap for its effects), how many found, Equip set, and its six pieces in the doll's order
   wsSetRow(hero, id) {
@@ -205,7 +193,7 @@ export const ShopUI = {
     const lv = Meta.buildingLevel('workshop');
     return `<div class="th5-st">Your tools</div><p class="ws5-hint">Better tools bring home more from the gathering spots in your runs: trees, rocks, clay and ore. They work for every hero.</p>
       <div class="th5-sum">${TOOLS.map((t) => `<div class="th5-sl${Meta.toolLevel(t.id) ? '' : ' no'}"><img class="px" src="${icon(t.icon, 2)}" alt=""><span>${esc(t.text(Meta.toolLevel(t.id)))}</span></div>`).join('')}</div>
-      ${this.g.mode === 'town' ? `<button class="th5-hall" data-mact="bld5" data-b="workshop"><b>${UP5}Workshop · Lv ${lv}</b><span>${lv >= 5 ? 'Gear goes to Lv 100 and tools to Lv 20' : `Lv ${lv + 1} raises the top levels of gear and tools`}</span></button>` : ''}`;
+      ${this.g.mode === 'town' ? bldLine('workshop', lv >= 5 ? 'Gear goes to Lv 100 and tools to Lv 20' : `Lv ${lv + 1} raises the top levels of gear and tools`) : ''}`;
   },
   // Puts pieces on: [slot, set] pairs (one piece, or every piece of a set you have). The doll's slots that changed
   // flash; a full set changes the hero's look, so their picture is swapped once it's in (no redraw: the Power float stays).
@@ -358,12 +346,12 @@ export const ShopUI = {
       case 'bld-up': {
         const id = el.dataset.b;
         if (Meta.upgradeBuilding(id)) { Audio.play('levelup'); this.toast(`${BUILDINGS[id].name}: building Lv ${Meta.building(id).to}. Ready in ${fmtMins(buildMins(Meta.buildingLevel(id)))}.`); }
-        this.rerender(); return true;
+        this.rerender(); if (this.bldTalk) this.showBld5(id); return true;
       }
       case 'bld-rush': {
         const id = el.dataset.b;
         if (Meta.rushBuilding(id)) { Audio.play('levelup'); this.toast(`${BUILDINGS[id].name} is now Lv ${Meta.buildingLevel(id)}!`); }
-        this.rerender(); return true;
+        this.rerender(); if (this.bldTalk) this.showBld5(id); return true;
       }
       // (1.52) the Workshop: a hero or Tools in the rail; a piece or a set marked (it shows in the panel); back to the Active bonuses
       case 'ws-hero': case 'ws-tab': {
@@ -506,7 +494,7 @@ export const MerchantUI = {
     const rail = `<nav class="u5-rail m6-rail" aria-label="Merchant sections">${railBtn('m6-sec', 'packs', st.sec, packPicHTML('basic', 'pk'), 'Packs', anyFreePack() ? `<i class="u5-dot">${FREE_KINDS.filter((k) => freePackReady(k)).length}</i>` : '')}
       ${railBtn('m6-sec', 'chests', st.sec, chestHTML({ t: 2, land: null }, 26), 'Chests')}${railBtn('m6-sec', 'gear', st.sec, img(icon('gear_helmet')), 'Gear')}${railBtn('m6-sec', 'goods', st.sec, img(icon('it_power')), 'Goods')}
       ${railBtn('m6-sec', 'eggs', st.sec, img(icon('egg_mystery')), 'Eggs')}${railBtn('m6-sec', 'mats', st.sec, img(icon('mat_iron')), 'Materials')}</nav>`;
-    const tools = `<button class="u5-b gh sm u5-stall" data-mact="bld5" data-b="merchant" aria-label="The Merchant's stall: level ${lv}, upgrade">${sv('up')}Stall Lv ${lv}</button>`;
+    const tools = '';
     const clock = `<span class="u5-mu u5-clk">${sv('clock')} new in ${untilMidnight()}</span>`;
     const tile = (x) => `<button class="u5-of ${x.key === o?.key ? 'on' : ''} ${x.mystery ? 'mys' : ''} ${x.limit < 1 ? 'off' : ''}" data-mact="m6-pick" data-k="${x.key}" ${x.tc ? `style="--tc:${x.tc}"` : ''} aria-label="${esc(x.name)}">
       <span class="tp">${picOf(x)}${x.star ? img(icon('egg_star'), 'st') : ''}${x.mystery ? '<i class="q">?</i>' : ''}${x.tag ? `<i class="tg">${x.tag}</i>` : ''}</span><b>${esc(x.short || x.name)}</b>${pill(x.cost)}</button>`;
@@ -661,7 +649,8 @@ export const MerchantUI = {
   // ------------------------------------------------------------ the Bag (1.53: players see it as 👤 Player, the Bag and 📊 Stats together; the owner's ask)
   showBag() {
     const st = (this.b6 ||= { sec: 'wallet', pick: {}, n: 1 });
-    if (!['wallet', 'packs', 'goods', 'stats'].includes(st.sec)) st.sec = 'wallet';
+    if (!['wallet', 'packs', 'goods', 'stats', 'wardrobe'].includes(st.sec)) st.sec = 'wallet';
+    if (st.sec === 'wardrobe') { this.wardrobePage(); return; } // (1.75) costumes (wardrobe_ui.js)
     if (st.sec === 'stats') { this.bagStats(); return; } // (1.53) Stats lives in the Bag
     const money = [
       { id: 'coins', ic: 'coin', name: 'Coins', n: Meta.coins, from: 'Monsters, treasure chests, coin piles, freeing, goals, Tower Defense', for: 'Buildings, training, gear, goods, Hearthvale Packs' },
@@ -705,7 +694,7 @@ export const MerchantUI = {
     const goodsN = Meta.bagList().reduce((s, x) => s + x.n, 0), packN = packsHeldTotal();
     return `<nav class="u5-rail bs5-rail" aria-label="Player sections">${railBtn('m6-bsec', 'wallet', sec, img(icon('coin')), 'Wallet')}
       ${railBtn('m6-bsec', 'packs', sec, packPicHTML('basic', 'pk'), 'Packs', packN ? `<i class="u5-dot">${short(packN)}</i>` : '')}${railBtn('m6-bsec', 'goods', sec, img(icon('it_power')), 'Goods', goodsN ? `<i class="u5-dot n">${short(goodsN)}</i>` : '')}
-      <span class="ws5-rl"></span>${railBtn('m6-bsec', 'stats', sec, img(icon('up_damage')), 'Stats')}</nav>`;
+      <span class="ws5-rl"></span>${railBtn('m6-bsec', 'stats', sec, img(icon('up_damage')), 'Stats')}${this.wardrobeRail(sec)}</nav>`;
   },
   // (1.53) 📊 Stats in the Bag: the hero's numbers in the middle (Hero, Team, Other at the top, every hero you have),
   // Power on the right; as your next run starts, with ▲ ▼ for what changed since you last looked (stats_ui.js)

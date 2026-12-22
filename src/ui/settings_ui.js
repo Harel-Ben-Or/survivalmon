@@ -14,6 +14,10 @@ import { Analytics } from '../systems/analytics.js';
 import { COMMUNITY_URL } from '../systems/community.js';
 import { CHANGELOG, gameVersion, unseenUpdates, giftOpen, giftText } from '../content/changelog.js';
 import { Audio } from '../core/audio.js';
+import { Sky, KINDS, TIMES } from '../systems/sky.js';
+import { CITIES, cityName } from '../content/cities.js';
+import { TESTER_ON } from '../systems/tester.js';
+import { xBtn } from './xbtn.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const P = {
@@ -38,6 +42,7 @@ const P = {
   cog: 'M6.9 1h2.2l.4 1.9 1.3.6 1.7-1.1 1.6 1.6-1.1 1.7.6 1.3 1.9.4v2.2l-1.9.4-.6 1.3 1.1 1.7-1.6 1.6-1.7-1.1-1.3.6-.4 1.9H6.9l-.4-1.9-1.3-.6-1.7 1.1-1.6-1.6 1.1-1.7-.6-1.3L.5 9.1V6.9l1.9-.4.6-1.3-1.1-1.7 1.6-1.6 1.7 1.1 1.3-.6zM8 5.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z',
   back: 'M7 2.5 1.5 8 7 13.5V9.7h7.5V6.3H7z',
   fwd: 'M9 2.5 14.5 8 9 13.5V9.7H1.5V6.3H9z',
+  sky: 'M8 1.2l1.1 2.2L11.5 3l-.3 2.4 2.3.9-1.7 1.8a3.4 3.4 0 0 0-3.4 1.2A3 3 0 0 0 4 8.6L2.5 6.3l2.3-.9L4.5 3l2.4.4zM5.6 14.4a2.4 2.4 0 1 1 .5-4.7 3 3 0 0 1 5.6.9 2 2 0 0 1 .3 3.8z',
   text: 'M.8 14 4.6 2h2.2l3.8 12H8.5l-.8-2.6H3.7L2.9 14zM4.2 9.6h3L5.7 4.6zM10.4 14l2.1-6.5h1.5L16 14h-1.5l-.4-1.4h-2l-.4 1.4zM12.5 11.2h1.3l-.65-2.2z',
 };
 export const svS = (k, s = 14) => `<svg viewBox="0 0 16 16" width="${s}" height="${s}" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${P[k]}"/></svg>`;
@@ -115,9 +120,40 @@ export const SettingsUI = {
     return [
       { id: 'sound', name: 'Sound and screen', icon: 'sound', rows: sound },
       { id: 'play', name: 'Playing', icon: 'pad', rows: play },
+      { id: 'sky', name: "The town's sky", icon: 'sky', rows: this.skyRows() },
       { id: 'you', name: 'You and your save', icon: 'me', rows: you },
       { id: 'help', name: 'Help and more', icon: 'chat', rows: help },
     ];
+  },
+  // (1.75) the town's sky (systems/sky.js): the real weather and the real day and night of your city, and which city
+  skyRows() {
+    const st = this.g.settings, own = st.skyZone, src = Sky.data?.src;
+    const rows = [
+      { icon: 'cloud', name: 'Weather', line: `${esc(Sky.say())}${src ? `. Data: ${esc(src)}` : ''}`, seg: [['real', 'Real'], ['mix', "Town's own"], ['off', 'Clear']], on: st.skyWeather || 'real', act: 'set-skyw' },
+      { icon: 'bulb', name: 'Day and night', line: st.skyTime === 'day' ? 'The town is always bright' : "Follows your city's sunrise and sunset", seg: [['real', 'Real'], ['day', 'Always day']], on: st.skyTime || 'real', act: 'set-skyt' },
+      { icon: 'info', name: 'City', line: own ? `${esc(cityName(own))}, your pick` : `${esc(Sky.city || 'Unknown')}, from this device's clock. Your location is never asked for`, btn: 'Change', act: 'set-city' },
+    ];
+    if (TESTER_ON) { // the test link and the dev page: try every sky
+      const T = st.skyTest || {};
+      rows.push({ icon: 'sky', name: 'Test: weather', line: 'Only on the test link', seg: [['', 'Off'], ...Object.entries(KINDS)], on: T.kind || '', act: 'set-trykind' });
+      rows.push({ icon: 'sky', name: 'Test: hour', line: 'Only on the test link', seg: [['', 'Off'], ...Object.entries(TIMES)], on: T.time || '', act: 'set-trytime' });
+      rows.push({ icon: 'sky', name: 'Test: Christmas', line: 'Only on the test link', seg: [['', 'By date'], ['on', 'On'], ['off', 'Off']], on: T.xmas || '', act: 'set-tryxmas' });
+    }
+    for (const r of rows) if (r.seg) r.tall = true; // (its choices go under the words, so both can be read)
+    return rows;
+  },
+  // pick the city whose sky the town has: type a few letters, or go back to the device's own
+  showCityPick() {
+    const list = (q) => {
+      const s = q.trim().toLowerCase(), all = Object.keys(CITIES).map((z) => [z, cityName(z)]).filter(([z, n]) => !s || n.toLowerCase().includes(s) || z.toLowerCase().includes(s)).sort((a, b) => a[1].localeCompare(b[1]));
+      return all.length ? all.map(([z, n]) => `<button class="cp-b${z === this.g.settings.skyZone ? ' on' : ''}" data-mact="set-pickcity" data-v="${z}"><b>${esc(n)}</b><small>${esc(z.split('/')[0])}</small></button>`).join('') : '<p class="u5-none">No city with that name here. Try the biggest city near you.</p>';
+    };
+    this.openModal(`<div class="modal-box panel cp">${xBtn('data-mact="m5-close"')}<div class="u5-bldt">Whose sky?</div>
+      <div class="cp-top"><input class="name-input" type="search" placeholder="Type a city" aria-label="Type a city" autocomplete="off" spellcheck="false"><button class="u5-b sm" data-mact="set-pickcity" data-v="">Use this device's</button></div>
+      <div class="cp-list">${list('')}</div></div>`);
+    this.modalKind = 'up5'; // (closes like the other small windows: ✕ or Esc)
+    const inp = this.el.modal.querySelector('input');
+    inp.addEventListener('input', () => { this.el.modal.querySelector('.cp-list').innerHTML = list(inp.value); });
   },
   setRowHTML(r) {
     let c;
@@ -125,7 +161,7 @@ export const SettingsUI = {
     else if (r.seg) c = `<span class="st5-seg" role="radiogroup" aria-label="${esc(r.name)}">${r.seg.map(([v, n, lab]) => `<button class="${v === r.on ? 'on' : ''}" role="radio" aria-checked="${v === r.on}"${lab ? ` aria-label="${lab}" title="${lab}"` : ''} data-mact="${r.act || 'set-ctl'}" data-v="${v}">${n}</button>`).join('')}</span>`;
     else if (r.link) c = `<a class="u5-b sm st5-bt" href="${r.link}" target="_blank" rel="noopener"${r.link === COMMUNITY_URL ? ' data-act="community"' : ''}>${r.btn}</a>`;
     else c = `<button class="u5-b sm st5-bt" data-mact="${r.act}">${r.btn}</button>`;
-    return `<div class="st5-row"><span class="st5-ic">${svS(r.icon)}</span><div class="st5-ri"><div><b>${r.name}</b>${r.isNew ? '<em class="st5-new">NEW</em>' : ''}</div><small>${r.line}</small></div>${c}</div>`;
+    return `<div class="st5-row${r.tall ? ' tall' : ''}"><span class="st5-ic">${svS(r.icon)}</span><div class="st5-ri"><div><b>${r.name}</b>${r.isNew ? '<em class="st5-new">NEW</em>' : ''}</div><small>${r.line}</small></div>${c}</div>`;
   },
 
   // ------------------------------------------------------------ the panel: you, the version, What's new
@@ -186,6 +222,22 @@ export const SettingsUI = {
       }
       case 'set-ts': {
         if ((st.textSize || 'normal') !== el.dataset.v) { st.textSize = el.dataset.v; g.saveSettings(); g.applyTextSize(); }
+        this.showSettings(this.setView);
+        return true;
+      }
+      case 'set-skyw': case 'set-skyt': {
+        st[act === 'set-skyw' ? 'skyWeather' : 'skyTime'] = el.dataset.v; g.saveSettings(); Sky.refresh();
+        this.showSettings(this.setView);
+        return true;
+      }
+      case 'set-city': Audio.play('click'); this.showCityPick(); return true;
+      case 'set-pickcity': {
+        if (el.dataset.v) st.skyZone = el.dataset.v; else delete st.skyZone;
+        g.saveSettings(); Audio.play('click'); this.closeModal(); this.showSettings(this.setView);
+        return true;
+      }
+      case 'set-trykind': case 'set-trytime': case 'set-tryxmas': {
+        st.skyTest = { ...(st.skyTest || {}), [act.slice(7)]: el.dataset.v || null }; g.saveSettings();
         this.showSettings(this.setView);
         return true;
       }

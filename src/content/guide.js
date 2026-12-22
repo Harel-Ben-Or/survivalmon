@@ -185,7 +185,16 @@ b_team: [ // (1.65) five short pointers, the owner's order
   pick140: [{ t: 'New look! The team is picked only here now: tap a survivalmon for its card, then Add to the team. With a full team your team glows: tap the one that leaves. The gold ring and number show your team, and nothing moves around.', focus: '.u5-pn' }],
   ranch140: ['The Ranch has the same look now. Tap one for its card to evolve, star up, train or free it. The coins at the right are each basic mon\'s coins, with their new pictures: tap one to upgrade that basic mon. Your team is picked at the gates.'],
   bulkbuy: [{ t: 'Buying a lot, {name}? Tap ×5 or ×10 up here and every buy button on this page buys that many at once, as many as you can pay for.', focus: '.qty-bar' }],
-  upgrade: [{ t: 'Every building has levels. Upgrades cost coins plus wood, stone, clay and iron from runs, and take a while to build. Skyfall Shards finish them at once.', focus: '.panel.bld' }],
+  upgrade: [{ t: 'This is where a building grows. An upgrade costs coins plus wood, stone, clay and iron from runs, and takes a while to build. With every level the building looks different too. Skyfall Shards finish it at once.', focus: '.bw-foot' }],
+  // (1.75) for players who knew the old town
+  town175: [
+    'Hearthvale has been rebuilt! The square is in the middle, a ring road goes past every door, and there is a gate on each side of the wall.',
+    'The sky is yours now. Day, night and weather in town are the ones of your own city. You can change that in ⚙️ Settings.',
+    "Want a better building? Talk to its keeper and tap Upgrade. It's in the same place for every building now, and each level changes how the building looks.",
+  ],
+  // (1.75) once, from December 1 to January 6 (content/season.js)
+  xmas: ["Merry Christmas! Hearthvale is all white until January 6, whatever the weather is where you live. Come and see the big tree in the middle of the square, and come back at night, when all the lights are on.",
+    'I have a present for you too: Santa costumes for you and all your friends! Put them on in 📋 Menu → 👤 Player → Wardrobe. They go over your gear and are only for looks. They are yours to keep.'],
   hatched: [
     'Your first survivalmon! It fights beside you in runs, and earns EXP for every monster it defeats.',
     'Wild survivalmons will start turning up in runs now too. Catch as many as you can!',

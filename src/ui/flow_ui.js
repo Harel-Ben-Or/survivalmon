@@ -56,7 +56,7 @@ export const FlowUI = {
   flowBegin() {
     Meta.data.flow = { at: Meta.data.runs || 0, seen: {}, went: {}, heal: true };
     Meta.data.tour = ['gate'];
-    for (const t of ['town154', 'menu153']) Meta.markTip(t); // (about looks a new player never knew)
+    for (const t of ['town154', 'menu153', 'town175']) Meta.markTip(t); // (about looks a new player never knew)
   },
   // before the first run from town: only Ollie's gate is open
   flowFirst() { return Meta.flowOn && !Meta.data.flow.open && !Meta.data.flow.old; }, // (old: came to town before 1.65)

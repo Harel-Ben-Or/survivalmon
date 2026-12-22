@@ -17,6 +17,7 @@ import { MEDAL_IDS } from './achievements.js';
 import { cardLevel, MAX_LEVEL, ALL_CARDS } from './cardpacks.js';
 import { armorPct } from './armor.js';
 import { Infini } from './infini.js';
+import { costume } from '../content/costumes.js';
 
 const CFG = globalThis.SURVIVALMON_RANK || {};
 const KEY = Profiles.key('rank'); // this save's { id, secret, sent, leaving }
@@ -47,7 +48,7 @@ export function heroPower(s) {
   return Math.round(Math.sqrt(hit * take));
 }
 // A set outfit worth showing: one of that hero's sets other than their own first set (their usual look)
-const outfitOf = (hero, set) => (set && GEAR_SETS[set]?.hero === hero && set !== HERO_SETS[hero]?.[0] ? set : null);
+const outfitOf = (hero, set) => (costume(set) ? set : set && GEAR_SETS[set]?.hero === hero && set !== HERO_SETS[hero]?.[0] ? set : null);
 
 // A row from the table, checked: other players' rows are never trusted as they come
 function clean(r) {
@@ -131,7 +132,7 @@ export const Ranking = {
       p_best_kills: best.kills || 0, p_dex: DEX_IDS.filter((id) => Box.known(id)).length, p_lord_wins: best.wins || 0,
       p_strongest: strongest, p_power: power, p_version: globalThis.SURVIVALMON_VERSION || '',
       // (1.23) the Hall of Fame's new boards
-      p_look: { g: Meta.gender === 'girl' ? 'girl' : 'boy', set: outfitOf(Meta.hero, Meta.fullSet(Meta.hero)) },
+      p_look: { g: Meta.gender === 'girl' ? 'girl' : 'boy', set: outfitOf(Meta.hero, Meta.heroLook(Meta.hero)) },
       p_team_power: bt?.power || 0, p_team: bt ? { hero: bt.hero, set: bt.set, team: bt.team } : null,
       p_depth: Infini.best, p_depth_time: Infini.bestT, p_cards: cardScore(),
     };
@@ -181,7 +182,7 @@ export const Ranking = {
     const P = g.player, team = Box.team();
     const power = heroPower(P.stats) + team.reduce((n, m) => n + monPower(m), 0);
     if (power <= (Meta.data.bestTeam?.power || 0)) return;
-    Meta.data.bestTeam = { power, hero: P.hero.id, set: outfitOf(P.hero.id, Meta.fullSet(P.hero.id)), team: team.map((m) => m.species), at: Date.now() };
+    Meta.data.bestTeam = { power, hero: P.hero.id, set: outfitOf(P.hero.id, Meta.heroLook(P.hero.id)), team: team.map((m) => m.species), at: Date.now() };
     Meta.save();
   },
   // This save's own row as the board shows it (a test copy's preview puts you among made-up players)

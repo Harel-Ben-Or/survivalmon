@@ -10,6 +10,9 @@ import { CHESTS as TCHESTS, SHOP_CHESTS, ROLL, DROP, LANDS, ARTS, artText } from
 import { Artifacts } from '../systems/artifacts.js';
 import { Box } from '../systems/collection.js';
 import { isComputer } from '../core/bigscreen.js';
+import { CHRISTMAS } from './season.js';
+
+const XMAS = CHRISTMAS.on; // (the lines about Christmas and costumes come with that update)
 
 const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here, or back after a break? Read this first. Every other part of the game has its own chapter on the left.', sections: [
   { h: 'What is Survivalmon?', body: [
@@ -236,7 +239,7 @@ const TREE = { id: 'tree', name: 'Skill tree and mon weapons', icon: 'bow', wher
 
 const MONS = { id: 'mons', name: 'Survivalmons', icon: 'collar', where: "Dell's **Ranch** keeps every survivalmon you own. Tap one there to see its page.", sections: [
   { h: 'Your team', body: [
-    'Survivalmons fight beside you on runs. Your team holds **3** at first, and up to **5** as the **Enter the Wild** building levels up (3, 4, 4, 5, 5).',
+    'Survivalmons fight beside you on runs. Your team holds **3** at first, and up to **5** as the **Gatehouse** levels up (3, 4, 4, 5, 5).',
     'Pick your team on the screen that opens when you head out of a gate or into Infiniwild. Tap a survivalmon for its card and tap **Add to the team**. If the team is full, your team glows on the card: tap the one that leaves and the new one takes its slot. The card stays open, so you see it join. In the team, its card can move it to another slot or **Take out**. A new survivalmon joins the team by itself if there is room. A fainted one can\'t go until it is healed.',
     'Your team stays where it is in the list, with a **gold ring** and its slot number, so nothing jumps when you change it. The panel on the right shows what the team brings: how many attacks of each attack type (every attack counts, not only each one\'s own), the **mon weapons** it teaches your hero (with their points) and every passive. The ⚡ number at the top is your Power (hero and team): when it changes, the change shows beside it for a moment.',
     'Sort and filter the list with the buttons above it (sort by Power, level or stars; show only one **Basic mon** and its breeds, one **Passive**, one attack type or one group). Each basic mon\'s name has its type\'s color. A survivalmon\'s card shows the ones before and after it: ‹ › or a swipe steps through the list in that same order, so with a filter on you only see those.',
@@ -436,7 +439,7 @@ const STARS = { id: 'stars', name: 'Stars and upgrades', icon: 'up_luck', where:
 const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'Hearthvale. Walk up to a door and use ! (or E) to go in, then talk to the keeper.', sections: [
   { h: 'Every building', body: [
     { tbl: [['Building', 'Keeper', 'For', 'Opens'],
-      ['Enter the Wild', 'The gate guards', 'Pick your team and gate, head out', 'From the start'],
+      ['The four gates', 'Their guards', 'Pick your team and gate, head out', 'From the start'],
       ['Training Hall', 'Coach Hale', 'Hero upgrades that last ([[training]]) and the Skill tree ([[tree]])', 'After your first run'],
       ['Ranch', 'Dell', 'Your survivalmons, training, stars, Starseeds', 'After your first run'],
       ['Hatchery', 'Granny Wren', 'Eggs and breeding ([[eggs]])', 'After your first run'],
@@ -452,9 +455,9 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
     'An arrow over a door points to the next place worth a visit. When you are new, Moss shows you **one more place each time you come home**, as soon as you can use it.',
   ] },
   { h: 'Building levels', body: [
-    'Eight buildings have levels 1 to 5. Tap the upgrade panel on a building\'s page.',
+    'Eight buildings have levels 1 to 5. **Talk to the keeper and tap Upgrade**: it is in the same place for every building (the Merchant\'s is with Mags, the Gatehouse\'s with any gate guard). Each level gives more, and the building looks different too: the Gatehouse even changes the whole town wall and all four gates. While it is being built it stands in scaffolding, with the time left over it.',
     { tbl: [['Building', 'Lv 1', 'Lv 2', 'Lv 3', 'Lv 4', 'Lv 5'],
-      ['Enter the Wild (team size)', '3', '4', '4', '5', '5'],
+      ['Gatehouse (team size)', '3', '4', '4', '5', '5'],
       ['Training Hall (upgrades up to)', 'Lv 10', 'Lv 15', 'Lv 20', 'Lv 25', 'Lv 30'],
       ['Ranch (training spots)', '2', '3', '4', '5', '6'],
       ['Ranch (training speed)', '', '+25%', '+50%', '+75%', '+100%'],
@@ -477,13 +480,20 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
       ['Lv 4 → 5', '2,400', '60', '48', '24', '10', '4 h', '48']] },
     'You pay when you start. Building takes real time, even while the game is closed, and the building keeps working at its old level until it is done. **Skyfall Shards finish it at once**: 1 shard for every 5 minutes left.',
   ] },
+  { h: 'Day, night and weather', body: [
+    'The sky over Hearthvale is **your own**: the sun comes up and goes down when it does in your city, and it rains, snows or storms in town when it does there. A friend in another country can stand in the sun while you stand in the rain, at the same moment.',
+    'Your city comes from your device\'s clock. The game never asks for your location. In **⚙️ Settings → The town\'s sky** you can pick another city, let the town make its own weather, or keep it always day.',
+    'With no internet the town makes up its own weather, a new one every 3 hours. The sky is only to look at: it changes nothing about your runs, which keep their own day and night.',
+    ...(XMAS ? ['From December 1 to January 6 it\'s **Christmas** in Hearthvale: the town is white whatever the weather, a big tree stands in the square, every building has its lights up, and rain falls as snow.'] : []),
+    'Your survivalmons at the Ranch live with it: most of them sleep at night, fire ones huddle by the barn in the rain, and water ones love the puddles.',
+  ] },
   { h: 'Friends around town', body: ['Moss (your guide) and the other villagers walk around Hearthvale. Talk to them: they have a lot to say about the town and the star.'] },
 ] };
 
 const TRAINING = { id: 'training', name: 'Training Hall', icon: 'up_runtime', where: "Coach Hale's **Training Hall**. Open after your first run.", sections: [
   { h: 'Upgrades that last', body: [
     'On the left of the Training Hall: **Upgrades** (this page), then a button for each hero\'s **🌳 Skill tree**, where Ranger Rank points go (see [[tree|Skill tree]]).',
-    'Each upgrade is a row: tap its price to buy (with **×5** or **×10** at the top it buys that many at once). The right side adds up everything the hall gives your hero now. **Hall Lv** opens the building\'s own upgrade.',
+    'Each upgrade is a row: tap its price to buy (with **×5** or **×10** at the top it buys that many at once). The right side adds up everything the hall gives your hero now. Coach Hale upgrades the Hall itself: talk to him and tap **Upgrade**.',
     'The Training Hall makes your hero stronger for good, with coins. Up to Lv 20 each level costs about 1.4× to 1.5× the last.',
     { tbl: [['Upgrade', 'Each level', 'Top level'],
       ['Max HP', '+3% Max HP', 'None at Training Hall Lv 5'],
@@ -588,11 +598,11 @@ const BAG = { id: 'bag', name: 'Merchant and bag', icon: 'bag', where: "Mags' st
   { h: 'The Merchant', body: [
     'Pick **Packs**, **Chests**, **Gear**, **Goods**, **Eggs** or **Materials** at the left. Tap an offer to see it on the right, choose how many with **− and +** (hold one to count fast), then **Buy**. What you bought drops into **You have**, and the counter goes back to 0.',
     'The colour says what it costs: a **gold** button costs coins, a **purple** one Skyfall Shards, and a **green** one is free.',
-    '**Stall Lv** at the top shows the Merchant\'s level: tap it to upgrade the stall.',
+    'To upgrade the stall, talk to Mags and tap **Upgrade**.',
   ] },
   { h: 'The Player page in town', body: [
-    '**👤 Player** in the **📋 Menu** holds everything you own, in three parts, and **📊 Stats** at the bottom:',
-    { ul: ['**Wallet:** coins, Skyfall Shards, Spirit Drops, Starseeds, materials and each basic mon\'s coins. Tap one to see where it comes from and what it\'s for.', '**Packs:** the card packs you bought (and your free one). Choose how many with − and +, then **Open**: one at a time, or up to 100 at once.', '**Goods:** what you take into runs.'] },
+    `**👤 Player** in the **📋 Menu** holds everything you own, in three parts, with **📊 Stats** ${XMAS ? 'and the **Wardrobe** ' : ''}at the bottom:`,
+    { ul: ['**Wallet:** coins, Skyfall Shards, Spirit Drops, Starseeds, materials and each basic mon\'s coins. Tap one to see where it comes from and what it\'s for.', '**Packs:** the card packs you bought (and your free one). Choose how many with − and +, then **Open**: one at a time, or up to 100 at once.', '**Goods:** what you take into runs.', ...(XMAS ? ['**Wardrobe:** costumes for your heroes. It shows once you have one.'] : [])] },
     'The Menu\'s Player row shows how many card packs are waiting.',
   ] },
   { h: 'Your bag in a run', body: [
@@ -716,7 +726,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
       '**Mythic, all 6:** +25% damage and HP for every survivalmon, and every **4th** attack is charged with **4× damage**. It replaces a Legendary charge.',
     ] },
   ] },
-  { h: 'Outfits', body: ['Equip all 6 pieces of one set and your hero takes that set\'s look: in town, in runs, in menus and on the Hall of Fame podium.'] },
+  { h: 'Outfits', body: ['Equip all 6 pieces of one set and your hero takes that set\'s look: in town, in runs, in menus and on the Hall of Fame podium.', ...(XMAS ? ['A **costume** goes over all of that. Put it on in **📋 Menu → 👤 Player → Wardrobe**, on one hero or on all of them. It is only for looks: stats, set effects and the kind of weapon stay the same.'] : [])] },
   { h: 'Equipping', body: [
     'At the Workshop, pick a hero on the left. Your hero stands with the six slots, and every set is a row beside them. Tap a piece and it shows on the right: **Equip** it, level it up or see its stars. **Equip set** equips every piece of that set you have, and you can still drag a piece onto your hero.',
     '**Active bonuses** (on the right when nothing is tapped) adds up everything you have equipped: what it does for your hero, your survivalmons and your runs, and which sets are on (or how many more pieces turn the next effect on).',
