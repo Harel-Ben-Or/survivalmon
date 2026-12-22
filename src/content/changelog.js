@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.76', date: '22 Dec 2026',
+    notes: [
+      'The game opens faster now, most of all when you come back.',
+    ],
+  },
+  {
     v: '1.75', date: '22 Dec 2026',
     notes: [
       { h: 'A new Hearthvale', t: 'The whole town has been rebuilt: a wall all around it, a square with a fountain in the middle and a ring road past every door. Every building is new, and they all belong together now.', img: 'assets/news/town_175.webp' },

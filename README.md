@@ -8,7 +8,7 @@ download, no ads, no purchases.
 
 ![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
 
-**What's in the game now** (version 1.75, December 2026):
+**What's in the game now** (version 1.76, December 2026):
 
 - **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
   and 3), and 18 Legendary forms.
@@ -243,6 +243,10 @@ start with it off. The lines are in `src/content/guide.js`, the box in `src/ui/g
 ### The town's sky (1.75)
 
 Day, night and weather in town are the player's own. `src/systems/sky.js` takes the city from the device's time zone (never a location), works out its real sunrise and sunset (`src/content/cities.js`), and reads the weather from one small public list, `town_sky`, in the same Supabase project as the ranking. A job in the database (`private.refresh_town_sky`, every 3 hours) fills that list for all 418 cities from Open-Meteo.com; the game always reads the whole list, so no server learns which city a player is in. Open-Meteo's free service is for games that earn nothing: if that changes, change the source in that function. With no list (offline, or older than 8 hours) the town makes up its own weather. `src/world/townsky.js` draws it all.
+
+### Measured pictures (1.76)
+
+While it starts, the game needs to know where each picture begins and ends and which cells of a sheet are empty. Reading that from the pixels took half of the start, so it is done once: `node tools/measure.mjs` (with the dev server running) starts the real game in a hidden Chrome and writes `src/content/measured.js`. **Run it after changing or adding a picture**, and `node tools/measure.mjs check` before a release. A picture that isn't in the list is read as before. On localhost a picture whose size changed is noticed: it is read too, and an error says so. The golden statues are painted when they are first seen, or a few seconds after the start.
 
 ### How buildings look (1.75)
 

@@ -8,6 +8,7 @@ import { W2_MOTION } from '../content/species_wave2.js';
 import { SPECIES, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, DEX_IDS, LIVE_NEW } from '../content/species.js';
 import { NEW_MOTION } from '../content/species_new.js';
 import { LEGENDS, LEGEND_IDS } from '../content/legendary.js';
+import { MEASURED } from '../content/measured.js';
 
 export const WS = 2;
 
@@ -160,6 +161,7 @@ function loadImage(src) {
   return new Promise((resolve) => {
     const img = new Image();
     let retried = false;
+    img.__k = `${src.split('?')[0].replace(/^assets\/sprites\//, '')}|`; // (its file and, after the |, the part of it: see bbox)
     img.onload = () => { loadProgress.done++; resolve(img); };
     // a flaky connection or a stale cached copy: one more try, fresh from the network
     img.onerror = () => {
@@ -183,10 +185,11 @@ function lazy(obj, key, make) {
 }
 // a frame and its mirror (made when first drawn facing left)
 const pair = (R) => lazy({ R }, 'L', () => flip(R));
-function fromImage(img) { const c = canvasOf(img.width, img.height); c.getContext('2d').drawImage(img, 0, 0); return c; }
+function fromImage(img) { const c = canvasOf(img.width, img.height); c.getContext('2d').drawImage(img, 0, 0); c.__k = img.__k; return c; }
 function flip(src) {
   const c = canvasOf(src.width, src.height), g = c.getContext('2d');
   g.translate(src.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0);
+  if (src.__k) c.__k = src.__k.endsWith('~') ? src.__k.slice(0, -1) : `${src.__k}~`; // (~: mirrored)
   return c;
 }
 function silhouette(src, color) {
@@ -226,7 +229,35 @@ function outlined(src, color) {
   g.drawImage(src, 1, 1);
   return c;
 }
+// (1.76) Reading a picture's pixels is slow, and the start of the game did it 2,700 times to find where each picture begins
+// and ends and which cells of a sheet are empty: about half of the whole wait. Those answers are kept in content/measured.js
+// now (tools/measure.mjs writes it: run it again after changing or adding a picture). A picture that isn't in it is read as
+// before, so nothing can be missing. On the dev server a picture that changed since is noticed by its size: it is read too,
+// and an error says so.
+const DEV = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname || ''), stale = new Map();
+if (DEV) globalThis.performance?.setResourceTimingBufferSize?.(5000);
+function changed(path, bytes) {
+  if (!stale.has(path)) {
+    const e = performance.getEntriesByName(new URL(`assets/sprites/${path}`, location.href).href)[0], is = !!e?.decodedBodySize && e.decodedBodySize !== bytes;
+    stale.set(path, is);
+    if (is) setTimeout(() => { throw new Error(`${path} has changed: run node tools/measure.mjs`); });
+  }
+  return stale.get(path);
+}
+// kind 1: the box of what is drawn, as text; 2: is it empty (0 or 1). undefined: not known
+function measured(src, kind) {
+  if (!src.__k || globalThis.__measure) return undefined;
+  const i = src.__k.indexOf('|'), path = src.__k.slice(0, i), M = MEASURED[path];
+  return M && !(DEV && changed(path, M[0])) ? M[kind]?.[src.__k.slice(i + 1).replace('~', '')] : undefined;
+}
 function bbox(src) {
+  const m = measured(src, 1);
+  if (m) { const [x0, y0, x1, y1] = m.split(',').map(Number), W = src.width - 1; return src.__k.endsWith('~') ? { x0: W - x1, y0, x1: W - x0, y1 } : { x0, y0, x1, y1 }; }
+  const b = readBox(src);
+  globalThis.__measure?.(src.__k, 1, b, src.width);
+  return b;
+}
+function readBox(src) {
   const { data, width, height } = src.getContext('2d').getImageData(0, 0, src.width, src.height);
   let x0 = width, y0 = height, x1 = -1, y1 = -1;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
@@ -279,7 +310,11 @@ export function makeCreature(id, canvas) {
   return a;
 }
 
-function cut(img, x, y, w, h) { const c = canvasOf(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h); return c; }
+function cut(img, x, y, w, h) {
+  const c = canvasOf(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
+  if (img.__k?.endsWith('|')) c.__k = `${img.__k}${x},${y},${w},${h}`;
+  return c;
+}
 // Sheets drawn facing left. The game treats every sprite as facing right, so these are mirrored as
 // they load; otherwise they walk backwards.
 const FACES_LEFT = new Set(['emberpup', 'leafkit', 'puddlit', 'magmaul', 'lilypaw', 'lotusage', 'blossomwisp',
@@ -373,6 +408,13 @@ function ballTurns(src) {
 }
 // True if a frame has nothing drawn in it
 function blank(c) {
+  const m = measured(c, 2);
+  if (m !== undefined) return !!m;
+  const b = readBlank(c);
+  globalThis.__measure?.(c.__k, 2, b);
+  return b;
+}
+function readBlank(c) {
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   for (let i = 3; i < d.length; i += 16) if (d[i] > 20) return false;
   return true;
@@ -412,6 +454,7 @@ export async function loadArt(base = 'assets/sprites') {
     if (st) {
       const still = canvasOf(st[4], st[4]);
       still.getContext('2d').drawImage(A.img, st[0], st[1], st[2], st[3], st[5], st[6], st[2], st[3]);
+      still.__k = `${A.img.__k}${st.join(',')}`;
       CREATURE[id] = deferredCreature(id, still, later(id));
       return;
     }
@@ -744,29 +787,39 @@ export function addStatues(SPR, ids, as = 'statue', pad = 5) {
   for (const id of ids) {
     const a = CREATURE[id];
     if (!a) continue;
-    for (const [suffix, src] of [['', a.R], ['_l', a.L]]) {
-      const b = bbox(src), w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
-      const gold = canvasOf(w, h), gg = gold.getContext('2d');
-      gg.drawImage(src, b.x0, b.y0, w, h, 0, 0, w, h);
-      const d = gg.getImageData(0, 0, w, h);
-      for (let i = 0; i < d.data.length; i += 4) {
-        if (d.data[i + 3] < 40) { d.data[i + 3] = 0; continue; }
-        const lum = (0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2]) / 255;
-        const [r, g, bl] = GOLD[Math.min(GOLD.length - 1, Math.floor(lum * GOLD.length * 1.15))];
-        d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = bl; d.data[i + 3] = 255;
-      }
-      gg.putImageData(d, 0, 0);
-      // the plinth (native px): the statue's feet stand on its top
-      const pw = w + pad * 2 * WS, ph = 9 * WS, c = canvasOf(Math.max(w, pw), h + ph - 2 * WS), g = c.getContext('2d');
-      const px = Math.round((c.width - pw) / 2), py = h - 2 * WS;
-      g.fillStyle = '#2b2d36'; g.fillRect(px, py, pw, ph);
-      g.fillStyle = '#6e7482'; g.fillRect(px + WS, py + WS, pw - 2 * WS, ph - 2 * WS);
-      g.fillStyle = '#9aa0ae'; g.fillRect(px + WS, py + WS, pw - 2 * WS, 3 * WS);
-      g.fillStyle = '#c4c9d4'; g.fillRect(px + WS, py + WS, pw - 2 * WS, WS);
-      g.drawImage(gold, Math.round((c.width - w) / 2), 0);
-      SPR[`${as}_${id}${suffix}`] = { w: c.width / WS, h: c.height / WS, ax: c.width / WS / 2, ay: c.height / WS, frames: [c], png: true };
+    const r = bbox(a.R), w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1, pw = w + pad * 2 * WS, ph = 9 * WS, W = Math.max(w, pw), H = h + ph - 2 * WS;
+    for (const left of [false, true]) {
+      const s = SPR[`${as}_${id}${left ? '_l' : ''}`] = { w: W / WS, h: H / WS, ax: W / WS / 2, ay: H / WS, png: true };
+      lazy(s, 'frames', () => [statue(left ? a.L : a.R, W, H, pw, ph)]); // (1.76: painted when it is first seen)
+      waiting.push(s);
     }
   }
+  clearTimeout(waiting.timer); waiting.timer = setTimeout(paintNext, 5000);
+}
+// ...or one by one while the game goes on, so none has to be painted on the way into town
+const waiting = [];
+function paintNext() { const s = waiting.shift(); if (!s) return; void s.frames; waiting.timer = setTimeout(paintNext, 200); }
+function statue(src, W, H, pw, ph) {
+  const b = bbox(src), w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
+  const gold = canvasOf(w, h), gg = gold.getContext('2d');
+  gg.drawImage(src, b.x0, b.y0, w, h, 0, 0, w, h);
+  const d = gg.getImageData(0, 0, w, h);
+  for (let i = 0; i < d.data.length; i += 4) {
+    if (d.data[i + 3] < 40) { d.data[i + 3] = 0; continue; }
+    const lum = (0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2]) / 255;
+    const [r, g, bl] = GOLD[Math.min(GOLD.length - 1, Math.floor(lum * GOLD.length * 1.15))];
+    d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = bl; d.data[i + 3] = 255;
+  }
+  gg.putImageData(d, 0, 0);
+  // the plinth (native px): the statue's feet stand on its top
+  const c = canvasOf(W, H), g = c.getContext('2d');
+  const px = Math.round((c.width - pw) / 2), py = h - 2 * WS;
+  g.fillStyle = '#2b2d36'; g.fillRect(px, py, pw, ph);
+  g.fillStyle = '#6e7482'; g.fillRect(px + WS, py + WS, pw - 2 * WS, ph - 2 * WS);
+  g.fillStyle = '#9aa0ae'; g.fillRect(px + WS, py + WS, pw - 2 * WS, 3 * WS);
+  g.fillStyle = '#c4c9d4'; g.fillRect(px + WS, py + WS, pw - 2 * WS, WS);
+  g.drawImage(gold, Math.round((c.width - w) / 2), 0);
+  return c;
 }
 
 function cropped(src, flipIt) {
@@ -856,8 +909,7 @@ export async function loadWorldArt(SPR, base = 'assets/sprites') {
   // the basement props share one sheet, 52px cells in this order
   const cellar = await get('interior/cellar');
   if (cellar) CELLAR.forEach((name, i) => {
-    const cell = canvasOf(52, 52);
-    cell.getContext('2d').drawImage(cellar, i * 52, 0, 52, 52, 0, 0, 52, 52);
+    const cell = cut(cellar, i * 52, 0, 52, 52);
     if (blank(cell)) return;
     const c = cropped(cell);
     SPR[name] = { w: c.width / WS, h: c.height / WS, ax: c.width / WS / 2, ay: c.height / WS, frames: [c], png: true };
