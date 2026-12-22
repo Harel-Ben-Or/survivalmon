@@ -90,10 +90,10 @@ export const Tester = {
       CARD_MONS.forEach((sp, i) => { const r = Box.dexRec(sp); MEDAL_IDS.forEach((k, j) => { r.medals[k] ||= now - (i * 6 + j) * 60000; }); });
       Box.data.cardsSeen = Object.fromEntries(CARD_MONS.flatMap((sp) => MEDAL_IDS.map((k) => [`${sp}_${k}`, 1])));
       Box.data.packCards = {};
-      ALL_CARDS.forEach((c, i) => { if (i % 4 !== 3) Box.data.packCards[c.id] = { n: [1, 3, 8, 20, 50][i % 5], at: now - i * 1000, seen: true }; }); // (1.44) both series
+      ALL_CARDS.forEach((c, i) => { if (i % 4 !== 3) Box.data.packCards[c.id] = { n: [1, 3, 8, 20, 50][i % 5], at: now - i * 1000, seen: true }; }); // (1.44) every series
       Box.data.framesV2 = 1; // (1.30) already on the new frame numbers
       Box.data.packsOpened = 30;
-      Box.data.packsHeld = { basic: 20, premium: 5, great: 6, royal: 3, wild: 20, wildg: 6, wildr: 3, wildp: 5 }; // (1.42) packs waiting in the Bag (1.44: Wild ones too)
+      Box.data.packsHeld = { basic: 20, premium: 5, great: 6, royal: 3, wild: 20, wildg: 6, wildr: 3, wildp: 5, treas: 20, treasg: 6, treasr: 3, treasp: 5 }; // (1.42) packs waiting in the Bag (1.44: Wild ones too; 1.74: and Treasure ones)
       Box.data.stamps = { C: 46, U: 23, R: 12, E: 6, L: 2 }; // (1.23) to try Use stamps and trading up
     } finally { Box.save = save; }
     Box.save();

@@ -4,20 +4,28 @@
 // Saved in Box.data.packCards = { [cardId]: { n: copies, at: first time, seen: 1 once opened in the binder } }.
 // (1.44) Two series, each with its own packs: Series 1 Hearthvale (c001-c100) and Series 2 Wild (c101-c200, only
 // mons). The Wild set opens when you win North Gate Lv 1 (wildOpen). Frames, stamps, the bonus and the Hall of
-// Fame card score count both.
-import { PACK_CARDS, PACK_CARDS_2 } from '../content/packcards.js';
+// Fame card score count every series.
+// (1.74) Series 3 Treasure (c201-c300): ten cards for each land and 20 about chests and artifacts. It opens when you win
+// East Gate Lv 1 (treasureOpen). Half a land's page and the whole page each give a treasure chest from that land (landPage).
+import { PACK_CARDS, PACK_CARDS_2, PACK_CARDS_3, NEW_PICTURES } from '../content/packcards.js';
 import { Box } from './collection.js';
 import { Meta } from './meta.js';
 import { CARD_MONS } from '../content/cards.js';
 import { MEDAL_IDS } from './achievements.js';
 
-export const SERIES = {
-  1: { name: 'Hearthvale', cards: PACK_CARDS, first: 1 },
-  2: { name: 'Wild', cards: PACK_CARDS_2, first: 101 },
-};
-export const SERIES_IDS = [1, 2];
-export const ALL_CARDS = [...PACK_CARDS, ...PACK_CARDS_2];
 export const wildOpen = () => Meta.gateWon('north') >= 1;
+export const treasureOpen = () => Meta.gateWon('east') >= 1; // (1.74)
+// open: its packs are for sale; lock: what opens them; pack: its plain pack (a prize, the binder's shop button)
+export const SERIES = {
+  1: { name: 'Hearthvale', cards: PACK_CARDS, first: 1, pack: 'basic', open: () => true },
+  2: { name: 'Wild', cards: PACK_CARDS_2, first: 101, pack: 'wild', open: wildOpen, lock: 'North Gate Lv 1' },
+  3: { name: 'Treasure', cards: PACK_CARDS_3, first: 201, pack: 'treas', open: treasureOpen, lock: 'East Gate Lv 1' },
+};
+export const SERIES_IDS = [1, 2, 3];
+export const ALL_CARDS = [...PACK_CARDS, ...PACK_CARDS_2, ...PACK_CARDS_3];
+// (1.74) the series a player sees at the Merchant and in the binder: every open one and the next to come, so a new player
+// meets one locked series at a time; a series you have cards of always shows
+export const shownSeries = () => SERIES_IDS.filter((ser) => ser === 1 || SERIES[ser - 1].open() || SERIES[ser].open() || packOwnedCount(ser) > 0);
 
 export const TIERS = {
   C: { name: 'Common', color: '#b9c3c7', dark: '#5b6a70' },
@@ -70,19 +78,30 @@ export const PACKS = {
     text: '5 Wild cards with much better odds, and at least one Epic or better.' },
   wildp: { name: 'Premium Wild Pack', short: 'Premium', tier: 4, sheet: 7, series: 2, cost: { shards: 100 }, size: 5, odds: ODDS.premium, guarantee: 'E',
     text: '5 Wild cards with the best odds, and at least one Epic or better.' },
+  // (1.74) the Treasure set's packs: the same prices and odds
+  treas: { name: 'Treasure Pack', short: 'Pack', tier: 1, sheet: 8, series: 3, cost: { coins: 50000 }, size: 5, odds: ODDS.pack,
+    text: '5 random cards from the Treasure set: the eight lands, their chests and artifacts.' },
+  treasg: { name: 'Great Treasure Pack', short: 'Great', tier: 2, sheet: 9, series: 3, cost: { coins: 150000 }, size: 5, odds: ODDS.great, guarantee: 'R',
+    text: '5 Treasure cards with better odds, and at least one Rare or better.' },
+  treasr: { name: 'Royal Treasure Pack', short: 'Royal', tier: 3, sheet: 10, series: 3, cost: { coins: 300000 }, size: 5, odds: ODDS.royal, guarantee: 'E',
+    text: '5 Treasure cards with much better odds, and at least one Epic or better.' },
+  treasp: { name: 'Premium Treasure Pack', short: 'Premium', tier: 4, sheet: 11, series: 3, cost: { shards: 100 }, size: 5, odds: ODDS.premium, guarantee: 'E',
+    text: '5 Treasure cards with the best odds, and at least one Epic or better.' },
 };
-// (1.44) a pack's picture, cut from the one sheet of all 8 (80 x 128 each, in PACKS order): an <img> whose own
+// (1.44) a pack's picture, cut from the one sheet of all 12 (80 x 128 each, in PACKS order): an <img> whose own
 // aspect ratio is the pack's, showing its part of the sheet
 export const PACK_SHEET = 'assets/cards/packs.png';
-export const packPicHTML = (kind, cls = '') => `<img class="px pkpic ${cls}" src="${PACK_SHEET}" alt="" draggable="false" style="aspect-ratio:80/128;object-fit:cover;object-position:${((PACKS[kind]?.sheet || 0) * 100) / 7}% 0">`;
+export const packPicHTML = (kind, cls = '') => `<img class="px pkpic ${cls}" src="${PACK_SHEET}" alt="" draggable="false" style="aspect-ratio:80/128;object-fit:cover;object-position:${((PACKS[kind]?.sheet || 0) * 100) / (PACK_KINDS.length - 1)}% 0">`;
 export const PACK_KINDS = Object.keys(PACKS);
 export const packSeries = (kind) => PACKS[kind]?.series || 1;
-// a pack you may buy now: the Wild ones once North Gate Lv 1 is won
-export const packOpen = (kind) => packSeries(kind) !== 2 || wildOpen();
+// a pack you may buy now: the Wild ones once North Gate Lv 1 is won, the Treasure ones once East Gate Lv 1 is (1.74)
+export const packOpen = (kind) => SERIES[packSeries(kind)].open();
+// (1.74) the plain pack of a random open series (what a treasure chest holds)
+export const anyPack = () => { const L = SERIES_IDS.filter((ser) => SERIES[ser].open()); return SERIES[L[Math.floor(Math.random() * L.length)]].pack; };
 
 // (Dec 12, the owner: "a very small bonus for achievement cards, and a very very small one for collectible cards")
 // Each achievement card won: +0.15% Attack and Max HP for your hero and your whole team (all 84: +12.6%). Each frame
-// level of a Collection card (Bronze 1 ... Rainbow 5): +0.03% (all 100 of a series at Rainbow: +15%, both: +30%). (The owner: "a bit bigger"
+// level of a Collection card (Bronze 1 ... Rainbow 5): +0.03% (all 100 of a series at Rainbow: +15%, all three: +45%). (The owner: "a bit bigger"
 // than the first 0.1% / 0.02%.) A run takes them as it
 // starts (Game.startRun, Game.teamBonus). The hero's is its own part (Player.statsWith), so it multiplies the rest.
 export const CARD_BONUS = { medal: 0.0015, frame: 0.0003 };
@@ -100,7 +119,7 @@ export function cardMods() {
 // "+2.3%", for the screens
 export const pctText = (k) => { const p = k * 100; return `+${p < 1 ? +p.toFixed(2) : +p.toFixed(1)}%`; };
 
-// num: the card's number (1-200); ser: its series; k: its place in the series (0-99, for its picture)
+// num: the card's number (1-300); ser: its series; k: its place in the series (0-99, for its picture)
 export const CARD_BY_ID = Object.fromEntries(SERIES_IDS.flatMap((ser) => SERIES[ser].cards.map((c, k) => [c.id, { ...c, num: SERIES[ser].first + k, ser, k }])));
 const BY_TIER = Object.fromEntries(SERIES_IDS.map((ser) => [ser, Object.fromEntries(TIER_IDS.map((t) => [t, SERIES[ser].cards.filter((c) => c.tier === t)]))]));
 
@@ -112,8 +131,10 @@ export const cardLevel = (id) => levelOf(copies(id));
 // copies still needed for the next level (null at the top)
 export const toNext = (id) => { const L = cardLevel(id); return L >= MAX_LEVEL ? null : LEVEL_AT[L] - copies(id); };
 export const isNewCard = (id) => owned(id) && !rec(id).seen;
-export const markSeen = (id) => { const r = rec(id); if (r && !r.seen) { r.seen = 1; Box.save(); } };
-// cards you have: of one series, or of both
+export const markSeen = (id) => { const r = rec(id); if (r && (!r.seen || r.np)) { r.seen = 1; delete r.np; Box.save(); } };
+// (1.74) a card you had before its picture changed (packcards.js NEW_PICTURES): marked in the binder until you look at it
+export const hasNewPicture = (id) => !!rec(id)?.np;
+// cards you have: of one series, or of all
 export const packOwnedCount = (ser) => (ser ? SERIES[ser].cards : ALL_CARDS).filter((c) => owned(c.id)).length;
 export const TOP_COPIES = LEVEL_AT[MAX_LEVEL - 1];
 
@@ -149,7 +170,7 @@ export function tradeStamps(t) {
 }
 // (1.23) Once every Legendary card is Rainbow, STAMP_TRADE Legendary stamps buy a Mythic gear piece for
 // the hero you play (it lands like a drop: a new piece, a blueprint of one you have, or materials).
-// (1.44) Every Legendary card of either series.
+// (1.44) Every Legendary card of any one series.
 export const allLegendRainbow = () => SERIES_IDS.some((ser) => SERIES[ser].cards.filter((c) => c.tier === 'L').every((c) => cardLevel(c.id) >= MAX_LEVEL));
 export const mythicTradeReady = () => allLegendRainbow() && stamps('L') >= STAMP_TRADE;
 export function tradeForMythic(hero) {
@@ -168,10 +189,38 @@ export function upgradeFrames() {
   Box.save();
   return true;
 }
+// (1.74) A save from before the 16 old cards got their new pictures: the ones it has are marked. Once a save.
+export function markNewPictures() {
+  if (Box.data.pics174) return;
+  for (const id of NEW_PICTURES) { const r = rec(id); if (r?.n && r.seen) r.np = 1; }
+  Box.data.pics174 = 1;
+  Box.save();
+}
+// ---- (1.74) the Treasure set's land pages: ten cards for each land. Five of them give a Silver chest from that land and all
+// ten a Gold one, once each (Chests.cardGift gives them). Kept in Box.data.landGifts = { [land]: how many gifts were taken }.
+export const PAGE_CARDS = 10;
+export const LAND_GIFTS = [{ need: 5, t: 1 }, { need: 10, t: 2 }]; // t: the chest's tier (content/chests.js)
+const PAGES = {};
+for (const c of PACK_CARDS_3) (PAGES[c.cat] ||= []).push(c.id);
+export const LAND_PAGES = Object.keys(PAGES).filter((k) => PAGES[k].length === PAGE_CARDS);
+// a land's page: how many of its cards you have, and each gift: 'got', 'ready' or null
+export function landPage(land) {
+  const have = (PAGES[land] || []).filter(owned).length, got = Box.data.landGifts?.[land] || 0;
+  return { have, gifts: LAND_GIFTS.map((g, i) => ({ ...g, state: i < got ? 'got' : have >= g.need ? 'ready' : null })) };
+}
+export const landGiftsReady = () => LAND_PAGES.reduce((n, l) => n + landPage(l).gifts.filter((g) => g.state === 'ready').length, 0);
+// takes a land's next gift: its chest's tier, or null
+export function takeLandGift(land) {
+  const i = LAND_PAGES.includes(land) ? landPage(land).gifts.findIndex((g) => g.state !== 'got') : -1;
+  if (i < 0 || landPage(land).gifts[i].state !== 'ready') return null;
+  (Box.data.landGifts ||= {})[land] = i + 1;
+  Box.save();
+  return LAND_GIFTS[i].t;
+}
 // (1.30) Packs given as rewards (the login calendar, missions, big gifts): opened at once, nothing paid
 export const giftPack = (kind, rnd) => openPack(kind, false, rnd, true);
-// The first pack is on the house; (1.44) the first Wild Pack too, once the Wild set is open
-const FREE_KEY = { basic: 'freePack', wild: 'freeWild' };
+// The first pack is on the house; (1.44) the first Wild Pack too, once the Wild set is open; (1.74) and the first Treasure Pack
+const FREE_KEY = { basic: 'freePack', wild: 'freeWild', treas: 'freeTreasure' };
 export const FREE_KINDS = Object.keys(FREE_KEY);
 export const freePackReady = (kind = 'basic') => !!FREE_KEY[kind] && packOpen(kind) && !Box.data[FREE_KEY[kind]];
 export const anyFreePack = () => FREE_KINDS.some((k) => freePackReady(k));

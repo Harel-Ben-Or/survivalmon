@@ -132,6 +132,7 @@ export const BIG_GIFTS = [
   // (1.44) one for each series (the Hearthvale one was 'every Collection card' before the Wild set came)
   { id: 'b_cardsAll', text: 'Collect every Hearthvale card', need: SERIES[1].cards.length, have: () => packOwnedCount(1), rew: { shards: 3000, gear: L(2) } },
   { id: 'b_wildAll', text: 'Collect every Wild card', need: SERIES[2].cards.length, have: () => packOwnedCount(2), rew: { shards: 3000, gear: L(2) } },
+  { id: 'b_treasureAll', text: 'Collect every Treasure card', need: SERIES[3].cards.length, have: () => packOwnedCount(3), rew: { shards: 3000, gear: L(2) } }, // (1.74)
   { id: 'b_medals42', text: 'Win 42 achievement cards', need: 42, have: medals, rew: { shards: 1000, gear: ['l'] } },
   { id: 'b_medalsAll', text: 'Win every achievement card', need: CARD_MONS.length * MEDAL_IDS.length, have: medals, rew: { shards: 4000, gear: ['M'] } },
   { id: 'b_depth10', text: 'Win Depth 3 in Infiniwild', need: 3, have: () => Meta.data.inf?.best || 0, unit: 'depth', rew: { shards: 1000, seeds: 50 } },

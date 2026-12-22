@@ -3,7 +3,7 @@
 // a new one or upgrade your best one (ui/chest_ui.js). When the run is over, however it ended, they move into the save
 // (Meta.data.chests) and are opened there one by one; the ones you leave wait in the Treasure Vault.
 // Numbers: content/chests.js. All gear comes from chests now (containers inside buildings still hold a piece now and then).
-// A chest in a run: { t: tier 0-4, land: a land's id or null, from: 'start'|'elite'|'wild'|'roll'|'lord'|'drum'|'map'|'geode'|'moon'|'shop' }
+// A chest in a run: { t: tier 0-4, land: a land's id or null, from: 'start'|'elite'|'wild'|'roll'|'lord'|'drum'|'map'|'geode'|'moon'|'shop'|'cards' }
 // In the save it also carries what the run was worth: g gate tier, c coins and m materials multipliers, h hero, d Depth, r run no.
 import { CHESTS, WOOD, SILVER, STAR, MYTHIC, OTHER, ROLL, UPGRADE, UP_FAIL, UPGRADE_WILD, DROP, mythicChest, MYTHIC_GEAR, ART_TIER, LAND_SHARE, LANDS, SHOP_CHESTS, PLAIN_MATS, ARTS, artValue } from '../content/chests.js';
 import { Artifacts, artOn, artK } from './artifacts.js';
@@ -11,7 +11,7 @@ import { Meta } from './meta.js';
 import { Box, rollSkills } from './collection.js';
 import { Shrine } from './shrine.js';
 import { rollStone, levelUpOptions, applyLevelCard } from './loot.js';
-import { wildOpen } from './cardpacks.js';
+import { anyPack, takeLandGift } from './cardpacks.js';
 import { Analytics } from './analytics.js';
 import { epicChance, legendChance, GEAR_SETS, HERO_SETS, SETS, SLOTS, SALVAGE } from '../content/gear.js';
 import { SPECIES, BASE_IDS } from '../content/species.js';
@@ -159,6 +159,16 @@ export const Chests = {
     if (k) { Analytics.track('chest_buy', { tier: CHESTS[t].id, land, n: k }); Meta.save(); }
     return k;
   },
+  // (1.74) a land page of the Treasure cards: a chest from that land, worth what a bought one is. It waits with the others
+  cardGift(land) {
+    const t = takeLandGift(land);
+    if (t == null) return null;
+    const g = Meta.topTier(), m = tierMult(g), c = { t, land, from: 'cards', g, c: m.coins, m: m.mats, h: Meta.hero };
+    this.list.push(c);
+    Analytics.track('land_gift', { land, tier: CHESTS[t].id });
+    Meta.save();
+    return c;
+  },
   bought() { return this.list.filter((c) => c.from === 'shop').sort((a, b) => a.t - b.t); },
   // What a run still open is worth, for one that's banked without being ended (Game.saveOnHide / bankClosedRun)
   worth(g) { return { g: g.tier || 0, c: g.tierMult?.coins || 1, m: g.matMult || 1, h: g.player.hero.id, ...(g.infini ? { d: g.infini.depth } : {}) }; },
@@ -221,7 +231,7 @@ export const Chests = {
       else if (k === 'shard') out.push({ k, v: 1, n: T.shards });
       else if (k === 'stone') out.push({ k, v: 1, id: rollStone({ pets: Box.team().map((m) => ({ sp: SPECIES[m.species] })) }) });
       else if (k === 'egg') out.push({ k, v: 3, sp: choice(c.land ? ZONES[c.land].mons : BASE_IDS) });
-      else out.push({ k, v: 3, id: wildOpen() && Math.random() < 0.5 ? 'wild' : 'basic' });
+      else out.push({ k, v: 3, id: anyPack() });
     }
     out.sort((a, b) => a.v - b.v);
     if (pct(T.art)) {

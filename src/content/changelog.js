@@ -8,6 +8,16 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.74', date: '22 Dec 2026',
+    notes: [
+      { h: '🗺️ 100 Treasure cards', t: "A third set of Collection cards: ten for each land, and twenty about treasure chests and artifacts. Win East Gate Lv 1 and Treasure Packs are at the Merchant. The first one is free." },
+      { h: '🎁 Chests from your binder', t: "Every land has its own page in the binder now. Find five of its ten cards and you get a Silver chest from that land. Find all ten and you get a Gold one." },
+      '16 older cards have a new name and picture. Their rarity, copies and frames stay the same',
+      'Treasure chests can hold Treasure Packs too',
+      'A new big gift for collecting every Treasure card',
+    ],
+  },
+  {
     v: '1.73', date: '21 Dec 2026',
     notes: [
       'Survivalmon has an About page now: what the game is, and answers to common questions. Know someone who might like it? Send them there. You can find it in ⚙️ Settings, under Help and more',

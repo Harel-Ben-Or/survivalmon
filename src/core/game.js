@@ -65,7 +65,7 @@ const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
 import { Tester } from '../systems/tester.js';
 import { Offline } from '../systems/offline.js';
-import { upgradeFrames, cardMods } from '../systems/cardpacks.js';
+import { upgradeFrames, markNewPictures, cardMods } from '../systems/cardpacks.js';
 export const REROLLS = { hero: 3, team: 3 }; // (Dec 12) free level-up card rerolls a run (ui.js reroll)
 import { townSources } from '../systems/stats.js';
 
@@ -199,6 +199,7 @@ export class Game {
     Box.load();
     if (Tester.fillIfAsked()) { setHeroLook(Meta.gender); this.dressHeroes(); } // a just-made test player (test link only)
     upgradeFrames(); // (1.30) card frames need more copies now; a save keeps the frames it had
+    markNewPictures(); // (1.74) 16 old cards have a new picture: the ones this save has are marked in the binder
     this.bankClosedRun();
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear this save
     this.ui.init();

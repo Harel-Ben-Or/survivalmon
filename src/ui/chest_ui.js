@@ -166,11 +166,11 @@ export const ChestUI = {
   },
 
   // ------------------------------------------------------------ the chest room
-  // last: the chests of the run that just ended (the plainest first, the best one last); shop: the ones bought at the Merchant;
+  // last: the chests of the run that just ended (the plainest first, the best one last); shop: the ones bought at the Merchant; from: the ones that came that way ('cards': a land page of the binder);
   // otherwise every chest waiting in the Vault
-  chestRoom({ last = false, shop = false, done }) {
+  chestRoom({ last = false, shop = false, from = null, done }) {
     loadRoom();
-    this.chr = { last, shop, done, list: () => (last ? Chests.lastRun() : shop ? Chests.bought() : [...Chests.list].sort((a, b) => a.t - b.t)) };
+    this.chr = { last, shop, from, done, list: () => (last ? Chests.lastRun() : shop ? Chests.bought() : from ? Chests.list.filter((c) => c.from === from) : [...Chests.list].sort((a, b) => a.t - b.t)) };
     this.renderChestRoom();
     this.tip('chestroom');
   },
@@ -189,7 +189,7 @@ export const ChestUI = {
     const c = L[0], el = this.roomEl(), mt = R.last ? Chests.meltTier() : -1, groups = new Map();
     for (const x of L) { const k = `${x.t}|${x.land}`; if (!groups.has(k)) groups.set(k, { c: x, n: 0 }); groups.get(k).n++; }
     const Q = [...groups.values()], land = landName(c);
-    el.innerHTML = `<div class="ch-rh">${count(L.length, 'chest')}${R.last ? ' from this run' : R.shop ? ' from the Merchant' : ' to open'}<small>${chestName(c)}${land ? ` from the ${land}` : ''}</small></div>
+    el.innerHTML = `<div class="ch-rh">${count(L.length, 'chest')}${R.last ? ' from this run' : R.shop ? ' from the Merchant' : R.from === 'cards' ? ' from your binder' : ' to open'}<small>${chestName(c)}${land ? ` from the ${land}` : ''}</small></div>
       ${L.length > 1 ? `<div class="ch-q">${Q.slice(0, 10).map((q, i) => `<span class="${i ? '' : 'on'}">${chestHTML(q.c, 36)}${q.n > 1 ? `<b>×${q.n}</b>` : ''}</span>`).join('')}${Q.length > 10 ? `<span><b>+${Q.length - 10}</b></span>` : ''}</div>` : ''}
       <button class="ch-hero" data-cha="open" aria-label="Open the ${chestName(c)}" style="--c:${CHESTS[c.t].c}">${chestHTML(c, 192)}</button>
       <div class="ch-rb">${mt >= 0 ? `<button class="btn secondary ch-melt" data-cha="melt">${artHTML('hammer', 26)}Melt 2 ${CHESTS[mt].name} into 1 ${CHESTS[mt + 1].name}</button>` : ''}<button class="btn" data-cha="open">Open <span class="key">Enter</span></button>${L.length > 1 ? '<button class="btn secondary" data-cha="all">Open all</button>' : ''}<button class="btn secondary" data-cha="later">Later</button></div>`;

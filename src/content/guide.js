@@ -198,9 +198,14 @@ b_team: [ // (1.65) five short pointers, the owner's order
   // (Dec 12) the cards' small bonus (systems/cardpacks.js CARD_BONUS), for everyone the first time the binder opens after it
   cardbonus: [{ t: 'Cards make you stronger now! Every Achievement card gives your hero and your whole team +0.15% Attack and Max HP. Every Collection card frame gives +0.03%, so a Rainbow card gives +0.15%. Small, but it all adds up.', focus: '.bk-bonus' }],
   packtiers: [{ t: 'New card packs, {name}! The Great Pack and the Royal Pack cost more coins but hold rarer cards, and the Premium Pack now has the best odds of all. Tap a pack to see its odds.', focus: '.u5-og.pk' }], // (1.44) only for players who knew the old packs
-  binder: [{ t: 'Your binder has Achievement cards, won by your basic mons, and Collection cards from packs, in two series: Hearthvale and Wild. Switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
+  binder: [{ t: 'Your binder has Achievement cards, won by your basic mons, and Collection cards from packs. Every series has its own tab: switch between them here. Tap any card to see it big.', focus: '.bk-tabs' }],
   // (1.44) the Wild set (Series 2): at the Merchant once North Gate Lv 1 is won, and in the binder for those who knew it before
   wildpacks: [{ t: 'The Wild set is open, {name}! 100 new Collection cards, all of them survivalmons from past the gates. Wild Packs come in the same four kinds as Hearthvale Packs, and your first one is free: take it here!', focus: '.u5-og.pk' }],
+  // (1.74) the Treasure set (Series 3): at the Merchant once East Gate Lv 1 is won; its land pages, the first time one shows; and
+  // the older cards that got a new picture, for those who have one
+  treasurepacks: [{ t: 'The Treasure set is open, {name}! 100 new Collection cards about the eight lands, their treasure chests and the artifacts inside. Treasure Packs come in the same four kinds, and your first one is free: take it here!', focus: '.u5-og.pk' }],
+  landpages: [{ t: 'Every land has its own page here, with ten Treasure cards. Find five and you get a Silver chest from that land. Find all ten and you get a Gold one. Take them right here.', focus: '.bk-land' }],
+  newpics: ['Some older cards have a new name and picture now. Yours wear a blue mark until you look at them. Their rarity, copies and frames are the same as before.'],
   wildbinder: [{ t: 'Wild cards have their own tab now: Series 2, the survivalmons from past the gates. Their frames, stamps and bonus work just like the Hearthvale ones.', focus: '.bk-tabs' }],
   // (1.32) a new id, so players who learned about saved builds hear how starts work now; (1.36) and again, so
   // everyone hears that a Depth is a full 8:00 run now

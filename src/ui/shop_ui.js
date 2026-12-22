@@ -12,7 +12,7 @@ import { ITEMS, GRADES, SHOP_CAP, STACK_MAX, itemPrice, itemName, itemText, item
 import { Meta, MAT_KEYS } from '../systems/meta.js';
 import { Box, rollSkills, breedEggSkills } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
-import { PACKS, PACK_KINDS, FREE_KINDS, SERIES, TIERS, TIER_IDS, freePackReady, anyFreePack, packOpen, packOwnedCount, packsHeld, packsHeldTotal, buyPacks, takeFreePack, packPicHTML, wildOpen } from '../systems/cardpacks.js';
+import { PACKS, PACK_KINDS, FREE_KINDS, SERIES, TIERS, TIER_IDS, freePackReady, anyFreePack, packOpen, packOwnedCount, packsHeld, packsHeldTotal, buyPacks, takeFreePack, packPicHTML, shownSeries } from '../systems/cardpacks.js';
 import { coinURL } from '../systems/monweapons.js';
 import { Chests } from '../systems/chests.js';
 import { CHESTS, LANDS, SHOP_CHESTS, shopLand } from '../content/chests.js';
@@ -423,8 +423,8 @@ const sv = (k) => `<svg viewBox="0 0 16 16" width="11" height="11" fill="current
 const untilMidnight = () => { const d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d; return `${Math.floor(m / 3.6e6)}h ${String(Math.floor((m % 3.6e6) / 6e4)).padStart(2, '0')}m`; };
 const odds = (P) => `<div class="u5-od">${TIER_IDS.map((t) => `<span style="--t:${TIERS[t].color}" title="${TIERS[t].name}"><i></i>${P.odds[t]}%</span>`).join('')}</div>`;
 // (1.44) how many cards you have of each series
-const collection = () => `Hearthvale <b class="u5-cc">${packOwnedCount(1)}</b>/100 · Wild <b class="u5-cc">${packOwnedCount(2)}</b>/100`;
-const WILD_LOCK = 'Opens when you win North Gate Lv 1';
+const collection = () => shownSeries().map((ser) => `${SERIES[ser].name} <b class="u5-cc">${packOwnedCount(ser)}</b>/100`).join(' · ');
+const lockText = (ser) => `Opens when you win ${SERIES[ser].lock}`;
 const M6_SECS = ['packs', 'chests', 'gear', 'goods', 'eggs', 'mats'];
 const railBtn = (act, k, on, pic, name, dot = '') => `<button class="${k === on ? 'on' : ''}" data-mact="${act}" data-s="${k}" aria-pressed="${k === on}">${pic}<span>${name}</span>${dot}</button>`;
 
@@ -432,12 +432,13 @@ const railBtn = (act, k, on, pic, name, dot = '') => `<button class="${k === on 
 // key, kind, pic, name, text, cost (for one), limit (most you may buy now, before money), held (and its label), tag, note
 function packOffers() {
   // (1.44) four packs a series (Pack, Great, Royal, Premium), a row each; the Wild ones show from the start, locked
-  // until North Gate Lv 1 is won; a series' first Pack is free: that tile wears a FREE ribbon until it's taken
-  return PACK_KINDS.map((k) => {
+  // until North Gate Lv 1 is won, (1.74) and the Treasure ones from then on, until East Gate Lv 1 is; a series' first Pack is free: that tile wears a FREE ribbon until it's taken
+  const shown = shownSeries();
+  return PACK_KINDS.filter((k) => shown.includes(PACKS[k].series)).map((k) => {
     const P = PACKS[k], open = packOpen(k), free = freePackReady(k);
     return { key: `p:${k}`, kind: free ? 'free' : 'pack', id: k, ph: packPicHTML(k), name: P.name, short: P.short, ser: P.series, P, cost: free ? {} : P.cost,
       text: free ? `Your first ${P.name} is free. Open it in 📋 Menu → 👤 Player.` : P.text, locked: !open, limit: free ? 1 : open ? 999 : 0,
-      held: packsHeld(k), heldLabel: 'You have', note: open ? 'Open it in 📋 Menu → 👤 Player' : WILD_LOCK };
+      held: packsHeld(k), heldLabel: 'You have', note: open ? 'Open it in 📋 Menu → 👤 Player' : lockText(P.series) };
   });
 }
 function eggOffers(bought) {
@@ -515,8 +516,8 @@ export const MerchantUI = {
       const ptile = (x) => `<button class="u5-of pk ${x.key === o?.key ? 'on' : ''} ${x.locked ? 'off' : ''}" data-mact="m6-pick" data-k="${x.key}" aria-label="${esc(x.name)}">
         <span class="tp">${x.ph}${x.kind === 'free' ? '<i class="fr">FREE</i>' : x.locked ? '<i class="tg lk" aria-hidden="true">🔒</i>' : `<i class="tg">${x.held}</i>`}</span><b>${esc(x.short)}</b>${x.kind === 'free' ? '<span class="u5-pl gift">Free</span>' : pill(x.cost)}</button>`;
       // (1.44) a row for each series
-      const row = (ser) => `<div class="u5-sh">${SERIES[ser].name} cards${ser === 2 && !wildOpen() ? ` <span class="u5-mu">🔒 ${WILD_LOCK}</span>` : ''}</div>${list.filter((x) => x.ser === ser).map(ptile).join('')}`;
-      grid = `<div class="u5-g u5-og pk">${row(1)}${row(2)}</div>`;
+      const row = (ser) => `<div class="u5-sh">${SERIES[ser].name} cards${SERIES[ser].open() ? '' : ` <span class="u5-mu">🔒 ${lockText(ser)}</span>`}</div>${list.filter((x) => x.ser === ser).map(ptile).join('')}`;
+      grid = `<div class="u5-g u5-og pk">${shownSeries().map(row).join('')}</div>`;
     } else if (st.sec === 'chests') {
       title = 'Treasure chests'; mid = `<span class="u5-mu m6-ld"><i>today from the </i><b class="u5-cc">${LANDS[shopLand()].name}</b></span>${clock}`;
       grid = `<div class="u5-g u5-og pk m6-cg">${list.map((x) => `<button class="u5-of pk ch ${x.key === o?.key ? 'on' : ''}" data-mact="m6-pick" data-k="${x.key}" style="--tc:${x.tc}" aria-label="${esc(x.name)}"><span class="tp">${x.ph}</span><b>${x.short}</b>${pill(x.cost)}</button>`).join('')}</div>`;
@@ -536,7 +537,7 @@ export const MerchantUI = {
     this.el.select.querySelector('.u5-pn')?.classList.add('u5-mp');
     this.bindHold6();
     if (this.bld5) this.showBld5(this.bld5); // the stall's upgrade panel stays open while it builds
-    if (st.sec === 'packs') { const old = Meta.tipSeen('cardpacks'); this.tip('cardpacks'); if (old) this.tip('packtiers'); else Meta.markTip('packtiers'); if (packOpen('wild')) this.tip('wildpacks'); } // (1.44)
+    if (st.sec === 'packs') { const old = Meta.tipSeen('cardpacks'); this.tip('cardpacks'); if (old) this.tip('packtiers'); else Meta.markTip('packtiers'); if (packOpen('wild')) this.tip('wildpacks'); if (packOpen('treas')) this.tip('treasurepacks'); } // (1.44, 1.74)
     if (st.sec === 'chests') this.tip('shopchests');
     if (knew) this.tip('shop142'); else Meta.markTip('shop142'); // the new look's tip only for those who knew the old one
   },
@@ -690,7 +691,7 @@ export const MerchantUI = {
       const btile = (x) => `<button class="u5-of pk ${x.key === o?.key ? 'on' : ''} ${x.n ? '' : 'none'}" data-mact="m6-bpick" data-k="${x.key}" aria-label="${esc(x.name)}: ${x.n}"><span class="tp">${picOf(x)}</span><b>${esc(x.short)}</b><span class="cnt">×${x.n}</span></button>`;
       // (1.44) a row for each series, as at the Merchant
       const row = (ser) => { const r = list.filter((x) => x.ser === ser); return r.length ? `<div class="u5-sh">${SERIES[ser].name} cards</div>${r.map(btile).join('')}` : ''; };
-      grid = `<div class="u5-g u5-og pk">${row(1)}${row(2)}</div>`;
+      grid = `<div class="u5-g u5-og pk">${Object.keys(SERIES).map((k) => row(+k)).join('')}</div>`;
     } else {
       mid = `<span class="u5-mu">goods for runs · up to ${SHOP_CAP} of each a run</span>`;
       grid = list.length ? `<div class="u5-g u5-og">${list.map(tile).join('')}</div>` : '<p class="u5-none">No goods yet. The Merchant sells them.</p>';

@@ -1,7 +1,8 @@
 // The Card Binder (mixed into UI). Two kinds of cards live in it:
 // - Achievement cards (content/cards.js; the code calls them medal cards): a basic mon's 6 medals, won in the game.
 // - Collection cards (content/packcards.js, systems/cardpacks.js): from booster packs, no stats, levelled up by
-//   copies (Bronze -> Rainbow frame). (1.44) Two series of 100: Hearthvale (Series 1) and Wild (Series 2).
+//   copies (Bronze -> Rainbow frame). (1.44) Series of 100: Hearthvale (Series 1), Wild (Series 2) and (1.74) Treasure
+//   (Series 3), whose pages are the lands: ten cards each, with a treasure chest for half of them and one for all.
 // The binder is a book in sections (Achievement cards, and a tab for each Collection series), each with pages of 5 x 5 pockets,
 // two pages side by side when they fit. Every pocket holds the real card, shrunk; tap one and it grows into
 // the big card. Pages turn with ‹ › or a swipe. Chips filter it (owned, missing, new, kind, tier, mon) and
@@ -12,11 +13,14 @@ import { SPECIES, TYPES, SIZE, fmtH, fmtW, sizeLabel, weightLabel } from '../con
 import { MEDALS, MEDAL_IDS } from '../systems/achievements.js';
 import { CARD_MONS, CARD_LOOK, CARD_STYLE, cardSheet, cardIndex, cardFlavour, hasCards } from '../content/cards.js';
 import { NPCS } from '../content/npcs.js';
-import { SERIES, SERIES_IDS, ALL_CARDS, wildOpen, TIERS, TIER_IDS, PACKS, LEVEL_NAMES, LEVEL_AT, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, packsHeld, openHeld,
+import { SERIES, ALL_CARDS, shownSeries, hasNewPicture, landPage, landGiftsReady, LAND_PAGES, PAGE_CARDS, TIERS, TIER_IDS, PACKS, LEVEL_NAMES, LEVEL_AT, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, packsHeld, openHeld,
   STAMP_COPY, STAMP_TRADE, stamps, stampTotal, nextTier, stampCopiesMax, useStamps, tradeStamps, allLegendRainbow, mythicTradeReady, tradeForMythic, CARD_BONUS, cardBonus, pctText, packPicHTML } from '../systems/cardpacks.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { Audio } from '../core/audio.js';
+import { Chests } from '../systems/chests.js';
+import { LANDS } from '../content/chests.js';
+import { chestHTML } from '../gfx/chestart.js';
 import { xBtn } from './xbtn.js';
 
 
@@ -26,23 +30,27 @@ const medalNew = (sp, k) => won(sp, k) && !Box.data.cardsSeen?.[`${sp}_${k}`];
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const SHORT = { giant: 'Giant', mini: 'Mini', heavy: 'Heavy', feather: 'Light', star: 'Star', master: 'Master' };
 const MEDAL_TIER = { giant: 'R', mini: 'R', heavy: 'R', feather: 'R', star: 'E', master: 'L' };
-const COLS = 5, PER_PAGE = COLS * COLS; // a page is 5 x 5 pockets
+const COLS = 5, PER_PAGE = COLS * COLS; // a page is 5 x 5 pockets ((1.74) a land page of the Treasure cards: 5 x 2, bigger)
 // the book's measures in px, for fitting the pockets to the screen (keep in step with .bk-book, .bk-page and .bk-grid)
-const BK = { pad: 7, padX: 6, padT: 6, padB: 14, gap: 4, spine: 8 };
+const BK = { pad: 7, padX: 6, padT: 6, padB: 14, gap: 4, spine: 8, land: 34 }; // land: a land page's line on top (.bk-land)
 const SECS = { medal: 'Achievement cards', pack: 'Collection cards' };
 // (1.44) a Collection series' tab, and the key its page is kept under
-const SER_TAB = { 1: 'Hearthvale cards', 2: 'Wild cards' };
+const SER_TAB = { 1: 'Hearthvale cards', 2: 'Wild cards', 3: 'Treasure cards' };
 const pgKey = (v) => (v.sec === 'pack' ? `pack${v.ser}` : v.sec);
 const MEDAL_TIERS = ['R', 'E', 'L'];
 // the kinds of Collection cards (the binder's Kind filter), and one of each as the line on top of a card
 const CATS = {
   1: { people: 'People', building: 'Buildings', family: 'Families', place: 'Places', gathering: 'Gatherings', monster: 'Monsters', story: 'Story' },
   2: { breed: 'Breed lines', young: 'Level 1 breeds', unleashed: 'Level 2 breeds', supreme: 'Final forms', showdown: 'Showdowns', legend: 'Legends' }, // (1.44)
+  3: { ...Object.fromEntries(LAND_PAGES.map((l) => [l, LANDS[l].name])), chests: 'Chests and artifacts' }, // (1.74)
 };
+// (1.74) the Treasure cards show as land pages, ten cards each, unless they're filtered or sorted
+const landView = (v) => v.sec === 'pack' && v.ser === 3 && v.show === 'all' && v.cat === 'all' && v.mon === 'all' && v.tier === 'all' && v.sort === 'num';
+const perPage = (v) => (landView(v) ? PAGE_CARDS : PER_PAGE);
 const CAT_ONE = { people: 'Hearthvale', building: 'A Hearthvale building', family: 'A type family', place: 'A place', gathering: 'Survivalmons together', monster: 'Out in the wild', story: 'The story' };
 
 export const cardsWon = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => won(sp, k)).length, 0);
-export const cardsNew = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => medalNew(sp, k)).length, 0) + ALL_CARDS.filter((c) => isNewCard(c.id)).length;
+export const cardsNew = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => medalNew(sp, k)).length, 0) + ALL_CARDS.filter((c) => isNewCard(c.id)).length + landGiftsReady(); // (1.74: and the land pages' chests to take)
 
 // (Dec 12) the cards' bonus for the section shown: what each gives and what yours give now (systems/cardpacks.js)
 function bonusLine(pack) {
@@ -58,7 +66,7 @@ function entries() {
   }));
   for (const c of ALL_CARDS) {
     const n = copies(c.id), C = CARD_BY_ID[c.id];
-    out.push({ key: `p:${c.id}`, set: `s${C.ser}`, sec: 'pack', ser: C.ser, num: C.num, id: c.id, cat: c.cat, mons: basicMons(c), tier: c.tier, owned: n > 0, isNew: isNewCard(c.id), at: Box.data.packCards?.[c.id]?.at || 0, level: cardLevel(c.id) });
+    out.push({ key: `p:${c.id}`, set: `s${C.ser}`, sec: 'pack', ser: C.ser, num: C.num, id: c.id, cat: c.cat, mons: basicMons(c), tier: c.tier, owned: n > 0, isNew: isNewCard(c.id), np: hasNewPicture(c.id), at: Box.data.packCards?.[c.id]?.at || 0, level: cardLevel(c.id) });
   }
   return out;
 }
@@ -76,8 +84,9 @@ function packArt(id) {
   return `<i class="mc-pic" style="background-image:url(assets/cards/packs/c${c.ser}_${Math.floor(c.k / 25)}.jpg);background-size:500% 500%;background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 25}%"></i>`;
 }
 const art = (e) => (e.set === 'medal' ? medalArt(e.sp, e.k) : packArt(e.id));
-// a booster pack (pixel art made with PixelLab; 1.44: all 8 on one sheet, assets/cards/packs.png, mockups/cards/tiers_art)
-const PACK_TITLE = { basic: 'Hearthvale', great: 'Great', royal: 'Royal', premium: 'Premium', wild: 'Wild', wildg: 'Great Wild', wildr: 'Royal Wild', wildp: 'Premium Wild' };
+// a booster pack (pixel art made with PixelLab; 1.44: all on one sheet, assets/cards/packs.png, mockups/cards/tiers_art)
+const PACK_TITLE = { basic: 'Hearthvale', great: 'Great', royal: 'Royal', premium: 'Premium', wild: 'Wild', wildg: 'Great Wild', wildr: 'Royal Wild', wildp: 'Premium Wild',
+  treas: 'Treasure', treasg: 'Great Treasure', treasr: 'Royal Treasure', treasp: 'Premium Treasure' };
 const packPic = (kind) => `${packPicHTML(kind)}<b class="pk-title">${PACK_TITLE[kind]}</b>`;
 
 // (1.28) Many packs at once: each card once, with how many copies came, new if the first was new, its frame from
@@ -114,7 +123,7 @@ export const CardsUI = {
       return `<span class="bk-slot empty" style="--t1:${T.color}" data-mact="bnd-card" data-key="${e.key}" role="button" aria-label="${esc(`${numTag(e)}, not yours yet`)}" title="${esc(e.set === 'medal' ? `To win: ${MEDALS[e.k].desc}` : `${T.name} card from packs`)}"><small>${numTag(e)}</small><b>${e.set === 'medal' ? CARD_LOOK[e.k].badge : '?'}</b><small class="bk-hint">${esc(hint)}</small></span>`;
     }
     const card = e.set === 'medal' ? this.medalCardHTML(e.sp, e.k) : this.packCardHTML(e.id);
-    return `<span class="bk-slot on ${e.isNew ? 'new' : ''}" style="--t1:${T.color}" data-mact="bnd-card" data-key="${e.key}" role="button" aria-label="${esc(`${entryName(e)}${e.isNew ? ', new' : ''}`)}" title="${esc(entryName(e))}"><span class="bk-mini" aria-hidden="true">${card}</span></span>`;
+    return `<span class="bk-slot on ${e.isNew ? 'new' : e.np ? 'np' : ''}" style="--t1:${T.color}" data-mact="bnd-card" data-key="${e.key}" role="button" aria-label="${esc(`${entryName(e)}${e.isNew ? ', new' : e.np ? ', new picture' : ''}`)}" title="${esc(entryName(e))}"><span class="bk-mini" aria-hidden="true">${card}</span></span>`;
   },
   // a basic mon's 6 medal cards (its Survilection page)
   cardStrip(sp) {
@@ -130,10 +139,10 @@ export const CardsUI = {
   },
 
   // ------------------------------------------------------------ the binder
-  bndView() { return (this.bnd ||= { sec: 'medal', ser: 1, show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num', pg: { medal: 0, pack1: 0, pack2: 0 }, open: false }); },
+  bndView() { return (this.bnd ||= { sec: 'medal', ser: 1, show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num', pg: { medal: 0, pack1: 0, pack2: 0, pack3: 0 }, open: false }); },
   bndList() {
     const v = this.bndView(), tierRank = (t) => TIER_IDS.indexOf(t);
-    const list = entries().filter((e) => e.sec === v.sec && (v.sec !== 'pack' || e.ser === v.ser) && (v.show === 'all' || (v.show === 'owned' && e.owned) || (v.show === 'missing' && !e.owned) || (v.show === 'new' && e.isNew))
+    const list = entries().filter((e) => e.sec === v.sec && (v.sec !== 'pack' || e.ser === v.ser) && (v.show === 'all' || (v.show === 'owned' && e.owned) || (v.show === 'missing' && !e.owned) || (v.show === 'new' && (e.isNew || e.np)))
       && (v.sec !== 'pack' || v.cat === 'all' || e.cat === v.cat) && (v.mon === 'all' || e.mons.includes(v.mon)) && (v.tier === 'all' || e.tier === v.tier));
     const by = { num: (a, b) => a.num - b.num,
       tier: (a, b) => tierRank(b.tier) - tierRank(a.tier) || by.num(a, b),
@@ -142,16 +151,17 @@ export const CardsUI = {
     return list.sort(by[v.sort] || by.num);
   },
   // two pages side by side when they fit about as big as one would (bndFit decides; until then, on a wide screen)
-  bndTwoPages() { return this.bndTwo ?? innerWidth > innerHeight; },
+  // ((1.74) land pages are fitted on their own: their cards are bigger, so one page often fills the screen)
+  bndTwoPages() { const land = landView(this.bndView()); return (this.bndTwo ||= {})[land ? 'land' : 'five'] ?? (!land && innerWidth > innerHeight); },
   cardsTab() {
-    const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), per = two ? PER_PAGE * 2 : PER_PAGE;
-    const spreads = Math.max(1, Math.ceil(list.length / per)), pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+    const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), one = perPage(v), per = two ? one * 2 : one;
+    const spreads = Math.max(1, Math.ceil(list.length / per)), pages = Math.max(1, Math.ceil(list.length / one));
     const page = (v.pg[pgKey(v)] = Math.min(v.pg[pgKey(v)] || 0, spreads - 1));
     const chip = (f, val, label, c = '') => `<button class="lv-chip ${v[f] === val ? 'on' : ''}" data-mact="bnd-set" data-f="${f}" data-v="${val}" ${c ? `style="--c:${c}"` : ''}>${esc(label)}</button>`;
-    const all = entries(), mine = all.filter((e) => e.sec === v.sec && (v.sec !== 'pack' || e.ser === v.ser)), fresh = mine.filter((e) => e.isNew).length;
+    const all = entries(), mine = all.filter((e) => e.sec === v.sec && (v.sec !== 'pack' || e.ser === v.ser)), fresh = mine.filter((e) => e.isNew || e.np).length;
     // the sections, as tabs: Achievement cards and (1.44) one per Collection series, how many you have of each, a red dot for new ones
     const tab = (s, ser) => {
-      const of = all.filter((e) => e.sec === s && (!ser || e.ser === ser)), nw = of.filter((e) => e.isNew).length, on = v.sec === s && (!ser || v.ser === ser);
+      const of = all.filter((e) => e.sec === s && (!ser || e.ser === ser)), nw = of.filter((e) => e.isNew).length + (ser === 3 ? landGiftsReady() : 0), on = v.sec === s && (!ser || v.ser === ser);
       return `<button class="bk-tab ${on ? 'on' : ''}" data-mact="bnd-sec" data-s="${s}" ${ser ? `data-ser="${ser}"` : ''} aria-pressed="${on}"><b>${ser ? SER_TAB[ser] : SECS[s]}${nw ? ` <i class="mc-dot">${nw}</i>` : ''}</b><small>${ser ? `Series ${ser} · ` : ''}${of.filter((e) => e.owned).length} / ${of.length}</small></button>`;
     };
     const pack = v.sec === 'pack', tiers = pack ? TIER_IDS : MEDAL_TIERS;
@@ -165,7 +175,7 @@ export const CardsUI = {
     const empty = !list.length ? `<div class="bk-none small">No ${(pack ? SER_TAB[v.ser] : SECS[v.sec]).toLowerCase()} match.${nFilters || v.show !== 'all' ? ' Try fewer filters.' : ''}</div>` : '';
     return `<div class="bk-wrap">
       <div class="bk-side">
-        <div class="bk-tabs">${tab('medal')}${SERIES_IDS.map((n) => tab('pack', n)).join('')}</div>
+        <div class="bk-tabs">${tab('medal')}${shownSeries().map((n) => tab('pack', n)).join('')}</div>
         <div class="bk-tools"><div class="bk-show">${chip('show', 'all', 'All')}${chip('show', 'owned', 'Owned')}${chip('show', 'missing', 'Missing')}${chip('show', 'new', `New${fresh ? ` ${fresh}` : ''}`)}</div>
           <button class="pg-tool ${nFilters ? 'on' : ''}" data-mact="bnd-more">⇅ Sort &amp; filter${nFilters ? ` <b>${nFilters}</b>` : ''}</button>
           <button class="btn small bk-shop" data-mact="bnd-shop">Card packs</button>
@@ -173,13 +183,25 @@ export const CardsUI = {
         ${bonusLine(pack)}</div>
       ${more}
       <div class="bk-nav"><button class="btn small secondary" data-mact="bnd-page" data-d="-1" ${page > 0 ? '' : 'disabled'} aria-label="Previous page">‹</button>
-        <div class="bk-book ${two ? 'two' : 'one'}" data-bk data-pages="${pages}">${this.bndPagesHTML(list, page)}${empty}</div>
+        <div class="bk-book ${two ? 'two' : 'one'} ${landView(v) ? 'land' : ''}" data-bk data-pages="${pages}">${this.bndPagesHTML(list, page)}${empty}</div>
         <button class="btn small secondary" data-mact="bnd-page" data-d="1" ${page < spreads - 1 ? '' : 'disabled'} aria-label="Next page">›</button></div></div>`;
   },
   bndPageHTML(list, p) {
-    const cards = list.slice(p * PER_PAGE, (p + 1) * PER_PAGE), pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
-    const pockets = [...cards.map((e) => this.slotCard(e)), ...Array.from({ length: PER_PAGE - cards.length }, () => '<span class="bk-slot blank"></span>')];
-    return `<div class="bk-grid">${pockets.join('')}</div><div class="bk-pn">${p < pages ? `${p + 1} / ${pages}` : ''}</div>`;
+    const v = this.bndView(), n = perPage(v), cards = list.slice(p * n, (p + 1) * n), pages = Math.max(1, Math.ceil(list.length / n));
+    const pockets = [...cards.map((e) => this.slotCard(e)), ...Array.from({ length: n - cards.length }, () => '<span class="bk-slot blank"></span>')];
+    return `${landView(v) && cards.length ? this.landHead(cards[0].cat, cards) : ''}<div class="bk-grid">${pockets.join('')}</div><div class="bk-pn">${p < pages ? `${p + 1} / ${pages}` : ''}</div>`;
+  },
+  // (1.74) the line on top of a land's page: its name, how many of its ten cards you have, and its two chests: at 5 cards a
+  // Silver one, at all 10 a Gold one (a button once it can be taken). The chest and artifact cards have two pages without.
+  landHead(land, cards) {
+    if (!LAND_PAGES.includes(land)) return `<div class="bk-land"><b>${CATS[3][land]}</b><span>${cards.filter((e) => e.owned).length} / ${cards.length}</span></div>`;
+    const P = landPage(land), nm = ['Silver', 'Gold'];
+    const gift = (g, i) => {
+      const pic = chestHTML({ t: g.t, land }, 26, { open: g.state === 'got' }), label = `${nm[i]} chest for ${g.need} cards`;
+      return g.state === 'ready' ? `<button class="bk-gift ready" data-mact="land-gift" data-land="${land}" aria-label="Take the ${label}">${pic}<b>Take</b></button>`
+        : `<span class="bk-gift ${g.state || ''}" title="${label}">${pic}<b>${g.state === 'got' ? '✓' : g.need}</b></span>`;
+    };
+    return `<div class="bk-land"><b>${LANDS[land].name}</b><span>${P.have} / ${PAGE_CARDS}</span><span class="bk-gifts">${P.gifts.map(gift).join('')}</span></div>`;
   },
   bndPagesHTML(list, spread) {
     if (!this.bndTwoPages()) return `<div class="bk-page r">${this.bndPageHTML(list, spread)}</div>`;
@@ -191,11 +213,12 @@ export const CardsUI = {
   bndFit() {
     const book = this.el.select.querySelector('[data-bk]'), body = book?.closest('.pg-body') || book?.closest('.u5-g'), nav = book?.parentElement; // (1.54: or the new-look page's grid)
     if (!book || !body) return;
+    const land = landView(this.bndView()), rows = land ? PAGE_CARDS / COLS : COLS, cap = land ? 150 : 110; // (1.74)
     const uk = this.g.uiK, top = (screenRect(book, uk).top - screenRect(body, uk).top) / (uk > 1 ? uk * (this.g.textK || 1) : 1) + body.scrollTop;
-    const roomH = body.clientHeight - parseFloat(getComputedStyle(body).paddingBottom) - top - 2 * BK.pad - BK.padT - BK.padB - (COLS - 1) * BK.gap;
+    const roomH = body.clientHeight - parseFloat(getComputedStyle(body).paddingBottom) - top - 2 * BK.pad - BK.padT - BK.padB - (rows - 1) * BK.gap - (land ? BK.land : 0);
     const arrows = [...nav.children].filter((c) => c !== book).reduce((w, c) => w + c.offsetWidth, 0) + 2 * (parseFloat(getComputedStyle(nav).columnGap) || 0);
     const roomW = nav.clientWidth - arrows - 2 * BK.pad;
-    const byH = (roomH / COLS) * (63 / 88);
+    const byH = Math.min(land ? cap : Infinity, (roomH / rows) * (63 / 88));
     const one = Math.min(byH, (roomW - 2 * BK.padX - (COLS - 1) * BK.gap) / COLS);
     const twoW = Math.min(byH, (roomW - BK.spine - 4 * BK.padX - 2 * (COLS - 1) * BK.gap) / (2 * COLS));
     const two = twoW >= one * 0.8;
@@ -203,20 +226,20 @@ export const CardsUI = {
       const v = this.bndView();
       const pk = pgKey(v);
       v.pg[pk] = two ? Math.floor((v.pg[pk] || 0) / 2) : (v.pg[pk] || 0) * 2; // keep the same cards in view
-      this.bndTwo = two;
+      this.bndTwo[land ? 'land' : 'five'] = two;
       this.bndRefit = true;
       try { this.showSurvilection(); } finally { this.bndRefit = false; }
       return;
     }
-    this.bndTwo = two;
-    const sw = Math.max(24, Math.min(110, Math.floor(two ? twoW : one)));
+    (this.bndTwo ||= {})[land ? 'land' : 'five'] = two;
+    const sw = Math.max(24, Math.min(cap, Math.floor(two ? twoW : one)));
     book.style.setProperty('--sw', `${sw}px`);
     book.style.setProperty('--k', (sw / 315).toFixed(4));
     book.classList.toggle('small', sw < 56);
   },
   // turns a page: a leaf swings over the spine, its front the old page and its back the new one
   bndTurn(d) {
-    const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), per = two ? PER_PAGE * 2 : PER_PAGE;
+    const v = this.bndView(), list = this.bndList(), two = this.bndTwoPages(), per = perPage(v) * (two ? 2 : 1);
     const next = (v.pg[pgKey(v)] || 0) + d;
     if (next < 0 || next >= Math.ceil(list.length / per)) return;
     const book = this.el.select.querySelector('[data-bk]');
@@ -267,7 +290,8 @@ export const CardsUI = {
     const knew = Meta.tipSeen('binder'); // (before this visit's first tip)
     this.tip('binder');
     this.tip('cardbonus'); // (Dec 12)
-    if (knew) this.tip('wildbinder'); else Meta.markTip('wildbinder'); // (1.44) only for those who knew the binder before
+    for (const t of ['wildbinder', 'newpics']) if (knew) { if (t !== 'newpics' || ALL_CARDS.some((c) => hasNewPicture(c.id))) this.tip(t); } else Meta.markTip(t); // (1.44, 1.74) only for those who knew the binder before
+    if (landView(this.bndView())) this.tip('landpages'); // (1.74)
     if (this.bndView().sec === 'pack' && stampTotal()) this.tip('stamps');
   },
 
@@ -347,8 +371,7 @@ export const CardsUI = {
     if (!e) return;
     if (!e.owned) {
       if (e.set === 'medal') this.toast(`${MEDALS[e.k].name} card: you get it when you ${MEDALS[e.k].desc.replace(/^had/, 'have')}.`);
-      else if (e.ser === 2) this.toast(`${numTag(e)}: a ${TIERS[e.tier].name} Wild card. Find it in Wild Packs at the Merchant${wildOpen() ? '' : ', once you win North Gate Lv 1'}.`);
-      else this.toast(`${numTag(e)}: a ${TIERS[e.tier].name} card. Find it in Hearthvale Packs at the Merchant.`);
+      else { const S = SERIES[e.ser]; this.toast(`${numTag(e)}: a ${TIERS[e.tier].name} ${e.ser > 1 ? `${S.name} ` : ''}card. Find it in ${S.name} Packs at the Merchant${S.open() ? '' : `, once you win ${S.lock}`}.`); }
       return;
     }
     this.cardFrom = from || null;
@@ -357,7 +380,7 @@ export const CardsUI = {
     this.cardPool = pool.map((x) => x.key);
     this.cardKey = key;
     this.stampPick = null;
-    const flip = e.isNew;
+    const flip = e.isNew || e.np; // (1.74: a card with a new picture turns over too)
     if (e.set === 'medal') { (Box.data.cardsSeen ||= {})[`${e.sp}_${e.k}`] = 1; Box.save(); } else markSeen(e.id);
     const body = e.set === 'medal' ? this.medalCardHTML(e.sp, e.k) : this.packCardHTML(e.id);
     const many = this.cardPool.length > 1;
@@ -561,10 +584,18 @@ export const CardsUI = {
       case 'bnd-more': { const v = this.bndView(); v.open = !v.open; this.showSurvilection(); return true; }
       case 'bnd-reset': { const v = this.bndView(); Object.assign(v, { show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num' }); v.pg[pgKey(v)] = 0; this.showSurvilection(); return true; }
       case 'bnd-page': this.bndTurn(+el.dataset.d); return true;
-      case 'bnd-shop': { // (1.44) the Wild Pack when the Wild cards are open
+      case 'bnd-shop': { // the pack of the series that's open (1.44)
         const m = (this.m6 = { pick: {}, n: 1, ...(this.m6 || {}), sec: 'packs' }), v = this.bndView();
-        if (v.sec === 'pack') m.pick = { ...m.pick, packs: v.ser === 2 ? 'p:wild' : 'p:basic' };
+        if (v.sec === 'pack') m.pick = { ...m.pick, packs: `p:${SERIES[v.ser].pack}` };
         this.showMerchant(); return true;
+      }
+      case 'land-gift': { // (1.74) a land page's chests that are ready, together: opened now, or left for the Treasure Vault
+        let n = 0;
+        while (Chests.cardGift(el.dataset.land)) n++;
+        if (!n) return true;
+        Audio.play('coin');
+        this.chestRoom({ from: 'cards', done: () => this.showSurvilection() });
+        return true;
       }
       case 'bnd-open': this.dexTab = 'cards'; this.bndView().sec = 'pack'; this.showSurvilection(); return true;
       case 'stamps-open': case 'stamps-close': case 'stamp-trade': case 'stamp-mythic': case 'stamp-pick': case 'stamp-n': case 'stamp-go': this.stampAct(act, el); return true;

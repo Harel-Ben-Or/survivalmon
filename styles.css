@@ -1943,12 +1943,28 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 .bk-slot.empty b { font-size: calc(var(--sw) * .3); line-height: 1; filter: grayscale(.7) opacity(.6); color: #8a6a48; }
 .bk-slot.empty small { font: 800 max(6.5px, calc(var(--sw) * .14)) var(--font); text-transform: uppercase; letter-spacing: .3px; line-height: 1; }
 .bk-book.small .bk-hint { display: none; }
+/* (1.74) a land's page of the Treasure cards: its name, how many cards you have and its two chests (cards_ui.js landHead; its height is BK.land) */
+.bk-land { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: calc(5 * var(--sw) + 16px); height: 30px; margin-bottom: 4px; padding: 0 2px; color: #5a3a1c; white-space: nowrap; }
+.bk-land > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 min(calc(14px * var(--ts)), calc(var(--sw) * .235))/1.2 var(--font-title); }
+.bk-land > span:not(.bk-gifts) { font: 800 min(calc(12px * var(--ts)), calc(var(--sw) * .2))/1 var(--font); color: #8a6a48; font-variant-numeric: tabular-nums; }
+.bk-gifts { display: flex; gap: 6px; margin-left: auto; }
+.bk-gift { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 62px; height: 28px; padding: 0 9px 0 5px; border: 0; border-radius: 99px; background: rgba(120,80,40,.13); color: #7a5a38; }
+.bk-gift b { font: 800 min(calc(12px * var(--ts)), calc(var(--sw) * .2))/1 var(--font); }
+.bk-gift:not(.ready):not(.got) > :first-child { filter: grayscale(.75) opacity(.75); }
+.bk-gift.got { color: #3f7a34; }
+.bk-gift.ready { cursor: pointer; background: linear-gradient(#ffe27a, #ffc22e); color: #3a2600; box-shadow: 0 0 0 1.5px #a86c00, 0 0 10px rgba(255,190,40,.7); }
+.bk-gift.ready::before { content: ''; position: absolute; inset: -8px -3px; } /* a bigger place to tap */
+.bk-gift.ready:active { translate: 0 1px; }
+.bk-book.small .bk-land { gap: 6px; } .bk-book.small .bk-land > b { font-size: 12.5px; } .bk-book.small .bk-land > span:not(.bk-gifts), .bk-book.small .bk-gift b { font-size: 11px; } /* (a small book: the line has to fit five small pockets, whatever the text size) */
+.bk-book.small .bk-gifts { gap: 3px; flex: none; } .bk-book.small .bk-gift { min-width: 0; padding: 0 6px 0 2px; gap: 2px; }
 /* a card you have: the real card, drawn full size and shrunk into the pocket */
 .bk-slot.on { cursor: pointer; border-radius: calc(var(--k) * 14px); box-shadow: 0 1px 3px rgba(60,30,10,.5); transition: transform .12s; }
 .bk-slot.on:hover { transform: translateY(-2px); }
 .bk-mini { position: absolute; top: 0; left: 0; width: 315px; height: 440px; transform-origin: 0 0; transform: scale(var(--k)); pointer-events: none; }
 .bk-mini .mc-card { --h: 440px; width: 315px; height: 440px; max-width: none; box-shadow: none; }
 .bk-slot.new::after { content: 'NEW'; position: absolute; top: 0; right: 0; z-index: 3; font: 900 max(8px, calc(8px * var(--ts))) var(--font); background: var(--red); color: #fff; padding: 1px 3px; border-radius: 0 4px 0 4px; }
+.bk-slot.np::after { content: 'NEW PICTURE'; position: absolute; top: 0; right: 0; z-index: 3; font: 900 max(7px, calc(7px * var(--ts)))/1.3 var(--font); background: #2f6fd0; color: #fff; padding: 1px 3px; border-radius: 0 4px 0 4px; } /* (1.74) an old card with a new picture */
+.bk-book.small .bk-slot.np::after { content: ''; top: 2px; right: 2px; width: 7px; height: 7px; padding: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; }
 .bk-book.small .bk-slot.new::after, .mc-strip .bk-slot.new::after { content: ''; top: 2px; right: 2px; width: 7px; height: 7px; padding: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; }
 .gem { display: inline-block; width: .8em; height: .8em; transform: rotate(45deg); background: var(--t1); border: 1.5px solid rgba(0,0,0,.45); border-radius: 2px; }
 /* frame levels: Collection cards go Bronze, Silver, Gold, Holo, Rainbow */
@@ -2009,6 +2025,8 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 .pk-pack.wild .pk-title { color: #2c4a1c; } /* (1.44) the Wild Packs */
 .pk-pack.wildp .pk-title { top: 24.2%; color: #14432a; font-size: 7.4cqw; }
 .pk-pack.great .pk-title { color: #1b2d66; } .pk-pack.royal .pk-title { color: #6a0f22; } /* (1.44) the Great and Royal Packs */
+.pk-pack.treas .pk-title { color: #5a3410; } .pk-pack.treasg .pk-title { color: #6a3606; font-size: 6.9cqw; } /* (1.74) the Treasure Packs */
+.pk-pack.treasr .pk-title { top: 25%; color: #1a2466; font-size: 6.9cqw; } .pk-pack.treasp .pk-title { top: 25%; color: #7a1c0a; font-size: 5.6cqw; }
 .pk-pack.wildg .pk-title { color: #1d4a28; font-size: 7.6cqw; } .pk-pack.wildr .pk-title { top: 25%; color: #5a3410; font-size: 7.6cqw; }
 .pk-pack img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 .pk-open { display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; }
@@ -2016,7 +2034,8 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
   filter: drop-shadow(0 0 16px rgba(140,240,200,.45)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
 .pk-pack.big.premium { filter: drop-shadow(0 0 20px rgba(210,150,255,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
 .pk-pack.big.wildp { filter: drop-shadow(0 0 20px rgba(120,230,150,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
-.pk-pack.big.royal, .pk-pack.big.wildr { filter: drop-shadow(0 0 18px rgba(255,200,90,.55)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.pk-pack.big.treasp { filter: drop-shadow(0 0 20px rgba(255,110,50,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.pk-pack.big.royal, .pk-pack.big.wildr, .pk-pack.big.treasr { filter: drop-shadow(0 0 18px rgba(255,200,90,.55)) drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
 .pk-hint { color: var(--muted); transition: opacity .2s; }
 .pk-open.tearing .pk-pack.big { animation: pkBurst .38s ease-in forwards; }
 .pk-open.tearing .pk-hint { opacity: 0; }
@@ -3960,6 +3979,9 @@ button.u5-gp:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .pg-survilection .u5-pn .bk-tools > .bk-show, .pg-survilection .u5-pn .bk-tools > .pg-tool:not(.bk-stamps), .pg-survilection .u5-pn .bk-tools > .bk-shop:last-child { grid-column: 1 / -1; }
 .pg-survilection .u5-pn .bk-show { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .pg-survilection .u5-pn .bk-bonus { font-size: 10px; }
+@media (max-height: 430px) { .pg-survilection .u5-pn, .pg-survilection .u5-pn .bk-side { gap: 4px; } .pg-survilection .u5-pn .bk-tabs { gap: 3px; } .pg-survilection .u5-pn .bk-tab { min-height: 29px; padding-block: 1px; } .pg-survilection .u5-pn .bk-tools { gap: 4px; } .pg-survilection .u5-pn .bk-tools :is(.lv-chip, .pg-tool, .btn) { min-height: 0; height: 28px; padding-block: 0; line-height: 1; } }
+@media (max-height: 385px) { .pg-survilection .u5-pn .bk-tab { min-height: 25px; padding-block: 0; line-height: 1; } .pg-survilection .u5-pn .bk-tab small { font-size: 10px; line-height: 1; } .pg-survilection .u5-pn .bk-tools :is(.lv-chip, .pg-tool, .btn) { height: 26px; } } /* (1.74) four tabs on a phone */
+.pg-survilection .u5-pn .bk-tools > :is(.bk-shop, .bk-stamps) { font-size: calc(11.5px * min(var(--ts), 1.05)); } .pg-survilection .u5-pn .bk-stamps { gap: 2px; padding-inline: 2px; } .pg-survilection .u5-pn .bk-stamps .stp { margin-right: 1px; } .pg-survilection .u5-pn .bk-stamps b { margin-left: 0; padding-inline: 5px; font-size: 11px; }
 @media (max-width: 640px) { .pg-survilection .u5-pn { width: 160px; } .pg-survilection .u5-h > .u5-mu { display: none; } }
 /* the card: about a kind of survivalmon (or a monster), not one of yours */
 .dx5-no { font: 600 14px/1 var(--font-title); color: var(--mu) !important; }
