@@ -45,6 +45,7 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
       '**The small map:** where you are, and the zone you\'re in. Tap it to make it bigger.',
       '**Health bars** under your hero and under each survivalmon.',
       'An arrow at the edge of the screen points to a wild survivalmon or a boss.',
+      '**Rare drops** are easy to spot: eggs, evolution stones and gear stand in a beam of light. When one is out of view, a pointer with its picture at the edge of the screen shows the way. It works for treasure chests, eggs, evolution stones and gear from Epic up, the nearest 3 at a time.',
     ] },
   ] },
   { h: 'Help is always here', body: [

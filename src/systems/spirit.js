@@ -110,7 +110,7 @@ export const SP_TREE = {
       ['su_t', 'Hardy', 5, '+4% Max HP', '+20% Max HP'],
     ],
     r2: [
-      ['su_a', 'Quick prayer', 3, 'blessings come 4% more often', 'blessings come 12% more often'],
+      ['su_a', 'Quick blessing', 3, 'blessings come 4% more often', 'blessings come 12% more often'],
       ['su_b', 'Wide blessing', 3, 'its dust reaches 10% farther', 'its dust reaches 30% farther'],
       ['su_c', 'Mend', 3, 'heals bring back 1% more of your HP', 'heals bring back 3% more of your HP'],
     ],

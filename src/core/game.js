@@ -765,7 +765,7 @@ export class Game {
       else this.ui.prompt('Climb up', ladder.x, ladder.y - 30);
       if (act) { if (way === 'down') this.enterBasement(); else this.leaveBasement(); }
     } else if (near) {
-      const names = { chest: 'Open Chest', crate: 'Search Crate', barrel: 'Search Barrel', pot: 'Search Pot', bookshelf: 'Search Shelf', cupboard: 'Search Cupboard', altar: 'Pray at Altar', gold: 'Take the Gold' };
+      const names = { chest: 'Open Chest', crate: 'Search Crate', barrel: 'Search Barrel', pot: 'Search Pot', bookshelf: 'Search Shelf', cupboard: 'Search Cupboard', altar: 'Search Altar', gold: 'Take the Gold' };
       this.ui.prompt(names[near.type] || 'Search', near.x + near.w / 2, near.y - 4);
       if (act) this.openContainer(near);
     } else if (room.doorX != null && P.y > room.ph - 30 && Math.abs(P.x - room.doorX) < 16) {
@@ -1577,9 +1577,10 @@ export class Game {
       this.shake(4, 0.4);
     }
   }
-  // A small arrow at the edge of the screen points to each wild survivalmon and boss out of view
+  // A small arrow at the edge of the screen points to each wild survivalmon and boss out of view, and (1.82) a badge to rare drops
   drawEdgeArrows(ctx, cam) {
     if (this.mode !== 'world') return;
+    this.drawDropArrows(ctx, cam);
     const V = this.view, top = 18, m = 10;
     for (const e of this.enemies) {
       if (e.dead || !(e.wild || e.boss || e.mimic)) continue;
@@ -1630,7 +1631,7 @@ export class Game {
     for (const l of this.world.lights) light(l.x, l.y, l.r * 1.6, 1, true);
     for (const o of this.world.nodes) light(o.x, o.y - 10, 44, 0.8); // the mines show in the dark (1.42)
     for (const p of this.projectiles) if (p.glow) light(p.x, p.y - p.z, 26, 0.8, true);
-    for (const k of this.pickups) if (k.kind === 'gear' || k.kind === 'tchest') light(k.x, k.y - 12, 36, 0.85, true);
+    for (const k of this.pickups) if (k.kind === 'gear' || k.kind === 'tchest' || k.kind === 'egg' || k.kind === 'stone') light(k.x, k.y - 12, 36, 0.85, true);
     for (const z of this.zones) if (z.glow) light(z.x, z.y, z.r * 1.8, 0.7, true);
     for (const e of this.effects) if (e.type === 'explosion' || e.type === 'zap') light(e.x ?? (e.pts && e.pts[e.pts.length - 1][0]), e.y ?? (e.pts && e.pts[e.pts.length - 1][1]), 60, 1 - e.age / e.maxLife, true);
     const ctx = this.ctx;

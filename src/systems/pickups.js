@@ -4,7 +4,7 @@ import { rand, dist2, TAU } from '../core/util.js';
 import { Audio } from '../core/audio.js';
 import { SPR, ICON } from '../gfx/assets.js';
 import { ICON_ART, snap } from '../gfx/art.js';
-import { STONES } from '../content/species.js';
+import { STONES, TYPES } from '../content/species.js';
 import { Box } from './collection.js';
 import { Chests, chestName, landName } from './chests.js';
 import { CHESTS, MYTHIC, STAR } from '../content/chests.js';
@@ -14,6 +14,19 @@ import { TILE } from '../world/world.js';
 
 // A gear drop by tier: [beam half-width, beam height, sparkles, how much bigger the piece floats]
 const GEAR_DROP = { r: [3.5, 32, 4, 1.2], e: [5, 44, 7, 1.3], l: [7, 64, 11, 1.5], m: [8, 76, 14, 1.6] };
+
+// (1.82) An egg and an evolution stone stand in a beam too (a player: "rare drops are really hard to notice"), a stone's in its type's colour
+const RARE_DROP = { egg: [5, 44, 7, 1.15], stone: [5, 44, 7, 1.15] };
+const EGG_COLOR = '#ffd23f', stoneColor = (id) => TYPES[STONES[id]?.type]?.color || EGG_COLOR;
+// What a badge at the edge of the screen points to: its rank (the higher one shows when two are in one spot) and its colour, or null
+const dropMark = (k) => {
+  if (k.kind === 'tchest') return [4 + k.value.t, CHESTS[k.value.t].c];
+  if (k.kind === 'egg') return [3, EGG_COLOR];
+  if (k.kind === 'stone') return [2, stoneColor(k.value)];
+  if (k.kind === 'gear') { const T = GEAR_SETS[k.value.set]?.tier || 'r'; return T === 'r' ? null : [T === 'e' ? 1 : T === 'l' ? 5 : 8, TIERS[T].color]; }
+  return null;
+};
+const MARKS = 3; // badges at once: the nearest ones
 
 const SPRITE = { xp1: 'gem_s', xp5: 'gem_m', xp25: 'gem_l', coin: 'coin', heart: 'heart', magnet: 'magnet_pick', bomb: 'bomb_pick', egg: 'egg' };
 
@@ -49,6 +62,7 @@ export const Pickups = {
       this.addEffect({ type: 'flashring', x, y, R: T === 'm' ? 40 : T === 'l' ? 34 : T === 'e' ? 24 : 16, life: 0.35, color: TIERS[T].color });
       if (T !== 'r') { this.particles.burst(x, y - 6, { n: T === 'm' ? 32 : T === 'l' ? 26 : 14, colors: [TIERS[T].color, '#ffffff'], speed: 70, life: 0.6, up: 30 }); Audio.play(T === 'l' || T === 'm' ? 'levelup' : 'chest'); }
     }
+    if (kind === 'egg' || kind === 'stone') this.addEffect({ type: 'flashring', x, y, R: 24, life: 0.35, color: kind === 'egg' ? EGG_COLOR : stoneColor(value) });
     if (kind === 'tchest') { // (1.72) a treasure chest lands with a flash in its tier's colour
       const T = CHESTS[value.t];
       this.addEffect({ type: 'flashring', x, y, R: 18 + value.t * 7, life: 0.4, color: T.c });
@@ -190,14 +204,57 @@ export const Pickups = {
       const bob = k.kind === 'xp' ? 0 : Math.round(Math.sin(this.time * 4 + k.bob) * 1.5);
       const x = snap(k.x - cam.x - w / 2), y = snap(k.y - cam.y - h - 2 + bob);
       if (x < -20 || y < -20 || x > this.view.w + 20 || y > this.view.h + 20) continue;
-      if (k.kind === 'gear') { this.drawGearDrop(ctx, k, snap(k.x - cam.x), snap(k.y - cam.y), img, w, h, bob); continue; }
-      if (k.kind === 'egg' || k.kind === 'stone' || k.kind === 'shard') {
+      if (k.kind === 'gear' || k.kind === 'egg' || k.kind === 'stone') { this.drawGearDrop(ctx, k, snap(k.x - cam.x), snap(k.y - cam.y), img, w, h, bob); continue; }
+      if (k.kind === 'shard') {
         ctx.globalAlpha = 0.35 + 0.2 * Math.sin(this.time * 6);
-        ctx.fillStyle = k.kind === 'shard' ? '#b08aff' : '#ffe07a';
+        ctx.fillStyle = '#b08aff';
         ctx.beginPath(); ctx.ellipse(x + w / 2, y + h, 12, 5, 0, 0, TAU); ctx.fill();
         ctx.globalAlpha = 1;
       }
       ctx.drawImage(img, x, y, w, h);
+    }
+  },
+  // The buttons and the small map that lie over the picture, in the picture's own pixels (looked up once a second): a badge stays off them
+  coveredSpots() {
+    if (this.realTime - (this.coverAt ?? -9) < 1) return this.cover;
+    const k = this.view.scale, pad = 13;
+    this.coverAt = this.realTime;
+    return (this.cover = [...document.querySelectorAll('#touch .tbtn, #hud button, #hud .minimap, #hud .zone-chip')].map((e) => e.getBoundingClientRect()).filter((q) => q.width)
+      .map((q) => [q.left / k - pad, q.top / k - pad, q.right / k + pad, q.bottom / k + pad]));
+  },
+  // (1.82) A pointer at the edge of the screen for a rare drop out of view: a drop shape in its colour that points to it, with its
+  // own picture inside. The nearest three, and only the best of several in one spot, so the screen stays clear.
+  drawDropArrows(ctx, cam) {
+    const V = this.view, P = this.player, top = 20, m = 15, on = [], cx = V.w / 2, cy = V.h / 2;
+    for (const k of this.pickups) {
+      const mk = !k.taken && dropMark(k); if (!mk) continue;
+      const sx = k.x - cam.x, sy = k.y - 6 - cam.y;
+      if (sx > 0 && sx < V.w && sy > top && sy < V.h) continue;
+      const dx = sx - cx, dy = sy - cy; let s = Math.min((V.w / 2 - m) / Math.abs(dx || 1e-6), (V.h / 2 - m - (dy < 0 ? top / 2 : 0)) / Math.abs(dy || 1e-6));
+      for (let i = 0; i < 40 && this.coveredSpots().some(([a, b, c, d]) => cx + dx * s > a && cx + dx * s < c && cy + dy * s > b && cy + dy * s < d); i++) s -= 3 / Math.hypot(dx, dy); // off a button
+      on.push({ k, rank: mk[0], col: mk[1], a: Math.atan2(dy, dx), x: cx + dx * s, y: cy + dy * s, d: dist2(k.x, k.y, P.x, P.y) });
+    }
+    if (!on.length) return;
+    on.sort((a, b) => a.d - b.d);
+    const show = [];
+    for (const o of on) {
+      const same = show.find((q) => Math.hypot(q.x - o.x, q.y - o.y) < 19);
+      if (same) { if (o.rank > same.rank) { same.k = o.k; same.rank = o.rank; same.col = o.col; } } else if (show.length < MARKS) show.push(o);
+    }
+    const pulse = 1 + Math.sin(this.realTime * 5) * 0.12;
+    for (const o of show) {
+      const x = snap(o.x), y = snap(o.y);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(o.a);
+      for (const [c, e] of [['#0e1a1d', 1.5], [o.col, 0]]) { // the whole pointer in its colour, with a dark edge
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, 10 + e, 0.62, TAU - 0.62); ctx.lineTo((16 + e * 1.6) * pulse, 0); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      ctx.fillStyle = '#14262b'; ctx.beginPath(); ctx.arc(x, y, 7.75, 0, TAU); ctx.fill();
+      if (o.k.kind === 'tchest' && drawChest(ctx, o.k.value, x, y + 5.5, 0.34)) continue;
+      const key = o.k.kind === 'tchest' ? 'chest_pick' : SPRITE[o.k.icon] || o.k.icon, art = ICON_ART[key], spr = SPR[key], img = art ? art.img : spr ? spr.frames[0] : ICON[key];
+      if (!img) continue;
+      const w = art ? art.w : img.width, h = art ? art.h : img.height, q = 11 / Math.max(w, h);
+      ctx.drawImage(img, x - (w * q) / 2, y - (h * q) / 2, w * q, h * q);
     }
   },
   // (1.72) A treasure chest on the ground: its land's own look, a glow and a ring in its tier's colour, a beam of light from Gold
@@ -239,9 +296,10 @@ export const Pickups = {
     ctx.globalAlpha = 1;
   },
   // A gear piece on the ground: a beam of light, a ring and rising sparkles in its tier's colour (pale
-  // blue, purple, or gold with slowly turning rays), the piece itself floating a little bigger.
+  // blue, purple, or gold with slowly turning rays), the piece itself floating a little bigger. (1.82) Eggs and stones too.
   drawGearDrop(ctx, k, cx, gy, img, w, h, bob) {
-    const T = GEAR_SETS[k.value.set]?.tier || 'r', col = TIERS[T].color, [bw, bh0, sparks, big] = GEAR_DROP[T];
+    const T = k.kind === 'gear' ? GEAR_SETS[k.value.set]?.tier || 'r' : k.kind, col = k.kind === 'gear' ? TIERS[T].color : k.kind === 'egg' ? EGG_COLOR : stoneColor(k.value);
+    const [bw, bh0, sparks, big] = GEAR_DROP[T] || RARE_DROP[T];
     const t = this.time + k.bob, pulse = 0.5 + 0.5 * Math.sin(t * 5), grow = Math.min(1, k.t / 0.25), bh = bh0 * (0.9 + 0.1 * pulse) * grow;
     ctx.save();
     // the beam itself first, in plain colour (light added on bright grass would wash out), then its glow

@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.82', date: '23 Dec 2026',
+    notes: [
+      { h: '✨ Rare drops are easy to spot', t: 'Eggs and evolution stones now stand in a beam of light, like gear. When a treasure chest, an egg, an evolution stone or Epic or better gear is out of view, a pointer at the edge of the screen shows the way.' },
+      'Shrine altars now say "Search Altar", and the Spirit tree\'s "Quick prayer" is now "Quick blessing".',
+    ],
+  },
+  {
     v: '1.81', date: '23 Dec 2026',
     notes: [
       'Small improvements to how the map is made during a run.',
