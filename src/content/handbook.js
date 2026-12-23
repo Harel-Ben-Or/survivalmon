@@ -78,9 +78,9 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
   { h: 'Houses and buildings', body: [
     'Walk to a door in the wild and use ! (or E) to step inside. **Inside, the clock stops and nothing can hurt you.** Search shelves, crates, barrels, pots, cupboards and chests for coins, berries, materials, hearts and EXP.',
     { ul: [
-      '**The chests inside buildings** open on the spot. They come in wood, silver and gold. Better ones hold more, and can hold gear, evolution stones and eggs.',
+      '**The chests inside buildings** open on the spot. They come in wood, silver and gold. Better ones hold more, and can hold evolution stones and eggs. Each has a 1% chance of a **Wood treasure chest**, to open after the run.',
       'Only chests and altars inside buildings give the **Move speed, Pickup range and EXP gain** cards.',
-      'Shrines have **altars**: gear, a stone or an egg. Every land has its own shrines, and the Blossom Glades the most.',
+      'Shrines are rarer, and every one has an **altar** that always gives a **treasure chest** (see [[chests]]), sometimes with an evolution stone or an egg. Every land has its own shrines, and the Blossom Glades the most.',
       'Now and then a building has a trapdoor to a basement full of gold and a gold chest.',
     ] },
   ] },
@@ -485,6 +485,7 @@ const TOWN = { id: 'town', name: 'Town and buildings', icon: 'hammer', where: 'H
     'Your city comes from your device\'s clock. The game never asks for your location. In **⚙️ Settings → The town\'s sky** you can pick another city, let the town make its own weather, or keep it always day.',
     'With no internet the town makes up its own weather, a new one every 3 hours. The sky is only to look at: it changes nothing about your runs, which keep their own day and night.',
     ...(XMAS ? ['From December 1 to January 6 it\'s **Christmas** in Hearthvale: the town is white whatever the weather, a big tree stands in the square, every building has its lights up, and rain falls as snow.',
+      'Everyone gets one **big present** then, in town after your first run: Santa costumes for you and all your friends, a Star chest, 1,000 Skyfall Shards, and **Christmas Luck**: wild survivalmons appear twice as often for 48 hours.',
       'A **present** lies in front of the big tree every one of those days, once you have been on your first run. Walk up to it and open it. It holds a treasure chest, an egg, Skyfall Shards or Spirit Drops, the same for everyone that day, and there is more in it on December 25 and January 1. A chest you leave closed waits in the Treasure Vault. The present is only there that day, so one you miss is gone.'] : []),
     'Your survivalmons at the Ranch live with it: most of them sleep at night, fire ones huddle by the barn in the rain, and water ones love the puddles.',
   ] },
@@ -698,7 +699,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
   ] },
   { h: 'Where gear comes from', body: [
     { ul: [
-      '**Treasure chests**, opened after a run: this is where almost all gear comes from. A better chest holds more pieces (see [[chests]]).',
+      '**Treasure chests**, opened after a run: this is where all the gear in a run comes from. A better chest holds more pieces (see [[chests]]).',
       'The chests and altars inside buildings, now and then. Luck helps.',
       '**7 in 10** pieces are for the hero you play, and 3 in 10 for one of your other heroes. Until a friend joins you, every piece is for the hero you play.',
       'The **Merchant\'s Gear** sells gear for any of your heroes: a Regular piece for 40 {i:shard}, Epic for 100, Legendary for 400, the day\'s Legendary piece for 800, and whole sets (all 6 pieces) for 300, 1,000 or 5,000.',
@@ -820,6 +821,7 @@ const CHESTS_CH = { id: 'chests', name: 'Treasure chests and artifacts', icon: '
     { ul: [
       'Every run starts with one Wood chest.',
       `An elite leaves a chest ${DROP.elite}% of the time, and a wild survivalmon you free ${DROP.wild}% of the time. Most are Wood, some Silver, a few Gold.`,
+      'A **shrine\'s altar** always gives one: most are Wood, some Silver, a few Gold. A small chest inside a building has a 1% chance of a Wood one.',
       'After each of the first three bosses, the **Roll** card gives one.',
       `The **Night Lord** always leaves a Gold chest, or a Star chest ${DROP.lord[3]}% of the time.`,
       `The **Merchant** sells them for {i:shard} Skyfall Shards: ${Object.entries(SHOP_CHESTS).map(([t, n]) => `${TCHESTS[t].name} for ${n.toLocaleString('en-US')}`).join(', ')}. They all come from one land, another one every day, and they hold what your hardest gate would give.`,

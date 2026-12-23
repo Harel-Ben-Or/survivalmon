@@ -1,8 +1,9 @@
 // Town screens, mixed into UI: the town HUD, "Choose your team" at Enter the Wild (drag or tap
 // survivalmons into the slots), the Training Hall and the town menu.
 import { Sky } from '../systems/sky.js';
+import { Presents } from '../systems/presents.js';
 import { screenRect } from '../core/bigscreen.js';
-import { iconURL } from '../gfx/assets.js';
+import { iconURL, SPR } from '../gfx/assets.js';
 import { artURL, npcFaceURL, setHeroLook, heroLookURL } from '../gfx/art.js';
 import { NPCS, npcLines, npcStage } from '../content/npcs.js';
 import { playOpening, playEnding } from './story.js';
@@ -340,6 +341,7 @@ export const TownUI = {
     const realRun = (Meta.data.runs || 0) > (Meta.data.arriveRuns || 0);
     // (each check skips a tip already seen, so a prize or news still waiting doesn't hold up the tips after it)
     if (Meta.data.luck === 'wait') { if (free && this.luckReady()) this.showLuck(); } // (1.65) the 24-hour wild gift: a new player's comes right after the first talks (other tips wait for it)
+    else if (free && !this.guide && !this.guideQ?.length && !this.arriving && Presents.bigReady) { if (SPR.xpresent || performance.now() - (this.bpT ||= performance.now()) > 8000) this.openBigPresent(); } // (1.79) the big Christmas present, before anything else talks
     else if (news && free && !Meta.tipSeen('news') && realRun) this.tip('news'); // (1.65: a new player's first real run comes first, so nothing talks right after the gift)
     else if (free && !this.guide && !Meta.tipSeen('menu153')) this.tip('menu153'); // (1.53) the shorter Menu, for players who knew the old one
     else if (free && !this.guide && !Meta.tipSeen('town154')) this.tip('town154'); // (1.54) the black bar in town

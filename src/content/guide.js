@@ -199,7 +199,7 @@ b_team: [ // (1.65) five short pointers, the owner's order
   ],
   // (1.75) once, from December 1 to January 6 (content/season.js)
   xmas: ["Merry Christmas! Hearthvale is all white until January 6, whatever the weather is where you live. Come and see the big tree in the middle of the square, and come back at night, when all the lights are on.",
-    'I have a present for you too: Santa costumes for you and all your friends! Put them on in 📋 Menu → 👤 Player → Wardrobe. They go over your gear and are only for looks. They are yours to keep.',
+    'Your Santa costumes are in 📋 Menu → 👤 Player → Wardrobe, for you and all your friends. They go over your gear and are only for looks.',
     "And there's a present under the big tree every day until January 6. Walk up to it and open it! It is only there that day, so come by again tomorrow."], // (1.76: content/presents.js)
   hatched: [
     'Your first survivalmon! It fights beside you in runs, and earns EXP for every monster it defeats.',

@@ -45,7 +45,7 @@ export const LuckUI = {
   luckChip: (cls) => `<button class="${cls}" data-act="luck-info" aria-label="${Meta.luckName()}" hidden><img src="${GIFT}" alt=""><b>Lucky</b><span class="luck-n"></span></button>`,
   // Every frame (UI.tick), drawn again when the second changes
   tickLuck() {
-    if (typeof Meta.data.luck !== 'number') return;
+    if (typeof Meta.data.luck !== 'number' && !Meta.data.xmasLuck) return;
     const left = Meta.luckLeft(), g = this.g, txt = left > 0 ? luckClock(left) : '';
     const chip = this.el.hud.querySelector('.luck-chip');
     if (txt !== this.luckTxt || (chip && chip.hidden === left > 0)) {
@@ -54,8 +54,9 @@ export const LuckUI = {
       for (const el of [chip, this.modalKind === 'luck' ? this.el.modal : null]) { const n = el?.querySelector('.luck-n'); if (n && txt) n.textContent = txt; }
     }
     if (left > 0 || (g.mode !== 'town' && g.mode !== 'world') || g.modal || g.scene) return;
-    Meta.data.luck = 'over'; Meta.save();
-    const line = `Your ${Meta.luckName()} is over: wild survivalmons appear as often as usual now.`;
+    const line = `Your ${Meta.data.xmasLuck ? 'Christmas Luck' : Meta.luckName()} is over: wild survivalmons appear as often as usual now.`;
+    if (Meta.data.luck !== 'wait') Meta.data.luck = 'over';
+    delete Meta.data.xmasLuck; Meta.save();
     if (g.mode === 'world') g.feed(line, '#ffe9a0'); else this.toast(line);
   },
 };

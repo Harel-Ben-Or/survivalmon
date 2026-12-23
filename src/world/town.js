@@ -28,7 +28,6 @@ import { gateSide, gateName, gateLevel } from '../content/gates.js';
 import { tdOpen } from '../td/td.js';
 import { lightsOf, TownSky } from './townsky.js';
 import { Sky } from '../systems/sky.js';
-import { CHRISTMAS_GIFT } from '../content/costumes.js';
 import { CHRISTMAS_THINGS, CHRISTMAS_STRINGS, CHRISTMAS_HATS, PRESENT_AT } from '../content/season.js';
 import { Presents } from '../systems/presents.js';
 
@@ -667,7 +666,6 @@ export const TownMode = {
     if (this.scene) this.endScene(true); // nothing from the run's scene comes along into town
     this.mode = 'town'; this.modal = null; this.boss = null;
     if (Meta.data.chests?.length) Meta.unlock('vault'); // (1.72) chests left unopened wait there
-    if (Sky.christmas() && Meta.data.runs > 0) Meta.giveCostume(CHRISTMAS_GIFT); // (1.75) everyone's Christmas present, theirs to keep (Moss tells them: the tip 'xmas')
     const P = this.player = new Player(this, Meta.hero);
     const at = fromRun ? this.town.gateSpawns[gateSide(this.tier || 0)] || this.town.gateSpawn : this.town.spawn;
     P.x = at.x; P.y = at.y; P.dir = 'down'; P.faceAngle = Math.PI / 2;

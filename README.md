@@ -8,7 +8,7 @@ download, no ads, no purchases.
 
 ![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
 
-**What's in the game now** (version 1.78, December 2026):
+**What's in the game now** (version 1.79, December 2026):
 
 - **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
   and 3), and 18 Legendary forms.
@@ -271,6 +271,18 @@ Every building with levels has five looks (`src/content/town_looks.js`), all in 
 
 The town wall, its towers and all four gates follow the Gatehouse's level. The five walls are drawn by code: `node tools/town_wall.mjs`, then `python tools/town_wall_webp.py`, gives `wall_<level>.webp` and its winter twin `wall_<level>w.webp`, plus `src/content/town_wall_sheet.js`. The game loads only the wall it needs, and the winter pictures (that wall and `lantern_winter.webp`, listed in `src/content/town_winter.js`) the first time it snows. On the ground, snow is the storm land's own snow laid over the town's map (`SnowGround` in `src/world/townsky.js`); trees and stones borrow that land's snowy ones.
 
+### Costumes and the Wardrobe (1.79)
+
+A costume is a look a hero puts on over their gear (`src/content/costumes.js`), only for looks. It uses the same sheets as the set outfits, `assets/sprites/outfits/<look>_<costume>.png`, and the Wardrobe (`src/ui/wardrobe_ui.js`, Menu → Player) puts it on. `Meta.heroLook(hero)` says what a hero looks like: the costume, else a full set, else their own look. The Santa costume comes in the big Christmas present.
+
+### Christmas in town (1.79)
+
+From December 1 to January 6, by the player's own calendar (`src/content/season.js`), Hearthvale is white whatever the weather, and rain falls as snow. The game then loads `lantern_xmas.webp` in place of the plain winter sheet: the same pictures with lights, wreaths and garlands on, plus the big tree that stands in the square instead of the fountain, the small trees, snowmen, presents, candy canes, the sleigh and the cocoa stand (`src/content/town_xmas.js` lists them, and where their little colored lights are, so they glow at night). Where each thing stands is in `season.js`. Nothing of it is loaded on other days.
+
+The big Christmas present (`BIG_PRESENT` in `src/content/presents.js`) opens once for everyone who comes to town between those days, a new player's after the first run: the Santa costumes, a Star chest, 1,000 Skyfall Shards and wild survivalmons twice as often for 48 hours (`Meta.data.xmasLuck`).
+
+Every day of Christmas a present lies in front of the big tree, for everyone who has been on a run. `src/content/presents.js` is the list (one line a day from December 1 to January 6, the same for everyone), `src/systems/presents.js` gives it once a day by the player's own calendar and never twice when the clock is turned back, and `src/ui/presents_ui.js` is its window. A chest opens in the chest room, an egg hatches in the usual scene.
+
 ## Survivalmons
 
 - You start by choosing 1 of 5 eggs; it hatches after a minute in the wild. After that, a **wild
@@ -370,7 +382,7 @@ See [PLAN.md](PLAN.md) for the full design, content lists and roadmap.
   - `world/` — trees, houses, barn, shrine, props; `decals/decals.png` — flowers, tufts, crops, lily pads (one sheet)
   - `story/` — the opening: `valley.png` and `crash.png` (256x144 scenes) and `props.png` (64px cells: egg cart, tipped cart, crater, star shard and props for later chapters), drawn by `src/ui/story.js`
   - `npcs.png` — the village's 14 people: 4 rows of 88px cells each (8 turns, then an idle or walk cycles), order in `src/content/npcs.js`
-  - `town/` — the town: `lantern_town.webp` (every building and prop in summer), `lantern_winter.webp` (the same under snow), `wall_1` to `wall_5` (the town walls), the Starfall Tower
+  - `town/` — the town: `lantern_town.webp` (every building and prop in summer), `lantern_winter.webp` (the same under snow), `lantern_xmas.webp` (the same at Christmas), `wall_1` to `wall_5` (the town walls), the Starfall Tower
   - `interior/` — floors, walls, furniture, chests (`cellar.png` holds the basement props in one sheet: trapdoor,
     ladder, gold piles, candles, pillar, wine rack…; `town_props.png` the furniture of the town's rooms: forge,
     anvil, weapon rack, incubator, nests, medicine shelf, desk…); `icons/` — items, orbs, stones, pickups; `projectiles/`

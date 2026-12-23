@@ -9,23 +9,39 @@ import { Sky } from './sky.js';
 import { Box, rollSkills } from './collection.js';
 import { Shrine } from './shrine.js';
 import { Analytics } from './analytics.js';
-import { PRESENTS, PRESENT_LAND, presentDay } from '../content/presents.js';
+import { PRESENTS, PRESENT_LAND, BIG_PRESENT, presentDay } from '../content/presents.js';
+import { CHRISTMAS_GIFT } from '../content/costumes.js';
 import { CHESTS } from '../content/chests.js';
 import { SPECIES } from '../content/species.js';
 
+const year = (d) => d.getFullYear() - (d.getMonth() ? 0 : 1); // the year this Christmas began
 const a = (s) => `${/^[AEIOU]/.test(s) ? 'an' : 'a'} ${s}`;
 export const Presents = {
   // today's: { y, i, r (what is in it) }, or null outside Christmas
   day(at = Date.now()) {
     if (!Sky.christmas(at)) return null;
     const d = new Date(at), i = presentDay(d);
-    return i < 0 ? null : { y: d.getFullYear() - (d.getMonth() ? 0 : 1), i, r: PRESENTS[i] };
+    return i < 0 ? null : { y: year(d), i, r: PRESENTS[i] };
   },
   // today's if it's still there to open
   get ready() {
     if (!((Meta.data.runs || 0) > (Meta.data.arriveRuns || 0))) return null; // (the road to Hearthvale isn't a run)
     const T = this.day(), S = Meta.data.presents;
     return T && (!S || T.y > S.y || (T.y === S.y && T.i > S.i)) ? T : null;
+  },
+  // (1.79) the big one: once a Christmas (Meta.data.bigPresent = its year), given the moment it is opened
+  get bigReady() { return Sky.christmas() && (Meta.data.runs || 0) > (Meta.data.arriveRuns || 0) && (Meta.data.bigPresent || 0) < year(new Date()); },
+  openBig() {
+    if (!this.bigReady) return null;
+    const left = Meta.luckLeft();
+    Meta.data.bigPresent = year(new Date());
+    Meta.data.xmasLuck = Date.now() + left + BIG_PRESENT.luck * 3600000;
+    Meta.giveCostume(CHRISTMAS_GIFT);
+    const chest = Chests.present(BIG_PRESENT.chest, PRESENT_LAND);
+    Daily.pay({ shards: BIG_PRESENT.shards });
+    Meta.save();
+    Analytics.track('big_present', { runs: Meta.data.runs || 0 });
+    return { ...BIG_PRESENT, chest };
   },
   tomorrow(T) { return PRESENTS[T.i + 1] || null; },
   // Opens it: everything is in the save before anything is shown. Returns { ...today, chest, mon } or null

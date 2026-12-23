@@ -3,6 +3,7 @@ import { WEAPONS } from '../content/weapons.js';
 import { SPECIES, STONES, STONE_OF, ATK_TYPES, ATK_TYPE_IDS } from '../content/species.js';
 import { UPGRADES, RARITIES } from '../content/heroes.js';
 import { weightedChoice, randInt, chance, shuffle } from '../core/util.js';
+import { DROP, HOUSE_CHEST, WOOD } from '../content/chests.js';
 import { nextCard, evolveChoices, MAX_WLV } from '../content/evolve.js';
 import { treeCards } from './treefx.js';
 import { mwCards, mwTake } from './monweapons.js';
@@ -12,7 +13,7 @@ export const CAT_LABEL = { weapon: 'Weapon', egg: 'Egg', pet: 'Pet' };
 export function itemDef(cat, id) { return CAT_DEFS[cat]?.[id]; }
 
 // What a container gives: coins, EXP, hearts, berries (survivalmon EXP), materials, eggs,
-// evolution stones and gear. Returns { items: [], drops: [{ kind, value }], text }.
+// evolution stones and treasure chests (tchest: its tier). Returns { items: [], drops: [{ kind, value }], text }.
 // (Weapons, spells and artifacts no longer come from containers: runs are about your survivalmons.)
 export function rollContainer(P, c) {
   const luck = P.stats.luck;
@@ -23,7 +24,8 @@ export function rollContainer(P, c) {
   const berries = (a, b) => out.drops.push({ kind: 'berry', value: randInt(a, b) });
   const stone = () => out.drops.push({ kind: 'stone', value: rollStone(P) });
   const egg = () => out.drops.push({ kind: 'egg', value: 1 });
-  const gear = () => out.drops.push({ kind: 'gear', value: 1 });
+  const tchest = (t) => out.drops.push({ kind: 'tchest', value: t });
+  const altarTier = () => { let x = Math.random() * 100, t = 0; while (t < DROP.tiers.length - 1 && (x -= DROP.tiers[t]) >= 0) t++; return t; };
   const card = () => out.drops.push({ kind: 'card', value: 1 }); // a bonus level-up pick
   const mats = (n, kinds = ['wood', 'stone', 'clay']) => {
     const m = {};
@@ -37,14 +39,12 @@ export function rollContainer(P, c) {
       if (c.tier === 'gold') {
         coins(15, 30); berries(2, 3); mats(6, ['wood', 'stone', 'clay', 'iron']);
         if (!c.wild && chance(0.3)) card();
-        if (chance(0.35 * luck)) gear();
         if (chance(0.25 * luck)) stone();
         if (chance(0.1 * luck)) egg();
       } else if (c.tier === 'silver') {
         coins(8, 16); berries(1, 2);
         if (!c.wild && chance(0.12)) card();
         if (chance(0.5)) mats(4, ['wood', 'stone', 'clay', 'iron']);
-        if (chance(0.12 * luck)) gear();
         if (chance(0.08 * luck)) stone();
         if (chance(0.05 * luck)) egg();
       } else {
@@ -52,14 +52,13 @@ export function rollContainer(P, c) {
         if (!c.wild && chance(0.05)) card();
         if (chance(0.4)) berries(1, 2);
         if (chance(0.25)) mats(2);
-        if (chance(0.05 * luck)) gear();
       }
+      if (!c.wild && chance(HOUSE_CHEST / 100)) tchest(WOOD); // (1.79)
       break;
     case 'altar':
-      if (chance(0.3 * luck)) gear();
+      tchest(altarTier()); // (1.79) always
       if (chance(0.35 * luck)) stone();
       if (chance(0.15 * luck)) egg();
-      if (!out.drops.length) { berries(3, 4); xp(20, 40); out.text = 'The altar hums. Your survivalmons feel stronger.'; }
       if (chance(0.15)) card();
       break;
     case 'bookshelf':

@@ -18,6 +18,9 @@ export const SKIN = { fire: 1, storm: 2, water: 3, rock: 4, grass: 6, fairy: 7, 
 // (1.64) a beach round a Lakelands pond: plain sand, with the marsh drawn under its corners
 export const SKIN_SHORE = 5;
 const SKIN_IDS = new Set(Object.keys(SKIN));
+// (1.79, the owner: "a bit rarer", now that every altar gives a treasure chest) how many of the buildings are shrines: it was 0.3, and
+// first another 0.5 in the Blossom Glades
+const SHRINES = { any: 0.2, fairy: 0.35 };
 export const SOLID = { NONE: 0, WALL: 1, WATER: 2, BORDER: 3 };
 export const CHUNK = 32;            // tiles per chunk side
 const ACTIVE_R = 2;                // chunks kept live around the hero (5 x 5)
@@ -597,7 +600,7 @@ class Chunk {
     const z = this.zone(this.tx0 + CHUNK / 2, this.ty0 + CHUNK / 2);
     // (1.65) the rare land's four ruins take turns: any four chunks side by side have the gate, the temple, the nest and the shrine
     const ruin = z === 'vale' ? (this.cx & 1) + 2 * (this.cy & 1) : -1;
-    const kind = ruin >= 0 ? (ruin === 3 ? 'shrine' : 'cottage') : z === 'fairy' && this.r() < 0.5 ? 'shrine' : SKIN[z] && this.r() < 0.3 ? 'shrine' : z === 'grass' && this.r() < 0.3 ? 'barn' : 'cottage';
+    const kind = ruin >= 0 ? (ruin === 3 ? 'shrine' : 'cottage') : z === 'fairy' && this.r() < SHRINES.fairy ? 'shrine' : SKIN[z] && this.r() < SHRINES.any ? 'shrine' : z === 'grass' && this.r() < 0.3 ? 'barn' : 'cottage';
     const B = BUILDINGS[kind], nest = ruin === 2;
     for (let attempt = 0; attempt < 40; attempt++) {
       const tx = this.tx0 + this.ri(2, CHUNK - B.tw - 3), ty = this.ty0 + this.ri(1, CHUNK - B.th - 3);

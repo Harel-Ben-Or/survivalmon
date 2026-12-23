@@ -2,8 +2,8 @@
 // wild survivalmons sometimes leave one, the Night Lord always does, and after every other boss one of three cards can roll
 // a new one or upgrade your best one (ui/chest_ui.js). When the run is over, however it ended, they move into the save
 // (Meta.data.chests) and are opened there one by one; the ones you leave wait in the Treasure Vault.
-// Numbers: content/chests.js. All gear comes from chests now (containers inside buildings still hold a piece now and then).
-// A chest in a run: { t: tier 0-4, land: a land's id or null, from: 'start'|'elite'|'wild'|'roll'|'lord'|'drum'|'map'|'geode'|'moon'|'shop'|'cards' }
+// Numbers: content/chests.js. All gear in a run comes from them (1.79: nothing inside a building holds a piece).
+// A chest in a run: { t: tier 0-4, land: a land's id or null, from: 'start'|'elite'|'wild'|'roll'|'lord'|'drum'|'map'|'geode'|'moon'|'house'|'shop'|'cards' }
 // In the save it also carries what the run was worth: g gate tier, c coins and m materials multipliers, h hero, d Depth, r run no.
 import { CHESTS, WOOD, SILVER, STAR, MYTHIC, OTHER, ROLL, UPGRADE, UP_FAIL, UPGRADE_WILD, DROP, mythicChest, MYTHIC_GEAR, ART_TIER, LAND_SHARE, LANDS, SHOP_CHESTS, PLAIN_MATS, ARTS, artValue } from '../content/chests.js';
 import { Artifacts, artOn, artK } from './artifacts.js';
@@ -43,6 +43,8 @@ export const Chests = {
   drop(g, t, x, y, from) { g.spawnPickup('tchest', x, y, { t, land: this.landAt(g, x, y), from }); },
   take(g, c) { g.chests.push({ t: c.t, land: c.land || null, from: c.from || 'elite' }); g.runStats.chests++; },
 
+  // (1.79) one from inside a building: a small chest's now and then, a shrine's altar's always
+  house(g, t) { const h = g.house, c = { t, land: h ? this.landAt(g, h.px, h.py) : null, from: 'house' }; this.take(g, c); return c; },
   // what an elite, a freed wild survivalmon and the Night Lord leave
   elite(g, e) { if (!g.storyRun && (g.moonEnd || pct(artOn(g, 'lantern') ? artK(g, 'lantern') * 100 : DROP.elite))) this.drop(g, pick(DROP.tiers), e.x, e.y - 4, g.moonEnd ? 'moon' : 'elite'); },
   wild(g, e) { if (!g.storyRun && pct(DROP.wild)) this.drop(g, pick(DROP.tiers), e.x + 10, e.y, 'wild'); },

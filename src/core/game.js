@@ -33,9 +33,9 @@ import { Director, RUN_LENGTH, PACE, wildMon, wildNews } from '../systems/direct
 import { rollContainer, levelUpOptions, applyLevelCard, rollStone } from '../systems/loot.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
-import { Chests } from '../systems/chests.js';
+import { Chests, chestName, landName } from '../systems/chests.js';
 import { Artifacts, artOn, artK } from '../systems/artifacts.js';
-import { SILVER } from '../content/chests.js';
+import { SILVER, CHESTS } from '../content/chests.js';
 import { loadChestArt } from '../gfx/chestart.js';
 import { TownMode, drawPortalGlow } from '../world/town.js';
 import { SceneMode } from '../world/scene.js';
@@ -61,7 +61,7 @@ import { Shrine } from '../systems/shrine.js';
 import { Spirit } from '../systems/spirit.js';
 import { tierMult, gateName, gateColor, gateSide, gateBlurb } from '../content/gates.js';
 import { Infini, depthMult, INF_TIER } from '../systems/infini.js';
-import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, epicChance, pieceName, SALVAGE } from '../content/gear.js';
+import { SETS, SLOTS, SLOT_NAME, HERO_SETS, GEAR_SETS, GEAR_ORDER, setTier, pieceName, SALVAGE } from '../content/gear.js';
 import { MATERIALS, BUILDINGS } from '../content/buildings.js';
 import { ITEM, BOOST_TIME, SHOP_CAP, itemName, parseKey } from '../content/shop.js';
 import { UI } from '../ui/ui.js';
@@ -78,7 +78,6 @@ import { townSources } from '../systems/stats.js';
 const MAX_STEP = 1 / 60;
 // Icons that only exist as PixelLab art (no code-drawn version)
 // the upgrade icons (Training Hall, level-up cards, Spirit Shrine)
-const OWN_GEAR = 0.7; // the share of gear drops for the hero you're playing (rollGear)
 const UP_ICONS = ['hp', 'damage', 'speed', 'haste', 'magnet', 'armor', 'crit', 'critdmg', 'regen', 'area', 'multi', 'luck', 'exp', 'runtime', 'coins', 'wild'].map((k) => `up_${k}`)
   .concat(['power', 'haste', 'guard', 'vigor', 'focus', 'heal'].map((k) => `team_${k}`));
 const EXTRA_ICONS = [...UP_ICONS, ...Object.values(ATK_TYPES).map((t) => t.icon), 'mat_wood', 'mat_stone', 'mat_clay', 'mat_iron', 'gear_helmet', 'gear_armor', 'gear_gloves', 'gear_boots', ...EGG_ICONS,
@@ -205,12 +204,14 @@ export class Game {
     Meta.load();
     loadVfxArt();
     // (1.78) what the title and the town need, all at once; everything else comes once the game is up (loadRest)
-    await Promise.all([loadArt(), loadWorldArt(SPR), loadProjArt(SPR), loadNpcArt(NPC_IDS), loadIconArt([...Object.keys(ICON), ...EXTRA_ICONS]), loadGearIcons(GEAR_ORDER, SLOTS),
-      TileGround.load().then((ground) => { this.tileGround = ground; }),
-      loadTownWall(SPR, Math.max(1, Math.min(5, Meta.buildingLevel('gate'))))]); // (1.75) the town wall of the Gatehouse's level
+    // (1.79) at Christmas the town is white from the first look; a new player sees it a minute later, so there it comes with the rest
+    const lv = Math.max(1, Math.min(5, Meta.buildingLevel('gate'))), world = loadWorldArt(SPR), wall = loadTownWall(SPR, lv), snow = () => loadTownWinter(SPR, lv, true).then((r) => { this.winterArt = r; }); // (1.75) the town wall of the Gatehouse's level
+    const early = Sky.christmas() && Meta.data.runs > 0;
+    if (Sky.christmas() && !early) fetchLater(snow);
+    await Promise.all([loadArt(), world, wall, early && Promise.all([world, wall]).then(snow), loadProjArt(SPR), loadNpcArt(NPC_IDS), loadIconArt([...Object.keys(ICON), ...EXTRA_ICONS]), loadGearIcons(GEAR_ORDER, SLOTS),
+      TileGround.load().then((ground) => { this.tileGround = ground; })]);
     addStatues(SPR, ['emberpup', 'leafkit', 'puddlit', 'voltowl']); // the Hall of Fame's golden statues
     addStatues(SPR, ['emberpup', 'leafkit', 'puddlit', 'voltowl'], 'tstat', 2); // (1.75) and the ones outside it, on smaller stands
-    if (Sky.christmas()) this.winterArt = await loadTownWinter(SPR, Math.max(1, Math.min(5, Meta.buildingLevel('gate'))), true); // (1.75) Christmas: the town is white from the first look
     setHeroLook(Meta.gender); // your look: the boy or the girl ranger trainee
     this.dressHeroes();
     Shrine.load();
@@ -897,9 +898,14 @@ export class Game {
         this.addMats(d.value);
         this.toast(Object.entries(d.value).map(([k, v]) => `+${Math.max(1, Math.round(v * (this.matMult || 1)))} ${MATERIALS[k].name}`).join(' · '));
       } else if (d.kind === 'egg') this.findEgg(cx, cy);
-      else if (d.kind === 'gear') {
-        const gear = this.rollGear();
-        if (gear) this.collectGear(gear); else this.addMats({ iron: 2, wood: 3 });
+      else if (d.kind === 'tchest') { // (1.79) a treasure chest, for after the run
+        if (this.storyRun) continue;
+        const c = Chests.house(this, d.value), T = CHESTS[c.t], land = landName(c);
+        this.particles.burst(cx, cy, { n: 22, colors: [T.c, '#ffffff'], speed: 75, life: 0.6, up: 30 });
+        this.toast(`You found a ${chestName(c)}${land ? ` from the ${land}` : ''}!`);
+        this.ui.chestBump?.();
+        this.ui.tip('chest');
+        if (!chest) this.fx?.chest?.(); // (a small chest has done that already: openContainer)
       }
     }
     if (res.text) this.toast(res.text);
@@ -936,18 +942,6 @@ export class Game {
   }
   addMats(m) { for (const [k, v] of Object.entries(m)) this.player.mats[k] += Math.max(1, Math.round(v * (this.matMult || 1))); }
   gatherTime() { return Meta.gatherSpeed(); }
-  // A gear piece: its tier first (Epic by the gate's chance: none at North Gate Lv 1, more with every
-  // gate; else Regular; want 'l': a Legendary piece, which only a Night Lord asks for), then a hero (7
-  // times in 10 the one you're playing, else one of your other unlocked heroes, never a locked one (1.25,
-  // the owner's call; it was 6 in 10, any hero); a Legendary piece is always theirs), then any of that
-  // hero's pieces of the tier. The pick is fully random: a piece you already have is as likely as one you
-  // don't (it is a blueprint then, or materials once it has all its stars: see collectGear).
-  rollGear(want) {
-    const hero = this.player.hero.id, others = Object.keys(SETS).filter((x) => x !== hero && Meta.isHeroUnlocked(x));
-    const h = want || !others.length || Math.random() < OWN_GEAR ? hero : choice(others);
-    const t = want || (Math.random() < epicChance(this.tier || 0) ? 'e' : 'r');
-    return { hero: h, slot: choice(SLOTS), set: choice(HERO_SETS[h].filter((id) => GEAR_SETS[id].tier === t)) };
-  }
   // Every hero wearing all 6 pieces of one set takes that set's look (in town, in runs, on the menus);
   // the hero's own set is their usual look. (1.75) A costume goes over it all. A sheet is loaded the first time it is worn.
   dressHeroes() {

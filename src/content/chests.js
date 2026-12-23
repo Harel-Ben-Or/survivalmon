@@ -22,6 +22,9 @@ export const UPGRADE = [48, 40, 10, 2], UP_FAIL = 15;
 export const UPGRADE_WILD = [30, 20, 10];
 // Elites and freed wild survivalmons leave one now and then (%), and which; the Night Lord always leaves a Gold or a Star one
 export const DROP = { elite: 8, wild: 12, tiers: [75, 22, 3, 0], lord: [0, 0, 75, 25] };
+// (1.79, the owner, Dec 23) Inside buildings no gear lies around any more. Any small chest there has this chance (%) to hold a
+// Wood treasure chest, never a better one and whatever your luck. A shrine's altar always gives one, of the tiers elites leave (DROP.tiers)
+export const HOUSE_CHEST = 1;
 // Infiniwild: from Depth 4 a Night Lord's chest can be Mythic, 5% there and 7.5% more every Depth, 30% at most. 40% of those
 // hold one Mythic piece of gear, which is as rare as before the chests (2, 5, 8, 11, 12%)
 export const MYTHIC_FROM = 4, mythicChest = (depth) => (depth < MYTHIC_FROM ? 0 : Math.min(30, 5 + 7.5 * (depth - MYTHIC_FROM))), MYTHIC_GEAR = 40;

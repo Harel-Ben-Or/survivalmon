@@ -508,10 +508,12 @@ export const Meta = {
   // (1.65) Beginner's Luck, a new player's welcome gift: wild survivalmons appear twice as often for 24 real hours from the
   // moment the gift pops up in town (ui/luck_ui.js). data.luck: 'wait' = on its way, a time = when it began, 'over' = done.
   // Players from before 1.65 get the same gift once, called a Lucky Day (data.luckOld, see migrate).
-  luckName() { return this.data.luckOld ? 'Lucky Day' : "Beginner's Luck"; },
+  // (1.79) data.xmasLuck: until when the big Christmas present's luck lasts (it holds what was left of the other one too).
+  luckName() { return this.data.xmasLuck > Date.now() ? 'Christmas Luck' : this.data.luckOld ? 'Lucky Day' : "Beginner's Luck"; },
   luckLeft() {
     const at = this.data.luck;
-    return typeof at === 'number' ? Math.max(0, Math.min(LUCK_TIME, at + LUCK_TIME - Date.now())) : 0;
+    const first = typeof at === 'number' ? Math.max(0, Math.min(LUCK_TIME, at + LUCK_TIME - Date.now())) : 0;
+    return Math.max(first, Math.min(3 * LUCK_TIME, (this.data.xmasLuck || 0) - Date.now()));
   },
   luckMult() { return this.luckLeft() > 0 ? LUCK_X : 1; },
   // Stat mods for the hero at the start of a run

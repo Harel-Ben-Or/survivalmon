@@ -8,6 +8,17 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.79', date: '23 Dec 2026',
+    notes: [
+      { h: '🎁 A big Christmas present', t: 'Come to town by January 6 and a big present is waiting for you: Santa costumes for you and all your friends, a Star chest, 1,000 Skyfall Shards, and Christmas Luck. For 48 hours, wild survivalmons appear twice as often. New here? Your present comes after your first run.', img: 'assets/news/santa_179.webp' },
+      { h: 'Christmas in Hearthvale', t: 'Until January 6 the whole town is white, whatever the weather is where you live. A big Christmas tree stands in the middle of the square, every building has its lights and wreaths up, and there are snowmen, candy canes and a sleigh full of presents to find. Come back at night, when all the lights are on.', img: 'assets/news/xmas_179.webp' },
+      { h: 'A present every day', t: 'Until January 6 there is a new present under the big tree every day. Walk up to it and open it: treasure chests, eggs, Skyfall Shards and Spirit Drops, with something bigger on December 25 and January 1. Each one is only there for its day.' },
+      { h: 'The Wardrobe', t: 'A new place in the Player menu for costumes. A costume goes over your gear and is only for looks: your stats and set effects stay the same. The first one is Santa, from your big Christmas present. It is yours to keep.' },
+      "A shrine's altar always gives a treasure chest now, and shrines are a bit rarer.",
+      'The small chests inside buildings no longer hold gear. Once in a while there is a Wood treasure chest in one instead.',
+    ],
+  },
+  {
     v: '1.78', date: '23 Dec 2026',
     notes: [
       'The game opens much faster now, most of all on a slow connection.',

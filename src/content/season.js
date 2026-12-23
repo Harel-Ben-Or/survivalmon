@@ -2,7 +2,7 @@
 // Hearthvale lies under snow whatever the weather, every building has its lights and wreaths on (content/town_xmas.js), a
 // big tree stands in the middle of the square, and rain falls as snow. Only for looks. Outside those days nothing of it
 // is loaded. on: false keeps it all shut, whatever the date (it comes as an update of its own: the owner's wish).
-export const CHRISTMAS = { on: false, from: 1201, to: 106 }; // month * 100 + day
+export const CHRISTMAS = { on: true, from: 1201, to: 106 }; // month * 100 + day
 export function christmasAt(at = Date.now()) {
   const d = new Date(at), n = (d.getMonth() + 1) * 100 + d.getDate();
   return n >= CHRISTMAS.from || n <= CHRISTMAS.to;

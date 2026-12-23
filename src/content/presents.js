@@ -6,6 +6,10 @@
 // hatch: whose egg; shards, spirit: how many.
 const SILVER = { chest: 1 }, SHARDS = { shards: 200 }, SPIRIT = { spirit: 500 }, egg = (sp) => ({ hatch: [sp] });
 export const PRESENT_LAND = 'storm';
+// (1.79, the owner, Dec 23) The big Christmas present: once for everyone who comes to town at Christmas (a new player's waits until
+// the first run is done). The Santa costumes (content/costumes.js), a chest, shards, and wild survivalmons twice as often for that
+// many hours, like the welcome gift (Meta.luckMult); what is left of that one comes on top.
+export const BIG_PRESENT = { chest: 3, shards: 1000, luck: 48 };
 export const PRESENTS = [
   SILVER, egg('glimmoth'), SHARDS, SPIRIT, SILVER, egg('ferrit'), SHARDS, SPIRIT,       // December 1 to 8
   SILVER, egg('pebblet'), SHARDS, SPIRIT, SILVER, egg('puddlit'), SHARDS, SPIRIT,       // 9 to 16
