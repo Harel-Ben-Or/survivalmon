@@ -8,7 +8,7 @@ download, no ads, no purchases.
 
 ![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
 
-**What's in the game now** (version 1.77, December 2026):
+**What's in the game now** (version 1.78, December 2026):
 
 - **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
   and 3), and 18 Legendary forms.
@@ -257,6 +257,14 @@ Day, night and weather in town are the player's own. `src/systems/sky.js` takes 
 
 While it starts, the game needs to know where each picture begins and ends and which cells of a sheet are empty. Reading that from the pixels took half of the start, so it is done once: `node tools/measure.mjs` (with the dev server running) starts the real game in a hidden Chrome and writes `src/content/measured.js`. **Run it after changing or adding a picture**, and `node tools/measure.mjs check` before a release. A picture that isn't in the list is read as before. On localhost a picture whose size changed is noticed: it is read too, and an error says so. The golden statues are painted when they are first seen, or a few seconds after the start.
 
+### What the start downloads (1.78)
+
+The title waits for about 4.4 MB (it was 29): the standing picture of everything that has an animation sheet, the icons, the heroes, the world, the ground and the town. The rest is fetched once the game is up, what is wanted soonest first (`loadRest` in `src/core/game.js`): the opening story, the sounds, the attack effects, the animation sheets. A monster whose sheet isn't here yet is drawn standing.
+
+`src/core/net.js` does the downloading. It sees every piece that arrives; when nothing comes any more, or right after you come back to a page your phone had frozen, it asks again for what is missing. When even the game's code got stuck, `index.html` starts the page over.
+
+After changing a picture, in this order: `python tools/pack_new.py` (the sheet of standing pictures and icons, `creatures/new/stills`), `python tools/webp.py` (the big pictures again as lossless WebP: the same pixels in a third of the bytes; the PNGs stay the originals), `node tools/measure.mjs`. Before a release: `python tools/webp.py check` and `node tools/measure.mjs check`.
+
 ### How buildings look (1.75)
 
 Every building with levels has five looks (`src/content/town_looks.js`), all in one sheet, `assets/sprites/town/lantern_town.webp` (`src/content/town_sheet.js` says where each is, where its door is and where its lights are). The town (`src/world/town.js`) is laid out again when a level changes. An upgrade starts from the keeper's Upgrade button in the talk box (`src/ui/build_ui.js`).
@@ -388,7 +396,7 @@ See [PLAN.md](PLAN.md) for the full design, content lists and roadmap.
 - `assets/sprites/icons/up_*.png`, `team_*.png` and `atk_*.png` — the upgrade icons (hero upgrades, team upgrades) and the attack type icons (Support uses team_heal.png).
 - `assets/sprites/town/` — the town's buildings and walls.
 - `icons/trio-*.png` — the app icon (Emberpup, Leafkit and Puddlit together; `trio-art.png` is the 128px original, the rest are sizes of it). The file names change with each new icon, so installed apps notice it.
-- `index.html` — also holds the loading screen (shown until all the art has loaded; `src/gfx/art.js` counts the images).
+- `index.html` — also holds the loading screen (shown until the start's art has loaded; `src/gfx/art.js` counts the images).
 - `tools/bot.js` plays whole careers from a fresh save; `tools/sim.js` plays one run with a chosen loadout
   (Training levels, team) and reports survival, damage by hero and by survivalmons, and faints. Use them
   in the dev page console on a throwaway player profile; usage is at the top of each file.

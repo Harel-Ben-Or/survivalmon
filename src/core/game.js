@@ -8,7 +8,9 @@ import { Pad } from './pad.js';
 import { SpatialHash } from './spatial.js';
 import { rand, TAU, clamp, dist2, choice, formatTime } from './util.js';
 import { buildAssets, SPR, ICON } from '../gfx/assets.js';
-import { loadArt, loadWorldArt, loadTownWall, loadTownWinter, loadProjArt, loadIconArt, loadGearIcons, loadVfxArt, loadNpcArt, NPC_ART, drawNpcArt, WS, snap, ICON_ART, setHeroLook, addStatues, loadOutfit, setHeroOutfit } from '../gfx/art.js';
+import { loadArt, loadWorldArt, loadTownWall, loadTownWinter, loadProjArt, loadIconArt, loadGearIcons, loadVfxArt, loadNpcArt, NPC_ART, drawNpcArt, WS, snap, ICON_ART, setHeroLook, addStatues, loadOutfit, setHeroOutfit, restArt } from '../gfx/art.js';
+import { fetchLater, fetchSoon, startLater } from './net.js';
+import { storyArt } from '../ui/story.js';
 import { shotSkin } from '../gfx/shots.js';
 import { makeFx } from '../systems/setfx.js';
 import { NPC_IDS } from '../content/npcs.js';
@@ -52,7 +54,7 @@ import { Ranking } from '../systems/ranking.js';
 import { Cloud } from '../systems/cloud.js';
 import { RunSave } from '../systems/runsave.js';
 import { WEAPONS } from '../content/weapons.js';
-import { SPECIES, BASE_IDS, STONES, BERRY_XP, ATK_TYPES, ATK_TYPE_IDS, TYPES } from '../content/species.js';
+import { SPECIES, STARTERS, BASE_IDS, STONES, BERRY_XP, ATK_TYPES, ATK_TYPE_IDS, TYPES } from '../content/species.js';
 import { BASE_ODDS, TIERS, PASSIVES } from '../content/skills.js';
 import { rollSkills, FOUND_HATCH } from '../systems/collection.js';
 import { Shrine } from '../systems/shrine.js';
@@ -188,17 +190,26 @@ export class Game {
     this.runOver = false; // true from the Night Lord's fall to the end screen: no more cards to pick
   }
 
+  // (1.78) The start waits only for what the title and the town show. The rest is fetched now, what is wanted soonest first:
+  // the attack effects and dashes are already in the line, then come the sounds, chests, monsters and everyone's animations.
+  loadRest() {
+    const fresh = Box.isEmpty;
+    Audio.loadSfx();
+    fetchLater(loadChestArt);
+    restArt(fresh ? ['blob', ...STARTERS] : Box.team().map((m) => m.species));
+    if (fresh) fetchSoon(storyArt); // a new game: the opening story is next
+    startLater();
+  }
   async boot() {
     buildAssets();
-    loadChestArt(); // (1.72) treasure chests and artifacts, in the background
-    await loadArt();
-    await loadWorldArt(SPR);
-    await Promise.all([loadProjArt(SPR), loadVfxArt(), loadNpcArt(NPC_IDS), loadIconArt([...Object.keys(ICON), ...EXTRA_ICONS]), loadGearIcons(GEAR_ORDER, SLOTS)]);
+    Meta.load();
+    loadVfxArt();
+    // (1.78) what the title and the town need, all at once; everything else comes once the game is up (loadRest)
+    await Promise.all([loadArt(), loadWorldArt(SPR), loadProjArt(SPR), loadNpcArt(NPC_IDS), loadIconArt([...Object.keys(ICON), ...EXTRA_ICONS]), loadGearIcons(GEAR_ORDER, SLOTS),
+      TileGround.load().then((ground) => { this.tileGround = ground; }),
+      loadTownWall(SPR, Math.max(1, Math.min(5, Meta.buildingLevel('gate'))))]); // (1.75) the town wall of the Gatehouse's level
     addStatues(SPR, ['emberpup', 'leafkit', 'puddlit', 'voltowl']); // the Hall of Fame's golden statues
     addStatues(SPR, ['emberpup', 'leafkit', 'puddlit', 'voltowl'], 'tstat', 2); // (1.75) and the ones outside it, on smaller stands
-    this.tileGround = await TileGround.load();
-    Meta.load();
-    await loadTownWall(SPR, Math.max(1, Math.min(5, Meta.buildingLevel('gate')))); // (1.75) the town wall of the Gatehouse's level
     if (Sky.christmas()) this.winterArt = await loadTownWinter(SPR, Math.max(1, Math.min(5, Meta.buildingLevel('gate'))), true); // (1.75) Christmas: the town is white from the first look
     setHeroLook(Meta.gender); // your look: the boy or the girl ranger trainee
     this.dressHeroes();
@@ -217,6 +228,7 @@ export class Game {
     this.toTitle();
     this.ui.askProfileOnStart();
     window.dispatchEvent(new Event('survivalmon-ready')); // hides the loading screen
+    this.loadRest();
     // One update per displayed frame (split into pieces of at most 1/60 s), so motion advances
     // every frame on 60, 90 and 120 Hz screens instead of a fixed step that sometimes ran 0 or 2 times.
     let last = performance.now();

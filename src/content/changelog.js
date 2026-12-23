@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.78', date: '23 Dec 2026',
+    notes: [
+      'The game opens much faster now, most of all on a slow connection.',
+      'You can switch to another app while the game loads. When you come back it carries on, and no longer gets stuck.',
+    ],
+  },
+  {
     v: '1.77', date: '23 Dec 2026',
     notes: [
       'If you close the game during the escape from Brightnest, you start there again when you come back.',

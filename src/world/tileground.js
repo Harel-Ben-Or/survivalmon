@@ -2,6 +2,7 @@
 // Dual grid: each drawn cell is centred on a tile corner and its 4 corners are the 4 tiles
 // around that corner, so terrain edges line up exactly with tile (collision) edges.
 import { WS, DECAL_ART } from '../gfx/art.js';
+import { getImage, getJSON } from '../core/net.js';
 import { SPR } from '../gfx/assets.js';
 import { T, TILE } from './world.js';
 
@@ -20,29 +21,19 @@ const BASE = { 1: 'ash', 2: 'frost', 3: 'marsh', 4: 'slate', 5: 'marsh', 7: 'blo
 function loadImage(src) {
   const lp = (window.__loadProgress ||= { total: 0, done: 0 }); // counted for the loading screen
   lp.total++;
-  return new Promise((resolve) => {
-    const img = new Image();
-    let retried = false;
-    img.onload = () => { lp.done++; resolve(img); };
-    img.onerror = () => {
-      if (!retried) { retried = true; img.src = `${src}?r=${Date.now()}`; return; } // one fresh retry
-      lp.done++; resolve(null);
-    };
-    img.src = src;
-  });
+  return getImage(src.replace(/\.png$/, '.webp')).then((img) => { lp.done++; return img; }); // (.webp: see tools/webp.py)
 }
 
 export class TileGround {
   static async load(base = 'assets/sprites/tiles') {
     try {
-      const cfg = await (await fetch(`${base}/tiles.json`)).json();
-      const sheets = {};
-      for (const [k, s] of Object.entries(cfg.sets)) {
-        sheets[k] = await loadImage(`${base}/${s.overlay || s.img}`);
-        if (!sheets[k]) return null;
-      }
-      const grass = await loadImage(`${base}/${cfg.sets.dirt.img}`);
-      if (!grass) return null;
+      const cfg = await getJSON(`${base}/tiles.json`);
+      if (!cfg) return null;
+      // (1.78: all at once, and the lands that share a sheet ask for it once)
+      const of = (s) => s.overlay || s.img, files = [...new Set([cfg.sets.dirt.img, ...Object.values(cfg.sets).map(of)])];
+      const got = Object.fromEntries(await Promise.all(files.map(async (f) => [f, await loadImage(`${base}/${f}`)])));
+      if (Object.values(got).includes(null)) return null;
+      const grass = got[cfg.sets.dirt.img], sheets = Object.fromEntries(Object.entries(cfg.sets).map(([k, s]) => [k, got[of(s)]]));
       return new TileGround(cfg, sheets, grass);
     } catch { return null; }
   }

@@ -9,6 +9,7 @@ import { Meta } from './systems/meta.js';
 import { Box } from './systems/collection.js';
 import { App } from './core/app.js';
 import { Cloud } from './systems/cloud.js';
+import { Net } from './core/net.js';
 
 const unlock = () => Audio.unlock();
 window.addEventListener('pointerdown', unlock);
@@ -22,14 +23,15 @@ Analytics.init(game.settings);
 Analytics.note = () => FirstStart.note;
 Ranking.init(game.settings);
 const iPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-window.addEventListener('survivalmon-slow', (e) => { Analytics.track('load_slow', { progress: e.detail, iphone: iPhone }); Analytics.flush(); });
+window.addEventListener('survivalmon-slow', (e) => { Analytics.track('load_slow', { progress: e.detail, iphone: iPhone, again: Net.again, away: Net.away, waiting: Net.waiting }); Analytics.flush(); });
 game.boot().then(() => {
   const returning = Meta.data.runs > 0 || Box.mons.length > 0;
   Analytics.track('$pageview');
   Ranking.sync(game.best); // bring this save's ranking row up to date
   Cloud.start(game); // (1.37) cloud save: finish a Google sign-in, or bring the save up to date
   // (1.60) vw/vh: the page's size, to see on which phones the app loses a strip of the screen (screen size is sent with every event)
-  Analytics.track('app_open', { returning, runs: Meta.data.runs || 0, mons: Box.mons.length, gates: Meta.gates || 0, vw: innerWidth, vh: innerHeight });
+  Analytics.track('app_open', { returning, runs: Meta.data.runs || 0, mons: Box.mons.length, gates: Meta.gates || 0, vw: innerWidth, vh: innerHeight,
+    load_s: Math.round(performance.now() / 1000), again: Net.again, away: Net.away }); // (1.78) how long the start took, how often something had to be asked for again and the page was left
   Analytics.person({ runs: Meta.data.runs || 0, mons: Box.mons.length, gates: Meta.gates || 0, version: globalThis.SURVIVALMON_VERSION || '' },
     { first_source: Analytics.source, first_version: globalThis.SURVIVALMON_VERSION || '', first_seen: new Date().toISOString() });
 }).catch((err) => {

@@ -1,15 +1,18 @@
 // (1.72) The pictures of treasure chests and artifacts (assets/sprites/chests, sheets of 64 px cells, content/chests.js says
-// which cell is which). Loaded as the game opens without holding it up; until then a chest is drawn as the old small one.
+// which cell is which). Fetched once the game is up; until then a chest is drawn as the old small one.
 import { CHEST_SHEET, ART_SHEET, ROOM_PIC, CHEST_BOX, chestCell, EXTRA_CELL, ART } from '../content/chests.js';
 import { snap, CREATURE, makeCreature } from './art.js';
+import { getImage } from '../core/net.js';
 
 const CELL = 64;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; };
 export const CHEST_IMG = { all: null, arts: null, room: null };
 export function loadChestArt() {
-  if (CHEST_IMG.all) return;
-  CHEST_IMG.all = load(CHEST_SHEET); CHEST_IMG.arts = load(ART_SHEET);
-  CHEST_IMG.arts.addEventListener('load', () => { const cv = artCanvas('mimic'); if (cv) CREATURE.mimic = Object.assign(makeCreature('mimic', cv), { motion: 'hop' }); }); // the Mimic Tooth's monster
+  if (CHEST_IMG.all) return Promise.resolve();
+  return Promise.all([getImage(CHEST_SHEET).then((im) => { CHEST_IMG.all = im; }), getImage(ART_SHEET).then((im) => {
+    CHEST_IMG.arts = im;
+    const cv = artCanvas('mimic'); if (cv) CREATURE.mimic = Object.assign(makeCreature('mimic', cv), { motion: 'hop' }); // the Mimic Tooth's monster
+  })]);
 }
 export const loadRoom = () => (CHEST_IMG.room ||= load(ROOM_PIC));
 const ok = (im) => !!im && im.complete && im.naturalWidth > 0;

@@ -81,10 +81,10 @@
     .ld-stage { position: relative; width: 100%; height: 64px; }
     .ld-parade { position: absolute; bottom: -2px; left: 0; display: flex; align-items: flex-end; gap: 0; will-change: transform; }
     .ld-sp { display: block; image-rendering: pixelated; background-repeat: no-repeat; animation: ld-walk .8s steps(8) infinite; }
-    .ld-hero { width: 64px; height: 64px; background-image: url('assets/sprites/heroes/you_boy/walk.png'); background-size: 512px 512px; margin-left: -6px; }
-    .ld-ember { width: 64px; height: 64px; background-image: url('assets/sprites/creatures/anim/emberpup.png'); background-size: 512px 256px; transform: scaleX(-1); margin-left: -8px; }
-    .ld-leaf { width: 48px; height: 48px; background-image: url('assets/sprites/creatures/anim/leafkit.png'); background-size: 384px 192px; transform: scaleX(-1); margin-left: -6px; animation-delay: -.3s; }
-    .ld-pud { width: 48px; height: 48px; background-image: url('assets/sprites/creatures/anim/puddlit.png'); background-size: 384px 192px; transform: scaleX(-1); animation-delay: -.55s; }
+    .ld-hero { width: 64px; height: 64px; background-image: url('assets/sprites/heroes/you_boy/walk.webp'); background-size: 512px 512px; margin-left: -6px; }
+    .ld-ember { width: 64px; height: 64px; background-image: url('assets/sprites/creatures/anim/emberpup.webp'); background-size: 512px 256px; transform: scaleX(-1); margin-left: -8px; }
+    .ld-leaf { width: 48px; height: 48px; background-image: url('assets/sprites/creatures/anim/leafkit.webp'); background-size: 384px 192px; transform: scaleX(-1); margin-left: -6px; animation-delay: -.3s; }
+    .ld-pud { width: 48px; height: 48px; background-image: url('assets/sprites/creatures/anim/puddlit.webp'); background-size: 384px 192px; transform: scaleX(-1); animation-delay: -.55s; }
     .ld-hero, .ld-ember { --w: -512px; } .ld-leaf, .ld-pud { --w: -384px; }
     @keyframes ld-walk { from { background-position: 0 0; } to { background-position: var(--w) 0; } }
     .ld-bar { width: min(560px, 100%); height: 16px; border: 3px solid #2b1d24; border-radius: 10px; background: #102428; overflow: hidden; box-shadow: 0 3px 0 #2b1d24; }
@@ -179,7 +179,7 @@
   <script>
     // The game's version: raise it by one step (1.0 -> 1.01 -> 1.02 ...) with every push to GitHub
     // Pages, with a note in src/content/changelog.js. Shown on the loading screen, the title and the town menu.
-    window.SURVIVALMON_VERSION = '1.77';
+    window.SURVIVALMON_VERSION = '1.78';
     // Play stats (src/systems/analytics.js): the PostHog project's token (public: it can only send
     // events, never read them) and the ingestion host of its region (EU). Empty key: no stats.
     window.SURVIVALMON_STATS = { key: 'phc_ttaN6sfZH2WiQRh6Aov6vqfhCvmcCQfoqGBPjjbxEm2p', host: 'https://eu.i.posthog.com' };
@@ -192,7 +192,7 @@
     (function () {
       var el = document.getElementById('loading'), fill = document.getElementById('ldFill'), pct = document.getElementById('ldPct');
       var tip = document.getElementById('ldTip'), parade = document.getElementById('ldParade'), stage = parade.parentNode;
-      var KEY = 'survivelmon.loadCount', est = 450, shown = 0, ready = false, start = Date.now();
+      var KEY = 'survivelmon.loadCount2', est = 230, shown = 0, ready = false, start = Date.now();
       try { est = +localStorage.getItem(KEY) || est; } catch (e) { /* no storage */ }
       var tips = ['Waking up the survivalmons…', 'Warming the eggs…', 'Sweeping the Training Hall…', 'Packing berries for the road…',
         'Shooing the Blight off the path…', 'Tip: even levels upgrade your team, odd levels your hero', 'Tip: chests can hold a bonus upgrade',
@@ -223,11 +223,32 @@
         errored = true;
         fail('Something went wrong while loading' + (e && e.detail ? ' (' + String(e.detail).slice(0, 80) + ')' : '') + '. Tap to try again.');
       });
-      setTimeout(function () {
-        if (ready || errored) return;
+      // (45 seconds of looking at it: the time the page was away doesn't count)
+      var looked = 0, slowT = setInterval(function () {
+        if (ready || errored) { clearInterval(slowT); return; }
+        if (document.hidden || ++looked < 45) return;
+        clearInterval(slowT);
         fail('Still loading… a slow connection? Tap to try again.');
         window.dispatchEvent(new CustomEvent('survivalmon-slow', { detail: Math.round(shown * 100) }));
-      }, 45000);
+      }, 1000);
+      // (1.78) A phone drops what a page is downloading when you switch away from it. The pictures are asked for again by the
+      // game (src/core/net.js); when its code hadn't arrived yet there is no game to do that, so the page starts over.
+      function startOver() {
+        if (ready || document.hidden || navigator.onLine === false) return;
+        try {
+          var n = +sessionStorage.getItem('survivelmon.again') || 0;
+          if (n >= 3) return; // (then the button is there)
+          sessionStorage.setItem('survivelmon.again', n + 1);
+        } catch (e) { return; }
+        location.reload();
+        setTimeout(startOver, 12000); // (still this page: the new one got stuck too)
+      }
+      window.addEventListener('survivalmon-stuck', startOver);
+      var left = false;
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { left = true; return; }
+        if (left && !ready && !window.__loadProgress) setTimeout(function () { if (!window.__loadProgress) startOver(); }, 4000);
+      });
       window.addEventListener('survivalmon-ready', function () {
         ready = true; clearInterval(tipT); tip.textContent = 'Ready!';
         var p = window.__loadProgress;

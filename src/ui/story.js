@@ -11,6 +11,7 @@ import { Meta } from '../systems/meta.js';
 import { eggURL, eggCanvas } from '../gfx/eggs.js';
 import { SPECIES, STARTERS, TYPES } from '../content/species.js';
 import { Audio } from '../core/audio.js';
+import { getImage } from '../core/net.js';
 
 const BW = 256, BH = 144;           // backdrop size: every scene is drawn in these units
 const TYPE_SPEED = 38;              // letters a second
@@ -21,23 +22,20 @@ const ease = (v) => 1 - (1 - v) ** 3;
 const lerp = (a, b, t) => a + (b - a) * t;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-let art = null;
-function loadImage(src) {
-  return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-}
+let art = null; // a promise of them: asked for once
 const cut = (img, x, y, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h); return c; };
 const blank = (c) => !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v);
-async function loadStoryArt(base = 'assets/sprites/story') {
-  if (art) return art;
+const loadStoryArt = () => (art ||= fetchStoryArt());
+async function fetchStoryArt(base = 'assets/sprites/story') {
   const names = ['valley', 'crash', 'props', 'camp', 'ruins', 'scar', 'hollis', 'wild', 'brightnest', 'hearthvale', 'campdusk', 'impact', 'dawn'];
-  const imgs = await Promise.all(names.map((n) => loadImage(`${base}/${n}.png`)));
+  const imgs = await Promise.all(names.map((n) => getImage(`${base}/${n}.png`)));
   const A = Object.fromEntries(names.map((n, i) => [n, imgs[i]]));
   const P = {};
   if (A.props) PROPS.forEach((n, i) => { const c = cut(A.props, i * 64, 0, 64, 64); if (!blank(c)) P[n] = c; });
   // a picture that hasn't loaded falls back to one that has
   const FALLBACK = { wild: 'valley', brightnest: 'camp', hearthvale: 'valley', campdusk: 'camp', impact: 'valley', dawn: 'valley' };
   for (const [k, f] of Object.entries(FALLBACK)) if (!A[k]) A[k] = A[f];
-  return (art = { ...A, P });
+  return { ...A, P };
 }
 export const storyArt = () => loadStoryArt(); // the story pictures (the road to Hearthvale draws Hollis)
 

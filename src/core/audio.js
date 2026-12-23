@@ -1,13 +1,15 @@
 // Sound, all through WebAudio: effects and music made with PixelLab (assets/audio).
 // Effects: assets/audio/sfx/<name>.wav (mono 32 kHz, trimmed and levelled to the same loudness; VOL sets
 // each one's volume, VARY a small random pitch so frequent ones don't sound mechanical, MAX how many of
-// one can ring at once). They load in the background at start; until one has (or if it fails), the old
+// one can ring at once). They load in the background once the game is up; if one fails, the old
 // synthesized beep plays instead (SYNTH).
 // Music: assets/audio/music/<track>.mp3, one track per place or moment (Game.updateMusic picks it):
 // town, day, night, boss and final (the Night Lord). Each file is an intro that plays once and a part
 // that repeats seamlessly between loopStart and loopEnd (PixelLab's make_music_loop; the file is cut
 // just after loopEnd). Tracks cross-fade; one you come back to carries on where it was (bosses start
 // over). A decoded track is big (~30 MB at 32 kHz), so only the playing one and the last are kept.
+import { getBytes, fetchLater, fetchSoon } from './net.js';
+
 let ctx = null, master = null, sfxGain = null, musicGain = null;
 let muted = false;
 let sfxOn = true; // (1.53) Settings → Sounds: the effects off, the music still on
@@ -67,11 +69,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------------------------------------------------------------- effects
-const buffers = {};
-for (const name of SFX_NAMES) {
-  fetch(`${BASE}sfx/${name}.wav`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => ab && decode(ab))
-    .then((b) => { if (b) buffers[name] = b; }).catch(() => {});
-}
+const buffers = {}, failed = new Set();
+// (1.78) fetched once the game is up (Game.loadRest), so they don't hold up the pictures the start needs
+const FIRST_SFX = ['click', 'open', 'door', 'starfall', 'impact', 'hatch'];
+const sfxJob = (name) => async () => {
+  try { buffers[name] = await decode(await getBytes(`${BASE}sfx/${name}.wav`)); } catch { failed.add(name); }
+};
 const voices = {};
 function playBuffer(name, buf, vol = null, rate = 1) {
   const live = (voices[name] ||= []);
@@ -207,6 +210,11 @@ const Music = {
 
 export const Audio = {
   unlocked: false,
+  // the title's and the opening's first, before anything else that waits; the others in their turn
+  loadSfx() {
+    fetchLater(...SFX_NAMES.filter((n) => !FIRST_SFX.includes(n)).map(sfxJob));
+    fetchSoon(...FIRST_SFX.map(sfxJob));
+  },
   // called on the first tap or key: browsers only allow sound after one
   unlock() {
     if (!ensure()) return;
@@ -219,7 +227,7 @@ export const Audio = {
     const now = performance.now();
     if (now - (lastPlayed.get(name) || 0) < 45) return;
     lastPlayed.set(name, now);
-    if (buffers[name]) playBuffer(name, buffers[name]); else SYNTH[name]?.();
+    if (buffers[name]) playBuffer(name, buffers[name]); else if (failed.has(name)) SYNTH[name]?.(); // (still on its way: nothing)
   },
   // (1.72) an effect at its own loudness and pitch (the chest opening: ui/chest_open.js)
   fx(name, vol = 0.5, rate = 1) { if (!muted && sfxOn && buffers[name] && ensure() && ctx.state === 'running') playBuffer(name, buffers[name], vol, rate); },

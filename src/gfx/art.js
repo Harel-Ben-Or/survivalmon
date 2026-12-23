@@ -9,6 +9,8 @@ import { SPECIES, BASE_IDS, PURE_IDS, MIXED_IDS, EVOLVED_IDS, FINAL_IDS, DEX_IDS
 import { NEW_MOTION } from '../content/species_new.js';
 import { LEGENDS, LEGEND_IDS } from '../content/legendary.js';
 import { MEASURED } from '../content/measured.js';
+import { VFX_PAGES, VFX_DATA, VFX_NEW } from '../content/vfx_data.js';
+import { getImage, getJSON, fetchLater } from '../core/net.js';
 
 export const WS = 2;
 
@@ -92,13 +94,13 @@ const OUTFITS = {};
 // where: { h, looks: { look: [set, ...] } }. GitHub Pages has the single sheets and no pack.json
 // (tools/pack_outfits.py builds the pack; it is never committed).
 const OUTFIT_PACKS = {};
-const outfitPack = (base) => (OUTFIT_PACKS[base] ||= fetch(`${base}/pack.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const outfitPack = (base) => (OUTFIT_PACKS[base] ||= getJSON(`${base}/pack.json`));
 export function loadOutfit(hero, set, gender, base = 'assets/sprites/outfits') {
   const look = hero === 'rowan' ? (gender === 'girl' ? 'you_girl' : 'you_boy') : HERO_FOLDER[hero] || hero, key = `${look}_${set}`;
   return (OUTFITS[key] ||= outfitPack(base).then((pack) => new Promise((resolve) => {
     const at = pack?.looks?.[look] ? pack.looks[look].indexOf(set) : -1, y0 = at >= 0 ? at * pack.h : 0; // (where this set starts in a packed file)
-    const img = new Image();
-    img.onload = () => {
+    getImage(at >= 0 ? `${base}/${look}.png` : `${base}/${key}.png`).then((img) => {
+      if (!img) { resolve(null); return; }
       const dirs = {}, flash = {}, walk = {}, walkFlash = {}, dash = {}, dashFlash = {};
       const C = DASH_CELL, standY = 8 * C, dashY = standY + 64, hasDash = (at >= 0 ? pack.h : img.height) >= dashY + 8 * C;
       DIR8.forEach((d, r) => {
@@ -112,9 +114,7 @@ export function loadOutfit(hero, set, gender, base = 'assets/sprites/outfits') {
       });
       const b = bbox(dirs.south);
       resolve({ dirs, flash, walk, walkFlash, dash, dashFlash, walkPad: DASH_PAD, w: 64, h: 64, ax: (b.x0 + b.x1 + 1) / 2, ay: b.y1 + 1, ch: (b.y1 - b.y0 + 1) / WS, outfit: key });
-    };
-    img.onerror = () => resolve(null);
-    img.src = at >= 0 ? `${base}/${look}.png` : `${base}/${key}.png`;
+    });
   })));
 }
 // Put a hero in a set outfit (art from loadOutfit), or back in their own look (null)
@@ -156,21 +156,15 @@ export const ANIM_FPS = { move: 10, fly: 12, idle: 7, attack: 14, faint: 10 };
 // ---------------------------------------------------------------- canvas helpers
 // Every image the game loads is counted, so the loading screen (index.html) can show real progress.
 const loadProgress = (window.__loadProgress ||= { total: 0, done: 0 });
+// (1.78) One that fails or gets stuck on the way is asked for again (core/net.js); null when it can't be had.
+const HEAVY = { 'stills.webp': 40, 'npcs.webp': 10, 'lantern_town.webp': 10 }; // (big ones the game can't do without: they count for more on the loading bar)
 function loadImage(src) {
-  loadProgress.total++;
-  return new Promise((resolve) => {
-    const img = new Image();
-    let retried = false;
-    img.__k = `${src.split('?')[0].replace(/^assets\/sprites\//, '')}|`; // (its file and, after the |, the part of it: see bbox)
-    img.onload = () => { loadProgress.done++; resolve(img); };
-    // a flaky connection or a stale cached copy: one more try, fresh from the network
-    img.onerror = () => {
-      if (!retried) { retried = true; img.src = `${src}${src.includes('?') ? '&' : '?'}r=${Date.now()}`; return; }
-      loadProgress.done++; resolve(null);
-    };
-    img.src = src;
-  });
+  const w = HEAVY[src.slice(src.lastIndexOf('/') + 1)] || 1;
+  loadProgress.total += w;
+  const k = `${src.split('?')[0].replace(/^assets\/sprites\//, '')}|`; // (its file and, after the |, the part of it: see bbox)
+  return getImage(src, (img) => { img.__k = k; }, w > 1).then((img) => { loadProgress.done += w; return img; });
 }
+// (1.78) The big pictures are downloaded as .webp: the same pixels in a third of the bytes (tools/webp.py makes them)
 function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 // A property made the first time it's read, and kept from then on. iPhone Safari caps a page's canvas
 // memory (the game stopped loading there at ~11% when it made every frame, mirror and flash up front:
@@ -360,36 +354,44 @@ function animatedCreature(id, sheet) {
   lazy(a, 'anim', () => cutAnims(id, sheet));
   return a;
 }
-// A survivalmon of the new families. There are as many of them as of all the others together, so their
-// sheets are not loaded with the game: the standing picture comes from the small atlas, and the sheet
-// is fetched the first time something animates it. Until it arrives it is drawn standing (every reader
-// of `anim` already copes with a creature that has none).
+// A creature whose sheet is not loaded with the game (first the new families only, all of them since 1.78): its
+// standing picture comes from the small atlas, and the sheet is fetched the first time something animates it, if
+// restArt (below) hasn't brought it by then. Until it arrives it is drawn standing (every reader of `anim`
+// already copes with a creature that has none).
 function deferredCreature(id, still, fetchSheet) {
-  const a = makeCreature(id, still);
+  const a = makeCreature(id, FACES_LEFT.has(id) ? flip(still) : still);
   let anim, asked = false;
   Object.defineProperty(a, 'anim', {
     configurable: true, enumerable: true,
     get() {
       if (!asked) {
         asked = true;
-        fetchSheet().then((sheet) => { if (sheet) anim = cutAnims(id, sheet); }).catch(() => { /* it stays a standing picture */ });
+        const again = () => setTimeout(() => { asked = false; }, 15000); // (it did not arrive: standing for now, asked for again later)
+        fetchSheet().then((sheet) => { if (sheet) { anim = cutAnims(id, sheet); SHEETS.delete(id); } else again(); }).catch(again);
       }
       return anim;
     },
   });
   return a;
 }
-// The new families' atlas (creatures/new/atlas.png + atlas.json, built by tools/pack_new.py): every new
-// survivalmon's standing picture ({stills: {id: [x, y, w, h, cell, ox, oy]}}) and the new types' stone and
-// egg icons and shots ({icons, proj: {id: [x, y, w, h]}}). Loaded once, only when a new family is live.
+// The sheets on their way or here and not cut yet: id -> a promise of its picture. Each is asked for once.
+const SHEETS = new Map();
+function sheetOf(id) {
+  let s = SHEETS.get(id);
+  if (!s) { s = loadImage(`${ART_BASE}/creatures/anim/${id}.webp`); SHEETS.set(id, s); s.then((img) => { if (!img) SHEETS.delete(id); }); }
+  return s;
+}
+// The Claude link can hold only so many files, so there the animation sheets come packed into a few
+// big pages (creatures/anim/pack.json: page file names, and for each sheet [page, x, y, w, h]).
+// Elsewhere there is no pack and each sheet is its own file.
+let PACK = null;
+const animPack = (base) => (PACK ||= getJSON(`${base}/creatures/anim/pack.json`).then((pack) => { ANIM_PACK = pack; ART_BASE = base; return pack; }));
+// The atlas of standing pictures (creatures/new/stills.webp + stills.json, built by tools/pack_new.py): everything that has
+// a sheet ({stills: {id: [x, y, w, h, cell, ox, oy]}}), the icons and the new types' shots ({icons, proj: {id: [x, y, w, h]}}).
 let ATLAS = null;
 function newAtlas(base = 'assets/sprites') {
-  return (ATLAS ||= (async () => {
-    if (!LIVE_NEW.length) return null;
-    const map = await fetch(`${base}/creatures/new/atlas.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const img = map ? await loadImage(`${base}/creatures/new/atlas.png`) : null;
-    return img ? { map, img } : null;
-  })());
+  return (ATLAS ||= Promise.all([getJSON(`${base}/creatures/new/stills.json`), loadImage(`${base}/creatures/new/stills.webp`), animPack(base)])
+    .then(([map, img]) => (map && img ? { map, img } : null)));
 }
 const atlasCut = (A, e) => cut(A.img, e[0], e[1], e[2], e[3]);
 // A curled-up survivalmon turning as it rolls: BALL_STEPS turns of one frame, clockwise, about the
@@ -434,22 +436,23 @@ function lazyPage(url) {
 }
 let ANIM_PACK = null, ART_BASE = 'assets/sprites'; // the Claude link's pack (null elsewhere) and where the art lives
 export async function loadArt(base = 'assets/sprites') {
-  // The Claude link can hold only so many files, so there the animation sheets come packed into a few
-  // big pages (creatures/anim/pack.json: page file names, and for each sheet [page, x, y, w, h]).
-  // Elsewhere there is no pack and each sheet is its own file.
-  const pack = await fetch(`${base}/creatures/anim/pack.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  await Promise.all([loadCreatures(base), loadHeroes(base)]);
+}
+async function loadCreatures(base) {
+  const pack = await animPack(base);
   // (pages listed in pack.lazy hold only the new families' sheets: each is fetched when one of its sheets is wanted)
-  ANIM_PACK = pack; ART_BASE = base;
   const pages = pack ? await Promise.all(pack.pages.map((p, i) => (pack.lazy?.includes(i) ? null : loadImage(`${base}/creatures/anim/${p}`)))) : [];
   const packed = (id) => { const e = pack?.sheets[id]; return e && pages[e[0]] ? cut(pages[e[0]], e[1], e[2], e[3], e[4]) : null; };
   const A = await newAtlas(base);
   const later = (id) => async () => {
     const e = pack?.sheets[id];
-    if (!e) return loadImage(`${base}/creatures/anim/${id}.png`);
+    if (!e) return sheetOf(id);
     const page = await lazyPage(`${base}/creatures/anim/${pack.pages[e[0]]}`);
     return page ? cut(page, e[1], e[2], e[3], e[4]) : null;
   };
   await Promise.all(CREATURE_IDS.map(async (id) => {
+    const whole = packed(id);
+    if (whole) { CREATURE[id] = animatedCreature(id, whole); return; } // (the Claude link: its page is loaded already)
     const st = A?.map.stills?.[id];
     if (st) {
       const still = canvasOf(st[4], st[4]);
@@ -458,7 +461,7 @@ export async function loadArt(base = 'assets/sprites') {
       CREATURE[id] = deferredCreature(id, still, later(id));
       return;
     }
-    const sheet = (SPECIES[id] && !STILL_MONS.has(id)) || HAS_SHEET.has(id) ? packed(id) || await loadImage(`${base}/creatures/anim/${id}.png`) : null;
+    const sheet = (SPECIES[id] && !STILL_MONS.has(id)) || HAS_SHEET.has(id) ? await sheetOf(id) : null;
     if (sheet) { CREATURE[id] = animatedCreature(id, sheet); return; }
     const img = await loadImage(`${base}/creatures/${id}.png`);
     if (img) CREATURE[id] = makeCreature(id, fromImage(img));
@@ -472,7 +475,20 @@ export async function loadArt(base = 'assets/sprites') {
     const sp = SPECIES[id], from = CREATURE[sp.from] || CREATURE[sp.pair?.[0]];
     if (from) CREATURE[id] = from;
   }
-  await Promise.all(HEROES.map(async (id) => {
+}
+// (1.78) What the start didn't wait for, in the order it is likely to be wanted (core/net.js fetches it once the game is up):
+// first: the creatures wanted soonest (your team, or a new player's first monsters)
+export function restArt(first = []) {
+  if (ANIM_PACK) return; // (the Claude link: whole pages, already here)
+  const order = [...new Set([...first, ...ENEMY_ANIM, ...BASE_IDS])].filter((id) => CREATURE_IDS.includes(id));
+  const get = (id) => (Object.getOwnPropertyDescriptor(CREATURE[id] || {}, 'anim')?.get && !SHEETS.has(id) ? sheetOf(id) : null);
+  fetchLater(...order.map((id) => () => get(id)));
+  // the breeds, one after the other: most of them never show up in a visit
+  const rest = CREATURE_IDS.filter((id) => SPECIES[id] && !order.includes(id) && !NEW_MOTION[id] && !STILL_MONS.has(id));
+  fetchLater(async () => { for (const id of rest) await get(id); });
+}
+function loadHeroes(base) {
+  return Promise.all(HEROES.map(async (id) => {
     const dirs = {}, flash = {};
     await Promise.all(DIR8.map(async (d) => {
       const img = await loadImage(`${base}/heroes/${HERO_FOLDER[id] || id}/${d}.png`);
@@ -482,7 +498,7 @@ export async function loadArt(base = 'assets/sprites') {
     // Walk cycles: heroes/<id>/walk/<dir>_<n>.png, frames counted from walk/frames.json
     const walk = {}, walkFlash = {};
     // heroes/<id>/walk.png: one row per direction (DIR8 order), one 64px cell per frame
-    const sheet = await loadImage(`${base}/heroes/${HERO_FOLDER[id] || id}/walk.png`);
+    const sheet = await loadImage(`${base}/heroes/${HERO_FOLDER[id] || id}/walk.webp`);
     if (sheet) {
       const c = dirs.south.width, n = Math.floor(sheet.width / c);
       DIR8.forEach((d, r) => {
@@ -497,14 +513,16 @@ export async function loadArt(base = 'assets/sprites') {
     }));
     // heroes/<id>/dash.png: the dash, one row per direction (DIR8 order), DASH_CELL px cells
     const dash = {}, dashFlash = {};
-    const dsheet = await loadImage(`${base}/heroes/${HERO_FOLDER[id] || id}/dash.png`);
-    if (dsheet) {
+    // (fetched once the game is up: until it is here a dash shows the walk)
+    fetchLater(async () => {
+      const dsheet = await loadImage(`${base}/heroes/${HERO_FOLDER[id] || id}/dash.webp`);
+      if (!dsheet) return;
       const n = Math.floor(dsheet.width / DASH_CELL);
       DIR8.forEach((d, r) => {
         const fr = Array.from({ length: n }, (_, i) => cut(dsheet, i * DASH_CELL, r * DASH_CELL, DASH_CELL, DASH_CELL)).filter((f) => !blank(f));
         if (fr.length) { dash[d] = fr; lazy(dashFlash, d, () => fr.map((f) => silhouette(f, '#ffffff'))); }
       });
-    }
+    });
     const b = bbox(dirs.south);
     HERO_ART[id] = { dirs, flash, walk, walkFlash, dash, dashFlash, w: dirs.south.width, h: dirs.south.height, ax: (b.x0 + b.x1 + 1) / 2, ay: b.y1 + 1, ch: (b.y1 - b.y0 + 1) / WS };
   }));
@@ -609,7 +627,7 @@ export function drawHero(ctx, h, x, y, dir, o = {}) {
 export const NPC_ART = {};
 const NPC_CELL = 88;
 export async function loadNpcArt(ids, base = 'assets/sprites') {
-  const sheet = await loadImage(`${base}/npcs.png`);
+  const sheet = await loadImage(`${base}/npcs.webp`);
   if (!sheet) return;
   const C = NPC_CELL;
   const row = (r) => {
@@ -897,9 +915,12 @@ function lightString(wide) {
 export async function loadWorldArt(SPR, base = 'assets/sprites') {
   const files = new Map();
   const get = async (path) => {
-    if (!files.has(path)) files.set(path, loadImage(`${base}/${path}.png`));
+    if (!files.has(path)) files.set(path, loadImage(`${base}/${path}.${path.startsWith('world/') ? 'webp' : 'png'}`));
     return files.get(path);
   };
+  // (1.78) every sheet is asked for now; below they are used one after the other
+  for (const path of ['interior/cellar', 'interior/town_props', 'world/mines', 'decals/decals', ...Object.keys(LAND_ART).map((l) => `world/land_${l}`), ...ROOMS.map((r) => `interior/${r}`)]) get(path);
+  const lanternTown = loadImage(`${base}/town/lantern_town.webp`);
   await Promise.all(Object.entries(WORLD_ART).map(async ([name, [path, flipped]]) => {
     const img = await get(path);
     if (!img) return;
@@ -940,7 +961,7 @@ export async function loadWorldArt(SPR, base = 'assets/sprites') {
     for (let k = 0; k < 6; k++) SPR[`${L.house}_${k}`] ||= SPR[`${L.house}_${k % 3}`] || SPR[`${L.house}_0`] || SPR[LAND_STANDIN[L.house]];
   }
   // (1.75) the town: every Lantern Town picture is in one sheet (content/town_sheet.js); its ax is its door's middle
-  const lantern = await loadImage(`${base}/town/lantern_town.webp`);
+  const lantern = await lanternTown;
   if (lantern) for (const [name, [x, y, w, h, ax]] of Object.entries(TOWN_SHEET)) {
     const c = cut(lantern, x, y, w, h);
     SPR[`tw_${name}`] = { w: w / WS, h: h / WS, ax: ax / WS, ay: h / WS, frames: [c], png: true };
@@ -1000,7 +1021,7 @@ export async function loadIconArt(ids, base = 'assets/sprites/icons') {
 // Gear pieces: one sheet (icons/gear.png), a row per set (order) and a 32px column per slot. Each
 // picture is cut the first time it is shown.
 export async function loadGearIcons(order, slots, base = 'assets/sprites/icons') {
-  const sheet = await loadImage(`${base}/gear.png`);
+  const sheet = await loadImage(`${base}/gear.webp`);
   if (!sheet) return;
   order.forEach((set, r) => slots.forEach((slot, c) => lazy(ICON_ART, `gear_${set}_${slot}`, () => {
     const full = cut(sheet, c * 32, r * 32, 32, 32), img = cropped(full);
@@ -1018,9 +1039,9 @@ const VFX_IMG = [];          // the atlas pages
 const VFX_OWN = {};          // id -> a new-family effect's own picture (null while it is on its way)
 let VFX_BASE = 'assets/sprites/vfx';
 export async function loadVfxArt(base = 'assets/sprites/vfx') {
-  const { VFX_PAGES, VFX_DATA, VFX_NEW = {} } = await import('../content/vfx_data.js').catch(() => ({ VFX_PAGES: 0, VFX_DATA: {} }));
-  const imgs = await Promise.all(Array.from({ length: VFX_PAGES }, (_, i) => loadImage(`${base}/vfx_${i}.png`)));
-  imgs.forEach((im, i) => { VFX_IMG[i] = im; });
+  // (1.78) the pages come once the game is up; an effect whose page isn't here yet draws nothing
+  const page = async (i) => { VFX_IMG[i] = await loadImage(`${base}/vfx_${i}.webp`); if (!VFX_IMG[i]) setTimeout(() => fetchLater(() => page(i)), 15000); };
+  fetchLater(...Array.from({ length: VFX_PAGES }, (_, i) => () => page(i)));
   VFX_BASE = base;
   for (const [id, d] of Object.entries(VFX_DATA)) VFX[id] = { ...d, dur: d.f.length / d.fps };
   // (their frames are [x, y, w, h, offset x, offset y] in their own picture: the id stands in for the page)

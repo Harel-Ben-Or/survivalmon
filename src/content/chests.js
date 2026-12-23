@@ -98,7 +98,7 @@ export const artGrows = (id) => /\{/.test(ART[id].fx);
 export function artValue(id, lv = 1) { PART.lastIndex = 0; const m = PART.exec(ART[id].fx); PART.lastIndex = 0; return m ? at(m[1], m[2], lv).v / (m[1].endsWith('%') ? 100 : 1) : lv; }
 
 // ------------------------------------------------------------ the sheets
-export const CHEST_SHEET = 'assets/sprites/chests/all.png', ART_SHEET = 'assets/sprites/chests/arts.png', ROOM_PIC = 'assets/sprites/chests/room.png';
+export const CHEST_SHEET = 'assets/sprites/chests/all.webp', ART_SHEET = 'assets/sprites/chests/arts.webp', ROOM_PIC = 'assets/sprites/chests/room.png';
 export const chestCell = (t, land, open) => [land ? LAND_IDS.indexOf(land) + 1 : 0, t * 2 + (open ? 1 : 0)];
 export const EXTRA_CELL = { q: 27, up: 28, skill: 29, socket: 30, mimic: 31, pile: 32 }; // the cards' pictures after the artifacts
 // Where each picture sits in its cell: [top, bottom, left, right], row by row

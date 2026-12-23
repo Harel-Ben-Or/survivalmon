@@ -16,10 +16,11 @@ PAGE_LAZY = 4096  # the new families' pages: fewer, bigger files (each is fetche
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
-# The new families' sheets (every id with a standing picture in creatures/new/atlas.json, see tools/pack_new.py)
+# The new families' sheets (every id with a standing picture in creatures/new/stills.json, but the ones under `first` there, see tools/pack_new.py)
 # are not loaded with the game, so they get pages of their own, listed in pack.json as `lazy`.
-atlas = os.path.join(ROOT, 'assets', 'sprites', 'creatures', 'new', 'atlas.json')
-later = set(json.load(open(atlas))['stills']) if os.path.exists(atlas) else set()
+atlas = os.path.join(ROOT, 'assets', 'sprites', 'creatures', 'new', 'stills.json')
+A = json.load(open(atlas)) if os.path.exists(atlas) else {'stills': {}, 'first': []}
+later = set(A['stills']) - set(A['first'])
 sheets = sorted(((os.path.basename(p)[:-4], Image.open(p).convert('RGBA')) for p in glob.glob(os.path.join(SRC, '*.png'))
                  if not os.path.basename(p).startswith('pack')), key=lambda s: (-s[1].height, s[0]))
 names, where, lazy, vfx = [], {}, [], {}
