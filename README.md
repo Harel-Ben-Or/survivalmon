@@ -8,7 +8,7 @@ download, no ads, no purchases.
 
 ![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
 
-**What's in the game now** (version 1.79, December 2026):
+**What's in the game now** (version 1.80, December 2026):
 
 - **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
   and 3), and 18 Legendary forms.

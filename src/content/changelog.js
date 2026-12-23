@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.80', date: '23 Dec 2026',
+    notes: [
+      'Fixed the big map in runs: its wood, stone, clay and iron icons could come up far too big.',
+    ],
+  },
+  {
     v: '1.79', date: '23 Dec 2026',
     notes: [
       { h: '🎁 A big Christmas present', t: 'Come to town by January 6 and a big present is waiting for you: Santa costumes for you and all your friends, a Star chest, 1,000 Skyfall Shards, and Christmas Luck. For 48 hours, wild survivalmons appear twice as often. New here? Your present comes after your first run.', img: 'assets/news/santa_179.webp' },

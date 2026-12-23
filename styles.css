@@ -1334,7 +1334,7 @@ body.freeing #hud, body.freeing #touch, body.freeing .place-arrow { opacity: 0; 
 #hud .bossbar .name { font-size: calc(11px * var(--ts)); text-align: center; }
 #hud .bossbar .bar { height: 7px; border-width: 2px; }
 #hud .minimap { position: absolute; top: calc(var(--strip) + 8px + env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); padding: 0; background: none; border: none; box-shadow: none; pointer-events: auto; cursor: pointer; }
-#hud .minimap canvas { display: block; width: var(--mini); height: var(--mini); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); transition: width .15s, height .15s; }
+#hud .minimap canvas { display: block; width: var(--mini); height: var(--mini); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); } /* (1.80) it grows at once: drawMinimap sizes the mines' badges by the map's own size */
 #hud .minimap.big canvas { width: min(200px, calc(55vh / var(--uiz, 1))); height: min(200px, calc(55vh / var(--uiz, 1))); }
 #hud .zone-chip { position: absolute; right: 0; top: calc(100% + 2px); white-space: nowrap; font-size: calc(11px * var(--ts)); font-weight: 800; color: var(--zc, #fff); text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink); }
 #hud .zone-chip.pulse { animation: zpulse 1.4s ease-out; }
