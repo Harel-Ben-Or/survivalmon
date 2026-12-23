@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.81', date: '23 Dec 2026',
+    notes: [
+      'Small improvements to how the map is made during a run.',
+    ],
+  },
+  {
     v: '1.80', date: '23 Dec 2026',
     notes: [
       'Fixed the big map in runs: its wood, stone, clay and iron icons could come up far too big.',

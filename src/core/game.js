@@ -869,7 +869,7 @@ export class Game {
       // (1.65) the rare land: one roll a run, once 5:00 have passed, and not a word about it
       if (RARE_LAND.live && !W.valeRoll && this.time >= RARE_LAND.from && (this.tier || 0) >= RARE_LAND.tier) {
         W.valeRoll = true;
-        if (Math.random() < RARE_LAND.chance) W.placeVale(P.x, P.y);
+        W.valeOn = Math.random() < RARE_LAND.chance; // (1.81) then every land discovered from now on may be it (World.discover)
       }
     }
     const z = W.zoneAtPx(P.x, P.y);

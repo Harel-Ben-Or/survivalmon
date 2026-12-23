@@ -50,13 +50,16 @@ export const ZONES = {
   // turquoise lagoons and palm groves; Puddlit moved here from the Lakelands
   shore: { name: 'Seashell Shore', mons: ['puddlit'], native: ['sandshark', 'inksquid', 'clampjaw'], color: '#e8c47c', note: 'Puddlit lives here' },
   // (1.65, the user's rare land) clouds, northern lights and ruins nobody lives in. It isn't one of the lands a world is
-  // made of: now and then one land far from the hero turns into it, late in a run (RARE_LAND, World.placeVale). No mon
+  // made of: now and then one the hero is about to discover turns out to be it, late in a run (RARE_LAND, World.discover). No mon
   // lives there for good: any wild one can turn up (mons is empty).
   vale: { name: 'Aurora Vale', mons: [], native: ['shardlynx', 'veilphantom'], color: '#ff7af0', note: '', rare: true },
 };
-// The rare land (the user, Dec 19): from North Gate Lv 3 on, once 5:00 have passed, each run has a 20% chance of it, with no
-// hint at all; inside it wild survivalmons come 5 times as often. Off: live: false.
-export const RARE_LAND = { live: true, tier: 8, from: 300, chance: 0.2, wild: 5 };
+// The rare land (the user, Dec 19): from North Gate Lv 3 on, once 5:00 have passed, each run has a 20% chance to be one that can
+// have it, with no hint at all; inside it wild survivalmons come 5 times as often. (1.81, the user, Dec 23) In such a run every land
+// the hero discovers from then on has a `patch` chance to be it, until one is: exploring is what finds it. It used to be put
+// in one spot at 5:00. (0.07, the user's pick: about half of these lands stay just outside the radar;
+// normal walking has it on the radar in 1 of 9 runs in all, at 6:14 on average.) Off: live: false.
+export const RARE_LAND = { live: true, tier: 8, from: 300, chance: 0.2, patch: 0.07, wild: 5 };
 // where the new basic survivalmons live, once they are live
 const NEW_HOME = { lumilamb: 'grass', drakling: 'fire', psylotl: 'fairy', cometail: 'hollow', conchling: 'shore', lilybug: 'water' }; // (1.65) the second wave
 for (const id of LIVE_NEW) {
@@ -112,22 +115,24 @@ export class World {
     // continued later (Game.resumeRun) finds the same map as it was: usedState() / restoreUsed()
     this.gone = new Set(); this.houseFlags = new Map();
     // (1.65) the rare land: the zone cell that became it ([i, j]; null: none), whether this run has rolled for it, and
-    // the chunks the hero has been near enough to see (on the map too), which never change
-    this.vale = null; this.valeRoll = false; this.seen = new Set(); this.seenAt = null;
+    // the chunks the hero has been near enough to see (on the map too), which never change. (1.81) valeOn: this run can have it;
+    // known: the cells ("i,j") whose land shows in a chunk that was seen, so they are what they are
+    this.vale = null; this.valeRoll = false; this.valeOn = false; this.seen = new Set(); this.seenAt = null; this.known = new Set();
     this.activate(this.spawn.x, this.spawn.y);
   }
   objKey(o) { return `${Math.round(o.x)},${Math.round(o.y)}`; }
   usedState() {
     const houses = [];
     for (const c of this.chunks.values()) for (const h of c.houses) if (h.visited || h.looted) houses.push([h.id, h.visited ? 1 : 0, h.looted ? 1 : 0]);
-    return { gone: [...this.gone], houses, vale: this.vale, valeRoll: this.valeRoll, valeIn: !!this.valeIn, seen: [...this.seen] };
+    return { gone: [...this.gone], houses, vale: this.vale, valeRoll: this.valeRoll, valeOn: this.valeOn, valeIn: !!this.valeIn, seen: [...this.seen] };
   }
   restoreUsed(u) {
     if (!u) return;
     for (const k of u.gone || []) this.gone.add(k);
     for (const [id, v, l] of u.houses || []) this.houseFlags.set(id, { v, l });
     for (const k of u.seen || []) this.seen.add(k);
-    this.valeRoll = !!u.valeRoll; this.valeIn = !!u.valeIn;
+    this.valeRoll = !!u.valeRoll; this.valeIn = !!u.valeIn; this.valeOn = !!u.valeOn;
+    for (const c of this.touched(this.seen).keys()) this.known.add(c);
     if (u.vale) { this.vale = u.vale; this.chunks.clear(); } // (the land the run had found its rare land in)
     for (const c of this.chunks.values()) this.applyUsed(c);
     this.activeKey = null; this.activate(this.spawn.x, this.spawn.y);
@@ -189,7 +194,11 @@ export class World {
     const at = `${f(tx - R)},${f(tx + R)},${f(ty - R)},${f(ty + R)}`;
     if (at === this.seenAt) return;
     this.seenAt = at;
-    for (let y = f(ty - R); y <= f(ty + R); y++) for (let x = f(tx - R); x <= f(tx + R); x++) this.seen.add(key(x, y));
+    const news = [];
+    for (let y = f(ty - R); y <= f(ty + R); y++) for (let x = f(tx - R); x <= f(tx + R); x++) if (!this.seen.has(key(x, y))) news.push(key(x, y));
+    if (!news.length) return;
+    this.discover(news, px, py);
+    for (const k of news) this.seen.add(k);
   }
   // The 9 zone cells round a tile: [distance to the cell's middle, i, j], nearest first
   cellsNear(tx, ty) {
@@ -200,35 +209,33 @@ export class World {
     }
     return out.sort((a, b) => a[0] - b[0]);
   }
-  // Turn one land into the rare one: one of the nearest the hero hasn't seen any of (nothing on screen or on the map ever
-  // changes). A chunk is made again only if nobody has seen it. Returns false when there is no such land near enough.
-  placeVale(px, py) {
-    this.see(px, py);
-    const near = 22; // tiles from a land's edge where its look still reaches (zoneEdge, and the steps of this search)
-    const touched = new Set(), each = (k, fn) => {
+  // The cells whose land shows in these chunks: "i,j" -> how far it is from a chunk's nearest looked-at spot. A land's look still
+  // reaches a bit past its edge (zoneEdge), so that counts too
+  touched(chunks) {
+    const out = new Map(), reach = 24;
+    for (const k of chunks) {
       const cx = Math.floor(k / 65536) - 32768, cy = (k % 65536) - 32768;
-      for (let y = 0; y <= CHUNK; y += 4) for (let x = 0; x <= CHUNK; x += 4) fn(this.cellsNear(cx * CHUNK + x, cy * CHUNK + y));
-    };
-    for (const k of this.seen) each(k, (cells) => { for (const [d, i, j] of cells) if (d - cells[0][0] < near) touched.add(`${i},${j}`); });
-    const tx = px / TILE, ty = py / TILE, ci = Math.floor(tx / ZONE_CELL), cj = Math.floor(ty / ZONE_CELL), free = [];
-    for (let j = cj - 4; j <= cj + 4; j++) for (let i = ci - 4; i <= ci + 4; i++) {
-      if (touched.has(`${i},${j}`) || (i === 0 && j === 0)) continue;
-      const h = ihash(this.seed, i, j);
-      free.push([Math.hypot(tx - (i + 0.15 + 0.7 * ((h & 1023) / 1023)) * ZONE_CELL, ty - (j + 0.15 + 0.7 * (((h >>> 10) & 1023) / 1023)) * ZONE_CELL), i, j]);
+      for (let y = 0; y <= CHUNK; y += 8) for (let x = 0; x <= CHUNK; x += 8) {
+        const cells = this.cellsNear(cx * CHUNK + x, cy * CHUNK + y);
+        for (const [d, i, j] of cells) { const c = `${i},${j}`, e = d - cells[0][0]; if (e < reach && e < (out.get(c) ?? 1e9)) out.set(c, e); }
+      }
     }
-    if (!free.length) return false;
-    free.sort((a, b) => a[0] - b[0]);
-    const [, i, j] = free[Math.floor(Math.random() * Math.min(3, free.length))];
-    for (const k of [...this.chunks.keys()]) {
-      if (this.seen.has(k)) continue;
-      let hit = false;
-      each(k, (cells) => { for (const [d, a, b] of cells) if (a === i && b === j && d - cells[0][0] < near) hit = true; });
-      if (hit) this.chunks.delete(k);
-    }
-    this.vale = [i, j];
+    return out;
+  }
+  // (1.81) The hero is about to see these chunks for the first time. In a run that can have the rare land, each land that shows in
+  // them and was never seen before may be it (RARE_LAND.patch), the nearest first, until one is. Nothing on screen or on the map
+  // ever changes: only chunks nobody has seen are made again.
+  discover(news, px, py) {
+    const fresh = [...this.touched(news).keys()].filter((c) => !this.known.has(c));
+    for (const c of fresh) this.known.add(c);
+    if (!this.valeOn || this.vale || !fresh.length) return;
+    const tx = px / TILE, ty = py / TILE, far = (c) => { const [i, j] = c.split(',').map(Number), h = ihash(this.seed, i, j); return Math.hypot(tx - (i + 0.15 + 0.7 * ((h & 1023) / 1023)) * ZONE_CELL, ty - (j + 0.15 + 0.7 * (((h >>> 10) & 1023) / 1023)) * ZONE_CELL); };
+    const it = fresh.filter((c) => c !== '0,0').sort((a, b) => far(a) - far(b)).find(() => Math.random() < RARE_LAND.patch);
+    if (!it) return;
+    for (const k of [...this.chunks.keys()]) if (!this.seen.has(k) && this.touched([k]).has(it)) this.chunks.delete(k);
+    this.vale = it.split(',').map(Number);
     this.activeKey = null; this.flowFrom = -1;
     this.activate(px, py);
-    return true;
   }
 
   // ------------------------------------------------------------ zones
