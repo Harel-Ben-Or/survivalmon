@@ -59,6 +59,10 @@ export class TouchControls {
     z.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       Audio.unlock();
+      // (1.85) one-handed play: a quick double tap on the walking side dashes, so the thumb never has to look for the button
+      const now = performance.now(), t = this.tapped;
+      if (t && now - t.at < 280 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 60) { this.tapped = null; Input.press('Space'); }
+      this.down = { at: now, x: e.clientX, y: e.clientY, id: e.pointerId };
       this.pid = e.pointerId;
       try { z.setPointerCapture(e.pointerId); } catch { /* not supported */ }
       this.ox = e.clientX; this.oy = e.clientY;
@@ -67,7 +71,11 @@ export class TouchControls {
       this.moveKnob(e.clientX, e.clientY);
     });
     z.addEventListener('pointermove', (e) => { if (e.pointerId === this.pid) this.moveKnob(e.clientX, e.clientY); });
-    const end = (e) => { if (e.pointerId === this.pid) this.release(); };
+    const end = (e) => {
+      const d = this.down;
+      if (d && d.id === e.pointerId) { const now = performance.now(); this.tapped = now - d.at < 200 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14 ? { at: now, x: d.x, y: d.y } : null; this.down = null; }
+      if (e.pointerId === this.pid) this.release();
+    };
     z.addEventListener('pointerup', end);
     z.addEventListener('pointercancel', end);
     z.addEventListener('lostpointercapture', end);

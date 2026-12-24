@@ -8,6 +8,7 @@ import { iconURL } from '../gfx/assets.js';
 import { artURL } from '../gfx/art.js';
 import { Audio } from '../core/audio.js';
 import { xBtn } from './xbtn.js';
+import { place } from './upright.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICON = (id) => { try { return iconURL('icon', id, 2); } catch { return ''; } };
@@ -16,7 +17,7 @@ const MON = (id) => { try { return artURL('creature', id); } catch { return ''; 
 // A line of guide text: **bold**, {i:coin} a game icon, {m:emberpup} a survivalmon, [[gates|Gates]] a
 // link to another chapter (or [[gates]] with the chapter's own name)
 function fmt(s) {
-  return esc(T(s)) // (1.83) in the player's language
+  return esc(place(s)) // (1.83) in the player's language, (1.85) and where things are on a phone held upright
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\{i:([\w-]+)\}/g, (m, id) => { const u = ICON(id); return u ? `<img class="px hb-ic" src="${u}" alt="">` : ''; })
     .replace(/\{m:([\w-]+)\}/g, (m, id) => { const u = MON(id); return u ? `<img class="px hb-mon" src="${u}" alt="">` : ''; })

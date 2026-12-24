@@ -270,12 +270,15 @@ function tdWaves(g, dt) {
 
 // The board: its tiles for the ground renderer, the road and the summon spots
 class Board {
-  constructor(map) {
-    this.map = map; this.w = TD_COLS; this.h = TD_ROWS; this.infinite = false;
+  // up (1.85): the same board turned for a phone held upright, the road running down instead of across. The length of the road and
+  // every tower spot are the same, x and y swapped, so a game can be turned in the middle (Game.tdTurn).
+  constructor(map, up = false) {
+    this.map = map; this.up = up; this.w = up ? TD_ROWS : TD_COLS; this.h = up ? TD_COLS : TD_ROWS; this.infinite = false;
+    this.pw = this.w * TILE; this.ph = this.h * TILE;
     this.tiles = new Uint8Array(this.w * this.h).fill(map.ground);
     this.baked = []; this.shadows = []; this.bakedTall = [];
     this.road = new Set();
-    const P = map.path;
+    const P = up ? map.path.map(([x, y]) => [y, x]) : map.path;
     for (let i = 0; i < P.length - 1; i++) {
       const [x0, y0] = P[i], [x1, y1] = P[i + 1];
       const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
@@ -287,9 +290,10 @@ class Board {
     this.len = [0];
     for (let i = 1; i < this.pts.length; i++) this.len.push(this.len[i - 1] + Math.hypot(this.pts[i].x - this.pts[i - 1].x, this.pts[i].y - this.pts[i - 1].y));
     this.total = this.len[this.len.length - 1];
-    // summon spots: grass within 2 tiles of the road, off the board's top and bottom rows
+    // summon spots: grass within 2 tiles of the road, off the board's top and bottom rows (its sides, when it's turned)
     this.spots = [];
-    for (let y = 1; y < this.h - 1; y++) for (let x = 0; x < this.w; x++) {
+    const ex = up ? 1 : 0, ey = up ? 0 : 1;
+    for (let y = ey; y < this.h - ey; y++) for (let x = ex; x < this.w - ex; x++) {
       if (this.road.has(`${x},${y}`)) continue;
       let near = false;
       for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (this.road.has(`${x + dx},${y + dy}`)) { near = true; break; }
@@ -347,7 +351,7 @@ export const TDMode = {
     this.runStats = { damage: 0, chars: {} };
     this.enemies = []; this.projectiles = []; this.zones = []; this.effects = []; this.pickups = [];
     const map = TD_MAPS[mapId];
-    const board = new Board(map);
+    const board = new Board(map, document.body.classList.contains('upright'));
     this.td = {
       level, map: mapId, board, picks: picks.slice(0, 5), towers: [], berries: START_BERRIES, lives: TD_LIVES, summons: 0,
       wave: 0, state: 'ready', breakT: 0, queue: [], spawnT: 0, speed: 1, cleared: 0, merged: [], drag: null, nextId: 0, kills: 0,
@@ -362,18 +366,32 @@ export const TDMode = {
     if (saved) {
       const T = this.td;
       Object.assign(T, { wave: saved.wave, cleared: saved.wave, berries: saved.berries, lives: saved.lives, summons: saved.summons, merged: saved.merged || [], kills: saved.kills || 0 });
-      for (const t of saved.towers || []) if (SPECIES[t.sp] && board.spotSet.has(`${t.tx},${t.ty}`)) T.towers.push(new Tower(this, t.sp, t.tx, t.ty));
+      for (const t of saved.towers || []) { const [tx, ty] = board.up ? [t.ty, t.tx] : [t.tx, t.ty]; if (SPECIES[t.sp] && board.spotSet.has(`${tx},${ty}`)) T.towers.push(new Tower(this, t.sp, tx, ty)); } // (saved as on the board lying down)
     }
     if (TD_LINE.live) { const own = saved?.line?.filter((id) => this.td.picks.includes(id)) || []; this.td.line = own.slice(0, TD_LINE.see); this.tdFillLine(); }
     if (!saved) this.tdSave();
     this.cam.x = 0; this.cam.y = 0;
-    this.tdCam = { z: 1, x: BW / 2, y: BH / 2 }; // every game starts with the whole board in view
+    this.tdCam = { z: 1, x: board.pw / 2, y: board.ph / 2 }; // every game starts with the whole board in view
     this.ui.showTD();
     Analytics.track('td_start', { map: mapId, level, picks: this.td.picks.join(','), ups: this.td.picks.map(tdUpLevel).join(',') });
     const knewBoard = Meta.tipSeen('td_start');
     this.ui.tip('td_start');
     if (this.td.line) { if (knewBoard) this.ui.tip('td_line165'); else Meta.markTip('td_line165'); if (this.td.picks.some((id) => SPECIES[id].legend)) this.ui.tip('td_legend'); } // (1.65)
     this.ui.tip('td_zoom');
+  },
+
+  // (1.85) The phone was turned: so is the board, with everything on it where it was along the road
+  tdTurn(up) {
+    const S = this.td;
+    if (!S || S.board.up === up) return;
+    const B = S.board = new Board(S.board.map, up), swap = (o) => { const x = o.x; o.x = o.y; o.y = x; };
+    this.tdGround?.attach(B);
+    S.drag = null;
+    for (const t of S.towers) { const tx = t.tx; t.tx = t.ty; t.ty = tx; t.hx = t.tx * TILE + 8; t.hy = t.ty * TILE + 13; t.x = t.hx; t.y = t.hy; }
+    for (const e of this.enemies) swap(e);
+    for (const z of this.zones) swap(z);
+    this.projectiles = []; this.effects = [];
+    this.tdCam = { z: 1, x: B.pw / 2, y: B.ph / 2 };
   },
 
   // ------------------------------------------------------------ the waves
@@ -666,7 +684,7 @@ export const TDMode = {
     const S = this.td;
     if (!S || S.state === 'over') return;
     Meta.data.tdSave = { level: S.level, map: S.map, picks: S.picks, wave: S.cleared, berries: Math.floor(S.berries), lives: S.lives, summons: S.summons, merged: S.merged, kills: S.kills, ...(S.line ? { line: S.line } : {}),
-      towers: S.towers.map((t) => ({ sp: t.species, tx: t.tx, ty: t.ty })) };
+      towers: S.towers.map((t) => ({ sp: t.species, tx: S.board.up ? t.ty : t.tx, ty: S.board.up ? t.tx : t.ty })) };
     Meta.save();
   },
   tdLeave() {
@@ -682,17 +700,18 @@ export const TDMode = {
   tdLayout() {
     const V = this.view, k = V.scale, B = this.tdBox || { l: 0, t: 26, r: V.w * k, b: V.h * k - 70 };
     const ax = B.l / k, ay = B.t / k, aw = Math.max(40, (B.r - B.l) / k), ah = Math.max(40, (B.b - B.t) / k);
-    const s0 = Math.min(aw / BW, ah / BH);
-    const C = this.tdCam || (this.tdCam = { z: 1, x: BW / 2, y: BH / 2 });
+    const { pw, ph } = this.td?.board || { pw: BW, ph: BH }, s0 = Math.min(aw / pw, ah / ph);
+    const C = this.tdCam || (this.tdCam = { z: 1, x: pw / 2, y: ph / 2 });
     C.z = Math.max(1, Math.min(TD_ZMAX, C.z || 1));
     const s = s0 * C.z;
     const keep = (c, len, view) => (len * s <= view ? len / 2 : Math.max(view / 2 / s, Math.min(len - view / 2 / s, c)));
-    C.x = keep(C.x, BW, aw); C.y = keep(C.y, BH, ah);
+    C.x = keep(C.x, pw, aw); C.y = keep(C.y, ph, ah);
     return { s, ox: ax + aw / 2 - C.x * s, oy: ay + ah / 2 - C.y * s, ax, ay, aw, ah };
   },
   // zoom to z with the board point (bx, by) under the screen point (sx, sy) (CSS px)
   tdZoomAt(z, bx, by, sx, sy) {
-    const C = this.tdCam || (this.tdCam = { z: 1, x: BW / 2, y: BH / 2 }), k = this.view.scale;
+    this.tdLayout();
+    const C = this.tdCam, k = this.view.scale;
     C.z = Math.max(1, Math.min(TD_ZMAX, z));
     const L = this.tdLayout();
     C.x = bx + (L.ax + L.aw / 2 - sx / k) / L.s;
@@ -717,10 +736,11 @@ export const TDMode = {
     const L = this.tdLayout();
     ctx.save();
     ctx.translate(L.ox, L.oy); ctx.scale(L.s, L.s);
-    ctx.beginPath(); ctx.rect(0, 0, BW, BH); ctx.clip();
+    const { pw, ph } = S.board;
+    ctx.beginPath(); ctx.rect(0, 0, pw, ph); ctx.clip();
     const cam = { x: 0, y: 0 };
-    if (this.tdGround) this.tdGround.draw(ctx, cam, { w: BW, h: BH });
-    else { ctx.fillStyle = '#4a8a3a'; ctx.fillRect(0, 0, BW, BH); ctx.fillStyle = '#b08850'; for (const k of S.board.road) { const [x, y] = k.split(',').map(Number); ctx.fillRect(x * TILE, y * TILE, TILE, TILE); } }
+    if (this.tdGround) this.tdGround.draw(ctx, cam, { w: pw, h: ph });
+    else { ctx.fillStyle = '#4a8a3a'; ctx.fillRect(0, 0, pw, ph); ctx.fillStyle = '#b08850'; for (const k of S.board.road) { const [x, y] = k.split(',').map(Number); ctx.fillRect(x * TILE, y * TILE, TILE, TILE); } }
     const D = S.drag;
     // while dragging: every free spot shines green, towers it can merge with gold (a lock: not unlocked)
     if (D && !D.tap) {

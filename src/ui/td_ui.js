@@ -25,6 +25,7 @@ import {
 import { TD_TEXT } from '../td/td_text.js';
 import { tdLevel, tdBasics, tdBreed, mergeResult, tdStats, tdUnlocked, tdLevels, tdTopLevel, tdUpLevel, tdUpCost, tdUpOf, tdBuyUp, Board, BW, BH } from '../td/td.js';
 import { xBtn } from './xbtn.js';
+import { place } from './upright.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 2) => iconURL('icon', id, s);
@@ -172,10 +173,10 @@ export const TDUI = {
       return `<div class="tc-tc ${hi === id ? 'hi' : ''}" style="--c:${TYPES[sp.type].color}">${lvPill(id, 'tc-ul')}${ib('mon', id, sp.name)}
         ${img(artURL('creature', id), 'tc-big')}<b>${esc(sp.name)}</b><span class="tc-sk">${esc(sp.unique?.name || '')}</span><span class="tc-ha">${hitOf(sp)}</span></div>`;
     };
-    const gaps = Array.from({ length: 5 - team.length }, () => '<div class="tc-tc gap"><span>Pick a basic mon on the left</span></div>').join('');
+    const gaps = Array.from({ length: 5 - team.length }, () => `<div class="tc-tc gap"><span>${place('Pick a basic mon on the left')}</span></div>`).join('');
     const list = teamBreeds(team).sort((x, y) => y.ok - x.ok), okN = list.filter((o) => o.ok).length;
     const bcard = (o) => `<div class="tc-bc ${o.ok ? '' : 'lock'} ${hi ? (o.a === hi || o.b === hi ? 'hi' : 'dim') : ''}"><span class="tc-bp">${monImg(o.id)}${lvPill(o.id)}</span><span><b>${esc(monName(o.id))}</b><small>${mergeFrom(o.a, o.b).map((x) => monImg(x)).join('')}${o.ok ? '' : `<em>${sv('lock', '#93ada9', 10)}</em>`}</small></span>${ib('breed', o.id, o.ok ? SPECIES[o.id].name : 'a breed you have not hatched')}</div>`;
-    const breeds = list.length ? `<div class="tc-bg">${list.map(bcard).join('')}</div>` : '<div class="tc-none">Pick your team on the left: the breeds they can merge into show here.</div>';
+    const breeds = list.length ? `<div class="tc-bg">${list.map(bcard).join('')}</div>` : `<div class="tc-none">${place('Pick your team on the left: the breeds they can merge into show here.')}</div>`;
     // the level, or the game you left
     const L = this.tdLv, lv = tdLevels()[L] || {}, sv0 = Meta.data.tdSave;
     const cont = sv0 && (sv0.level || 1) === L && sv0.picks.length === team.length && sv0.picks.every((id) => team.includes(id));
@@ -542,7 +543,8 @@ export const TDUI = {
     const H = this.tdH;
     if (!H || this.screen !== 'td') return;
     const W = window.innerWidth, Ht = window.innerHeight;
-    const k = this.g.uiK, side = Math.min((W - 150 * k) / 448, (Ht - 30 * k) / 224) > Math.min(W / 448, (Ht - 100 * k) / 224); // (1.67: the HUD is k times bigger on a computer)
+    this.g.tdTurn(document.body.classList.contains('upright')); // (1.85)
+    const k = this.g.uiK, side = !this.g.td?.board.up && Math.min((W - 150 * k) / 448, (Ht - 30 * k) / 224) > Math.min(W / 448, (Ht - 100 * k) / 224); // (1.67: the HUD is k times bigger on a computer)
     this.el.hud.classList.toggle('td-side', side);
     const st = screenRect(H.strip, k), sl = screenRect(H.slotsBox, k), bt = screenRect(H.btnsBox, k), br = screenRect(H.bar, k);
     this.g.tdBox = side ? { l: sl.right + 6, t: st.bottom + 2, r: bt.left - 6, b: Ht - 6 } : { l: 0, t: st.bottom, r: W, b: br.top };

@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.85', date: '24 Dec 2026',
+    notes: [
+      { h: '📱 Play upright or sideways', t: 'Hold your phone any way you like, and turn it at any time, even in the middle of a run. Upright you can play with one thumb: drag anywhere to walk, tap twice fast to dash. On Android, Hold the phone in ⚙️ Settings keeps the game one way.' },
+      { h: '🎴 Cards that pick themselves', t: 'Tap Auto under the cards and your run never stops: pick Random, or a focus like Attack, Defense or Mon weapons. A boss\'s cards are always yours to pick.' },
+    ],
+  },
+  {
     v: '1.84', date: '24 Dec 2026',
     notes: [
       { h: '⚡ Big fights run much smoother', t: 'Fights with a big crowd are a lot faster on phones. At most 200 monsters are around you at once now, and 140 when the Night Lord is here.' },

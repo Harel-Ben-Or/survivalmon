@@ -73,6 +73,7 @@ export const Analytics = {
         $lib: 'survivalmon', $lib_version: globalThis.SURVIVALMON_VERSION || '',
         version: globalThis.SURVIVALMON_VERSION || '',
         installed: standalone, source: this.source,
+        upright: innerHeight > innerWidth, lang: document.documentElement.lang || 'en', // (1.85) how the phone is held, and the game's language
         ...(this.note?.() || {}), // (1.77) which of the two beginnings this player got (firststart.js)
         ...props,
       },

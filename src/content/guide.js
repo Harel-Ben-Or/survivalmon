@@ -17,10 +17,10 @@ const WORDS = {
 };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export function guideText(s, touch, name) {
-  const w = WORDS[touch ? 'touch' : 'keys'];
+  const w = WORDS[touch ? 'touch' : 'keys'], up = touch && document.body.classList.contains('upright');
   return s.replace(/\{(\w+)\}/g, (m, k) => {
     if (k === 'name') return name;
-    const v = T(w[k.toLowerCase()]); // (1.83)
+    const v = T(up && k.toLowerCase() === 'move' ? 'drag your thumb on the screen' : w[k.toLowerCase()]); // (1.83)
     return v ? (k[0] === k[0].toUpperCase() ? cap(v) : v) : m;
   });
 }
@@ -262,6 +262,8 @@ b_team: [ // (1.65) five short pointers, the owner's order
     { t: 'A row opens with the points in the rows above it (the 🔒 and number on its left). Tap an upgrade to read it, tap it again to spend a point. Taking points back is free here in town.', focus: '.tr-board' },
   ],
   treerows: [{ t: 'It grows like a tree, {name}: a row opens with the points spent in its part (the 🔒 and number on its left), and a skill joined by a line needs the one above it first. The round skills are the big ones.', focus: '.tr-board' }],
+  // (1.85) cards that pick themselves (systems/autopick.js)
+  autocards: ["Want to keep moving, {name}? Tap Auto under the cards and I'll pick them for you from then on: any of the three, or with a focus like Attack or Defense. You can change it in the pause screen or in ⚙️ Settings."],
   // (Dec 12) rerolls: free, 3 + 3 a run
   rerolls: ["Rerolls are free now, {name}, but each run has only 3 for hero cards and 3 for team cards. Then they're gone, so keep them for when the cards really don't fit."],
   mweapon: [{ t: "A new kind of card, {name}! Your survivalmons teach you their weapons: every basic mon has one (Leafkit's leaves, Voltowl's lightning...). Pick its card to add it, up to 4 a run, up to Lv 10. The more of that mon your team has, and the more evolved and starred, the stronger it hits." }],

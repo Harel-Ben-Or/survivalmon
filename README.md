@@ -8,7 +8,7 @@ download, no ads, no purchases.
 
 ![Thronegryph, Cosmowhale and Seraphwyrm, three of the 442 survivalmons](assets/share.jpg)
 
-**What's in the game now** (version 1.84, December 2026):
+**What's in the game now** (version 1.85, December 2026):
 
 - **442 survivalmons** in 16 types: 16 basic mons to catch, 408 breeds to hatch and evolve (136 each of level 1, 2
   and 3), and 18 Legendary forms.
@@ -109,7 +109,7 @@ The full design (buildings, breeding, skill tiers, gear) is in the design doc;
 **https://harel-ben-or.github.io/survivalmon/**
 
 On an Android phone, open it in Chrome and choose **Install app** (or ⋮ → *Add to Home screen*).
-It installs like a normal app: its own icon, full screen and landscape, and it updates itself
+It installs like a normal app: its own icon, full screen, upright or sideways, and it updates itself
 whenever new code is pushed here. After one full load it also starts with no connection.
 
 Run it locally with `npm run dev` (http://localhost:5173). There's no build step.
@@ -344,7 +344,7 @@ Then open http://localhost:5173. No install step — it's plain JavaScript with 
    `On your phone (same Wi-Fi): http://10.100.102.42:5173`.
 2. Open that address in your phone's browser (phone and PC on the same Wi-Fi).
    The first time, Windows may ask whether Node.js can use the network — allow it on private networks.
-3. Hold the phone sideways. Touch controls switch on automatically:
+3. Hold the phone upright or sideways. Touch controls switch on automatically:
    drag on the left half to move; on the right are **DASH**, the **!** action button
    (enter houses / search); **II** pauses.
 4. For a full-screen app icon: Android — the game goes fullscreen when you pick a hero;

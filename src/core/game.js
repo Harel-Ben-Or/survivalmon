@@ -31,6 +31,7 @@ import { Combat } from '../systems/combat.js';
 import { Pickups } from '../systems/pickups.js';
 import { Director, RUN_LENGTH, PACE, wildMon, wildNews } from '../systems/director.js';
 import { rollContainer, levelUpOptions, applyLevelCard, rollStone } from '../systems/loot.js';
+import { autoCovers, autoChoose, autoTake } from '../systems/autopick.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { Chests, chestName, landName } from '../systems/chests.js';
@@ -170,24 +171,6 @@ export class Game {
     else if (this.mode === 'td' && !this.modal && this.td?.state !== 'over') this.ui.openTDPause();
   }
 
-  // Phones play in landscape: holding it upright mid-run pauses behind a "turn sideways" screen.
-  checkOrientation() {
-    const playing = this.mode === 'world' || this.mode === 'house' || this.mode === 'town';
-    const portrait = window.innerHeight > window.innerWidth;
-    const block = playing && this.touchMode && portrait && !this.allowPortrait;
-    if (block === !!this.rotateBlocked) return;
-    this.rotateBlocked = block;
-    this.ui.showRotate(block);
-    if (block) {
-      if (!this.modal) this.modal = 'rotate';
-      this.ui.prompt(null);
-      this.ui.touch.setVisible(false);
-    } else {
-      if (this.modal === 'rotate') this.modal = null;
-      this.ui.touch.setVisible(this.touchMode && this.ui.walking());
-    }
-  }
-
   resetRunState() {
     this.enemies = []; this.projectiles = []; this.zones = []; this.effects = []; this.timers = [];
     this.prism = null; this.seaWaves = []; // (the Legendaries' powers)
@@ -277,7 +260,12 @@ export class Game {
     const target = this.touchMode ? 230 : 280;
     // k = device pixels per canvas pixel, kept whole so pixel art stays crisp.
     // The canvas holds WS canvas pixels per logical world pixel (art is drawn at 2x).
-    const k = Math.max(1, Math.round((Math.min(W, H) * dpr) / (target * WS)));
+    let k = Math.max(1, Math.round((Math.min(W, H) * dpr) / (target * WS)));
+    // (1.85) a phone held upright: the width is what's short, so at least 236 world px of it are shown (half steps are fine here:
+    // a phone's dots are too small to see one pixel of the art come out wider than the next)
+    const upright = H > W && W <= 760;
+    if (upright) for (k = 4; k > 1 && (W * dpr) / k / WS < 236;) k -= 0.5;
+    document.body.classList.toggle('upright', upright);
     const iw = Math.ceil((W * dpr) / k), ih = Math.ceil((H * dpr) / k);
     this.canvas.width = iw; this.canvas.height = ih;
     this.lightCv.width = Math.ceil(iw / LIGHT_Q); this.lightCv.height = Math.ceil(ih / LIGHT_Q);
@@ -591,7 +579,6 @@ export class Game {
     }
     this.shakeT = Math.max(0, this.shakeT - dt); // in every mode, so a shake can never get stuck on
     this.updateMusic();
-    if ((this.turnT = (this.turnT || 0) - dt) <= 0) { this.turnT = 0.25; this.checkOrientation(); } // (1.84: asking for the screen's size every time made the browser lay the page out again)
     // once a second: medals and achievements to announce (in a run, a house or the town)
     if (['world', 'house', 'town'].includes(this.mode) && (this.newsT = (this.newsT || 0) - dt) <= 0) { this.newsT = 1; this.checkNews(); }
     if (this.mode !== 'boot' && (this.eggT = (this.eggT || 0) - dt) <= 0) { this.eggT = 1; this.tickEggs(); this.tickOffline(); } // (1.45) the egg clock, (1.46) the Offline reward
@@ -735,7 +722,7 @@ export class Game {
     const P = this.player;
     if (this.modal || this.runOver || (this.storyRun && this.road?.fight)) return; // (the Night Lord is down: the run is won, nothing left to pick; no cards in the first fight)
     if (P.evolvePicks > 0) { if (!this.ui.tip('evolve')) this.openLevelUp('evolve'); }
-    else if (P.pendingLevels > 0 && !this.ui.tip('levelup') && !(this.mw && mwCards(this).length && this.ui.tip('mweapon')) && !(Meta.data.runs >= 2 && this.ui.tip('rerolls'))) this.openLevelUp(); // (1.34) once: mon weapons; (Dec 12) once: rerolls
+    else if (P.pendingLevels > 0 && !this.ui.tip('levelup') && !(this.mw && mwCards(this).length && this.ui.tip('mweapon')) && !(Meta.data.runs >= 2 && this.ui.tip('rerolls')) && !(P.level >= 6 && this.ui.tip('autocards'))) this.openLevelUp(); // (1.34) once: mon weapons; (Dec 12) once: rerolls
     else if (P.teamPicks > 0 && !this.modal && !this.ui.tip('teambar')) this.openLevelUp('team');
     else if (P.houseBonus > 0 && !this.ui.tip('house_card')) this.openLevelUp('house');
     else if (P.bonusPicks > 0 && !this.modal) this.openLevelUp('bonus');
@@ -1284,6 +1271,12 @@ export class Game {
     const kind = this.levelKindNow = want === 'skill' && cards[0]?.kind !== 'skill' ? 'bonus' : want;
     const level = kind === 'hero' ? P.level - P.pendingLevels + 1 : kind === 'team' ? P.teamLevel + 1 : kind === 'evolve' ? this.evolveTier : 0;
     if (!cards.length) { if (after) after(null); else this.donePick(want); return; }
+    if (!after && autoCovers(this, kind)) { // (1.85) the card picks itself, and the run goes on
+      autoTake(this, autoChoose(this, cards, () => (this.ui.spendReroll(kind) ? this.rerollLevelUp() : null)));
+      Audio.play('levelup');
+      this.donePick(want);
+      return;
+    }
     this.modal = 'levelup';
     this.ui.prompt(null);
     Audio.play(kind === 'evolve' ? 'combo' : 'levelup');

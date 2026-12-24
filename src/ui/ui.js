@@ -26,6 +26,7 @@ import { CloudUI } from './cloud_ui.js';
 import { Cloud } from '../systems/cloud.js';
 import { RunSave } from '../systems/runsave.js';
 import { Analytics } from '../systems/analytics.js';
+import { AUTO, autoMode, autoChoose } from '../systems/autopick.js';
 import { GuideUI } from './guide_ui.js';
 import { HandbookUI } from './handbook_ui.js';
 import { CardsUI } from './cards_ui.js';
@@ -82,12 +83,7 @@ export class UI {
       <div id="banners"></div>
       <div id="toasts"></div>
       <div id="modal" class="modal hidden"></div>
-      <div id="rotate" class="screen hidden">
-        <div class="phone-icon"><div></div></div>
-        <div class="rotate-title">Turn your phone sideways</div>
-        <div class="rotate-sub">Left thumb moves · right thumb dashes and opens doors</div>
-        <button class="btn small secondary" data-act="portrait">Play in portrait anyway</button>
-      </div>`;
+      `;
     this.el = {
       title: $('#title'), select: $('#select'), hud: $('#hud'), prompt: $('#prompt'),
       banners: $('#banners'), toasts: $('#toasts'), modal: $('#modal'),
@@ -142,17 +138,25 @@ export class UI {
   // Google Play) is already full screen, and asking again put Chrome's page fullscreen on top of it,
   // which hides the Android back/home buttons 0.2 s after a swipe shows them, too fast to press
   fsAllowed() { return !!document.fullscreenEnabled && !App.installed; }
-  // Fullscreen + landscape lock in a browser tab (works on Android; iPhone shows the rotate screen instead).
+  // Fullscreen in a browser tab, and the way the phone is held (applyHold; both work on Android, an iPhone has neither).
   // navigationUI 'show' keeps the Android back/home buttons on screen: with 'hide', Chrome hides them
   // again 0.2 s after a swipe brings them up, so they could never be pressed.
   enterFullscreen(loud = false) {
     const el = document.documentElement;
     if (!this.fsAllowed() || document.fullscreenElement || !el.requestFullscreen) return;
     el.requestFullscreen({ navigationUI: 'show' })
-      .then(() => screen.orientation?.lock?.('landscape').catch(() => {}))
+      .then(() => this.applyHold())
       .catch(() => { if (loud) this.toast('Fullscreen is not available here'); });
   }
-  showRotate(on) { $('#rotate').classList.toggle('hidden', !on); }
+  // (1.85) The game plays upright and sideways: 'any' follows the phone, 'up' and 'side' keep it that way (Settings, Hold the phone).
+  // Whoever played before 1.85 was always turned sideways, so for them it starts there. Only Android lets a page do this.
+  canHold() { return this.g.touchMode && !!screen.orientation?.lock; }
+  applyHold() {
+    const st = this.g.settings, o = screen.orientation;
+    if (!this.canHold()) return;
+    if (!st.hold) { st.hold = (Meta.data.runs || 0) > 2 ? 'side' : 'any'; this.g.saveSettings(); }
+    try { if (st.hold === 'any') o.unlock(); else o.lock(st.hold === 'up' ? 'portrait' : 'landscape').catch(() => {}); } catch { /* not in fullscreen */ }
+  }
 
   // ------------------------------------------------------------ title & select
   // The first screen: the poster's painting, the logo, your team (or the three starters, for someone
@@ -305,7 +309,7 @@ export class UI {
 
   showHelp() {
     const controls = this.g.touchMode
-      ? `<b>Left thumb</b> — drag anywhere on the left side to move<br>
+      ? `${document.body.classList.contains('upright') ? '<b>One thumb</b> — drag anywhere to move, tap twice fast to dash' : '<b>Left thumb</b> — drag anywhere on the left side to move, tap twice fast to dash'}<br>
           <b>!</b> button — enter houses, search chests, crates, shelves (or tap the speech bubble) &nbsp;·&nbsp; walk out the door to leave<br>
           <b>DASH</b> — quick dodge &nbsp;·&nbsp; <b>II</b> — pause, team & stats<br><br>`
       : `<span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> / arrows — move &nbsp;·&nbsp; <span class="key">Space</span> — dash<br>
@@ -705,13 +709,16 @@ export class UI {
         <div class="lvl-sub">${sub}</div>
         <div class="cards">${cards}</div>
         <div class="reroll ${kind === 'evolve' ? 'hidden' : ''}"><button class="btn small secondary" data-act="reroll" ${rrLeft > 0 ? '' : 'disabled'}>${rrLeft > 0 ? `Reroll · ${rrLeft} left` : 'No rerolls left'}</button>
+        ${kind === 'skill' ? '' : '<button class="btn small secondary ap-btn" data-act="auto-pick">Auto</button>'}
         <span style="font-size:calc(14px * var(--ts));color:var(--muted)">${rrPool === 'team' ? 'Team' : 'Hero'} card rerolls this run<span class="hint-keys"> · press <span class="key">1</span><span class="key">2</span><span class="key">3</span></span></span></div>
       </div>`);
     this.modalKind = 'levelup';
+    this.levelAt = performance.now();
   }
   pickLevel(i) {
     const c = this.levelCards?.[i];
-    if (!c) return;
+    if (!c || this.modalKind !== 'levelup') return;
+    if (document.body.classList.contains('upright') && performance.now() - this.levelAt < 350) return; // (1.85: the thumb that was walking is right where the cards come up)
     Audio.play('click');
     this.closeModal();
     this.onPick(c);
@@ -723,14 +730,41 @@ export class UI {
     const g = this.g, R = (g.rr ||= { hero: 3, team: 3 });
     return pool === 'team' ? R.team : R.hero + (g.player.rerolls || 0);
   }
-  reroll() {
-    const g = this.g, P = g.player, kind = this.levelKind || 'hero';
-    if (kind === 'evolve' || this.modalKind !== 'levelup') return;
-    const pool = this.rerollPool(kind), R = (g.rr ||= { hero: 3, team: 3 });
-    if (this.rerollsLeft(pool) <= 0) return;
+  spendReroll(kind) {
+    const g = this.g, P = g.player, pool = this.rerollPool(kind), R = (g.rr ||= { hero: 3, team: 3 });
+    if (this.rerollsLeft(pool) <= 0) return false;
     if (pool === 'team') R.team--;
     else if (P.rerolls > 0) P.rerolls--;
     else R.hero--;
+    return true;
+  }
+  // (1.85) Cards that pick themselves (systems/autopick.js): the list of ways, from the Auto button under the cards, the pause
+  // screen or Settings. Picked under the cards, it takes one of those three at once.
+  showAutoPick(from = this.modalKind === 'levelup' ? 'cards' : 'pause') {
+    const g = this.g, on = autoMode(g).id;
+    this.autoFrom = from;
+    Audio.play('click');
+    this.openModal(`<div class="modal-box panel ap-box">${xBtn('data-act="auto-back"')}
+      <h2>Auto-pick cards</h2><div class="lvl-sub">Level-up, berry and chest cards pick themselves, so your run never stops. A boss's cards are always yours to pick.</div>
+      <div class="ap-list">${AUTO.map((m) => `<button class="ap-o ${m.id === on ? 'on' : ''}" data-act="auto-set" data-m="${m.id}">${m.icon ? `<img class="px" src="${icon(m.icon, 3)}" alt="">` : '<i>✋</i>'}<span><b>${m.name}</b><small>${m.line}</small></span></button>`).join('')}</div></div>`);
+    this.modalKind = 'autopick';
+  }
+  setAutoPick(m) {
+    const g = this.g, from = this.autoFrom;
+    if (m) { g.settings.autoCards = m; g.saveSettings(); Analytics.track('auto_cards', { m, from }); }
+    Audio.play('click');
+    if (from === 'pause') { this.closeModal(); this.openPause(); return; }
+    if (from === 'settings') { this.closeModal(); this.showSettings(this.setView); return; }
+    if (!m || m === 'off') { this.renderLevelUp(); return; }
+    const card = autoChoose(g, this.levelCards, null), done = this.onPick;
+    this.closeModal();
+    g.feed(`Auto-pick: ${autoMode(g).name}`, '#ffd84a');
+    done(card);
+  }
+  reroll() {
+    const g = this.g, kind = this.levelKind || 'hero';
+    if (kind === 'evolve' || this.modalKind !== 'levelup') return;
+    if (!this.spendReroll(kind)) return;
     this.levelCards = g.rerollLevelUp();
     Audio.play('coin');
     this.renderLevelUp();
@@ -929,6 +963,7 @@ export class UI {
         <div class="pause-foot">
           <div class="loot-actions pause-actions"><button class="btn" data-act="resume">Resume <span class="key">Esc</span></button><button class="btn secondary" data-act="quit">End run</button></div>
           <div class="toggles pause-opts">
+            <button class="btn small secondary" data-act="auto-pick">Auto-pick: ${autoMode(g).name}</button>
             <button class="btn small secondary" data-act="p-settings">⚙️ Settings</button>
             <button class="btn small secondary" data-act="hb-pause">📖 Guide</button>
           </div>
@@ -1171,7 +1206,9 @@ export class UI {
       case 'guide': this.toggleGuide(t); break;
       case 'music': g.settings.music = !g.settings.music; g.saveSettings(); t.textContent = this.musicLabel(); break;
       case 'stats': g.settings.stats = g.settings.stats === false; g.saveSettings(); t.textContent = this.statsLabel(); break;
-      case 'portrait': g.allowPortrait = true; g.checkOrientation(); break;
+      case 'auto-pick': this.showAutoPick(); break;
+      case 'auto-set': this.setAutoPick(t.dataset.m); break;
+      case 'auto-back': this.setAutoPick(null); break;
     }
   }
   onKey(e) {
@@ -1190,6 +1227,7 @@ export class UI {
       return;
     }
     if (this.screen === 'cloud' && !this.modalKind) { if (k === 'Escape') this.back(); return; } // (1.37)
+    if (this.modalKind === 'autopick') { if (k === 'Escape') this.setAutoPick(null); return; } // (1.85)
     if (this.modalKind === 'card') { if (k === 'Escape' || k === 'Enter') this.closeCard(); else if (k === 'ArrowLeft' || k === 'ArrowRight') this.cardStep(k === 'ArrowLeft' ? -1 : 1); return; }
     if (this.modalKind === 'pack') { if (k === 'Escape') this.packAct('pack-done'); else if (k === 'Enter' || k === 'Space') { e.preventDefault(); if (this.el.modal.querySelector('.pk-row')) this.packAct('pack-all'); else this.packTear(); } return; }
     if (this.modalKind === 'dexsheet') {

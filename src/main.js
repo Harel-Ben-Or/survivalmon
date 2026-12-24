@@ -28,6 +28,7 @@ window.addEventListener('survivalmon-slow', (e) => { Analytics.track('load_slow'
 Lang.load().then(() => game.boot()).then(() => { // (1.83) the player's language first
   const returning = Meta.data.runs > 0 || Box.mons.length > 0;
   Analytics.track('$pageview');
+  game.ui.applyHold(); // (1.85) the installed app keeps the way the phone is held from the start (a browser tab does once it is full screen)
   Ranking.sync(game.best); // bring this save's ranking row up to date
   Cloud.start(game); // (1.37) cloud save: finish a Google sign-in, or bring the save up to date
   // (1.60) vw/vh: the page's size, to see on which phones the app loses a strip of the screen (screen size is sent with every event)

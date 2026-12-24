@@ -11,6 +11,7 @@ import { Cloud } from '../systems/cloud.js';
 import { Ranger } from '../systems/ranger.js';
 import { Ranking } from '../systems/ranking.js';
 import { Analytics } from '../systems/analytics.js';
+import { autoMode } from '../systems/autopick.js';
 import { COMMUNITY_URL } from '../systems/community.js';
 import { CHANGELOG, gameVersion, unseenUpdates, giftOpen, giftText } from '../content/changelog.js';
 import { Audio } from '../core/audio.js';
@@ -106,9 +107,12 @@ export const SettingsUI = {
       { icon: 'pad', name: 'Controls', line: ctl === 'auto' ? `Auto picks ${g.touchMode ? 'touch' : g.mouse ? 'keyboard and mouse' : 'keyboard'} here` : ctl === 'touch' ? 'The stick and buttons on screen' : 'Keyboard: WASD or arrows', seg: [['auto', 'Auto'], ['touch', 'Touch'], ['keys', 'Keys']], on: ctl },
       // (1.60) a tester asked for bigger words and buttons: menus, dialogs and tips grow (Game.applyTextSize)
       { icon: 'text', name: 'Text size', line: 'Menus, tips and their buttons', seg: [['normal', '<i class="st5-a" style="font-size:9px">A</i>', 'Normal'], ['large', '<i class="st5-a" style="font-size:11.5px">A</i>', 'Large'], ['larger', '<i class="st5-a" style="font-size:14px">A</i>', 'Larger']], on: st.textSize || 'normal', act: 'set-ts' },
+      // (1.85) cards that pick themselves (systems/autopick.js), and which way up a phone keeps the game
+      { icon: 'star', name: 'Auto-pick cards', line: autoMode(g).line, btn: autoMode(g).name, act: 'set-auto' },
       { icon: 'bulb', name: "Moss's tips", line: 'A tip the first time you open something', sw: 'guide', on: Meta.guideOn },
       { icon: 'star', name: 'Ultimate on its own', line: 'Your ★ fires as soon as its meter is full', sw: 'ultAuto', on: !!st.ultAuto },
     ];
+    if (this.canHold()) play.unshift({ icon: 'full', name: 'Hold the phone', line: 'Upright, sideways, or however you hold it', tall: true, seg: [['any', 'Any'], ['up', 'Upright'], ['side', 'Sideways']], on: st.hold || 'any', act: 'set-hold' });
     const you = [];
     if (!run) you.push({ icon: 'two', name: 'Players', line: `${Profiles.list.length} on this device · ${esc(Profiles.active.name)} is playing`, btn: 'Switch', act: 'set-players' });
     if (!run && Cloud.visible) you.push({ icon: 'cloud', name: 'Cloud save', line: Cloud.on ? 'On: your game is saved online' : 'Keep your save on Google, play anywhere', btn: 'Open', act: 'set-cloud' });
@@ -231,6 +235,13 @@ export const SettingsUI = {
         if (this.setRun) this.touch?.setVisible(false); // (the page is up: the stick comes back with the pause)
         return true;
       }
+      case 'set-hold': {
+        st.hold = el.dataset.v; g.saveSettings();
+        if (this.fsAllowed() && !document.fullscreenElement) this.enterFullscreen(); else this.applyHold(); // (a browser tab only turns while it is full screen)
+        this.showSettings(this.setView);
+        return true;
+      }
+      case 'set-auto': this.showAutoPick('settings'); return true;
       case 'set-ts': {
         if ((st.textSize || 'normal') !== el.dataset.v) { st.textSize = el.dataset.v; g.saveSettings(); g.applyTextSize(); }
         this.showSettings(this.setView);

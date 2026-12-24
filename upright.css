@@ -1,0 +1,102 @@
+/* (1.85) The game with the phone held upright (index.html loads this only then: portrait, up to 760 px wide). Sideways nothing here
+   counts. A page's three parts (tabs, middle, panel) stand under each other: tabs in a row on top, the middle at full width, the
+   panel at the bottom, where the thumb is. */
+
+/* ---------------------------------------------------------------- the pages in town */
+.u5-bd { flex-direction: column; gap: 7px; padding: 7px 9px max(9px, env(safe-area-inset-bottom)); }
+.pg-merchant .u5-bd, .pg-bag .u5-bd { padding-left: 9px; }
+.u5-gb { padding-top: max(0px, env(safe-area-inset-top)); }
+.u5-rail, .u5-rail.th5-rail, .u5-rail.rw5-rail, .u5-rail.m6-rail, .u5-rail.bs5-rail { width: auto; flex-direction: row; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+.u5-rail::-webkit-scrollbar { display: none; }
+.u5-rail > button, .u5-rail.th5-rail > button, .u5-rail.rw5-rail > button, .u5-rail.m6-rail > button { flex: 1 1 0; min-width: 50px; height: 48px; }
+.u5-rail > button.on { box-shadow: inset 0 -3px 0 var(--gold); }
+.u5-rail > button > span { white-space: nowrap; font-size: 9.5px; }
+.ws5-rl { display: none; }
+.u5-lf { flex: 1 1 0; min-height: 0; width: auto; }
+.u5-pn, .u5-pn.u5-mp, .u5-pn.th5-upn, .pg-workshop .u5-pn, .pg-settings .u5-pn, .pg-bag .u5-pn, .pg-rewards .u5-pn, .pg-clinic .u5-pn, .pg-survilection .u5-pn, .pg-fame .u5-pn,
+.pg-gatemap .u5-pn, .pg-profiles .u5-pn, .pg-cloud .u5-pn, .pg-vault .u5-pn, .twc .u5-pn { width: auto; flex: 0 0 auto; max-height: 44%; padding: 9px 11px; }
+.u5-h .hint5, .pg-gatemap .u5-h > .u5-mu, .pg-survilection .u5-h > .u5-mu, .pg-profiles .u5-h > .u5-mu, .pg-cloud .u5-h > .u5-mu { display: initial; }
+.u5-h .u5-mu { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u5-ti { font-size: 15px; white-space: nowrap; }
+.u5-gc { width: 46px; }
+
+/* the lists that were one narrow column */
+.pg-ranch .u5-lf, .pg-team .u5-lf { flex: 1 1 0; }
+.pg-ranch .u5-pn, .pg-team .u5-pn { max-height: 58%; }
+.twc .u5-lf { width: auto; flex: 1 1 0; }
+.twc .tc-pk { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+
+/* ---------------------------------------------------------------- a run */
+/* one hand: the thumb can walk from anywhere below the map and its two buttons (a quick double tap dashes, ui/touch.js) */
+#touch .stick-zone { width: 100%; height: calc(100% - 236px - env(safe-area-inset-top)); }
+.cards { flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
+
+/* (Settings, the survivalmon list with nothing beside it: the whole page scrolls as one) */
+.pg-settings .u5-bd { overflow-y: auto; display: block; }
+.pg-settings .u5-lf > .u5-g { overflow: visible; }
+.pg-settings .u5-pn { max-height: none; margin-top: 9px; }
+
+/* the Hatchery: the two parents side by side, the egg between them and the buttons at the bottom */
+.hb-3 { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 7px; }
+.hb-3 > .hb-mid { grid-column: 1 / -1; grid-row: 2; min-height: 148px; max-height: 300px; overflow-y: auto; }
+.hb-side > .u5-l { white-space: normal; height: auto; min-height: 13px; }
+.hb-side .hb-g { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+
+/* the achievement and collection cards: the book's tabs and filters under it, two a row */
+.pg-survilection .u5-pn .bk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.pg-survilection .u5-pn .bk-tools { grid-template-columns: 1fr 1fr 1fr; }
+.pg-survilection .u5-pn .bk-show { grid-template-columns: repeat(4, 1fr); }
+.pg-survilection .u5-pn .bk-side { width: 100%; }
+.pg-survilection .u5-pn .bk-side > * { max-width: 100%; }
+
+/* a survivalmon's card over the page */
+.u5-cd { width: calc(100% - 16px); height: min(calc(100% - 78px), 430px); top: calc(50% - 26px); }
+.u5-pk { display: none; }
+.u5-ar { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; width: 84px; height: 44px; }
+.u5-ar.l { left: 14px; right: auto; } .u5-ar.r { right: 14px; left: auto; }
+.u5-cnt { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 16px); left: 0; right: 0; width: auto; }
+
+/* the team page's list keeps room for the panel's Go button */
+.pg-watchtower .u5-pn > :last-child { flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------- the cards you pick in a run: three rows, no scrolling */
+.modal > .modal-box:has(> .cards) { padding: 10px 10px 12px; width: calc(100% - 14px); max-width: 520px; }
+.card.up-card { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-content: start; align-items: center; column-gap: 8px; row-gap: 1px; width: 100%; max-width: none; min-height: 104px; aspect-ratio: auto; padding: 0 12px 9px; text-align: left; }
+.card.up-card > * { grid-column: 2; }
+.card.up-card > .xc-pat { grid-column: 1 / -1; }
+.card.up-card > .xc-band { grid-column: 1 / -1; height: 19px; font-size: calc(12px * var(--ts)); margin-bottom: 3px; }
+.card.up-card .xc-band img { width: 17px; height: 17px; }
+.card.up-card > .xc-ic, .card.up-card > .xc-icw { grid-column: 1; grid-row: 2 / span 6; justify-self: center; align-self: center; }
+.card.up-card.mw { padding-top: 9px; }
+.card.up-card.mw > .xc-ic, .card.up-card.mw > .xc-icw { grid-row: 1 / span 6; }
+.card.up-card .title { font-size: calc(16px * var(--ts)); line-height: 1.15; }
+.up-card .xc-lv { justify-self: start; font-size: calc(11px * var(--ts)); }
+.up-card .xc-txt { font-size: calc(12.5px * var(--ts)); line-height: 1.2; }
+.up-card .xc-num { margin-top: 2px; gap: 1px; align-items: stretch; }
+.up-card .xc-lbl { font-size: calc(12px * var(--ts)); }
+.up-card .xc-chg { font-size: calc(16px * var(--ts)); }
+.up-card .xc-chg.one { justify-content: flex-start; }
+.up-card .grade-up { justify-content: flex-start; }
+.lvl-sub { font-size: calc(12px * var(--ts)); margin: -2px 0 8px; }
+.reroll { flex-wrap: wrap; justify-content: center; }
+.ch-pick .ch-card .xc-ic { zoom: .86; }
+.ch-pick .ch-od, .ch-pick .ch-up { width: 100%; margin: 0; }
+
+/* ---------------------------------------------------------------- the story and its first egg */
+.story-pick { top: auto; bottom: calc(118px + env(safe-area-inset-bottom)); }
+.story-eggs { flex-wrap: nowrap; width: 100%; gap: 5px; }
+.story-egg { flex: 1 1 0; min-width: 0; padding: 6px 2px; font-size: calc(11.5px * var(--ts)); }
+
+/* ---------------------------------------------------------------- Tower Defense: the board stands up too (td.js Board), the line and the buttons in two rows under it */
+.td-strip { justify-content: flex-start; gap: 12px; padding-right: 50px; }
+.td-strip > .td-lvn { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.td-bar { height: auto; flex-direction: column; gap: 9px; padding-top: 10px; padding-bottom: 12px; }
+.td-btns .td-go { min-width: 118px; }
+#hud .td-feed { max-width: calc(100vw - 24px); }
+
+/* the chest room: its platform in the middle of the picture's shown part, under the chest */
+.ch-room { background-position: 56.2% center; }
+
+/* the pause screen on a narrow phone: its tabs on one line */
+[data-act="ptab"] { white-space: nowrap; padding-inline: 11px; }
+.pause-opts .btn { padding-inline: 11px; }

@@ -30,12 +30,13 @@ const START = { id: 'start', name: 'Start here', icon: 'heart', where: 'New here
   ] },
   { h: 'Controls', body: [
     { tbl: [['To', 'Touch', 'Keyboard'],
-      ['Move', 'Drag anywhere on the left side', 'WASD or the arrow keys'],
-      ['Dash (a quick dodge)', 'DASH', 'Space'],
+      ['Move', 'Drag anywhere on the left side (upright: anywhere)', 'WASD or the arrow keys'],
+      ['Dash (a quick dodge)', 'DASH, or tap twice fast', 'Space'],
       ['Enter, search, talk', '! (or tap the speech bubble)', 'E'],
       ['Use an item (in a run)', 'The bag button under the map', 'B'],
       ['Pause a run, or ⚙️ Settings in town', 'II', 'Esc'],
       ['Sound on or off', '', 'M']] },
+    'You can hold your phone **upright or sideways**, and turn it at any time, even in the middle of a run. On Android, **Hold the phone** in **⚙️ Settings** keeps the game one way.',
     'Walk out of a door to leave a building. **Controls** in **⚙️ Settings** switches between Auto, Touch and Keyboard.',
   ] },
   { h: 'The screen in a run', body: [
@@ -160,6 +161,7 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
       'About 1 level-up in 3 has a gold **weapon card** (see [[weapons]]).',
       'The strip on top of a card says who it is for: your hero, your team, one survivalmon or your weapon. The change shows as an arrow, like Attack 175% → 181%.',
       '**Reroll** swaps the cards for new ones, free: 3 times a run for hero cards (level-ups and chests) and 3 times for team cards (the berry bar and a boss\'s Skill up). Then no more. Lucky Draw in a skill tree adds hero card rerolls.',
+      '**Auto**, under the cards, picks for you from then on, so your run never stops: **Random** takes any card, and **Attack**, **Defense** and **Mon weapons** take the card that fits best (when none does, a free reroll is used first). Change it or turn it off in the pause screen or in **⚙️ Settings**. A boss\'s three cards are always yours to pick.',
     ] },
     '**Move speed, Pickup range and EXP gain** cards only come from chests and altars inside buildings.',
     'Some cards stop coming once your hero has enough of that stat, counting the Training Hall, gear and cards together: **Attack speed** at +45% (Training Hall Attack speed Lv 15 is already there), **Crit chance** at 40%, **Armor** at 16 (Training Hall Armor Lv 8), **Move speed** at +70% and **Extra projectiles** at 2.',
@@ -935,7 +937,7 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
       'Defeated creatures give berries: **8** for most, 16 for a big one (Shell Beetle, Pebble Golem, Shard Ooze), 3 for an Ink Drop and 80 for a boss. Clearing a wave gives a berry bonus too, bigger every wave.',
       'A tower **stays where you put it**: you can only drag it onto another tower, to merge them. Towers can\'t be sold. Play at 1x, 2x or 3x speed.',
       'Pinch with two fingers (or roll the mouse wheel) to **zoom in** on the board, up to 3 times, and drag the grass to look around. Double-tap the grass to zoom in there, or back out to the whole board.',
-      'On a wide phone the line sits in a column on the left, and the speed and Go buttons on the right, so the board takes up most of the screen.',
+      'On a wide phone the line sits in a column on the left, and the speed and Go buttons on the right, so the board takes up most of the screen. Hold the phone upright and the board stands up too.',
     ] },
   ] },
   { h: 'The Watchtower', body: [

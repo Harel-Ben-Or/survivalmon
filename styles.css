@@ -252,6 +252,14 @@ a.t-pill, a.btn { display: inline-block; text-decoration: none; text-align: cent
 .swap-list button:hover { background: #ffd0c8; }
 .swap-list img { width: 36px; height: 36px; }
 .reroll { display: flex; gap: 10px; align-items: center; }
+/* (1.85) cards that pick themselves: the list of ways (UI.showAutoPick) */
+.ap-box { width: min(460px, calc(100% - 20px)); }
+.ap-list { display: flex; flex-direction: column; gap: 6px; }
+.ap-o { display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 5px 14px; text-align: left; color: var(--text); font-family: var(--font); background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.14); border-radius: 23px; cursor: pointer; }
+.ap-o.on { border-color: var(--gold); background: rgba(255,216,74,.14); }
+.ap-o img { width: 28px; height: 28px; object-fit: contain; flex: none; } .ap-o i { width: 28px; text-align: center; font-style: normal; font-size: 19px; flex: none; }
+.ap-o span { display: flex; flex-direction: column; min-width: 0; } .ap-o b { font-size: calc(14.5px * var(--ts)); line-height: 1.2; } .ap-o small { font-size: calc(11.5px * var(--ts)); line-height: 1.2; color: var(--muted); }
+@media (max-height: 420px) { .ap-list { display: grid; grid-template-columns: 1fr 1fr; } .ap-o { min-height: 40px; padding: 3px 12px; } }
 .pause-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; width: 100%; } /* the team takes the room, the stats only what they need */
 @media (max-width: 760px) { .pause-grid { grid-template-columns: 1fr; } }
 .pause-sec { background: var(--panel-2); border: 2px solid var(--ink); border-radius: 6px; padding: 10px; }
