@@ -81,7 +81,7 @@ export const SettingsUI = {
   // back from Settings opened in a run: the run's screen and its pause come back
   setBackRun() {
     this.setRun = false;
-    this.screen = null;
+    this.screen = 'hud'; // (1.86: it was null, and the clock, level, coins and map stood still for the rest of the run)
     this.el.select.classList.add('hidden');
     this.el.select.classList.remove('as-page');
     this.el.select.innerHTML = '';
