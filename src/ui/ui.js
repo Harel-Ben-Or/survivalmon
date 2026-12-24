@@ -54,6 +54,7 @@ import { cardPattern } from './card_art.js';
 import { itemName, itemText, SHOP_CAP } from '../content/shop.js';
 import { unseenUpdates, gameVersion } from '../content/changelog.js';
 import { COMMUNITY_URL } from '../systems/community.js';
+import { Lang, LANGS } from '../core/lang.js';
 import { xBtn } from './xbtn.js';
 import { walletHTML, reportBody } from './run_report.js';
 import { ChestUI } from './chest_ui.js';
@@ -177,6 +178,7 @@ export class UI {
         <button class="btn title-play" data-act="play">${fresh ? 'Start your adventure' : '▶ Play'} <span class="key">Enter</span></button>
       </div>
       <div class="title-bar">
+        <button class="t-pill" data-act="lang-pick" aria-label="Language">🌐 <span data-raw>${LANGS.find((l) => l.id === Lang.id).name}</span></button>
         <button class="t-pill" data-act="help">📖 Guide</button>
         <button class="t-pill news-pill ${news ? 'glow' : ''}" data-act="news">✨ What's new</button>
         <a class="t-pill" href="${COMMUNITY_URL}" target="_blank" rel="noopener" data-act="community">💬 Community</a>
@@ -1148,6 +1150,14 @@ export class UI {
       case 'again': g.runAgain(); break;
       case 'choose': g.toTitle(); this.showSelect(); break;
       case 'title': g.toTitle(); break;
+      case 'lang-pick': Audio.play('click'); this.showLangPick(); break; // (1.83) 🌐 on the title
+      case 'lang-close': Audio.play('click'); this.closeModal(); break;
+      case 'lang': {
+        const id = t.dataset.v; this.closeModal();
+        if (id === Lang.id) break;
+        Audio.play('click'); Lang.set(id); g.saveOnHide(); location.reload();
+        break;
+      }
       case 'controls':
         this.cycleControls();
         t.textContent = `📱 ${this.controlsLabel()}`;

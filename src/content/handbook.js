@@ -656,6 +656,9 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
   { h: 'Your save', body: [
     'Your game saves by itself, on this device, in this browser or app. Clearing the browser\'s data erases it. On iPhone, the Home Screen game keeps its own save, apart from Safari\'s.',
   ] },
+  { h: 'Language', body: [
+    'The game speaks English, Thai and Vietnamese. Tap **🌐** on the title screen, or **Language** in **⚙️ Settings**. The game opens again in the language you picked, and a run you are in waits for you.',
+  ] },
   { h: 'Leaving in the middle of a run', body: [
     'Need to go? Just close the game. Your run is kept as it is: the map, the clock, your hero\'s level, cards and weapons, your team, the bosses still up and everything you\'ve earned so far.',
     'The next time you open the game, it asks: **▶ Continue the run**, or **Start over**. While a run is waiting, **▶ Continue run** shows in town too. Starting a new run at a gate asks first.',

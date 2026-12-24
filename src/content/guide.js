@@ -8,6 +8,7 @@
 // Words in braces change with the controls: {Move}/{move}, {Act}/{act}, {Dash}/{dash}, {bag}; {name}
 // is the player's name.
 
+import { T } from '../core/lang.js';
 export const GUIDE = { npc: 'moss', name: 'Moss', role: 'Your guide' };
 
 const WORDS = {
@@ -19,7 +20,7 @@ export function guideText(s, touch, name) {
   const w = WORDS[touch ? 'touch' : 'keys'];
   return s.replace(/\{(\w+)\}/g, (m, k) => {
     if (k === 'name') return name;
-    const v = w[k.toLowerCase()];
+    const v = T(w[k.toLowerCase()]); // (1.83)
     return v ? (k[0] === k[0].toUpperCase() ? cap(v) : v) : m;
   });
 }
@@ -176,7 +177,7 @@ export const TIPS = {
     { t: '📊 Stats is at the bottom: every stat of your hero and team, and where it comes from. Tapping ⚡ Power at the top of any page opens it too.', focus: '.bs5-rail' },
   ],
   // (1.53) the new pages
-  b_settings: [{ t: 'Every setting is here, {name}: sound, controls, tips, your player, Cloud save and help. What\'s new is under the version number on the right.', focus: '.st5-cards' }],
+  b_settings: [{ t: 'Every setting is here, {name}: sound, language, controls, tips, your player, Cloud save and help. What\'s new is under the version number on the right.', focus: '.st5-cards' }],
   b_rewards5: [{ t: 'Every prize in one place: the login calendar, daily and weekly missions, big gifts, Goals and the Offline reward. A number on the left shows where prizes wait, and Claim all takes them all at once.', focus: '.rw5-rail' }],
   menu153: [{ t: 'The 📋 Menu is shorter now, {name}! 🎁 Rewards holds the login prizes, missions, Goals and the Offline reward. 👤 Player has your things and 📊 Stats together. Settings and What\'s new are behind ⚙️, right next to the Menu.', focus: '.t-top' }],
 b_team: [ // (1.65) five short pointers, the owner's order

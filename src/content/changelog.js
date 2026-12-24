@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.83', date: '24 Dec 2026',
+    notes: [
+      { h: '🌐 The game in Thai and Vietnamese', t: 'You can play the whole game in Thai or Vietnamese now. Tap 🌐 on the title screen, or Language in ⚙️ Settings, to change it any time. Found a strange word? Tell us on Discord and we will fix it.' },
+    ],
+  },
+  {
     v: '1.82', date: '23 Dec 2026',
     notes: [
       { h: '✨ Rare drops are easy to spot', t: 'Eggs and evolution stones now stand in a beam of light, like gear. When a treasure chest, an egg, an evolution stone or Epic or better gear is out of view, a pointer at the edge of the screen shows the way.' },

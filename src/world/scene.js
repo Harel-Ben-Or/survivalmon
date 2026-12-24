@@ -16,6 +16,7 @@
 //   { together: true }                                   waits for every walk still going
 // who: 'you', a villager's id (a town NPC, borrowed for the scene) or a spawned actor's id.
 // Skip ends the scene at once: everyone spawned leaves, borrowed villagers go back to wandering.
+import { T } from '../core/lang.js';
 import { NPC_ART, HERO_ART, drawNpcArt, drawHero, dir8, snap, WS } from '../gfx/art.js';
 import { NPCS } from '../content/npcs.js';
 import { HEROES } from '../content/heroes.js';
@@ -100,7 +101,7 @@ export const SceneMode = {
       const a = this.sceneActor(st.say);
       // the one talking turns to you, and you turn to them
       if (!a.you) { this.faceActor(a, this.player.x, this.player.y); this.faceActor(this.sceneActor('you'), a.x, a.y); }
-      S.block = { say: a, text: st.text.replaceAll('{name}', Meta.playerName), who: st.say };
+      S.block = { say: a, text: T(st.text).replaceAll('{name}', Meta.playerName), who: st.say };
       S.typed = 0;
       this.showSceneBubble(st.say, S.block.text);
       Audio.play('click');

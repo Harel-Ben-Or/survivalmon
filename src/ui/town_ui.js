@@ -1,5 +1,6 @@
 // Town screens, mixed into UI: the town HUD, "Choose your team" at Enter the Wild (drag or tap
 // survivalmons into the slots), the Training Hall and the town menu.
+import { T } from '../core/lang.js';
 import { Sky } from '../systems/sky.js';
 import { Presents } from '../systems/presents.js';
 import { screenRect } from '../core/bigscreen.js';
@@ -516,7 +517,7 @@ export const TownUI = {
     this.renderTalk();
   },
   talkStage() { return npcStage(Meta.data.bestTime || 0, Box.mons.length); },
-  withName(t) { return t.replace(/\{name\}/g, Meta.heroName(Meta.hero)); },
+  withName(t) { return T(t).replace(/\{name\}/g, Meta.heroName(Meta.hero)); },
   renderTalk() {
     const { n, text } = this.talk, def = NPCS[n.id], first = this.flowFirst() && def.gate === 'north'; // (1.65) a new player's first time out: one button
     this.openModal(`

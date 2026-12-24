@@ -10,6 +10,7 @@ import { Box } from './systems/collection.js';
 import { App } from './core/app.js';
 import { Cloud } from './systems/cloud.js';
 import { Net } from './core/net.js';
+import { Lang } from './core/lang.js';
 
 const unlock = () => Audio.unlock();
 window.addEventListener('pointerdown', unlock);
@@ -24,7 +25,7 @@ Analytics.note = () => FirstStart.note;
 Ranking.init(game.settings);
 const iPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 window.addEventListener('survivalmon-slow', (e) => { Analytics.track('load_slow', { progress: e.detail, iphone: iPhone, again: Net.again, away: Net.away, waiting: Net.waiting }); Analytics.flush(); });
-game.boot().then(() => {
+Lang.load().then(() => game.boot()).then(() => { // (1.83) the player's language first
   const returning = Meta.data.runs > 0 || Box.mons.length > 0;
   Analytics.track('$pageview');
   Ranking.sync(game.best); // bring this save's ranking row up to date

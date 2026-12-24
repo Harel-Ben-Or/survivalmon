@@ -1,4 +1,5 @@
 // Pixel particles and floating damage numbers.
+import { T } from '../core/lang.js';
 import { rand, TAU } from '../core/util.js';
 import { drawNumber } from '../gfx/assets.js';
 import { snap } from '../gfx/art.js';
@@ -18,6 +19,7 @@ export class Particles {
     }
   }
   text(x, y, str, color = '#ffffff') {
+    str = T(str); // (1.83) in the player's language
     (this.texts ||= []).push({ x, y, str, color, age: 0, life: 1.3 });
     if (this.texts.length > 30) this.texts.shift();
   }

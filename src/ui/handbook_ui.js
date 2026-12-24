@@ -2,6 +2,7 @@
 // forgot one. Chapters down the left, the open chapter on the right, and a search over all of it.
 // The words are in content/handbook.js. Opened from the title screen, the town menu and the pause
 // screen (where it keeps the run paused); closing it goes back to where it was opened.
+import { T } from '../core/lang.js';
 import { chapters } from '../content/handbook.js';
 import { iconURL } from '../gfx/assets.js';
 import { artURL } from '../gfx/art.js';
@@ -15,14 +16,14 @@ const MON = (id) => { try { return artURL('creature', id); } catch { return ''; 
 // A line of guide text: **bold**, {i:coin} a game icon, {m:emberpup} a survivalmon, [[gates|Gates]] a
 // link to another chapter (or [[gates]] with the chapter's own name)
 function fmt(s) {
-  return esc(s)
+  return esc(T(s)) // (1.83) in the player's language
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\{i:([\w-]+)\}/g, (m, id) => { const u = ICON(id); return u ? `<img class="px hb-ic" src="${u}" alt="">` : ''; })
     .replace(/\{m:([\w-]+)\}/g, (m, id) => { const u = MON(id); return u ? `<img class="px hb-mon" src="${u}" alt="">` : ''; })
     .replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => `<button class="hb-link" data-hb-go="${id}">${txt || chapters().find((c) => c.id === id)?.name || id}</button>`);
 }
 // the same line as plain words, for search
-const plain = (s) => String(s).replace(/\*\*/g, '').replace(/\{[im]:[\w-]+\}/g, '').replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => txt || chapters().find((c) => c.id === id)?.name || id);
+const plain = (s) => String(T(s)).replace(/\*\*/g, '').replace(/\{[im]:[\w-]+\}/g, '').replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => txt || chapters().find((c) => c.id === id)?.name || id);
 const blockText = (b) => (typeof b === 'function' ? blockText(b()) : typeof b === 'string' ? plain(b) : b.ul ? b.ul.map(plain).join(' ') : b.tbl ? b.tbl.map((r) => r.map(plain).join(', ')).join('. ') : b.note ? plain(b.note) : '');
 
 // one block of a section: a paragraph, a list, a table (first row is the header) or a note

@@ -74,6 +74,7 @@ import { Offline } from '../systems/offline.js';
 import { upgradeFrames, markNewPictures, cardMods } from '../systems/cardpacks.js';
 export const REROLLS = { hero: 3, team: 3 }; // (Dec 12) free level-up card rerolls a run (ui.js reroll)
 import { townSources } from '../systems/stats.js';
+import { T } from './lang.js';
 
 const MAX_STEP = 1 / 60;
 // Icons that only exist as PixelLab art (no code-drawn version)
@@ -1342,7 +1343,7 @@ export class Game {
     if (!out.length) return;
     const page = this.mode !== 'world' || this.modal;
     if (this.mode === 'world' || this.mode === 'house') out.forEach((n) => this.feed(n.title, n.color)); // the details wait for town
-    else out.forEach((n, i) => (i === 0 && !page ? this.banner(n.title, n.color, false, n.sub) : this.toast(`${n.title} ${n.sub}`)));
+    else out.forEach((n, i) => (i === 0 && !page ? this.banner(n.title, n.color, false, n.sub) : this.toast(`${T(n.title)} ${T(n.sub)}`)));
     Audio.play('levelup');
   }
   // One Box.news entry as a { title, sub, color } line

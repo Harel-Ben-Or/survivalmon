@@ -13,6 +13,7 @@ import { tiered, CHAIN_K, CHAIN_FALL } from '../entities/pet.js';
 import { spiritAttack } from '../systems/spirit.js';
 import { Box, monStats, statShape, monPassives } from '../systems/collection.js';
 import { teamMonStats } from '../systems/stats.js';
+import { T } from '../core/lang.js';
 
 const KNOCK_DECAY = 9; // enemy.js: knockback fades as exp(-9 t), so a push of k goes k / 9 px
 const NOUN = { p_ember: ['ember', 'embers'], p_leaf: ['leaf', 'leaves'], p_bubble: ['bubble', 'bubbles'], p_ice: ['ice shard', 'ice shards'],
@@ -135,7 +136,7 @@ export function attackParts(q, arch, spId, c, vals = []) {
     const amt = (q.heal * (c.healP ?? c.dmg)) / MON_DMG; // (pet.js: power, without the hero's boost to the team's damage)
     out.push(`Every ${S(q.healCd || 9)}: heals you ${mk(D(amt), 'Heal you')} + ${P(0.03 + (q.mend || 0))} of your max HP and each teammate ${mk(D(amt * 2), 'Heal each')}`);
   }
-  return out;
+  return out.map(T); // (1.83) each part in the player's language
 }
 
 // How a survivalmon's numbers come out at the start of a run with your hero: its level, stars, upgrades and the
@@ -189,7 +190,8 @@ export function attackInfoPet(pet, a) {
 }
 
 // (1.65) a Legendary's special power in words (entities/pet.js legendTick): k: damage for each 1 of its numbers
-const powerText = (p, sp, k) => {
+const powerText = (p, sp, k) => T(powerEn(p, sp, k));
+const powerEn = (p, sp, k) => {
   const W = RUN_POWER[p], n = sp.form, dmg = (v) => D(v * sp.rel * k);
   if (p === 'bolt') return `Every ${W.every[n]} s: lightning strikes the strongest foe on the screen for ${dmg(W.dmg)} damage and stuns it for ${S(W.stun)} (not bosses)`;
   if (p === 'wave') return `Every ${W.every[n]} s, with foes close to you: a wave of starry water rolls out ${PX(W.R[n])}, pushes every foe back, slows them for ${S(W.slow)} and hits for ${dmg(W.dmg)} damage`;

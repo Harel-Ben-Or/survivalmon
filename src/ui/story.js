@@ -6,6 +6,7 @@
 // menu. playEnding shows the Scar, after the West Gate Lv 4. Scenes are drawn on a full-screen canvas over 256x144 backdrops
 // (assets/sprites/story/), with the words typing out in a box along the bottom.
 // Tap (or E / Enter / Space) finishes the words, then moves on; Skip jumps to the egg (or ends).
+import { T } from '../core/lang.js';
 import { HERO_ART, CREATURE, drawCreature } from '../gfx/art.js';
 import { Meta } from '../systems/meta.js';
 import { eggURL, eggCanvas } from '../gfx/eggs.js';
@@ -112,7 +113,7 @@ export async function playOpening({ root = document.body, replay = false, onPick
     if (!s) return;
     if (s.pick && !picked) return; // the egg comes first
     if (!s.text && s.auto) return;  // a moment with no words (the impact) plays out by itself
-    if (s.text && t >= s.at && shown < s.text.length) { shown = s.text.length; return; } // finish the words
+    if (s.text && t >= s.at && shown < T(s.text).length) { shown = T(s.text).length; return; } // finish the words
     if (s.text && t < s.at) return;
     go(i + 1);
   };
@@ -175,7 +176,8 @@ export async function playOpening({ root = document.body, replay = false, onPick
     if (c) drawCreature(g, c, x, y, { anim: o.idle ? 'idle' : 'move', at: time, sx: k, sy: k, left: !!o.left });
   };
   // a name under someone, in small pixel letters
-  const label = (text, x, y, color = '#fff6e8') => {
+  const label = (word, x, y, color = '#fff6e8') => {
+    const text = T(word); // (1.83)
     g.font = '600 6px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
     g.fillStyle = 'rgba(20,12,16,.75)'; const w = g.measureText(text).width + 4; g.fillRect(Math.round(x - w / 2), Math.round(y), Math.round(w), 8);
     g.fillStyle = color; g.fillText(text, Math.round(x), Math.round(y + 1));
@@ -408,13 +410,13 @@ export async function playOpening({ root = document.body, replay = false, onPick
     // the words
     if (s.text && t >= s.at) {
       if (cap.classList.contains('hidden')) cap.classList.remove('hidden');
-      shown = Math.min(s.text.length, shown + dt * TYPE_SPEED);
+      shown = Math.min(T(s.text).length, shown + dt * TYPE_SPEED);
       const n = Math.floor(shown);
-      if (capP.dataset.n !== String(n)) { capP.textContent = s.text.slice(0, n); capP.dataset.n = String(n); }
-      cap.classList.toggle('ready', n >= s.text.length);
-      if (s.pick && n >= s.text.length && !picked && pickEl.classList.contains('hidden')) showPick();
+      if (capP.dataset.n !== String(n)) { capP.textContent = T(s.text).slice(0, n); capP.dataset.n = String(n); }
+      cap.classList.toggle('ready', n >= T(s.text).length);
+      if (s.pick && n >= T(s.text).length && !picked && pickEl.classList.contains('hidden')) showPick();
     }
-    if (s.auto && t >= s.auto && (!s.text || shown >= s.text.length)) go(i + 1);
+    if (s.auto && t >= s.auto && (!s.text || shown >= T(s.text).length)) go(i + 1);
   };
   // The first frame's time can come out a hair before `last` (a negative step, which once froze the
   // opening on its first picture), so a step is never below 0; and one bad frame never stops the loop.
@@ -446,7 +448,7 @@ export async function playEnding({ root = document.body } = {}) {
   let i = 0, shown = 0, t = 0, last = performance.now(), done = false, resolveIt;
   const finished = new Promise((r) => { resolveIt = r; });
   const next = () => {
-    if (shown < pages[i].length) { shown = pages[i].length; return; }
+    if (shown < T(pages[i]).length) { shown = T(pages[i]).length; return; }
     i++; shown = 0; t = 0;
     if (i >= pages.length) { done = true; el.remove(); window.removeEventListener('keydown', onKey, true); resolveIt(); }
   };
@@ -474,10 +476,10 @@ export async function playEnding({ root = document.body } = {}) {
     const beat = Math.max(0, Math.sin(performance.now() / 1000 * 3.2)) ** 6;
     g.fillStyle = `rgba(180,40,160,${(i >= 3 ? 0.18 : 0.08) * beat})`; g.fillRect(0, 0, BW, BH);
     if (i === 0) { g.fillStyle = `rgba(0,0,0,${Math.max(0, 1 - t / 1.5)})`; g.fillRect(0, 0, BW, BH); }
-    shown = Math.min(pages[i].length, shown + dt * TYPE_SPEED);
+    shown = Math.min(T(pages[i]).length, shown + dt * TYPE_SPEED);
     const n = Math.floor(shown);
-    if (capP.dataset.n !== `${i}:${n}`) { capP.textContent = pages[i].slice(0, n); capP.dataset.n = `${i}:${n}`; }
-    cap.classList.toggle('ready', n >= pages[i].length);
+    if (capP.dataset.n !== `${i}:${n}`) { capP.textContent = T(pages[i]).slice(0, n); capP.dataset.n = `${i}:${n}`; }
+    cap.classList.toggle('ready', n >= T(pages[i]).length);
     cap.classList.toggle('big', i === pages.length - 1);
   };
   requestAnimationFrame(frame);

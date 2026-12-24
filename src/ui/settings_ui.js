@@ -18,6 +18,7 @@ import { Sky, KINDS, TIMES } from '../systems/sky.js';
 import { CITIES, cityName } from '../content/cities.js';
 import { TESTER_ON } from '../systems/tester.js';
 import { xBtn } from './xbtn.js';
+import { Lang, LANGS } from '../core/lang.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const P = {
@@ -93,6 +94,8 @@ export const SettingsUI = {
     const g = this.g, st = g.settings, run = this.setRun, ctl = st.controls || 'auto';
     const fs = this.fsAllowed(), ios = this.iosCanAdd();
     const sound = [
+      // (1.83) the game's language (core/lang.js): a small list, then the page loads again in it
+      { icon: 'chat', name: 'Language', line: `<span data-raw>${LANGS.find((l) => l.id === Lang.id).name}</span>`, btn: 'Change', act: 'set-lang' },
       { icon: 'music', name: 'Music', line: 'The songs in town and in runs', sw: 'music', on: st.music !== false },
       { icon: 'sound', name: 'Sounds', line: 'Hits, coins, level ups', sw: 'sfx', on: st.sfx !== false, isNew: gameVersion() === NEW_IN },
       { icon: 'shake', name: 'Screen shake', line: 'The screen shakes on big hits', sw: 'shake', on: st.shake !== false },
@@ -142,6 +145,13 @@ export const SettingsUI = {
     }
     for (const r of rows) if (r.seg) r.tall = true; // (its choices go under the words, so both can be read)
     return rows;
+  },
+  // (1.83) 🌐 the languages the game has: a tap keeps the pick and opens the game again in it (a run that's going on
+  // waits, as when the game is closed)
+  showLangPick() {
+    this.openModal(`<div class="modal-box panel cp lang-pick">${xBtn('data-act="lang-close"')}<div class="u5-bldt">🌐 <span data-raw>Language · ภาษา · Ngôn ngữ</span></div>
+      <div class="cp-list" data-raw>${LANGS.map((l) => `<button class="cp-b${l.id === Lang.id ? ' on' : ''}" data-act="lang" data-v="${l.id}" lang="${l.id}"><b>${l.name}</b></button>`).join('')}</div></div>`);
+    this.modalKind = 'up5'; // (closes like the other small windows: ✕ or Esc)
   },
   // pick the city whose sky the town has: type a few letters, or go back to the device's own
   showCityPick() {
@@ -232,6 +242,7 @@ export const SettingsUI = {
         return true;
       }
       case 'set-city': Audio.play('click'); this.showCityPick(); return true;
+      case 'set-lang': Audio.play('click'); this.showLangPick(); return true;
       case 'set-pickcity': {
         if (el.dataset.v) st.skyZone = el.dataset.v; else delete st.skyZone;
         g.saveSettings(); Audio.play('click'); this.closeModal(); this.showSettings(this.setView);

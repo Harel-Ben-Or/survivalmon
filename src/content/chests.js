@@ -4,6 +4,7 @@
 // order), two rows per tier (closed, open). arts.png: the 27 artifacts in ARTS order, 9 to a row, then the cards' pictures.
 // A chest's tier: prizes = how many things come out; gear = pieces of them (Wood: 60% for one); leg = a piece's chance to be
 // Legendary, once the gate has any; art = the chance of an artifact on top.
+import { T } from '../core/lang.js';
 export const CHESTS = [
   { id: 'wood', name: 'Wood', c: '#c99a6b', prizes: 2, gear: 0.6, leg: 0, art: 0, coins: [60, 120], mats: 4, shards: 0 },
   { id: 'silver', name: 'Silver', c: '#cfe6ff', prizes: 3, gear: 1, leg: 1, art: 2, coins: [120, 240], mats: 8, shards: 3 },
@@ -95,8 +96,8 @@ const at = (a, b, lv) => {
   return { v, text: `${v}${unit}` };
 };
 // The text at a level (the numbers that grow in <b>), and the number itself for the code (percents as 0.3, not 30)
-export const artText = (id, lv = 1, mark = (s) => `<b>${s}</b>`) => ART[id].fx.replace(PART, (_, a, b) => mark(at(a, b, lv).text));
-export const artPart = (id, lv) => [...ART[id].fx.matchAll(PART)].map((m) => `<b>${at(m[1], m[2], lv).text}</b>`).join(', '); // only the numbers that grow
+export const artText = (id, lv = 1, mark = (s) => `<b>${s}</b>`) => T(ART[id].fx).replace(PART, (_, a, b) => mark(at(a, b, lv).text));
+export const artPart = (id, lv) => [...T(ART[id].fx).matchAll(PART)].map((m) => `<b>${at(m[1], m[2], lv).text}</b>`).join(', '); // only the numbers that grow
 export const artGrows = (id) => /\{/.test(ART[id].fx);
 export function artValue(id, lv = 1) { PART.lastIndex = 0; const m = PART.exec(ART[id].fx); PART.lastIndex = 0; return m ? at(m[1], m[2], lv).v / (m[1].endsWith('%') ? 100 : 1) : lv; }
 

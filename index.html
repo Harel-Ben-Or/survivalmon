@@ -179,7 +179,7 @@
   <script>
     // The game's version: raise it by one step (1.0 -> 1.01 -> 1.02 ...) with every push to GitHub
     // Pages, with a note in src/content/changelog.js. Shown on the loading screen, the title and the town menu.
-    window.SURVIVALMON_VERSION = '1.82';
+    window.SURVIVALMON_VERSION = '1.83';
     // Play stats (src/systems/analytics.js): the PostHog project's token (public: it can only send
     // events, never read them) and the ingestion host of its region (EU). Empty key: no stats.
     window.SURVIVALMON_STATS = { key: 'phc_ttaN6sfZH2WiQRh6Aov6vqfhCvmcCQfoqGBPjjbxEm2p', host: 'https://eu.i.posthog.com' };
@@ -187,6 +187,16 @@
     // read the ranking and send this save's own row, through checked functions). Empty: no ranking.
     window.SURVIVALMON_RANK = { url: 'https://qghklmbiqfmviukpxyjj.supabase.co', key: 'sb_publishable_Akd1A3uEECFy_IrOrdSIWg_ci4tm_DB' };
     document.getElementById('ldVer').textContent = 'v' + window.SURVIVALMON_VERSION;
+    // (1.83) the loading screen's own words in the player's language (the same pick as src/core/lang.js want())
+    var LD = {"th": {"sub": "ผจญภัยเอาตัวรอด จับมอนมาเป็นเพื่อน", "retry": "ลองอีกครั้ง", "ready": "พร้อมแล้ว!", "slow": "กำลังโหลดอยู่… เน็ตช้าหรือเปล่า? แตะเพื่อลองอีกครั้ง", "bad": "เกิดข้อผิดพลาดระหว่างโหลด", "tap": " แตะเพื่อลองอีกครั้ง", "tips": ["กำลังปลุก survivalmon…", "กำลังอุ่นไข่…", "กำลังกวาดโรงฝึก…", "กำลังเก็บเบอร์รีไว้ใช้ระหว่างทาง…", "กำลังไล่ Blight ออกจากทาง…", "เคล็ดลับ: เลเวลคู่อัปเกรดทีม เลเวลคี่อัปเกรดฮีโร่", "เคล็ดลับ: หีบอาจมีอัปเกรดโบนัส", "เคล็ดลับ: เกราะของคุณปกป้อง survivalmon ด้วย"]}, "vi": {"sub": "Phiêu lưu sinh tồn, bắt thú đồng hành", "retry": "Thử lại", "ready": "Sẵn sàng!", "slow": "Vẫn đang tải… mạng chậm à? Chạm để thử lại.", "bad": "Có lỗi khi tải game", "tap": ". Chạm để thử lại.", "tips": ["Đang đánh thức các survivalmon…", "Đang ủ ấm những quả trứng…", "Đang quét dọn Nhà Luyện Tập…", "Đang gói quả mọng cho chuyến đi…", "Đang đuổi Blight khỏi con đường…", "Mẹo: cấp chẵn nâng cấp đội, cấp lẻ nâng cấp anh hùng", "Mẹo: rương có thể chứa một nâng cấp thưởng", "Mẹo: giáp của bạn cũng bảo vệ các survivalmon"]}};
+    LD = LD[(function () {
+      var q = /[?&]lang=(\w+)/.exec(location.search), p = null; if (q) return q[1];
+      try { p = localStorage.getItem('survivalmon.lang'); } catch (e) { /* no storage */ }
+      if (p) return p;
+      var l = navigator.languages || [navigator.language || ''];
+      for (var i = 0; i < l.length; i++) { var id = String(l[i]).slice(0, 2).toLowerCase(); if (id === 'en' || LD[id]) return id; }
+    })()];
+    if (LD) { document.querySelector('.ld-sub').textContent = LD.sub; document.getElementById('ldTip').textContent = LD.tips[0]; document.getElementById('ldRetry').textContent = LD.retry; }
     // Loading screen: the bar follows the art the game loads (src/gfx/art.js counts every image in
     // window.__loadProgress); the hero and the starters walk along it. 'survivalmon-ready' hides it.
     (function () {
@@ -197,6 +207,7 @@
       var tips = ['Waking up the survivalmons…', 'Warming the eggs…', 'Sweeping the Training Hall…', 'Packing berries for the road…',
         'Shooing the Blight off the path…', 'Tip: even levels upgrade your team, odd levels your hero', 'Tip: chests can hold a bonus upgrade',
         'Tip: your armor protects your survivalmons too'];
+      if (LD) tips = LD.tips;
       var ti = 0, tipT = setInterval(function () { ti = (ti + 1) % tips.length; tip.textContent = tips[ti]; }, 2600);
       function frame() {
         var p = window.__loadProgress, target;
@@ -216,19 +227,19 @@
       function fail(msg) {
         if (ready) return;
         el.classList.add('failed'); clearInterval(tipT);
-        tip.textContent = msg || 'Something went wrong while loading.';
+        tip.textContent = msg || (LD ? LD.bad : 'Something went wrong while loading.');
       }
       document.getElementById('ldRetry').addEventListener('click', function () { location.reload(); });
       window.addEventListener('survivalmon-error', function (e) {
         errored = true;
-        fail('Something went wrong while loading' + (e && e.detail ? ' (' + String(e.detail).slice(0, 80) + ')' : '') + '. Tap to try again.');
+        fail((LD ? LD.bad : 'Something went wrong while loading') + (e && e.detail ? ' (' + String(e.detail).slice(0, 80) + ')' : '') + (LD ? LD.tap : '. Tap to try again.'));
       });
       // (45 seconds of looking at it: the time the page was away doesn't count)
       var looked = 0, slowT = setInterval(function () {
         if (ready || errored) { clearInterval(slowT); return; }
         if (document.hidden || ++looked < 45) return;
         clearInterval(slowT);
-        fail('Still loading… a slow connection? Tap to try again.');
+        fail(LD ? LD.slow : 'Still loading… a slow connection? Tap to try again.');
         window.dispatchEvent(new CustomEvent('survivalmon-slow', { detail: Math.round(shown * 100) }));
       }, 1000);
       // (1.78) A phone drops what a page is downloading when you switch away from it. The pictures are asked for again by the
@@ -250,7 +261,7 @@
         if (left && !ready && !window.__loadProgress) setTimeout(function () { if (!window.__loadProgress) startOver(); }, 4000);
       });
       window.addEventListener('survivalmon-ready', function () {
-        ready = true; clearInterval(tipT); tip.textContent = 'Ready!';
+        ready = true; clearInterval(tipT); tip.textContent = LD ? LD.ready : 'Ready!';
         var p = window.__loadProgress;
         try { if (p && p.total) localStorage.setItem(KEY, String(p.total)); } catch (e) { /* no storage */ }
         setTimeout(function () { el.classList.add('done'); setTimeout(function () { el.remove(); }, 500); }, 250);

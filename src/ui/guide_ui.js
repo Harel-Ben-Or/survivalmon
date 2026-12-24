@@ -2,6 +2,7 @@
 // tip(id) shows a tip from content/guide.js the first time a new player meets something; tips that
 // come while one is open wait their turn. The game waits while the box is open (Game.update), and
 // keys go to the box first (UI.onKey).
+import { T } from '../core/lang.js';
 import { GUIDE, TIPS, PAGE_TIPS, guideText } from '../content/guide.js';
 import { screenRect } from '../core/bigscreen.js';
 import { npcFaceURL } from '../gfx/art.js';
@@ -71,7 +72,7 @@ export const GuideUI = {
         ${wild ? '' : `<img class="px guide-face" src="${npcFaceURL(GUIDE.npc)}" alt="">`}
         <div class="guide-main">
           <div class="guide-name">${wild ? '<b>Hint</b>' : `<b>${GUIDE.name}</b><span>${GUIDE.role}</span>`}${pages.length > 1 ? `<i>${G.page + 1}/${pages.length}</i>` : ''}</div>
-          <p class="guide-text">${esc(guideText(page.t, this.g.touchMode, Meta.playerName))}</p>
+          <p class="guide-text">${esc(guideText(T(page.t), this.g.touchMode, Meta.playerName))}</p>
           <div class="guide-actions">
             <button class="guide-off" data-guide="off">Turn off tips</button>
             ${last ? '' : '<button class="btn small secondary" data-guide="skip">Skip <span class="key">Esc</span></button>'}
