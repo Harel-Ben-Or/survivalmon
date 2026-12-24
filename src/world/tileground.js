@@ -44,7 +44,20 @@ export class TileGround {
     // which skins have their own ground here (a tile whose skin has none is drawn the usual way)
     this.hasSkin = new Set(ORDER.filter(([k, , sk]) => sk && cfg.sets[k]).map(([, t, sk]) => `${t}:${sk}`));
   }
-  attach(world) { this.world = world; this.cache.clear(); }
+  attach(world) { this.world = world; this.cache.clear(); this.old = null; }
+  // (1.84) The land changed in front of the hero (World.fadeVale): the pieces of ground as they were stay on top and fade out
+  // (oldA: how much of them still shows). The new ones are painted under them one every second picture, so the game never stops for them:
+  // `behind` says some on screen are still to come. parts: the world's chunks that changed.
+  change(parts) {
+    const span = CH * TILE;
+    this.old = new Map(); this.oldA = 1; this.behind = true; this.rest = 1;
+    for (const [key, c] of [...this.cache]) {
+      const [cx, cy] = key.split(',').map(Number), x = cx * span, y = cy * span, m = 80; // (m: what lies near a piece's edge is drawn on it too)
+      if (!parts.some((p) => p.tx0 * TILE < x + span + m && (p.tx0 + 32) * TILE > x - m && p.ty0 * TILE < y + span + m && (p.ty0 + 32) * TILE > y - m)) continue;
+      this.old.set(key, c); this.cache.delete(key);
+    }
+  }
+  changing(x, y) { return !!this.old?.has(`${Math.floor(x / (CH * TILE))},${Math.floor(y / (CH * TILE))}`); } // is the ground at a spot (px) one of them?
 
   chunk(cx, cy) {
     const key = `${cx},${cy}`;
@@ -136,11 +149,19 @@ export class TileGround {
     // a fixed map (the town) is clipped to its size; the endless world goes on in every direction
     const inf = this.world.infinite;
     const maxC = inf ? Infinity : Math.ceil(this.world.w / CH) - 1, maxR = inf ? Infinity : Math.ceil(this.world.h / CH) - 1;
+    let made = !!this.old && this.rest > 0; this.behind = false;
+    if (made) this.rest--;
     for (let cy = inf ? r0 : Math.max(0, r0); cy <= Math.min(maxR, r1); cy++) {
       for (let cx = inf ? c0 : Math.max(0, c0); cx <= Math.min(maxC, c1); cx++) {
         let c;
+        const key = `${cx},${cy}`, old = this.old?.get(key);
+        if (old && !this.cache.has(key)) {
+          if (made) { this.behind = true; ctx.drawImage(old, cx * span - cam.x, cy * span - cam.y, span, span); continue; }
+          made = true; this.rest = 1;
+        }
         try { c = this.chunk(cx, cy); } catch (e) { console.warn('ground chunk failed', cx, cy, e); continue; } // one bad piece never blanks the rest
         ctx.drawImage(c, cx * span - cam.x, cy * span - cam.y, span, span);
+        if (old && this.oldA > 0) { ctx.globalAlpha = this.oldA; ctx.drawImage(old, cx * span - cam.x, cy * span - cam.y, span, span); ctx.globalAlpha = 1; }
       }
     }
   }

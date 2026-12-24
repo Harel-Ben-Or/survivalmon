@@ -2,7 +2,7 @@
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { HERO } from '../gfx/assets.js';
-import { HERO_ART, drawHero, dir8, DIR8, snap } from '../gfx/art.js';
+import { HERO_ART, drawHero, drawPointer, dir8, DIR8, snap } from '../gfx/art.js';
 import { HEROES } from '../content/heroes.js';
 import { WEAPONS } from '../content/weapons.js';
 import { updateMain, hasTree } from '../content/evolve.js';
@@ -334,6 +334,21 @@ export class Player {
       const set = this.flash > 0 ? s.flash : s.dirs;
       ctx.drawImage(set[this.dir][frame], x - s.ax, y - s.ay);
     }
+    ctx.globalAlpha = 1;
+  }
+
+  // (1.84) In a crowd (k: how thick, 0 to 1): the hero's outline and an arrow over their head, over everything else
+  drawMark(ctx, cam, k) {
+    const art = HERO_ART[this.hero.id];
+    if (!art) return;
+    const x = snap(this.x) - cam.x, y = snap(this.y) - cam.y, d8 = this.d8 || dir8(this.faceAngle), dashing = this.dashA != null && art.dash[d8];
+    ctx.globalAlpha = k;
+    if (dashing) drawHero(ctx, art, x, y, d8, { line: true, dash: (this.dashA / DASH_ANIM) * dashing.length });
+    else {
+      const step = Math.abs(Math.sin(this.anim * Math.PI / 2)), breathe = { sy: 1 + Math.sin(this.g.realTime * 2.2) * 0.015 };
+      drawHero(ctx, art, x, y, d8, { line: true, ...(art.walk[d8] ? (this.moving ? { walk: this.anim * 0.8 } : { walk: 0, ...breathe }) : this.moving ? { bob: step * 1.5, sy: 1 + step * 0.02 } : breathe) });
+    }
+    drawPointer(ctx, x, y - 31, '#7af08a', this.g.time, 0.9);
     ctx.globalAlpha = 1;
   }
 

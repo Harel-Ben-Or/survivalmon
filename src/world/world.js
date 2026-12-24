@@ -21,6 +21,19 @@ const SKIN_IDS = new Set(Object.keys(SKIN));
 // (1.79, the owner: "a bit rarer", now that every altar gives a treasure chest) how many of the buildings are shrines: it was 0.3, and
 // first another 0.5 in the Blossom Glades
 const SHRINES = { any: 0.2, fairy: 0.35 };
+// (1.64) each land's own trees, bushes, rocks (and ice), stumps and berry bushes, and the name its houses and shrine go by
+const TREES = { fire: ['tree_ember', 'tree_burnt'], storm: ['pine_snow', 'tree_frost'], fairy: ['tree_sakura', 'tree_wisteria'], hollow: ['tree_starlit', 'shroom_giant'],
+  grass: ['tree_oak', 'tree_poplar'], rock: ['pine_crag', 'tree_birch'], water: ['tree_willow', 'tree_cypress'], shore: ['tree_palm', 'tree_pandan'] };
+const OWN = { fire: { bush: 'bush_ember', berry: 'berry_ember', rock: ['rock_lava'], stump: 'stump_ember' },
+  storm: { bush: 'bush_snow', berry: 'berry_snow', rock: ['rock_snow', 'ice'], stump: 'stump_snow' },
+  water: { bush: 'reeds', berry: 'berry_lake', rock: ['rock_wet'], stump: 'stump_moss' },
+  rock: { bush: 'bush_sage', berry: 'berry_quarry', rock: ['rock_block', 'crystal_rock'], stump: 'stump_grey' },
+  grass: { bush: 'fern', berry: 'berry_meadow', rock: ['rock_field', 'haybale'], stump: 'stump_oak' },
+  fairy: { bush: 'rosebush', berry: 'berry_glade', rock: ['rock_fairy', 'toadstool'], stump: 'stump_bloom' },
+  hollow: { bush: 'glowshrooms', berry: 'berry_moon', rock: ['moonstone', 'star_shard'], stump: 'stump_dusk' },
+  shore: { bush: 'dunegrass', berry: 'berry_shore', rock: ['rock_beach', 'seashell'], stump: 'driftwood' },
+  vale: { bush: 'feathergrass', berry: 'berry_star', rock: ['crystal_rainbow', 'giant_feather'], stump: 'pillar_broken' } };
+const HOUSE_OF = { fire: 'ember', storm: 'snow', water: 'lake', rock: 'quarry', grass: 'meadow', fairy: 'glade', hollow: 'dusk', shore: 'shore', vale: 'vale' };
 export const SOLID = { NONE: 0, WALL: 1, WATER: 2, BORDER: 3 };
 export const CHUNK = 32;            // tiles per chunk side
 const ACTIVE_R = 2;                // chunks kept live around the hero (5 x 5)
@@ -59,7 +72,9 @@ export const ZONES = {
 // the hero discovers from then on has a `patch` chance to be it, until one is: exploring is what finds it. It used to be put
 // in one spot at 5:00. (0.07, the user's pick: about half of these lands stay just outside the radar;
 // normal walking has it on the radar in 1 of 9 runs in all, at 6:14 on average.) Off: live: false.
-export const RARE_LAND = { live: true, tier: 8, from: 300, chance: 0.2, patch: 0.07, wild: 5 };
+// (1.84, the user, Dec 24) Nobody can stay and farm it: it lasts `stay` seconds from the first step in, whether the hero stays or
+// not (a building's stopped clock stops this one too), then it turns into the everyday land its spot would have been (World.fadeVale).
+export const RARE_LAND = { live: true, tier: 8, from: 300, chance: 0.2, patch: 0.07, wild: 5, stay: 120 };
 // where the new basic survivalmons live, once they are live
 const NEW_HOME = { lumilamb: 'grass', drakling: 'fire', psylotl: 'fairy', cometail: 'hollow', conchling: 'shore', lilybug: 'water' }; // (1.65) the second wave
 for (const id of LIVE_NEW) {
@@ -117,6 +132,9 @@ export class World {
     // (1.65) the rare land: the zone cell that became it ([i, j]; null: none), whether this run has rolled for it, and
     // the chunks the hero has been near enough to see (on the map too), which never change. (1.81) valeOn: this run can have it;
     // known: the cells ("i,j") whose land shows in a chunk that was seen, so they are what they are
+    // (1.84) valeT: the seconds it has left (null: nobody has been in it yet); valeOver: it has turned into an everyday land;
+    // valeOld: its buildings the hero had been in by then (their rooms stay as they were); mapV: goes up when the land seen changes
+    this.valeT = null; this.valeOver = false; this.valeOld = new Set(); this.making = false; this.mapV = 0;
     this.vale = null; this.valeRoll = false; this.valeOn = false; this.seen = new Set(); this.seenAt = null; this.known = new Set();
     this.activate(this.spawn.x, this.spawn.y);
   }
@@ -124,7 +142,7 @@ export class World {
   usedState() {
     const houses = [];
     for (const c of this.chunks.values()) for (const h of c.houses) if (h.visited || h.looted) houses.push([h.id, h.visited ? 1 : 0, h.looted ? 1 : 0]);
-    return { gone: [...this.gone], houses, vale: this.vale, valeRoll: this.valeRoll, valeOn: this.valeOn, valeIn: !!this.valeIn, seen: [...this.seen] };
+    return { gone: [...this.gone], houses, vale: this.vale, valeRoll: this.valeRoll, valeOn: this.valeOn, valeIn: !!this.valeIn, valeT: this.valeT == null ? null : Math.round(this.valeT * 10) / 10, valeOver: this.valeOver, valeOld: [...this.valeOld], seen: [...this.seen] };
   }
   restoreUsed(u) {
     if (!u) return;
@@ -132,6 +150,7 @@ export class World {
     for (const [id, v, l] of u.houses || []) this.houseFlags.set(id, { v, l });
     for (const k of u.seen || []) this.seen.add(k);
     this.valeRoll = !!u.valeRoll; this.valeIn = !!u.valeIn; this.valeOn = !!u.valeOn;
+    this.valeT = u.valeT ?? null; this.valeOver = !!u.valeOver; for (const id of u.valeOld || []) this.valeOld.add(id);
     for (const c of this.touched(this.seen).keys()) this.known.add(c);
     if (u.vale) { this.vale = u.vale; this.chunks.clear(); } // (the land the run had found its rare land in)
     for (const c of this.chunks.values()) this.applyUsed(c);
@@ -237,10 +256,24 @@ export class World {
     this.activeKey = null; this.flowFrom = -1;
     this.activate(px, py);
   }
+  // (1.84) The everyday land the rare land's spot would have been, and turns into
+  get valeLand() { const [i, j] = this.vale; return ZONE_IDS[(ihash(this.seed, i, j) >>> 20) % ZONE_IDS.length]; }
+  // Its time is up. Every tree, rock, pond and building stays where it is, so nobody ends up stuck in one: only what they look like
+  // changes (Chunk.turn). A chunk made later, or by a continued run, is made as it was and turned right away. Gives the chunks
+  // that changed.
+  fadeVale(px, py) {
+    if (!this.vale || this.valeOver) return [];
+    for (const c of this.chunks.values()) for (const h of c.houses) if (h.visited && h.spr.includes('_vale')) this.valeOld.add(h.id);
+    this.valeOver = true;
+    const news = [...this.chunks.values()].filter((c) => c.turn(true));
+    this.mapV++; this.flowFrom = -1; this.activeKey = null;
+    this.activate(px, py);
+    return news;
+  }
 
   // ------------------------------------------------------------ zones
   // the land of zone cell (i, j); h: its hash
-  cellZone(i, j, h) { return this.vale && this.vale[0] === i && this.vale[1] === j ? 'vale' : i === 0 && j === 0 ? 'grass' : ZONE_IDS[(h >>> 20) % ZONE_IDS.length]; }
+  cellZone(i, j, h) { return this.vale && this.vale[0] === i && this.vale[1] === j && (!this.valeOver || this.making) ? 'vale' : i === 0 && j === 0 ? 'grass' : ZONE_IDS[(h >>> 20) % ZONE_IDS.length]; }
   zoneAt(tx, ty) {
     if (this.story) return 'grass';
     if (Math.hypot(tx - this.center.tx, ty - this.center.ty) < 22) return 'grass'; // around the village
@@ -381,8 +414,9 @@ class Chunk {
     this.houses = []; this.nodes = []; this.lights = [];
     this.seed = world.seed;
     this.rng = mulberry32(ihash(world.seed, cx, cy));
-    this.generate();
+    world.making = true; this.generate(); world.making = false; // (making: the rare land as it was, even once it has turned)
     if (world.gone) world.applyUsed(this); // (1.38) a continued run: what it had used up stays used
+    if (world.valeOver) this.turn();
   }
   r() { return this.rng(); }
   ri(a, b) { return Math.floor(a + this.rng() * (b - a + 1)); }
@@ -571,7 +605,7 @@ class Chunk {
     const n = this.world.houseCount++;
     const hz = this.lookZone(tx + (B.tw >> 1), ty + (B.th >> 1)), hh = ihash(this.seed, tx, ty);
     // (1.64) each redrawn land has three houses of its own (each also mirrored) and its own shrine
-    const land = { fire: 'ember', storm: 'snow', water: 'lake', rock: 'quarry', grass: 'meadow', fairy: 'glade', hollow: 'dusk', shore: 'shore', vale: 'vale' }[hz];
+    const land = HOUSE_OF[hz];
     const ruin = hz === 'vale'; // (1.65) the rare land's ruins: the gate and the temple (pictures 0 and 1, the nest 2 is only scenery), a shrine's rooms inside
     if (ruin && kind === 'barn') return null;
     const spr = ruin && kind === 'cottage' ? `house_vale_${(pic < 0 ? hh & 1 : pic) + (hh & 2 ? 3 : 0)}` : kind === 'cottage' ? (land ? `house_${land}_${hh % 6}` : `house_${hh % 6}`) : kind === 'shrine' && land ? `shrine_${land}` : kind;
@@ -624,8 +658,9 @@ class Chunk {
     if (!this.free(tx - 1, ty, B.tw + 2, B.th + 2, 0) || this.lookZone(tx + (B.tw >> 1), ty + (B.th >> 1)) !== 'vale') return false;
     for (let y = ty + r0; y <= ty + r1; y++) for (let x = tx + c0; x <= tx + c1; x++) if (this.inb(x, y)) this.solid[this.idx(x, y)] = SOLID.WALL;
     this.reserve(tx - 1, ty, B.tw + 2, B.th + 2);
-    this.add({ spr: `house_vale_${this.r() < 0.5 ? 2 : 5}`, x: tx * TILE + B.sw / 2, y: ty * TILE + B.sh - 1, sortY: ty * TILE + B.sortY, fade: true });
-    this.shadows.push({ x: tx * TILE + B.tw * 8, y: ty * TILE + B.sortY, rx: B.tw * 8, ry: 5 });
+    const shade = { x: tx * TILE + B.tw * 8, y: ty * TILE + B.sortY, rx: B.tw * 8, ry: 5 };
+    this.add({ spr: `house_vale_${this.r() < 0.5 ? 2 : 5}`, x: tx * TILE + B.sw / 2, y: ty * TILE + B.sh - 1, sortY: ty * TILE + B.sortY, fade: true, nest: { tx, ty, shade } });
+    this.shadows.push(shade);
     return true;
   }
   placeFarm(hs) {
@@ -723,13 +758,12 @@ class Chunk {
     }
   }
 
-  placeDecor() {
-    const L = this.look();
-    const open = (tx, ty) => { const k = this.idx(tx, ty), t = this.tiles[k]; return (t === T.GRASS || t === T.DARK || (this.skin[k] && this.skin[k] !== SKIN_SHORE && (t === T.ASH || t === T.FROST || t === T.SAND || t === T.GRAVEL || t === T.BLOSSOM || t === T.HOLLOW || t === T.CLOUD))) && !this.solid[k]; };
+  // the small things painted on the ground: tufts, flowers and pebbles (only: a tile's number -> may something lie there)
+  placeDecals(L, only = () => true) {
     for (let i = 0; i < 300; i++) {
       const [tx, ty] = this.spot(0);
       const k0 = this.idx(tx, ty), t0 = this.tiles[k0];
-      if (!(t0 === T.GRASS || (t0 === T.DARK && (!this.skin[k0] || this.skin[k0] === SKIN.grass))) || this.solid[k0]) continue; // no green tufts on ash, snow or embers
+      if (!only(k0) || !(t0 === T.GRASS || (t0 === T.DARK && (!this.skin[k0] || this.skin[k0] === SKIN.grass))) || this.solid[k0]) continue; // no green tufts on ash, snow or embers
       const name = this.tiles[this.idx(tx, ty)] === T.DARK ? 'tuft_d' : 'tuft';
       this.baked.push({ pc: PC[name], name, x: tx * TILE + this.ri(0, 11), y: ty * TILE + this.ri(0, 12) });
     }
@@ -739,7 +773,7 @@ class Chunk {
       const fl = flowers[this.ri(0, flowers.length - 1)];
       for (let i = 0, n = this.ri(3, 9); i < n; i++) {
         const x = tx + this.ri(-1, 1), y = ty + this.ri(-1, 1);
-        if (!this.inb(x, y) || this.solid[this.idx(x, y)]) continue;
+        if (!this.inb(x, y) || this.solid[this.idx(x, y)] || !only(this.idx(x, y))) continue;
         const ft = this.tiles[this.idx(x, y)];
         if (ft !== T.GRASS && ft !== T.HOLLOW) continue; // ((1.64) none on the glades' petals: their dark leaves read as specks there)
         this.baked.push({ pc: PC[fl], name: fl, x: x * TILE + this.ri(0, 11), y: y * TILE + this.ri(0, 11) });
@@ -748,22 +782,18 @@ class Chunk {
     for (let i = 0; i < L.rocks; i++) {
       const [tx, ty] = this.spot(0);
       const t = this.tileAt(tx, ty);
-      if (t !== T.WATER && t !== T.FARM) this.baked.push({ pc: PC.rock_s, name: 'rock_s', x: tx * TILE + this.ri(0, 4), y: ty * TILE + this.ri(0, 7) });
+      if (t !== T.WATER && t !== T.FARM && only(this.idx(tx, ty))) this.baked.push({ pc: PC.rock_s, name: 'rock_s', x: tx * TILE + this.ri(0, 4), y: ty * TILE + this.ri(0, 7) });
     }
+  }
+  placeDecor() {
+    const L = this.look();
+    const open = (tx, ty) => { const k = this.idx(tx, ty), t = this.tiles[k]; return (t === T.GRASS || t === T.DARK || (this.skin[k] && this.skin[k] !== SKIN_SHORE && (t === T.ASH || t === T.FROST || t === T.SAND || t === T.GRAVEL || t === T.BLOSSOM || t === T.HOLLOW || t === T.CLOUD))) && !this.solid[k]; };
+    this.placeDecals(L);
     // bushes (walk-through), big rocks and stumps (solid)
     const z = this.zone(this.tx0 + CHUNK / 2, this.ty0 + CHUNK / 2);
     const rockShare = z === 'rock' ? 0.75 : z === 'storm' ? 0.45 : 0.25, stumpShare = z === 'fire' ? 0.4 : 0.15;
     // (1.64) the land's own bushes, rocks (and ice) and stumps, by the look of the tile they stand on
     // (1.64) half the bushes in a redrawn land are its own berry bushes (o.berry: the picture once picked)
-    const OWN = { fire: { bush: 'bush_ember', berry: 'berry_ember', rock: ['rock_lava'], stump: 'stump_ember' },
-      storm: { bush: 'bush_snow', berry: 'berry_snow', rock: ['rock_snow', 'ice'], stump: 'stump_snow' },
-      water: { bush: 'reeds', berry: 'berry_lake', rock: ['rock_wet'], stump: 'stump_moss' },
-      rock: { bush: 'bush_sage', berry: 'berry_quarry', rock: ['rock_block', 'crystal_rock'], stump: 'stump_grey' },
-      grass: { bush: 'fern', berry: 'berry_meadow', rock: ['rock_field', 'haybale'], stump: 'stump_oak' },
-      fairy: { bush: 'rosebush', berry: 'berry_glade', rock: ['rock_fairy', 'toadstool'], stump: 'stump_bloom' },
-      hollow: { bush: 'glowshrooms', berry: 'berry_moon', rock: ['moonstone', 'star_shard'], stump: 'stump_dusk' },
-      shore: { bush: 'dunegrass', berry: 'berry_shore', rock: ['rock_beach', 'seashell'], stump: 'driftwood' },
-      vale: { bush: 'feathergrass', berry: 'berry_star', rock: ['crystal_rainbow', 'giant_feather'], stump: 'pillar_broken' } };
     for (let i = 0; i < 34; i++) {
       const [tx, ty] = this.spot(0);
       const k = this.idx(tx, ty), own = OWN[this.lookZone(tx, ty)];
@@ -784,6 +814,66 @@ class Chunk {
         if (this.prop(spr, tx, ty, true)) this.shadows.push({ x: tx * TILE + 8, y: ty * TILE + 13, rx: 9, ry: 3 });
       } else this.prop(own ? `${own.stump}_${this.ri(0, 3)}` : 'stump', tx, ty, true);
     }
+  }
+
+  // ------------------------------------------------------------ (1.84) the rare land turns into an everyday one (World.fadeVale)
+  // What is here stays where it is and takes the land's own look. live: it happens in front of the hero, so each thing remembers
+  // its old picture (o.was) to fade from. True when something changed.
+  turn(live = false) {
+    const W = this.world, vale = LOOK_IDS.indexOf('vale');
+    if (!this.lz.includes(vale) && !this.skin.includes(SKIN.vale)) return false;
+    const to = W.valeLand, own = OWN[to], n = LOOK_IDS.indexOf(to), changed = new Set();
+    for (let k = 0; k < this.tiles.length; k++) {
+      if (this.lz[k] === vale) this.lz[k] = n;
+      if (this.skin[k] !== SKIN.vale) continue;
+      this.skin[k] = SKIN[to] || 0;
+      if (this.tiles[k] === T.CLOUD) { this.tiles[k] = ZONE_GROUND[to]; changed.add(k); }
+      else if (this.tiles[k] === T.WATER) { changed.add(k); if (to === 'storm' && this.solid[k] === SOLID.WATER) this.solid[k] = SOLID.NONE; } // (a frozen pond: you can walk on it)
+    }
+    this.rng = mulberry32(ihash(W.seed + 84, this.cx, this.cy));
+    // trees, bushes, rocks, stumps and mines
+    const LOOKS = { tree_aurora: TREES[to][0], tree_crystal: TREES[to][1], [OWN.vale.bush]: own.bush, [OWN.vale.berry]: own.berry, [`${OWN.vale.berry}_picked`]: `${own.berry}_picked`,
+      [OWN.vale.rock[0]]: own.rock[0], [OWN.vale.rock[1]]: own.rock[1] || own.rock[0], [OWN.vale.stump]: own.stump };
+    const look = (spr) => { const m = /^(.+)_(\d)$/.exec(spr); return m && LOOKS[m[1]] ? `${LOOKS[m[1]]}_${m[2]}` : spr.startsWith('node_') ? spr.replace(/_vale$/, `_${to}`) : spr; };
+    const nests = [];
+    for (const o of this.objects) {
+      if (o.nest) { nests.push(o); continue; }
+      const spr = look(o.spr); if (spr === o.spr) continue;
+      if (live) o.was = o.spr;
+      o.spr = spr; if (o.berry) o.berry = look(o.berry);
+    }
+    // the gate and the temple become houses, its shrine a shrine; one the hero had been in keeps its rooms
+    for (const h of this.houses) {
+      if (!h.spr.includes('_vale')) continue;
+      const o = this.objects.find((x) => x.house === h), shrine = h.spr === 'shrine_vale', was = h.spr;
+      h.spr = shrine ? `shrine_${HOUSE_OF[to]}` : was.replace('house_vale', `house_${HOUSE_OF[to]}`); h.name = null;
+      if (!shrine && !W.valeOld.has(h.id)) h.kind = 'cottage';
+      if (o) { if (live) o.was = was; o.spr = h.spr; }
+      const dx = Math.floor(h.doorX / TILE), dy = Math.floor(h.doorY / TILE);
+      for (let y = dy; y <= dy + 1; y++) for (let x = dx - 1; x <= dx; x++) if (this.inb(x, y) && !this.solid[this.idx(x, y)] && this.tileAt(x, y) !== T.WATER) this.setTile(x, y, T.DIRT);
+    }
+    // the giant nest: three trees where it stood
+    for (const o of nests) {
+      const { tx, ty, shade } = o.nest, [c0, c1, r0, r1] = BUILDINGS.cottage.solid;
+      for (let y = ty + r0; y <= ty + r1; y++) for (let x = tx + c0; x <= tx + c1; x++) if (this.inb(x, y)) this.solid[this.idx(x, y)] = SOLID.NONE;
+      this.objects = this.objects.filter((x) => x !== o); this.shadows = this.shadows.filter((s) => s !== shade);
+      if (live) this.add({ spr: '', was: o.spr, x: o.x, y: o.y, sortY: o.sortY }); // (only to fade away)
+      for (const [i, j] of [[0, 2], [2, 4], [4, 2]]) {
+        const X = tx + i, Y = ty + j, x = X * TILE + 8, y = Y * TILE + 14;
+        if (!this.inb(X, Y)) continue;
+        this.solid[this.idx(X, Y)] = SOLID.WALL;
+        this.add({ spr: `${TREES[to][this.r() < 0.6 ? 0 : 1]}_${this.ri(0, 3)}`, x, y, sortY: y, fade: true, tree: true, isNew: live });
+        this.shadows.push({ x, y: y - 1, rx: 11, ry: 4 });
+      }
+    }
+    // the land's small things on its new ground, and lilies on its ponds
+    this.placeDecals(LOOK[to], (k) => changed.has(k));
+    if (to === 'water' || to === 'grass' || to === 'fairy') for (const k of changed) {
+      if (this.tiles[k] !== T.WATER || this.r() >= 0.12) continue;
+      const x = this.tx0 + (k % CHUNK), y = this.ty0 + Math.floor(k / CHUNK), name = `lily_${this.ri(0, 2)}`;
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => this.tileAt(x + a, y + b) === T.WATER)) this.baked.push({ pc: PC[name], name, x: x * TILE + this.ri(1, 5), y: y * TILE + this.ri(2, 6) });
+    }
+    return true;
   }
 
   // Gathering spots (wood, stone, clay, iron): stand next to one to collect it.

@@ -8,7 +8,7 @@ import { Pad } from './pad.js';
 import { SpatialHash } from './spatial.js';
 import { rand, TAU, clamp, dist2, choice, formatTime } from './util.js';
 import { buildAssets, SPR, ICON } from '../gfx/assets.js';
-import { loadArt, loadWorldArt, loadTownWall, loadTownWinter, loadProjArt, loadIconArt, loadGearIcons, loadVfxArt, loadNpcArt, NPC_ART, drawNpcArt, WS, snap, ICON_ART, setHeroLook, addStatues, loadOutfit, setHeroOutfit, restArt } from '../gfx/art.js';
+import { loadArt, loadWorldArt, loadTownWall, loadTownWinter, loadProjArt, loadIconArt, loadGearIcons, loadVfxArt, loadNpcArt, NPC_ART, drawNpcArt, WS, snap, ICON_ART, setHeroLook, addStatues, loadOutfit, setHeroOutfit, restArt, warmVfx } from '../gfx/art.js';
 import { fetchLater, fetchSoon, startLater } from './net.js';
 import { storyArt } from '../ui/story.js';
 import { shotSkin } from '../gfx/shots.js';
@@ -67,6 +67,18 @@ import { ITEM, BOOST_TIME, SHOP_CAP, itemName, parseKey } from '../content/shop.
 import { UI } from '../ui/ui.js';
 // (1.65) the colour the whole scene is multiplied by at full night (it was 58, 66, 132: the end of every run was too dark)
 export const NIGHT = { tint: [104, 112, 176] };
+// A round light that fades out, drawn once and used for every light of the night (1.84: each was painted anew for every picture)
+const SPOTS = {};
+function glowSpot(warm) {
+  const key = warm ? 'w' : 'n';
+  if (SPOTS[key]) return SPOTS[key];
+  const c = document.createElement('canvas'), g = c.getContext('2d'), col = warm ? '255,236,190' : '255,255,255';
+  c.width = c.height = 64;
+  const f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  f.addColorStop(0, `rgba(${col},1)`); f.addColorStop(1, `rgba(${col},0)`);
+  g.fillStyle = f; g.fillRect(0, 0, 64, 64);
+  return (SPOTS[key] = c);
+}
 const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
 import { Tester } from '../systems/tester.js';
@@ -77,6 +89,7 @@ import { townSources } from '../systems/stats.js';
 import { T } from './lang.js';
 
 const MAX_STEP = 1 / 60;
+const LIGHT_Q = 4; // (1.84) the night's light is drawn this many times smaller and stretched: it is soft anyway, and 16 times less to paint
 // Icons that only exist as PixelLab art (no code-drawn version)
 // the upgrade icons (Training Hall, level-up cards, Spirit Shrine)
 const UP_ICONS = ['hp', 'damage', 'speed', 'haste', 'magnet', 'armor', 'crit', 'critdmg', 'regen', 'area', 'multi', 'luck', 'exp', 'runtime', 'coins', 'wild'].map((k) => `up_${k}`)
@@ -240,7 +253,9 @@ export class Game {
       requestAnimationFrame(frame);
       try {
         if (dt > 0) {
-          const n = Math.max(1, Math.ceil(dt / MAX_STEP - 0.25));
+          // (1.84) when pictures come late, one step covers up to 1/30 s. With 1/60 s steps a late picture meant more steps,
+          // which made the next one later still: a big fight on a phone worked out every monster 5 times for each picture.
+          const n = Math.max(1, Math.ceil(dt / (dt > 0.024 ? MAX_STEP * 2 : MAX_STEP) - 0.25));
           for (let i = 0; i < n; i++) { this.update(dt / n); Input.endFrame(); }
         }
         this.render();
@@ -264,7 +279,8 @@ export class Game {
     // The canvas holds WS canvas pixels per logical world pixel (art is drawn at 2x).
     const k = Math.max(1, Math.round((Math.min(W, H) * dpr) / (target * WS)));
     const iw = Math.ceil((W * dpr) / k), ih = Math.ceil((H * dpr) / k);
-    for (const cv of [this.canvas, this.lightCv]) { cv.width = iw; cv.height = ih; }
+    this.canvas.width = iw; this.canvas.height = ih;
+    this.lightCv.width = Math.ceil(iw / LIGHT_Q); this.lightCv.height = Math.ceil(ih / LIGHT_Q);
     this.canvas.style.width = `${(iw * k) / dpr}px`;
     this.canvas.style.height = `${(ih * k) / dpr}px`;
     this.view.w = iw / WS; this.view.h = ih / WS;
@@ -276,7 +292,7 @@ export class Game {
   newWorld() {
     this.world = new World();
     this.tileGround?.attach(this.world);
-    this.zoneNow = null; this.zoneT = 0;
+    this.zoneNow = null; this.zoneT = 0; this.landFade = null;
   }
 
   saveSettings() { save(SETTINGS_KEY, this.settings); }
@@ -375,6 +391,7 @@ export class Game {
     this.trophyShot = (e) => trophyShot(this, e);
     // what the gear sets worn do in this run (marks, blocks, falling stars...), and to the weapon's stats
     mwStart(this); // (1.34) the team's mon weapons (systems/monweapons.js)
+    warmVfx(['glob_venewt', 'zone_venewt']); // (1.84) the Nightshade Witch's, ready before she comes
     this.fx = makeFx(this, heroId);
     if (P.main && this.fx?.wstat) P.main.gs = this.fx.wstat;
     this.team = this.teamBonus();
@@ -574,7 +591,7 @@ export class Game {
     }
     this.shakeT = Math.max(0, this.shakeT - dt); // in every mode, so a shake can never get stuck on
     this.updateMusic();
-    this.checkOrientation();
+    if ((this.turnT = (this.turnT || 0) - dt) <= 0) { this.turnT = 0.25; this.checkOrientation(); } // (1.84: asking for the screen's size every time made the browser lay the page out again)
     // once a second: medals and achievements to announce (in a run, a house or the town)
     if (['world', 'house', 'town'].includes(this.mode) && (this.newsT = (this.newsT || 0) - dt) <= 0) { this.newsT = 1; this.checkNews(); }
     if (this.mode !== 'boot' && (this.eggT = (this.eggT || 0) - dt) <= 0) { this.eggT = 1; this.tickEggs(); this.tickOffline(); } // (1.45) the egg clock, (1.46) the Offline reward
@@ -655,6 +672,7 @@ export class Game {
     else this.director.update(dt);
     this.enemyHash.clear();
     for (const e of this.enemies) if (!e.dead && !e.hidden && !e.fainted) this.enemyHash.insert(e);
+    this.updateCrowd(dt);
     P.update(dt);
     if (this.mode !== 'world') return;
     this.fx?.tick?.(dt);
@@ -700,6 +718,17 @@ export class Game {
     Box.saveIfDirty();
   }
 
+  // (1.84, a player: "having a hard time finding the Night Lord and my hero") how lost the hero is in the crowd: 0 to 1.
+  // Their outline and the arrow over their head fade in with it (Player.drawMark).
+  updateCrowd(dt) {
+    if ((this.crowdT = (this.crowdT || 0) - dt) <= 0) {
+      this.crowdT = 0.25;
+      const P = this.player; let n = 0;
+      this.enemyHash.query(P.x, P.y - 8, 40, () => { n++; });
+      this.crowded = n > (this.crowded ? 7 : 13);
+    }
+    this.crowdK = Math.max(0, Math.min(1, (this.crowdK || 0) + (this.crowded ? 4 : -2) * dt));
+  }
   // Whatever is waiting to be picked, one at a time: an evolve right after its card, hero level-ups,
   // team upgrades from the berry bar, chest picks, then a boss's skill pick
   openPicks() {
@@ -861,6 +890,10 @@ export class Game {
   updateZone(dt) {
     // (1.65) the rare land's full colours: the dark fades away as you walk in, over a second (renderLighting)
     this.aurora = clamp((this.aurora || 0) + (this.zoneNow === 'vale' ? dt : -dt), 0, 1);
+    // (1.84) its two minutes run from the first step in; then it turns into an everyday land
+    const V = this.world;
+    if (V.valeT > 0 && !V.valeOver) { V.valeT -= dt; if (V.valeT <= 0) this.fadeLand(); }
+    if (this.landFade != null) this.updateLandFade(dt);
     this.zoneT -= dt;
     if (this.zoneT > 0) return;
     this.zoneT = 0.5;
@@ -876,7 +909,31 @@ export class Game {
     const z = W.zoneAtPx(P.x, P.y);
     if (z === this.zoneNow) return;
     this.zoneNow = z;
-    if (z === 'vale' && !W.valeIn) { W.valeIn = true; this.banner('Aurora Vale', '#ffd0fa', true, 'A land few have ever seen'); Audio.play('starfall'); } // found it!
+    if (z !== 'vale') return;
+    if (W.valeT == null) W.valeT = RARE_LAND.stay; // (1.84) the clock starts
+    if (!W.valeIn) { W.valeIn = true; this.banner('Aurora Vale', '#ffd0fa', true, 'A land few have ever seen. It fades away in 2 minutes'); Audio.play('starfall'); } // found it!
+  }
+  // (1.84) The rare land's time is up: World.fadeVale gives everything in it an everyday land's look, and the old look fades out
+  // over it (renderWorld, TileGround.change). landFade: how far along that is, 0 to 1; null when nothing fades.
+  fadeLand() {
+    const W = this.world, P = this.player, here = this.zoneNow === 'vale', parts = W.fadeVale(P.x, P.y);
+    this.tileGround?.change(parts);
+    this.landFade = 0; this.zoneT = 0; // (the land's new name shows at once)
+    if (here) this.banner('The Aurora Vale fades away', '#ffd0fa', true, `It turned into the ${ZONES[W.valeLand].name}`);
+    else this.feed('The Aurora Vale has faded away', '#ffd0fa');
+    Audio.play('starfall');
+  }
+  updateLandFade(dt) {
+    if (!this.tileGround?.behind) this.landFade += dt / 1.8; // (it waits until the new ground on screen is painted)
+    if (this.landFade < 0.8) for (let i = 0; i < 2; i++) { // its light rises from the ground and is gone
+      const x = this.cam.x + rand(0, this.view.w), y = this.cam.y + rand(0, this.view.h);
+      if (this.tileGround?.changing(x, y)) this.particles.add({ x, y, vx: rand(-6, 6), vy: -rand(18, 40), life: rand(0.6, 1.2), color: choice(['#ffffff', '#ffd0fa', '#d8b8ff', '#a8f0ff']) });
+    }
+    if (this.landFade < 1) return;
+    this.landFade = null;
+    if (this.tileGround) this.tileGround.old = null;
+    for (const c of this.world.chunks.values()) if (c.objects.some((o) => o.was)) { for (const o of c.objects) o.was = null; c.objects = c.objects.filter((o) => o.spr); }
+    this.world.activeKey = null; this.world.activate(this.player.x, this.player.y);
   }
   applyDrops(res, cx, cy, chest = false) {
     const P = this.player;
@@ -1420,6 +1477,8 @@ export class Game {
     const cam = this.renderCam();
     const playing = this.mode === 'world' || (this.mode === 'end' && this.player);
     ctx.fillStyle = '#245f2b'; ctx.fillRect(0, 0, V.w, V.h);
+    const fadeK = this.landFade != null && this.mode === 'world' ? Math.min(1, this.landFade) : this.landFade != null ? 1 : null; // (1.84) the rare land turning
+    if (fadeK != null && this.tileGround) this.tileGround.oldA = 1 - fadeK;
     this.tileGround?.draw(ctx, cam, V);
 
     if (playing) {
@@ -1432,18 +1491,26 @@ export class Game {
     // y-sorted scene
     const list = [];
     const P = playing ? this.player : null;
+    const bosses = []; // (1.84) drawn over the crowd, and their outline over the effects and the night
     for (const o of this.world.objects) {
       const s = SPR[o.spr];
+      let a = 1;
+      if (fadeK != null && (o.was || o.isNew)) { // (1.84) the new picture comes in over the old one, then the old one goes
+        const w = o.was && fadeK < 1 && SPR[o.was];
+        if (w) { const l = o.x - w.ax, t = o.y - w.ay; if (l < cam.x + V.w && l + w.w > cam.x && t < cam.y + V.h && t + w.h > cam.y) list.push({ y: o.sortY, o: { was: true }, left: l, top: t, s: w, a: Math.min(1, 2 - 2 * fadeK) }); }
+        a = Math.min(1, 2 * fadeK);
+      }
       if (!s) continue; // (1.65) a thing without a picture is left out, instead of stopping the whole frame
       const left = o.topLeft ? o.x : o.x - s.ax;
       const top = o.topLeft ? o.y : o.y - s.ay;
       if (left > cam.x + V.w || left + s.w < cam.x || top > cam.y + V.h || top + s.h < cam.y) continue;
-      list.push({ y: o.sortY, o, left, top, s });
+      list.push({ y: o.sortY, o, left, top, s, a });
     }
     if (playing) {
       for (const e of this.enemies) {
         if (this.freeing) continue; // (only the one breaking free, drawn on its own)
         if (e.x < cam.x - 60 || e.x > cam.x + V.w + 60 || e.y < cam.y - 40 || e.y > cam.y + V.h + 80) continue;
+        if (e.boss) { if (!e.hidden) bosses.push(e); continue; }
         list.push({ y: e.y, e });
       }
       const F = this.freeing;
@@ -1463,7 +1530,7 @@ export class Game {
       if (it.o) {
         let alpha = 1;
         if (P && it.o.fade && P.y < it.o.sortY - 1 && P.y > it.top + 6 && P.x > it.left + 3 && P.x < it.left + it.s.w - 3) alpha = 0.55;
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = alpha * it.a;
         ctx.drawImage(it.s.frames[0], snap(it.left - cam.x), snap(it.top - cam.y), it.s.w, it.s.h);
         ctx.globalAlpha = 1;
         if (it.o.house && !it.o.house.looted && playing) this.drawHouseMarker(ctx, it.o.house, cam);
@@ -1473,18 +1540,22 @@ export class Game {
       else if (it.player) { it.player.draw(ctx, cam); heroDrawn = true; }
     }
     if (playing) {
+      for (const b of bosses) { b.drawAura(ctx, cam, this.time); b.draw(ctx, cam, this.time); }
       if (!this.freeing) { // (1.77: no attacks or falling monsters over your first one breaking free)
         this.drawProjectiles(ctx, cam);
         for (const w of this.player.weapons) if (WEAPONS[w.id].draw && w.id !== 'thornaura') WEAPONS[w.id].draw(ctx, this, w, cam);
         this.drawEffects(ctx, cam);
         this.particles.draw(ctx, cam);
       }
-      if (heroDrawn && !heroBehind) P.draw(ctx, cam, true);
+      if (heroDrawn && (!heroBehind || this.crowdK > 0.5)) P.draw(ctx, cam, true); // (1.84: in a thick crowd always)
       P.drawHpBar(ctx, cam);
-      this.renderLighting(cam);
+      this.renderLighting(cam, bosses);
       this.drawNodeBadges(ctx, cam);
       if (this.freeing) { this.drawFreeing(ctx, cam); return; }
-      this.particles.drawNumbers(ctx, cam);
+      this.particles.drawNumbers(ctx, cam, P);
+      for (const b of bosses) b.drawMark(ctx, cam, this.time);
+      if (heroDrawn && bosses.some((b) => Math.abs(b.x - P.x) < 60 && b.y > P.y - 70 && b.y < P.y + 90)) { P.draw(ctx, cam, true); P.drawHpBar(ctx, cam); } // (a boss on top of the hero never hides them)
+      if (this.crowdK > 0) P.drawMark(ctx, cam, this.crowdK);
       this.drawEdgeArrows(ctx, cam);
     }
   }
@@ -1598,7 +1669,7 @@ export class Game {
       ctx.restore();
     }
   }
-  renderLighting(cam) {
+  renderLighting(cam, bosses = []) {
     const { sunset, night } = this.nightLevels();
     const haze = this.tierMult?.haze || 0; // past the newer gates the Blight hangs in the air as a purple haze
     if (sunset < 0.01 && !haze) return;
@@ -1612,23 +1683,20 @@ export class Game {
     const au = this.aurora || 0;
     if (au >= 1) return;
     if (au) c = lerp3(c, [255, 255, 255], au);
-    L.setTransform(WS, 0, 0, WS, 0, 0);
-    L.globalCompositeOperation = 'source-over';
+    L.setTransform(WS / LIGHT_Q, 0, 0, WS / LIGHT_Q, 0, 0);
+    L.imageSmoothingEnabled = true; L.globalAlpha = 1;
     L.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
     L.fillRect(0, 0, V.w, V.h);
     const k = Math.max(sunset * 0.4, night, haze * 1.5) * (1 - au);
     const light = (x, y, r, a = 1, warm = false) => {
       const sx = x - cam.x, sy = y - cam.y;
       if (sx < -r || sy < -r || sx > V.w + r || sy > V.h + r) return;
-      const g = L.createRadialGradient(sx, sy, 0, sx, sy, r);
-      const col = warm ? '255,236,190' : '255,255,255';
-      g.addColorStop(0, `rgba(${col},${a * k})`);
-      g.addColorStop(1, `rgba(${col},0)`);
-      L.fillStyle = g;
-      L.fillRect(sx - r, sy - r, r * 2, r * 2);
+      L.globalAlpha = Math.max(0, Math.min(1, a * k));
+      L.drawImage(glowSpot(warm), sx - r, sy - r, r * 2, r * 2);
     };
     const P = this.player;
     light(P.x, P.y - 8, 90, 0.95);
+    for (const b of bosses) light(b.x, b.y - 16, 70, 0.8); // (1.84) a boss is never lost in the dark
     for (const l of this.world.lights) light(l.x, l.y, l.r * 1.6, 1, true);
     for (const o of this.world.nodes) light(o.x, o.y - 10, 44, 0.8); // the mines show in the dark (1.42)
     for (const p of this.projectiles) if (p.glow) light(p.x, p.y - p.z, 26, 0.8, true);
@@ -1638,8 +1706,8 @@ export class Game {
     const ctx = this.ctx;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.drawImage(this.lightCv, 0, 0);
+    ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.lightCv, 0, 0, this.lightCv.width * LIGHT_Q, this.lightCv.height * LIGHT_Q);
     ctx.restore();
   }
 

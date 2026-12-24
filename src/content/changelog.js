@@ -8,6 +8,13 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.84', date: '24 Dec 2026',
+    notes: [
+      { h: '⚡ Big fights run much smoother', t: 'Fights with a big crowd are a lot faster on phones. At most 200 monsters are around you at once now, and 140 when the Night Lord is here.' },
+      { h: '👀 Never lose the boss or your hero', t: 'Bosses have a soft red glow and an arrow over them. In a crowd, your hero gets a white outline and a green arrow. Damage numbers don\'t pile up any more, and monsters don\'t flash bright white when they are hit.' },
+    ],
+  },
+  {
     v: '1.83', date: '24 Dec 2026',
     notes: [
       { h: '🌐 The game in Thai and Vietnamese', t: 'You can play the whole game in Thai or Vietnamese now. Tap 🌐 on the title screen, or Language in ⚙️ Settings, to change it any time. Found a strange word? Tell us on Discord and we will fix it.' },

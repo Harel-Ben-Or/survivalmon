@@ -105,6 +105,8 @@ export const RunSave = {
     // the hero
     const Q = s.P;
     P.x = Q.x; P.y = Q.y;
+    // the map: what was gathered and searched, and which land is where (before looking at what the hero stands on)
+    g.world.restoreUsed(s.used);
     // (1.64) the lands were redrawn and made bigger, so a run left in an older version comes back on a new map: if
     // the hero would stand in a tree, a rock or water, step to the nearest open ground
     if (g.world && !g.world.walkable(P.x, P.y)) {
@@ -142,8 +144,7 @@ export const RunSave = {
     // the ultimate's meter (it fills with time too: Treefx's cap counts from U.from)
     const U = g.ult;
     if (U && s.ult) { U.m = Math.min(U.need, s.ult); U.from = now() - (U.wait * U.m) / U.need; }
-    // the map: what was gathered and searched
-    g.world.restoreUsed(s.used);
+    // the rooms that were searched
     g.world.savedRooms = new Map((s.rooms || []).map(([id, o, b]) => [id, { o, b }]));
     // what was lying on the ground
     for (let [kind, x, y, value] of s.ground || []) {

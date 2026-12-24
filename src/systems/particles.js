@@ -4,11 +4,15 @@ import { rand, TAU } from '../core/util.js';
 import { drawNumber } from '../gfx/assets.js';
 import { snap } from '../gfx/art.js';
 
+const MAX_NUMS = 36; // numbers of the fight on the screen at once
+
 export class Particles {
   constructor() { this.list = []; this.nums = []; }
   clear() { this.list.length = 0; this.nums.length = 0; if (this.texts) this.texts.length = 0; }
   add(p) {
-    if (this.list.length > 900) return;
+    // (1.84) the more there are, the fewer new ones: past 200 some are left out, past 500 all
+    const n = this.list.length;
+    if (n > 200 && Math.random() < (n - 200) / 300) return;
     p.age = 0; p.size = p.size ?? 1; p.gravity = p.gravity ?? 0; p.z = p.z ?? 0;
     this.list.push(p);
   }
@@ -24,8 +28,19 @@ export class Particles {
     if (this.texts.length > 30) this.texts.shift();
   }
   number(x, y, value, kind = 'white') {
-    if (this.nums.length > 120) this.nums.shift();
-    this.nums.push({ x: x + rand(-4, 4), y, value, kind, age: 0, life: kind === 'crit' ? 0.8 : 0.6 });
+    // (1.84) numbers never pile up: where a fresh one still stands, the bigger of the two stays (what heals or hurts the
+    // hero always shows), and in a big fight only the bigger hits get one
+    x += rand(-4, 4);
+    const N = this.nums, own = kind === 'hurt' || kind === 'heal' || kind === 'xp', big = kind === 'crit', w = String(Math.round(value)).length * (big ? 4 : 2) + 2, life = big ? 0.8 : 0.6;
+    if (!own) {
+      for (const n of N) {
+        if (n.own || n.age > 0.35 || Math.abs(n.x - x) > w + n.w || Math.abs(n.y - y) > (big || n.kind === 'crit' ? 14 : 9)) continue;
+        if (value > n.value) { n.value = value; n.kind = kind; n.w = w; n.life = life; }
+        return;
+      }
+      if (N.length >= MAX_NUMS) { if (!big) return; const i = N.findIndex((n) => !n.own); if (i >= 0) N.splice(i, 1); }
+    }
+    N.push({ x, y, value, kind, w, own, age: 0, life });
   }
   update(dt) {
     if (this.texts) for (const n of this.texts) n.age += dt;
@@ -55,7 +70,8 @@ export class Particles {
     }
     ctx.globalAlpha = 1;
   }
-  drawNumbers(ctx, cam) {
+  // hero: the numbers of the fight turn faint where they stand, so nothing covers them (1.84)
+  drawNumbers(ctx, cam, hero = null) {
     if (this.texts?.length) {
       ctx.save();
       ctx.font = '800 7px Nunito, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
@@ -72,6 +88,7 @@ export class Particles {
       const k = n.age / n.life;
       const rise = Math.min(1, k * 3) * 10 + k * 4;
       if (k > 0.75) ctx.globalAlpha = (1 - k) * 4;
+      if (hero && !n.own && Math.abs(n.x - hero.x) < 11 + n.w && n.y - 18 - rise < hero.y + 4 && n.y - 18 - rise > hero.y - 42) ctx.globalAlpha *= 0.25;
       drawNumber(ctx, n.value, n.x - cam.x, n.y - cam.y - 18 - rise, n.kind, n.kind === 'crit' ? 2 : 1);
       ctx.globalAlpha = 1;
     }

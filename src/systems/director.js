@@ -20,7 +20,10 @@ const WILD_POOL = ['emberpup', 'leafkit', 'puddlit', 'voltowl', 'pebblet'].map((
   .concat(['glimmoth', 'duskit', 'snowpip', 'venewt', 'ferrit', ...LIVE_NEW].map((type) => ({ type, weight: 1 })));
 // Kills come PACE times faster than they used to, so each pays a bit more EXP to keep levelling up in a short run.
 export const XP_PACE = Math.sqrt(PACE);
-const MAX_ENEMIES = 320;
+// (1.84) No more new monsters while this many are alive (it was 320, and a phone could not draw them all: 8 to 13 pictures a
+// second). A team that keeps up never has that many around it: only one that is overrun does. Fewer once the Night Lord is
+// here, so he can be seen and reached.
+const MAX_ENEMIES = 200, MAX_WITH_LORD = 140;
 // (1.65) Wild survivalmons come by chance: 0.7% every second (one about every 2:20 on average), times every "appear more
 // often" bonus (g.wildMult) and Beginner's Luck. Before, a clock brought one at 1:15 and then every 2 to 3 minutes.
 export const WILD_CHANCE = 0.007;
@@ -142,7 +145,7 @@ export class Director {
     }
     const w = this.wave();
     const bossAlive = g.enemies.some((e) => e.boss && !e.dead);
-    if (g.enemies.length < MAX_ENEMIES) {
+    if (g.enemies.length < (this.finalBoss && bossAlive ? MAX_WITH_LORD : MAX_ENEMIES)) {
       this.acc += w.rate * TOUGH.spawns * (g.tierMult?.spawns || 1) * dt * (bossAlive ? 0.55 : 1); // (Infiniwild: more every Depth)
       const pool = Object.entries(w.pool).map(([type, weight]) => ({ type, weight }));
       while (this.acc >= 1) {

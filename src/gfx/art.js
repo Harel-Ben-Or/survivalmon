@@ -195,8 +195,12 @@ function silhouette(src, color) {
 }
 // An animation frame in white (the hit flash) or with its outline. Only the last TINT_MAX are kept, and the canvas of
 // the oldest is used again for the next one, so a long fight with many kinds of monsters doesn't fill a phone's memory.
-const TINT_MAX = 220, TINT_OUTLINE = { elite: '#ffd84a', catch: '#5ff0ff' };
-const tints = { flash: new Map(), elite: new Map(), catch: new Map() };
+// (1.84) hit: a monster that is hit gets lighter instead of turning all white (a crowd flashing white hurts the eyes);
+// hero: only the outline, two pixels wide, to draw over everything. boss: only a soft red glow around its shape, nothing on the body.
+const TINT_MAX = 400, TINT_OUTLINE = { elite: '#ffd84a', catch: '#5ff0ff', boss: '#ff2438', hero: '#ffffff' };
+const TINT_PAD = { flash: 0, hit: 0, elite: 1, catch: 1, boss: 26, hero: 2 }, LINE_ONLY = { boss: true, hero: true };
+const AROUND = { 1: [[0, 1], [2, 1], [1, 0], [1, 2]], 2: [[0, 2], [4, 2], [2, 0], [2, 4], [1, 1], [3, 1], [1, 3], [3, 3]] };
+const tints = { flash: new Map(), hit: new Map(), elite: new Map(), catch: new Map(), boss: new Map(), hero: new Map() };
 let tintN = 0;
 function tinted(src, kind) {
   const M = tints[kind];
@@ -206,12 +210,22 @@ function tinted(src, kind) {
     const from = Object.values(tints).reduce((a, b) => (b.size > a.size ? b : a)), [k, old] = from.entries().next().value;
     from.delete(k); c = old;
   } else { c = canvasOf(1, 1); tintN++; }
-  const p = kind === 'flash' ? 0 : 1, g = c.getContext('2d'), color = TINT_OUTLINE[kind] || '#ffffff';
+  const p = TINT_PAD[kind], g = c.getContext('2d'), color = TINT_OUTLINE[kind] || '#ffffff';
   c.width = src.width + 2 * p; c.height = src.height + 2 * p; // (this also wipes it)
-  if (p) for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(src, dx, dy); else g.drawImage(src, 0, 0);
-  g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+  if (kind === 'boss') { // the picture itself lies outside the canvas: only its blurred shadow falls in
+    g.shadowColor = color; g.shadowOffsetX = 2000;
+    for (const [blur, n] of [[26, 2], [12, 1]]) { g.shadowBlur = blur; for (let i = 0; i < n; i++) g.drawImage(src, p - 2000, p); }
+    g.shadowColor = 'transparent'; g.shadowBlur = g.shadowOffsetX = 0;
+    g.globalCompositeOperation = 'destination-out'; g.drawImage(src, p, p); g.globalCompositeOperation = 'source-over';
+    M.set(src, c);
+    return c;
+  }
+  if (p) for (const [dx, dy] of AROUND[p]) g.drawImage(src, dx, dy); else g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = kind === 'hit' ? 'source-atop' : 'source-in'; g.globalAlpha = kind === 'hit' ? 0.55 : 1;
+  g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+  g.globalAlpha = 1; g.globalCompositeOperation = LINE_ONLY[kind] ? 'destination-out' : 'source-over';
+  if (p) g.drawImage(src, p, p);
   g.globalCompositeOperation = 'source-over';
-  if (p) g.drawImage(src, 1, 1);
   M.set(src, c);
   return c;
 }
@@ -569,8 +583,9 @@ export function drawCreature(ctx, s, x, y, o = {}) {
   }
   // a white hit flash, or an elite's or a wild survivalmon's outline, goes on the frame being shown (1.71: until then
   // those were drawn from the one standing picture, so elites and wild survivalmons slid along without moving)
-  const tint = o.flash ? 'flash' : o.outline;
+  const tint = o.flash ? (o.flash === 'soft' ? 'hit' : 'flash') : o.outline;
   if (tint && img) img = tinted(img, tint);
+  else if (tint === 'hit' || LINE_ONLY[tint]) img = tinted(left ? s.L : s.R, tint);
   else if (tint === 'flash') img = left ? s.LF : s.RF;
   else if (tint === 'elite') img = left ? s.LE : s.RE;
   else if (tint === 'catch') img = left ? s.LC : s.RC;
@@ -606,18 +621,29 @@ export function drawStarShine(ctx, x, y, h, t, seed = 0, part = 'stars') {
   }
   ctx.globalAlpha = 1;
 }
+// (1.84) A small arrow that points down at someone (a boss, or the hero in a crowd), with a dark edge
+export function drawPointer(ctx, x, y, color, t, k = 1) {
+  const b = y - 1.5 + Math.sin(t * 5) * 1.5;
+  for (const [c, e] of [['#1a0e18', 1.6], [color, 0]]) {
+    ctx.fillStyle = c; ctx.beginPath();
+    ctx.moveTo(x - 5 * k - e, b - 6 * k - e); ctx.lineTo(x + 5 * k + e, b - 6 * k - e); ctx.lineTo(x, b + e * 1.4); ctx.closePath(); ctx.fill();
+  }
+}
 export function drawHero(ctx, h, x, y, dir, o = {}) {
   // o.dash = which dash frame (it plays once); its cells are bigger, with the standing sprite DASH_PAD in
-  const dcyc = o.dash != null && (o.flash ? h.dashFlash : h.dash)?.[dir];
+  // o.line: only the outline, for a crowded fight (1.84)
+  const dcyc = o.dash != null && (o.flash ? h.dashFlash : h.dash)?.[dir], lp = o.line ? TINT_PAD.hero : 0;
   if (dcyc) {
-    const img = dcyc[Math.max(0, Math.min(dcyc.length - 1, Math.floor(o.dash)))];
-    ctx.drawImage(img, snap(x - (h.ax + DASH_PAD) / WS), snap(y - (o.bob || 0) - (h.ay + DASH_PAD) / WS), img.width / WS, img.height / WS);
+    let img = dcyc[Math.max(0, Math.min(dcyc.length - 1, Math.floor(o.dash)))];
+    if (lp) img = tinted(img, 'hero');
+    ctx.drawImage(img, snap(x - (h.ax + DASH_PAD + lp) / WS), snap(y - (o.bob || 0) - (h.ay + DASH_PAD + lp) / WS), img.width / WS, img.height / WS);
     return;
   }
   const cycle = o.walk != null && (o.flash ? h.walkFlash : h.walk)?.[dir];
-  const img = cycle ? cycle[Math.floor(o.walk) % cycle.length] : (o.flash ? h.flash : h.dirs)[dir] || h.dirs.south;
+  let img = cycle ? cycle[Math.floor(o.walk) % cycle.length] : (o.flash ? h.flash : h.dirs)[dir] || h.dirs.south;
+  if (lp) img = tinted(img, 'hero');
   const sx = o.sx ?? 1, sy = o.sy ?? 1;
-  const pad = cycle ? h.walkPad || 0 : 0; // (an outfit's walk cells are bigger, with the standing sprite pad px in)
+  const pad = (cycle ? h.walkPad || 0 : 0) + lp; // (an outfit's walk cells are bigger, with the standing sprite pad px in)
   const dw = ((h.w + 2 * pad) / WS) * sx, dh = ((h.h + 2 * pad) / WS) * sy;
   ctx.drawImage(img, snap(x - ((h.ax + pad) / WS) * sx), snap(y - (o.bob || 0) - ((h.ay + pad) / WS) * sy), dw, dh);
 }
@@ -1037,10 +1063,11 @@ export async function loadGearIcons(order, slots, base = 'assets/sprites/icons')
 export const VFX = {};       // id -> { fps, loop, ax, ay, hit, f: frames, dur }
 const VFX_IMG = [];          // the atlas pages
 const VFX_OWN = {};          // id -> a new-family effect's own picture (null while it is on its way)
+const VFX_WANT = new Set();  // effects asked for before their page was here (warmVfx)
 let VFX_BASE = 'assets/sprites/vfx';
 export async function loadVfxArt(base = 'assets/sprites/vfx') {
   // (1.78) the pages come once the game is up; an effect whose page isn't here yet draws nothing
-  const page = async (i) => { VFX_IMG[i] = await loadImage(`${base}/vfx_${i}.webp`); if (!VFX_IMG[i]) setTimeout(() => fetchLater(() => page(i)), 15000); };
+  const page = async (i) => { VFX_IMG[i] = await loadImage(`${base}/vfx_${i}.webp`); if (!VFX_IMG[i]) setTimeout(() => fetchLater(() => page(i)), 15000); else if (VFX_WANT.size) { const w = [...VFX_WANT]; VFX_WANT.clear(); warmVfx(w); } };
   fetchLater(...Array.from({ length: VFX_PAGES }, (_, i) => () => page(i)));
   VFX_BASE = base;
   for (const [id, d] of Object.entries(VFX_DATA)) VFX[id] = { ...d, dur: d.f.length / d.fps };
@@ -1056,9 +1083,34 @@ export async function loadVfxArt(base = 'assets/sprites/vfx') {
     v.melt = size(v.f[v.f.length - 1]) > 0.4 * Math.max(...v.f.map(size));
   }
 }
-// Starts fetching the pictures of these effects (the ones that are fetched on demand and not asked for yet)
+// (1.84) An effect's pictures are cut out of the big pages into a small one of its own, once. Drawn from the page (2048 x 1900),
+// every single effect made the browser hand the whole page on again: dozens of times for each picture of a big fight, and that
+// was most of the lag. False while a page it needs isn't here yet.
+function cutVfx(id) {
+  const v = VFX[id], all = [...new Set(v.f.filter(Boolean))], at = new Map();
+  if (v.own) return true;
+  if (!all.length || all.some((f) => !VFX_IMG[f[0]])) return false;
+  let x = 0, y = 0, row = 0, W = 1;
+  for (const f of all) {
+    if (x && x + f[3] > 1024) { x = 0; y += row + 1; row = 0; }
+    at.set(f, [id, x, y, ...f.slice(3)]);
+    x += f[3] + 1; W = Math.max(W, x); row = Math.max(row, f[4]);
+  }
+  const c = canvasOf(W, y + row), g = c.getContext('2d');
+  for (const [f, t] of at) g.drawImage(VFX_IMG[f[0]], f[1], f[2], f[3], f[4], t[1], t[2], f[3], f[4]);
+  VFX_OWN[id] = c; v.f = v.f.map((f) => f && at.get(f)); v.own = true;
+  return true;
+}
+// Gets the pictures of these effects ready: fetches the ones that are fetched on demand, and cuts out the others (the page is
+// unpacked in the background first, so the game doesn't stop for it)
 export function warmVfx(ids) {
   for (const id of ids) {
+    if (VFX[id] && !VFX[id].own) {
+      const pages = [...new Set(VFX[id].f.filter(Boolean).map((f) => VFX_IMG[f[0]]))];
+      if (!pages.every(Boolean)) VFX_WANT.add(id);
+      else if (pages.length) Promise.all(pages.map((p) => p.decode?.())).then(() => cutVfx(id)).catch(() => { /* cut when it is first drawn */ });
+      continue;
+    }
     if (!VFX[id]?.own || id in VFX_OWN) continue;
     VFX_OWN[id] = null;
     const e = ANIM_PACK?.vfx?.[id]; // the Claude link: [page, x, y, w, h] in a page of the anim pack
@@ -1066,7 +1118,14 @@ export function warmVfx(ids) {
       ? lazyPage(`${ART_BASE}/creatures/anim/${ANIM_PACK.pages[e[0]]}`).then((page) => page && cut(page, e[1], e[2], e[3], e[4]))
       : loadImage(`${VFX_BASE}/new/${id}.png`);
     const again = () => setTimeout(() => { delete VFX_OWN[id]; }, 15000); // (it did not arrive: ask again later, not on every frame)
-    got.then((img) => { if (img) VFX_OWN[id] = img; else again(); }).catch(again);
+    got.then(async (img) => {
+      if (!img) { again(); return; }
+      if (img.decode) { // (1.84: unpacked in the background and kept that way, so its first use doesn't stop the game)
+        await img.decode().catch(() => { /* drawn as it is */ });
+        const c = canvasOf(img.width, img.height); c.getContext('2d').drawImage(img, 0, 0); img = c;
+      }
+      VFX_OWN[id] = img;
+    }).catch(again);
   }
 }
 export const hasVfx = (id) => !!(id && VFX[id]);
@@ -1078,6 +1137,7 @@ const VFX_GHOST = { evo_hailstrix: 12, evo_thornwyrm: 13, evo_astrotoad: 13, evo
 export function drawVfx(ctx, id, t, x, y, o = {}) {
   const v = VFX[id];
   if (!v) return false;
+  if (!v.own) cutVfx(id);
   let i = Math.floor(t * v.fps);
   if (v.loop) i %= v.f.length; else if (i >= v.f.length) return false;
   const f = v.f[Math.max(0, i)];

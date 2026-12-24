@@ -1344,6 +1344,9 @@ body.freeing #hud, body.freeing #touch, body.freeing .place-arrow { opacity: 0; 
 #hud .minimap.big canvas { width: min(200px, calc(55vh / var(--uiz, 1))); height: min(200px, calc(55vh / var(--uiz, 1))); }
 #hud .zone-chip { position: absolute; right: 0; top: calc(100% + 2px); white-space: nowrap; font-size: calc(11px * var(--ts)); font-weight: 800; color: var(--zc, #fff); text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink); }
 #hud .zone-chip.pulse { animation: zpulse 1.4s ease-out; }
+#hud .zone-chip { display: flex; gap: 6px; align-items: baseline; }
+#hud .zone-chip .zt { font-size: 1.2em; color: #fff; font-variant-numeric: tabular-nums; } /* (1.84) how long a land stays, beside its name: under it are the bag and pause buttons */
+#hud .zone-chip .zt.low { color: #ff9a8a; }
 @keyframes zpulse { 0% { transform: scale(1.5); filter: brightness(1.8); } 100% { transform: scale(1); filter: none; } }
 #hud .feed { position: absolute; left: max(6px, env(safe-area-inset-left)); top: calc(var(--strip) + 8px + env(safe-area-inset-top)); max-width: calc(46vw / var(--uiz, 1)); display: flex; flex-direction: column; gap: 2px; }
 #hud .feed-line { font-size: calc(12px * var(--ts)); font-weight: 800; line-height: 1.3; padding: 1px 7px; background: rgba(14,26,29,.6); border-radius: 4px; text-shadow: 1px 1px 0 var(--ink); transition: opacity .5s; }

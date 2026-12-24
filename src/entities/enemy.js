@@ -4,7 +4,7 @@ import { XP_PACE } from '../systems/director.js';
 import { SPECIES, TYPES } from '../content/species.js';
 import { LEGEND } from '../content/legendary.js';
 import { MON } from '../gfx/assets.js';
-import { CREATURE, creatureMotion, drawCreature, ANIM_FPS } from '../gfx/art.js';
+import { CREATURE, creatureMotion, drawCreature, drawPointer, ANIM_FPS } from '../gfx/art.js';
 
 export const FAINT_TIME = 25;
 export const WILD_TIME = 25; // seconds a wild survivalmon stays before it runs away
@@ -32,6 +32,22 @@ const TAUNT_R = 140, TAUNT_T = 2, TAUNTED = new Set(['chase', 'tank', 'flyer', '
 export const LANTERN = 70;
 // Blight creatures splatter black ink and red sparks
 const BLIGHT_COLORS = ['#1e1424', '#3a2448', '#c0304a'];
+
+let AURA = null;
+function makeAura() {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), f = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  c.width = c.height = 128;
+  for (const [at, a] of [[0, 0.85], [0.45, 0.6], [0.75, 0.22], [1, 0]]) f.addColorStop(at, `rgba(255,36,56,${a})`);
+  g.fillStyle = f; g.fillRect(0, 0, 128, 128);
+  return (AURA = c);
+}
+let SHADOW = null;
+function makeShadow() {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = 48; c.height = 18;
+  g.fillStyle = 'rgba(26,42,16,0.28)'; g.beginPath(); g.ellipse(24, 9, 24, 9, 0, 0, TAU); g.fill();
+  return (SHADOW = c);
+}
 
 export class Enemy {
   constructor(g, type, x, y, opts = {}) {
@@ -204,7 +220,9 @@ export class Enemy {
 
     // separation from neighbours
     let sx = 0, sy = 0;
-    if (!this.boss) {
+    // (1.84) in a big crowd each one looks around every second time only, and keeps going the same way in between
+    if (g.enemies.length > 90 && (this.sepN = !this.sepN)) { sx = this.sepX || 0; sy = this.sepY || 0; }
+    else if (!this.boss) {
       const rr = this.r * 2;
       g.enemyHash.query(this.x, this.y, rr, (o) => {
         if (o === this || o.dead) return;
@@ -216,6 +234,7 @@ export class Enemy {
         const push = (min - d) / min;
         sx += (ox / d) * push; sy += (oy / d) * push;
       });
+      this.sepX = sx; this.sepY = sy;
     }
     const vx = mx * spd + sx * 40 + this.kbx;
     const vy = my * spd + sy * 40 + this.kby;
@@ -256,10 +275,9 @@ export class Enemy {
     const a = this.art, s = this.spr;
     const fx = this.x - cam.x, fy = this.y - cam.y;
     const bodyW = (a ? a.cw : s.w) * this.scale, bodyH = (a ? a.ch : s.h) * this.scale;
-    // shadow
-    ctx.globalAlpha = 0.28; ctx.fillStyle = '#1a2a10';
-    ctx.beginPath(); ctx.ellipse(fx, fy, Math.max(4, bodyW * 0.36), Math.max(2, bodyW * 0.13), 0, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 1;
+    // shadow (1.84: one small picture for all of them; 300 ovals drawn one by one were a big part of a slow fight)
+    const sw = Math.max(4, bodyW * 0.36), sh = Math.max(2, bodyW * 0.13);
+    ctx.drawImage(SHADOW || makeShadow(), fx - sw, fy - sh, sw * 2, sh * 2);
     if (this.fainted) { this.drawFainted(ctx, fx, fy, t); return; }
     if (this.elite || this.catchable) {
       ctx.globalAlpha = 0.22 + 0.13 * Math.sin(t * 6);
@@ -277,8 +295,9 @@ export class Enemy {
       if (this.state === 'swell' && a.anim?.attack) { m.anim = 'attack'; m.frame = Math.min(5, Math.floor((0.7 - this.timer) * 9)); }
       else if (this.atkT >= 0 && a.anim?.attack) { m.anim = 'attack'; m.frame = Math.floor(this.atkT * ANIM_FPS.attack); }
       m.sx *= this.scale; m.sy *= this.scale; m.bob *= this.scale;
+      this.pose = m; // (drawMark puts the outline on the same picture)
       drawCreature(ctx, a, fx, fy - this.z, {
-        left: this.face < 0, flash: this.flash > 0, alpha, ...m, blight: this.corrupted,
+        left: this.face < 0, flash: this.flash > 0 && 'soft', alpha, ...m, blight: this.corrupted,
         outline: this.elite || this.mimic ? 'elite' : this.catchable && !this.corrupted ? 'catch' : undefined,
       });
       top = fy - this.z - m.bob - bodyH; left = fx - bodyW / 2;
@@ -324,6 +343,24 @@ export class Enemy {
       ctx.fillStyle = this.corrupted ? '#c050ff' : this.catchable ? '#7af0ff' : '#ffd84a';
       ctx.fillRect(bx, by, Math.max(0, Math.round((w * this.hp) / this.maxHp)), 2);
     }
+  }
+
+  // (1.84) A boss stands out in any crowd. Behind it (over the crowd): a wide red light that slowly breathes
+  drawAura(ctx, cam, t) {
+    if (this.hidden || this.dead || !this.art) return;
+    const h = this.art.ch * this.scale, k = 1 + Math.sin(t * 2.6) * 0.06, r = Math.max(34, h * 0.95) * k;
+    ctx.globalAlpha = 0.8; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(AURA || makeAura(), this.x - cam.x - r, this.y - cam.y - this.z - h * 0.5 - r, r * 2, r * 2);
+    ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
+  }
+  // ...and over the effects and the night: its body shining through them a little, a soft red glow round its shape and a red arrow
+  drawMark(ctx, cam, t) {
+    if (this.hidden || this.dead || !this.art || !this.pose) return;
+    const x = this.x - cam.x, y = this.y - cam.y - this.z, top = y - (this.pose.bob || 0) - this.art.ch * this.scale;
+    const o = { left: this.face < 0, ...this.pose };
+    drawCreature(ctx, this.art, x, y, { ...o, alpha: 0.45 * this.alpha });
+    drawCreature(ctx, this.art, x, y, { ...o, outline: 'boss', alpha: (0.8 + 0.2 * Math.sin(t * 2.6)) * this.alpha });
+    drawPointer(ctx, x, top - 5, '#ff4a5e', t, 1.25);
   }
 
   // Knocked out, lying on its side with dizzy stars, waiting to be caught.

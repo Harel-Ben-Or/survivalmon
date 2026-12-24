@@ -441,7 +441,8 @@ export const Combat = {
     if (e.def.night) dmg *= this.lightHurt(e, o);
     const hpBefore = Math.max(0, e.hp);
     e.hp -= dmg;
-    e.flash = 0.1;
+    // (1.84) it lights up when hit, but not again at once: with a whole team hitting a crowd, everything flickered all the time
+    if (!o.small && !(this.time < e.flashNext)) { e.flash = 0.1; e.flashNext = this.time + 0.4; }
     if (o.petRef?.pass.vamp) o.petRef.heal(dmg * o.petRef.pass.vamp, o.petRef);
     // (1.61, the owner: "burns grow also") a survivalmon's burn grows with its own Attack, like its hits (its level,
     // stars, grade, the team's bonuses), not with the hero's Attack

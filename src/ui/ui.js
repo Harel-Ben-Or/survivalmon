@@ -351,7 +351,7 @@ export class UI {
         <div class="hs-right"><span class="cnt ch-chip hidden" title="Treasure chests: opened after the run"></span><span class="cnt"><img class="px" src="${icon('coin', 2)}" alt="Coins"><b class="coins">0</b></span><span class="cnt hs-spirit"><img class="px" src="${icon('spirit', 2)}" alt="Spirit Drops"><b class="spirit">0</b></span><span class="cnt">KO <b class="kills">0</b></span></div>
       </div>
       <div class="bossbar hidden"><div class="name"></div><div class="bar"><div></div></div></div>
-      <div class="minimap" title="Tap to make the map bigger"><canvas class="px" width="112" height="112"></canvas><div class="zone-chip"></div></div>
+      <div class="minimap" title="Tap to make the map bigger"><canvas class="px" width="112" height="112"></canvas><div class="zone-chip"><div class="zt"></div><div class="zn"></div></div></div>
       <div class="feed"></div>
       <button class="bag-btn" aria-label="Bag (B)"><img class="px" src="${icon('bag', 2)}" alt=""><b class="bag-n"></b></button>
       <div class="catch-card hidden"></div>
@@ -365,7 +365,7 @@ export class UI {
       xp: q('.xpbar .fill'), lv: q('.hs-lv'), xpbar: q('.xpbar'), team: q('.teambar .fill'), teambar: q('.teambar'), items: q('.hs-items'),
       coins: q('.coins'), spirit: q('.spirit'), kills: q('.kills'),
       time: q('.timer .t'), phase: q('.phase'), paused: q('.paused-chip'), boss: q('.bossbar'), bossName: q('.bossbar .name'), bossFill: q('.bossbar .bar div'),
-      mini: q('.minimap canvas'), minimap: q('.minimap'), zone: q('.zone-chip'), feed: q('.feed'), catchCard: q('.catch-card'),
+      mini: q('.minimap canvas'), minimap: q('.minimap'), zone: q('.zone-chip'), zoneName: q('.zone-chip .zn'), zoneLeft: q('.zone-chip .zt'), feed: q('.feed'), catchCard: q('.catch-card'),
       boosts: q('.hs-boosts'), chest: q('.ch-chip'), bag: q('.bag-btn'), bagN: q('.bag-n'),
       spells: [...this.el.hud.querySelectorAll('.spell')], dash: q('.dash .pip div'), combos: q('.combos-chip'),
     };
@@ -410,9 +410,13 @@ export class UI {
     if (Z && this.zoneShown !== zid) {
       const first = this.zoneShown == null;
       this.zoneShown = zid;
-      H.zone.textContent = Z.name; H.zone.style.setProperty('--zc', Z.color);
+      H.zoneName.textContent = Z.name; H.zone.style.setProperty('--zc', Z.color);
       if (!first) { H.zone.classList.remove('pulse'); void H.zone.offsetWidth; H.zone.classList.add('pulse'); }
     }
+    // (1.84) the rare land: how long it stays
+    const left = zid === 'vale' && g.world.valeT > 0 && !g.world.valeOver ? Math.ceil(g.world.valeT) : 0;
+    this.set('zoneLeft', H.zoneLeft, 'text', left ? `⏳ ${formatTime(left)}` : '');
+    H.zoneLeft.classList.toggle('low', left > 0 && left <= 15);
     const I = g.infini;
     H.time.parentElement.classList.toggle('inf', !!I);
     // the story's road has no clock: how far it still is to Hearthvale instead. (1.65) The clock counts up
@@ -463,7 +467,7 @@ export class UI {
     ctx.setTransform(S, 0, 0, S, 0, 0);
     const P = g.mode === 'house' ? { x: g.house.doorX, y: g.house.doorY } : g.player;
     const R = 56, ptx = Math.floor(P.x / 16), pty = Math.floor(P.y / 16);
-    if (!this.radar || this.radarWorld !== W || Math.abs(ptx - this.radarX) >= 3 || Math.abs(pty - this.radarY) >= 3) {
+    if (!this.radar || this.radarWorld !== W || this.radarV !== W.mapV || Math.abs(ptx - this.radarX) >= 3 || Math.abs(pty - this.radarY) >= 3) {
       const cv = this.radar || (this.radar = Object.assign(document.createElement('canvas'), { width: R * 2, height: R * 2 }));
       const rc = cv.getContext('2d'), img = rc.createImageData(R * 2, R * 2), d = img.data;
       const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -483,7 +487,7 @@ export class UI {
         const i = (y * R * 2 + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
       }
       rc.putImageData(img, 0, 0);
-      this.radarX = ptx; this.radarY = pty; this.radarWorld = W;
+      this.radarX = ptx; this.radarY = pty; this.radarWorld = W; this.radarV = W.mapV;
     }
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#245f2b'; ctx.fillRect(0, 0, R * 2, R * 2);
