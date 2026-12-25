@@ -17,7 +17,7 @@ import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
 import { Analytics } from '../systems/analytics.js';
 import {
-  TD_COLS, TD_ROWS, TD_LIVES, TD_WAVES, START_BERRIES, summonPrice, BREAK_TIME, EARLY_BONUS, TD_POWER, TD_STEP,
+  TD_COLS, TD_ROWS, TD_LIVES, TD_WAVES, levelWaves, START_BERRIES, summonPrice, BREAK_TIME, EARLY_BONUS, TD_POWER, TD_STEP,
   TD_MAPS, BASIC_TD, mixTD, tdWave, waveHp, bossHp, waveGap, TUNE, berriesFor, livesFor, BIG_FOES, NEED_BASICS,
   tuneFor, levelMap, TOWER_UP, towerUpCost, TD_GIFT, TD_ARCH, TD_TUNE,
   LEG_TD, LEG_K, LEG_POWER, TD_LINE,
@@ -80,6 +80,7 @@ export function mergeResult(itemId, onId) {
 
 // (1.48) Your levels: Meta.data.tdLevels = { [level]: { st: best stars, best: most waves cleared, wins } }. You can play
 // every level up to one past your highest win. A save from before 1.48 that won the old Leafy Meadow keeps it as Level 1.
+// (1.87) Who had already cleared as many waves as a level has now finds the next one open (its first win is still to be had).
 export function tdLevels() {
   const D = Meta.data;
   if (!D.tdLevels) {
@@ -91,7 +92,7 @@ export function tdLevels() {
 }
 export function tdTopLevel() {
   let top = 1;
-  for (const [L, v] of Object.entries(tdLevels())) if (v.wins) top = Math.max(top, +L + 1);
+  for (const [L, v] of Object.entries(tdLevels())) if (v.wins || v.best >= levelWaves(+L)) top = Math.max(top, +L + 1);
   return top;
 }
 
@@ -353,7 +354,7 @@ export const TDMode = {
     const map = TD_MAPS[mapId];
     const board = new Board(map, document.body.classList.contains('upright'));
     this.td = {
-      level, map: mapId, board, picks: picks.slice(0, 5), towers: [], berries: START_BERRIES, lives: TD_LIVES, summons: 0,
+      level, waves: levelWaves(level), map: mapId, board, picks: picks.slice(0, 5), towers: [], berries: START_BERRIES, lives: TD_LIVES, summons: 0,
       wave: 0, state: 'ready', breakT: 0, queue: [], spawnT: 0, speed: 1, cleared: 0, merged: [], drag: null, nextId: 0, kills: 0,
     };
     // (1.48) a run's type cards (and the gear-set type bonus) stayed on after a run and made towers stronger
@@ -365,6 +366,7 @@ export const TDMode = {
     // a run saved between waves: its towers, berries and lives, ready for the next wave
     if (saved) {
       const T = this.td;
+      T.waves = saved.waves || Math.min(TD_WAVES, Math.max(T.waves, saved.wave + 1)); // (1.87: a game saved before that is already past the level's new length is won with its next wave)
       Object.assign(T, { wave: saved.wave, cleared: saved.wave, berries: saved.berries, lives: saved.lives, summons: saved.summons, merged: saved.merged || [], kills: saved.kills || 0 });
       for (const t of saved.towers || []) { const [tx, ty] = board.up ? [t.ty, t.tx] : [t.tx, t.ty]; if (SPECIES[t.sp] && board.spotSet.has(`${tx},${ty}`)) T.towers.push(new Tower(this, t.sp, tx, ty)); } // (saved as on the board lying down)
     }
@@ -373,7 +375,7 @@ export const TDMode = {
     this.cam.x = 0; this.cam.y = 0;
     this.tdCam = { z: 1, x: board.pw / 2, y: board.ph / 2 }; // every game starts with the whole board in view
     this.ui.showTD();
-    Analytics.track('td_start', { map: mapId, level, picks: this.td.picks.join(','), ups: this.td.picks.map(tdUpLevel).join(',') });
+    Analytics.track('td_start', { map: mapId, level, of: this.td.waves, picks: this.td.picks.join(','), ups: this.td.picks.map(tdUpLevel).join(',') });
     const knewBoard = Meta.tipSeen('td_start');
     this.ui.tip('td_start');
     if (this.td.line) { if (knewBoard) this.ui.tip('td_line165'); else Meta.markTip('td_line165'); if (this.td.picks.some((id) => SPECIES[id].legend)) this.ui.tip('td_legend'); } // (1.65)
@@ -406,9 +408,10 @@ export const TDMode = {
     const S = this.td;
     S.wave = n; S.state = 'wave'; S.spawnT = 0.3;
     S.queue = [];
-    for (const [type, count] of tdWave(n, S.map)) for (let i = 0; i < count; i++) S.queue.push(type);
+    for (const [type, count] of tdWave(n, S.map, S.waves)) for (let i = 0; i < count; i++) S.queue.push(type);
     for (const t of S.towers) if (t.giftOwn?.wave) { const b = Math.round(t.giftOwn.wave * (1 + 0.3 * TD_STEP[t.lvl])); S.berries += b; this.particles.text(t.x, t.y - 18, `+${b}`, '#ff9ac0'); }
-    if (n === 10 || n === 20 || n === 30) { Audio.play('boss'); this.ui.banner(n === 30 ? 'The Night Lord!' : 'A boss is coming!', '#ffd84a', true, `Wave ${n}`); }
+    const boss = S.queue.find((t) => ENEMY_BOSSES.has(t));
+    if (boss) { Audio.play('boss'); this.ui.banner(boss === 'night_lord' ? 'The Night Lord!' : 'A boss is coming!', '#ffd84a', true, `Wave ${n}`); }
     this.ui.tdRefresh();
   },
   tdSpawn(type) {
@@ -643,7 +646,7 @@ export const TDMode = {
       if (!S.queue.length && !this.enemies.some((e) => !e.dead)) {
         S.cleared = S.wave;
         if (TUNE.waveBonus) { const b = Math.round(TUNE.waveBonus * (1 + S.wave / 10)); S.berries += b; this.tdBerryPop(b); }
-        if (S.wave >= TD_WAVES) { this.tdEnd(true); return; }
+        if (S.wave >= S.waves) { this.tdEnd(true); return; }
         S.state = 'break'; S.breakT = BREAK_TIME;
         this.tdSave();
         if (S.wave === 1) this.ui.tip('td_break');
@@ -675,7 +678,7 @@ export const TDMode = {
     for (const e of this.enemies) e.dead = true;
     this.projectiles = []; this.zones = [];
     const res = this.ui.tdRewards?.(S) || null;
-    Analytics.track('td_end', { map: S.map, level: S.level, won, waves: S.cleared, lives: S.lives, merged: S.merged.length, summons: S.summons });
+    Analytics.track('td_end', { map: S.map, level: S.level, won, waves: S.cleared, of: S.waves, lives: S.lives, merged: S.merged.length, summons: S.summons });
     Audio.play(won ? 'win' : 'lose');
     this.ui.showTDEnd(S, res);
   },
@@ -683,7 +686,7 @@ export const TDMode = {
   tdSave() {
     const S = this.td;
     if (!S || S.state === 'over') return;
-    Meta.data.tdSave = { level: S.level, map: S.map, picks: S.picks, wave: S.cleared, berries: Math.floor(S.berries), lives: S.lives, summons: S.summons, merged: S.merged, kills: S.kills, ...(S.line ? { line: S.line } : {}),
+    Meta.data.tdSave = { level: S.level, waves: S.waves, map: S.map, picks: S.picks, wave: S.cleared, berries: Math.floor(S.berries), lives: S.lives, summons: S.summons, merged: S.merged, kills: S.kills, ...(S.line ? { line: S.line } : {}),
       towers: S.towers.map((t) => ({ sp: t.species, tx: S.board.up ? t.ty : t.tx, ty: S.board.up ? t.tx : t.ty })) };
     Meta.save();
   },

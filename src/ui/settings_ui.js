@@ -15,6 +15,7 @@ import { autoMode } from '../systems/autopick.js';
 import { COMMUNITY_URL } from '../systems/community.js';
 import { CHANGELOG, gameVersion, unseenUpdates, giftOpen, giftText } from '../content/changelog.js';
 import { Audio } from '../core/audio.js';
+import { isComputer } from '../core/bigscreen.js';
 import { Sky, KINDS, TIMES } from '../systems/sky.js';
 import { CITIES, cityName } from '../content/cities.js';
 import { TESTER_ON } from '../systems/tester.js';
@@ -112,6 +113,8 @@ export const SettingsUI = {
       { icon: 'bulb', name: "Moss's tips", line: 'A tip the first time you open something', sw: 'guide', on: Meta.guideOn },
       { icon: 'star', name: 'Ultimate on its own', line: 'Your ★ fires as soon as its meter is full', sw: 'ultAuto', on: !!st.ultAuto },
     ];
+    // (1.87) on a computer: a run goes on while you are in another window or tab (Game.autoPause); off = it pauses, as before
+    if (isComputer()) play.splice(play.findIndex((r) => r.act === 'set-auto') + 1, 0, { icon: 'play', name: 'Play in the background', line: 'A run goes on in another window or tab', sw: 'keepOn', on: !!st.keepOn, isNew: gameVersion() === '1.87' });
     if (this.canHold()) play.unshift({ icon: 'full', name: 'Hold the phone', line: 'Upright, sideways, or however you hold it', tall: true, seg: [['any', 'Any'], ['up', 'Upright'], ['side', 'Sideways']], on: st.hold || 'any', act: 'set-hold' });
     const you = [];
     if (!run) you.push({ icon: 'two', name: 'Players', line: `${Profiles.list.length} on this device · ${esc(Profiles.active.name)} is playing`, btn: 'Switch', act: 'set-players' });
@@ -225,6 +228,7 @@ export const SettingsUI = {
         else if (k === 'sfx') { st.sfx = st.sfx === false; g.saveSettings(); Audio.setSfx(st.sfx); }
         else if (k === 'music') { st.music = st.music === false; g.saveSettings(); } // Game.updateMusic follows the setting
         else if (k === 'shake') { st.shake = st.shake === false; g.saveSettings(); }
+        else if (k === 'keepOn') { st.keepOn = !st.keepOn; g.saveSettings(); }
         else if (k === 'ultAuto') { st.ultAuto = !st.ultAuto; if (g.ult) g.ult.auto = st.ultAuto; g.saveSettings(); }
         this.showSettings(this.setView);
         return true;

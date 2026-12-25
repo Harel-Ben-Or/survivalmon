@@ -8,6 +8,15 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.87', date: '25 Dec 2026',
+    notes: [
+      { h: '🗼 Shorter first levels in Tower Defense', t: 'Level 1 now has 10 waves, Level 2 has 15, Level 3 has 20 and Level 4 has 25. From Level 5 on it\'s 30, as before. The first win of a level pays in full. Winning a short level again pays for its waves. If you had already cleared that many waves, the next level is open for you.' },
+      { h: '📱 The Watchtower on an upright phone', t: 'The level, its stars and its name were squeezed together at the bottom. Now they have their own row, with the number of waves.' },
+      { h: '🖥️ Play in the background', t: 'On a computer, a run can now go on when you switch to another window or tab. Turn it on in ⚙️ Settings, under Playing. Turn on Auto-pick cards too, or the run waits at the next card.' },
+      'Fixed a missing picture and some untranslated words on the 📊 Stats page.',
+    ],
+  },
+  {
     v: '1.86', date: '24 Dec 2026',
     notes: [
       { h: '🔧 The clock keeps running', t: 'Opening ⚙️ Settings in the middle of a run froze the clock, level, coins and map until the run ended. That\'s fixed.' },

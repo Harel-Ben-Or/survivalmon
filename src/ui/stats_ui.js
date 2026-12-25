@@ -177,7 +177,7 @@ export const StatsUI = {
       ['coin', 'Coins from monsters', coins, `Training Hall ${p(Meta.coinMult() - 1)}${H.coins ? ` · sets and gear levels ${p(H.coins)}` : ''}`],
       ['up_wild', 'Wild survivalmons appear', wild, `Training Hall ${p(Meta.wildMult() - 1)}${H.wild ? ` · hero and sets ${p(H.wild)}` : ''}${luck > 1 ? ` · ${Meta.luckName()} ×${luck}` : ''}`],
       ['spirit', 'Survivalmon EXP', H.petXp || 0, 'hero and sets'],
-      ['wood', 'Materials', mats, 'sets'],
+      ['mat_wood', 'Materials', mats, 'sets'],
       ['shard', 'Skyfall Shard luck', H.shards || 0, 'sets'],
       ...Object.entries(H.types || {}).map(([t, v]) => [ATK_TYPES[t]?.icon, `${ATK_TYPES[t]?.name || t} attacks`, v, 'sets: extra damage']),
     ].filter((x) => x[2] > 1e-9);

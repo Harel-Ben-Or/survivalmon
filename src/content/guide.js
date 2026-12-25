@@ -279,6 +279,8 @@ b_team: [ // (1.65) five short pointers, the owner's order
   ],
   // (1.67) on a computer only (town_ui.js)
   computer: ["Playing on a computer, {name}? Hold the left mouse button and your hero walks toward the cursor. Right-click to dash, and click a door or a person near you to go in or talk. A game controller works too: 📖 Guide has every button."],
+  // (1.87) on a computer, in town after a run that paused because the window was left (Game.autoPause)
+  keepon: [{ t: "Your run paused when you left the window, {name}. It can go on without you: turn on Play in the background in ⚙️ Settings. Turn on Auto-pick cards too, or the run waits at the next card.", focus: '.t-set' }],
   td_zoom: ["You can zoom in on the board, {name}! Pinch with two fingers (or roll the mouse wheel) to see the spots up close, and drag the grass to look around. Double-tap the grass to zoom in there, or back out to the whole board."], // (1.63)
   // (1.65) for players who knew the board before the line
   td_line165: [
@@ -298,7 +300,7 @@ b_team: [ // (1.65) five short pointers, the owner's order
     { t: "The Lv on each card is its tower level. Tap Upgrades to raise it with that basic mon's coins, from your very first game. A breed's level is its two parents' levels added up.", focus: '.u5-rail button[data-s="up"]' },
   ],
   td_upgrades: ["Every basic mon's towers can be upgraded here with that mon's coins: +10% Attack a level. A breed counts both its parents, so a breed of two upgraded mons gets both. Mon coins come from freeing survivalmons at the Ranch."],
-  td_charm: ['An Heirloom Charm! Take it to the Hatchery and put it on a parent: pick one of its two skills, and it passes that skill more often in the egg it makes. 60% with a charm I, 70% with II, 80% with III. Every 30 waves you clear here earns one, and so does every won level.'],
+  td_charm: ['An Heirloom Charm! Take it to the Hatchery and put it on a parent: pick one of its two skills, and it passes that skill more often in the egg it makes. 60% with a charm I, 70% with II, 80% with III. Every 30 waves you clear here earns one, and so does your first win of each level.'],
   hb_charm: [{ t: 'You have an Heirloom Charm, {name}! Pick a parent, then tap the charm by one of its two skills: that parent passes it more often in the egg it makes.', focus: '.hb-chb' }],
   stars: ['Stars! Each one gives that survivalmon +10% damage and HP. At 3 stars its attack goes up a grade, and at 5 it shines gold. Stars are paid with the coins of its kind, which you get by freeing survivalmons.'],
 };

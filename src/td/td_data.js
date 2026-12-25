@@ -3,12 +3,15 @@
 // towers beside the road for berries (one price for every summon, +5 each time, never capped), and merge
 // two towers into a breed: basic + basic = level 1 breed, two of the same level 1 = its level 2 breed,
 // two of the same level 2 = its level 3 breed, only for breeds you've owned in the main game. Towers
-// can't be sold. 30 waves, 20 lives, nothing gives lives back.
+// can't be sold. 30 waves (the first levels fewer: levelWaves), 20 lives, nothing gives lives back.
 import { T } from '../world/world.js';
 
 export const TD_COLS = 28, TD_ROWS = 14;      // the board, in tiles (16 px)
 export const TD_LIVES = 20;
 export const TD_WAVES = 30;
+// (1.87) The first levels are shorter: 30 waves is a long and hard first game. A step from one level to the next is then about as hard each time.
+export const LEVEL_WAVES = [10, 15, 20, 25];
+export const levelWaves = (L) => LEVEL_WAVES[L - 1] || TD_WAVES;
 export const START_BERRIES = 60;
 // The numbers a level sets (and the bots try): summon price base and rise, berries per creature (x) and per wave
 // cleared, creature health (x, and its rise per wave) and how many come (x). startTD sets them from the level.
@@ -86,6 +89,7 @@ export const towerUpCost = (L) => (L >= TOWER_UP.max ? null : 5 + 5 * L);
 // (1.48, the user's design) The Heirloom Charm, for the Hatchery: tier I makes a parent pass the skill you pick 60% of
 // the time, II 70%, III 80%. Every 30 waves cleared in Tower Defense (all games add up) gives one: tier I on Levels
 // 1-6, tier II from Level 7. A won level gives one instead for its 30 waves: tier II on Levels 1-6, III from Level 7.
+// (1.87) A short level does that for its first win only: later wins put their waves toward the next one.
 export const CHARM_WAVES = 30;
 export const CHARM_SPLIT = [0.5, 0.6, 0.7, 0.8];
 export const charmTier = (L, won) => (L <= TD_MAP_ORDER.length ? 1 : 2) + (won ? 1 : 0);
@@ -172,7 +176,10 @@ export function mixTD(a, b) {
 // The creatures of a wave: [type, how many] groups, walked in one after another. Big foes are the
 // heavy ones Ferrit's blades hit harder.
 export const BIG_FOES = new Set(['beetle', 'golem', 'shardooze']);
-const W = (n) => {
+// (1.87) a short level's last wave has a boss too (Levels 1 and 3 end on waves 10 and 20, which have one already)
+const LAST = { 15: [['treant', 1], ['hound', 8], ['blob', 8]], 25: [['night_lord', 1], ['hound', 10], ['shardooze', 2]] };
+const W = (n, last) => {
+  if (n === last && LAST[n]) return LAST[n];
   if (n === 10) return [['king_slime', 1], ['blob', 10]];
   if (n === 20) return [['treant', 1], ['hound', 10], ['blob', 8]];
   if (n === 30) return [['night_lord', 1], ['hound', 12], ['shardooze', 3]];
@@ -194,10 +201,10 @@ const W = (n) => {
   if (n % 5 === 3) mix.push(['droplet', 20 + n]);
   return mix;
 };
-export function tdWave(n, mapId) {
+export function tdWave(n, mapId, last = TD_WAVES) {
   // a third of the Ink Blobs are the map's own creature
   const nat = TD_MAPS[mapId]?.native, out = [];
-  for (const [t, c] of W(n)) {
+  for (const [t, c] of W(n, last)) {
     const k = c > 1 ? Math.round(c * TUNE.count) : c;
     if (nat && t === 'blob' && k >= 3) { const m = Math.round(k / 3); out.push([t, k - m], [nat, m]); } else out.push([t, k]);
   }
@@ -217,4 +224,7 @@ export const livesFor = (boss) => (boss ? 5 : 1);
 
 // Rewards (1.48): a win pays about one 8:00 run at your furthest gate (or Depth), +10% for each level above 1; a
 // loss pays its share of the waves. The first win of a level also gives an egg and 10 + level Skyfall Shards.
+// (1.87) A short level pays that for its first win; later wins pay for its waves (10 of 30: a third), so playing Level 1
+// over and over isn't worth more than before.
+export const tdPay = (won, first, cleared, waves) => (won && first ? 1 : (won ? 1 : Math.min(1, cleared / waves) ** 2) * Math.min(1, waves / TD_WAVES)); // (a loss: its share squared, early waves are easy)
 export const TD_REWARD = { perLevel: 0.1, firstWinShards: 10 };

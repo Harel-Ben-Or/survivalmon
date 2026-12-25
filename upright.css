@@ -23,7 +23,9 @@
 /* the lists that were one narrow column */
 .pg-ranch .u5-lf, .pg-team .u5-lf { flex: 1 1 0; }
 .pg-ranch .u5-pn, .pg-team .u5-pn { max-height: 58%; }
-.twc .u5-lf { width: auto; flex: 1 1 0; }
+/* (1.87) the level gets its own row: beside the charm it was squashed under it */
+.twc .u5-pn { max-height: 56%; } .twc .tc-bc { overflow: hidden; } @media (max-width: 350px) { .tw-chm { font-size: 7.5px; letter-spacing: -.2px; } } .twc .tc-ft { flex-wrap: wrap; } .twc .tw-lv { flex: 1 0 100%; background: #1c4650; } .twc .tc-ft .tc-cm { flex: 1 1 0; } .twc .tc-ft .u5-go { flex: 1 1 0; width: auto; }
+.twc .u5-lf { width: auto; flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .twc .tc-pk { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
 
 /* ---------------------------------------------------------------- a run */

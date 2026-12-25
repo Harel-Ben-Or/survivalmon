@@ -3,6 +3,7 @@ import { Sky } from '../systems/sky.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { applyBig, isComputer } from './bigscreen.js';
+import { Behind } from './behind.js';
 import { Mouse } from './mouse.js';
 import { Pad } from './pad.js';
 import { SpatialHash } from './spatial.js';
@@ -135,7 +136,7 @@ export class Game {
     this.uiK = 1; // (1.67) how many times bigger the menus are drawn: only a computer's big screen raises it (core/bigscreen.js)
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => this.autoPause());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.autoPause(); this.saveOnHide(); } else this.clearPending(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.autoPause(); this.saveOnHide(); } else { this.behind?.stop(); this.clearPending(); } });
     window.addEventListener('pagehide', () => this.saveOnHide());
     window.addEventListener('touchstart', () => {
       if (this.sawTouch) return;
@@ -166,9 +167,19 @@ export class Game {
     if (this.ui?.screen === 'title' && this.mode === 'title') this.ui.showTitle();
   }
 
+  // the window or the tab was left: a run or a Tower Defense game pauses, unless Settings -> Play in the background is on
+  get running() { return !this.modal && (this.mode === 'world' || this.mode === 'house' || (this.mode === 'td' && this.td?.state !== 'over')); }
   autoPause() {
-    if ((this.mode === 'world' || this.mode === 'house') && !this.modal) this.ui.openPause();
-    else if (this.mode === 'td' && !this.modal && this.td?.state !== 'over') this.ui.openTDPause();
+    if (!this.running) return;
+    if (this.settings.keepOn && isComputer() && (!document.hidden || this.playBehind())) return;
+    if (this.mode === 'td') this.ui.openTDPause(); else this.ui.openPause();
+    if (isComputer() && !Meta.data.leftRun) Meta.data.leftRun = 1; // (Moss tells about the setting in town: tip 'keepon')
+  }
+  // (1.87) a hidden tab: the game goes on without drawing (core/behind.js). A held stick would stay held, so the controller rests.
+  playBehind() {
+    if (this.scene || this.ui.guide || !this.behind?.start()) return false;
+    this.pad?.sleep(); Input.clear();
+    return true;
   }
 
   resetRunState() {
@@ -230,23 +241,23 @@ export class Game {
     // One update per displayed frame (split into pieces of at most 1/60 s), so motion advances
     // every frame on 60, 90 and 120 Hz screens instead of a fixed step that sometimes ran 0 or 2 times.
     let last = performance.now();
+    const step = (ts, most = 0.1) => {
+      const dt = Math.min(most, (ts - last) / 1000);
+      last = Math.max(last, ts);
+      if (dt <= 0) return;
+      // (1.84) when pictures come late, one step covers up to 1/30 s. With 1/60 s steps a late picture meant more steps,
+      // which made the next one later still: a big fight on a phone worked out every monster 5 times for each picture.
+      const n = Math.max(1, Math.ceil(dt / (dt > 0.024 ? MAX_STEP * 2 : MAX_STEP) - 0.25));
+      for (let i = 0; i < n; i++) { this.update(dt / n); Input.endFrame(); }
+    };
     const frame = (ts) => {
-      const dt = Math.min(0.1, (ts - last) / 1000);
-      last = ts;
       requestAnimationFrame(frame);
-      try {
-        if (dt > 0) {
-          // (1.84) when pictures come late, one step covers up to 1/30 s. With 1/60 s steps a late picture meant more steps,
-          // which made the next one later still: a big fight on a phone worked out every monster 5 times for each picture.
-          const n = Math.max(1, Math.ceil(dt / (dt > 0.024 ? MAX_STEP * 2 : MAX_STEP) - 0.25));
-          for (let i = 0; i < n; i++) { this.update(dt / n); Input.endFrame(); }
-        }
-        this.render();
-      } catch (err) {
-        console.error(err);
-      }
+      try { step(ts); this.render(); } catch (err) { console.error(err); }
     };
     requestAnimationFrame(frame);
+    // (1.87) and in a hidden tab, when the player wants the run to go on: steps only, and only while a run is going (a browser
+    // may be late with one there: up to a second is made up for, in the same small steps)
+    this.behind = new Behind(() => { try { if (this.running) step(performance.now(), 1); else last = performance.now(); } catch (err) { console.error(err); } });
   }
 
   resize() {

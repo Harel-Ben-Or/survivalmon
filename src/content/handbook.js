@@ -966,15 +966,16 @@ const TD = { id: 'td', name: 'Tower Defense', icon: 'bombs', where: 'Old Marlo\'
     { ul: ['Each level of a basic mon: **+10% Attack** for its towers and every breed with it in it, up to Lv 100.', 'A breed\'s **tower level** is its two parents\' levels added up: Emberpup Lv 7 and Voltowl Lv 4 make a Lv 11 breed tower (+110%). A breed of one basic mon with itself counts it twice.', 'Every card in the Watchtower shows its tower level.', 'The first level costs 5 coins, and each one after 5 more: 5, 10, 15...'] },
   ] },
   { h: 'Waves', body: [
-    '**30 waves**: a boss at wave 10 and wave 20, and the **Night Lord at wave 30**. The first wave waits for **Go**. Between waves there is a short break: tap Go early for **+10 berries**. The next wave\'s creatures show at the top right.',
+    'The first levels are short: **Level 1 has 10 waves**, Level 2 has 15, Level 3 has 20 and Level 4 has 25. From Level 5 on it\'s 30. A boss comes at wave 10, at wave 20 and on the last wave, and from Level 4 on that last one is the **Night Lord**. The first wave waits for **Go**. Between waves there is a short break: tap Go early for **+10 berries**. The next wave\'s creatures show at the top right.',
     'Your game is saved after every wave, so you can come back to it. Leaving ends it, but you are paid for the waves you cleared.',
   ] },
   { h: 'Rewards', body: [
     { ul: [
-      'A win pays like an **8:00 run at your furthest gate**: coins, Spirit Drops and materials, plus 10% for each level above 1. A loss pays for the waves cleared, the later ones worth the most: wave 15 of 30 pays a quarter of a win.',
-      'A win: an evolution stone.',
+      'Your first win of a level pays like an **8:00 run at your furthest gate**: coins, Spirit Drops and materials, plus 10% for each level above 1. So does every win from Level 5 on. Winning a short level again pays for its waves: Level 1 pays a third.',
+      'A loss pays for the waves cleared, the later ones worth the most: half of the waves pay a quarter of a win.',
+      'A win: an evolution stone (winning a short level again: a chance for one, 1 in 3 on Level 1).',
       'Your first win of each level: a level 1 breed (it hatches at once) and Skyfall Shards (10 plus the level).',
-      '**Heirloom Charms** (see [[breeding]]): every 30 waves you clear, all games added up, give one. A won level gives one instead, a tier higher. Levels 1 to 6 give tier I (a win: II); from Level 7 tier II (a win: III).',
+      '**Heirloom Charms** (see [[breeding]]): every 30 waves you clear, all games added up, give one. Your first win of a level, and every win from Level 5 on, gives one instead, a tier higher. Levels 1 to 6 give tier I (a win: II); from Level 7 tier II (a win: III).',
     ] },
   ] },
 ] };
@@ -1019,6 +1020,11 @@ const COMPUTER = { id: 'computer', name: 'On a computer', icon: 'mirror', where:
       ['Pick a level-up card', 'Click it', '1, 2 or 3'],
       ['Pause, or go back', 'The ✕ of a menu', 'Esc'],
       ['Sound on or off', '', 'M']] },
+  ] },
+  { h: 'Play in the background', body: [
+    'The game pauses when you switch to another window or tab. Turn on **Play in the background** in **⚙️ Settings** and your run goes on instead. It works in Tower Defense too.',
+    'Your hero stands still while you are away, and can lose. Cards wait for you, unless **Auto-pick cards** is on. A boss\'s cards always wait.',
+    'In a hidden tab the game makes no sound. Some browsers stop hidden tabs to save battery: then the run waits until you are back.',
   ] },
   { h: 'Game controller', body: [
     'Plug one in and press any button. The names are the ones of an Xbox controller.',

@@ -351,6 +351,7 @@ export const TownUI = {
     else if (Meta.data.evoNudge && free && !this.guide) { Meta.data.evoNudge = false; Meta.save(); this.tip('evonudge'); } // (1.25) 3 gate losses, nobody evolved (Game.endRun)
     else if (this.rwReady > 0 && !Meta.tipSeen('rewards') && realRun && free && !this.guide) this.tip('rewards'); // (1.30) after the first run, once (1.34: the first real one, not the road)
     else if (this.g.mouse && !this.g.touchMode && Meta.data.runs >= 2 && free && !this.guide && !Meta.tipSeen('computer')) this.tip('computer'); // (1.67) the mouse and the controller, on a computer only
+    else if (Meta.data.leftRun && this.g.mouse && !this.g.touchMode && !this.g.settings.keepOn && free && !this.guide && !Meta.tipSeen('keepon')) this.tip('keepon'); // (1.87) a run paused because you left the window
     else if (Meta.data.runs >= 3 && free && !this.guide && !Meta.tipSeen('handbook')) this.tip('handbook');
     else if (this.treeLeft?.() > 0 && !Meta.tipSeen('tree') && realRun && free && !this.guide) this.tip('tree'); // (1.34) points to spend in the Skill tree
     else if (Cloud.visible && !Cloud.on && Meta.data.runs >= 6 && free && !this.guide && !Meta.tipSeen('cloud')) this.tip('cloud'); // (1.37) keep the game safe online

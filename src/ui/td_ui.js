@@ -18,7 +18,7 @@ import { runPay } from '../systems/offline.js';
 import { coinURL } from '../systems/monweapons.js';
 import { STONES } from '../content/species.js';
 import {
-  TD_MAPS, TD_MAP_ORDER, TD_WAVES, NEED_BASICS, TD_REWARD, levelMap, levelRound, levelName, levelHp, starsFor, NATIVE_NAME,
+  TD_MAPS, TD_MAP_ORDER, TD_WAVES, LEVEL_WAVES, levelWaves, tdPay, NEED_BASICS, TD_REWARD, levelMap, levelRound, levelName, levelHp, starsFor, NATIVE_NAME,
   TOWER_UP, CHARM_WAVES, CHARM_SPLIT, charmTier, tdWave, EARLY_BONUS, START_BERRIES,
   TD_LINE,
 } from '../td/td_data.js';
@@ -183,7 +183,7 @@ export const TDUI = {
     const m = levelMap(L);
     const level = `<button class="tw-lv" data-mact="td-chart" aria-label="Level ${L}: pick a level"><span class="tw-lvp ${mapCls(this.g, m)}"></span>
       <span class="tw-lvc"><span class="tw-lvt"><b>Level ${L}</b>${starRow(lv.st || 0, 11)}</span><span class="tw-lvm">${esc(levelName(L))}</span>
-      <span class="tw-lvx">${cont ? `<span class="tw-lvg">wave ${sv0.wave} cleared · ${sv0.lives} lives</span>` : `<span>health <b>x${levelHp(L).toFixed(1)}</b></span><span>${lv.best ? `best: wave ${lv.best}` : `${NATIVE_NAME[TD_MAPS[m].native]} come too`}</span>`}</span></span>
+      <span class="tw-lvx">${cont ? `<span class="tw-lvg">wave ${sv0.wave} cleared · ${sv0.lives} lives</span>` : `<span><b>${levelWaves(L)}</b> waves</span><span>health <b>x${levelHp(L).toFixed(1)}</b></span><span>${lv.best ? `best: wave ${lv.best}` : `${NATIVE_NAME[TD_MAPS[m].native]} come too`}</span>`}</span></span>
       ${sv('chev', '#93ada9', 12)}</button>`;
     const bank = Meta.data.tdWaveBank || 0, held = [1, 2, 3].reduce((n, t) => n + charmsHeld(t), 0);
     const charm = `<div class="tc-cm">${img(charmPic(1))}<span><b>${bank}/${CHARM_WAVES}</b><i><i style="width:${(100 * bank) / CHARM_WAVES}%"></i></i>${held ? `<small>${held} held</small>` : ''}</span>${ib('charm', 'charm', 'Heirloom Charm')}</div>`;
@@ -249,7 +249,7 @@ export const TDUI = {
       <div class="tc-chs">${[1, 2, 3].map((t) => `<div class="tc-ch">${charmTag(t)}<span><b>${Math.round(CHARM_SPLIT[t] * 100)} / ${Math.round(100 - CHARM_SPLIT[t] * 100)}</b><small>you have ${charmsHeld(t)}</small></span></div>`).join('')}</div>
       <div class="u5-l">How you get them</div>
       <div class="tc-how"><span>Every <b>${CHARM_WAVES} waves</b> you clear, all games added up: <b>${ROMAN[charmTier(1, false)]}</b> on Levels 1 to 6, <b>${ROMAN[charmTier(7, false)]}</b> from Level 7.</span>
-        <span>A <b>won level</b> gives one instead: <b>${ROMAN[charmTier(1, true)]}</b> on Levels 1 to 6, <b>${ROMAN[charmTier(7, true)]}</b> from Level 7.</span></div>
+        <span>Your <b>first win</b> of a level, and every win from Level ${LEVEL_WAVES.length + 1} on, gives one instead: <b>${ROMAN[charmTier(1, true)]}</b> on Levels 1 to 6, <b>${ROMAN[charmTier(7, true)]}</b> from Level 7.</span></div>
       <div class="tw-cm"><span class="tw-cmi">${img(charmPic(top > 6 ? 2 : 1))}</span><span class="tw-cmt"><b>Next charm</b> ${bank} / ${CHARM_WAVES} waves</span><span class="tw-cmb"><i style="width:${(100 * bank) / CHARM_WAVES}%"></i></span><span class="tw-cmh"></span></div>`;
   },
   // the level chart: the six maps across, their Lv 1, 2, 3... down, stars on each, the ones not open yet locked
@@ -262,7 +262,7 @@ export const TDUI = {
     };
     let rows = '';
     for (let r = 1; r <= rounds; r++) rows += `<span class="tw-chr">Lv ${r}</span>${TD_MAP_ORDER.map((_, i) => cell((r - 1) * TD_MAP_ORDER.length + i + 1)).join('')}`;
-    return `<div class="tw-chh"><b>Levels</b><span>Win a level to open the next. Each one: creatures 25% tougher.</span></div>
+    return `<div class="tw-chh"><b>Levels</b><span>Win a level to open the next. Each one: creatures 25% tougher. Levels 1 to ${LEVEL_WAVES.length} are shorter.</span></div>
       <div class="tw-chg"><span></span>${TD_MAP_ORDER.map((id) => `<span class="tw-chm">${esc(TD_MAPS[id].name)}</span>`).join('')}${rows}</div>`;
   },
   // ------------------------------------------------------------ tower upgrades (mon coins)
@@ -323,7 +323,7 @@ export const TDUI = {
         if (!cont && sv0) {
           // (1.48) the saved game ends as if you left it: paid for its waves
           delete Meta.data.tdSave;
-          const got = this.tdRewards({ cleared: sv0.wave || 0, level: sv0.level || 1, won: false, lives: sv0.lives || 0, picks: sv0.picks, merged: sv0.merged || [], map: sv0.map });
+          const got = this.tdRewards({ cleared: sv0.wave || 0, level: sv0.level || 1, won: false, waves: sv0.waves || TD_WAVES, lives: sv0.lives || 0, picks: sv0.picks, merged: sv0.merged || [], map: sv0.map });
           const c = got.find((x) => /coins/.test(x.text));
           this.feed?.(`Saved game ended: wave ${sv0.wave || 0}${c ? `, +${c.text}` : ''}`, '#ffe07a');
         }
@@ -365,7 +365,7 @@ export const TDUI = {
         <span class="td-lives"><b>♥</b> <span class="v">20</span></span>
         <span class="td-berries"><img class="px" src="${icon('berry')}" alt="Berries"> <span class="v">0</span></span>
         <span class="td-lvn">Level ${S.level} · ${esc(levelName(S.level))}</span>
-        <span class="td-wave">Wave <span class="v">0</span> / ${TD_WAVES}</span>
+        <span class="td-wave">Wave <span class="v">0</span> / ${S.waves}</span>
         <button class="td-pause" aria-label="Pause">${sv('pause', 'currentColor', 13)}</button>
       </div>
       <div class="td-next hidden"></div>
@@ -407,11 +407,11 @@ export const TDUI = {
     H.go.disabled = !go;
     H.go.textContent = S.state === 'ready' ? 'Go' : S.state === 'break' ? `Go +${EARLY_BONUS}` : `Wave ${S.wave}`;
     // between waves: the next wave's creatures (each kind once)
-    const nx = go && S.wave < TD_WAVES ? S.wave + 1 : 0;
+    const nx = go && S.wave < S.waves ? S.wave + 1 : 0;
     if (nx !== H.nextN) {
       H.nextN = nx;
       if (nx) {
-        const kinds = [...new Set(tdWave(nx, S.map).map(([t]) => t))].slice(0, 5);
+        const kinds = [...new Set(tdWave(nx, S.map, S.waves).map(([t]) => t))].slice(0, 5);
         H.next.innerHTML = `<b>Next</b>${kinds.map((t) => `<img class="px" src="${artURL('enemy', t)}" alt="">`).join('')}`;
       }
       H.next.classList.toggle('hidden', !nx);
@@ -615,7 +615,7 @@ export const TDUI = {
     g.modal = 'pause';
     this.openModal(`<div class="modal-box panel td-pause-box">${xBtn('data-mact="td-resume"', { label: 'Resume' })}
       <h2>Paused</h2>
-      <p>Level ${g.td.level} · wave ${g.td.wave} of ${TD_WAVES} · ${g.td.lives} lives left</p>
+      <p>Level ${g.td.level} · wave ${g.td.wave} of ${g.td.waves} · ${g.td.lives} lives left</p>
       <p class="small">Leaving ends the game. You keep the rewards for the waves you cleared.</p>
       <div class="loot-actions"><button class="btn" data-mact="td-resume">Resume</button><button class="btn secondary" data-mact="td-leave">Leave</button></div>
     </div>`);
@@ -627,22 +627,22 @@ export const TDUI = {
   // (1.48) Pays the game's rewards and says what they were: a win pays about one 8:00 run at your furthest gate (+10%
   // a level above 1), a loss its share of the waves; the first win of a level an egg and Shards; Heirloom Charms.
   tdRewards(S) {
-    const n = S.cleared, L = S.level || 1, D = Meta.data, got = [];
-    const p = runPay((S.won ? 1 : (n / TD_WAVES) ** 2) * (1 + TD_REWARD.perLevel * (L - 1))); // (1.48) a loss: its share squared (early waves are easy)
+    const n = S.cleared, L = S.level || 1, D = Meta.data, got = [], N = S.waves || levelWaves(L);
+    const T = tdLevels(), lv = (T[L] ||= { st: 0, best: 0, wins: 0 }), first = S.won && !lv.wins;
+    const p = runPay(tdPay(S.won, first, n, N) * (1 + TD_REWARD.perLevel * (L - 1)));
     D.coins += p.coins; D.spirit = (D.spirit || 0) + p.spirit;
     for (const [k, v] of Object.entries(p.mats)) D.mats[k] = (D.mats[k] || 0) + v;
     const matN = Object.values(p.mats).reduce((a, b) => a + b, 0);
     if (p.coins) got.push({ icon: icon('coin'), text: `${short(p.coins)} coins` });
     if (p.spirit) got.push({ icon: icon('spirit'), text: `${short(p.spirit)} Spirit Drops` });
     if (matN) got.push({ icon: icon('mat_wood'), text: `${short(matN)} materials` });
-    const T = tdLevels(), lv = (T[L] ||= { st: 0, best: 0, wins: 0 }), first = S.won && !lv.wins;
     const st = starsFor(S.won, S.lives);
     S.stars = st; S.newStars = st > (lv.st || 0); S.first = first;
     lv.best = Math.max(lv.best || 0, n); lv.st = Math.max(lv.st || 0, st);
     if (S.won) {
       lv.wins = (lv.wins || 0) + 1;
       const types = S.picks.map((id) => SPECIES[id].type), stone = STONE_OF[types[Math.floor(Math.random() * types.length)]];
-      if (stone) { Box.addItem(stone); got.push({ icon: icon(STONES[stone].icon), text: STONES[stone].name }); }
+      if (stone && (first || Math.random() < N / TD_WAVES)) { Box.addItem(stone); got.push({ icon: icon(STONES[stone].icon), text: STONES[stone].name }); }
       if (first) {
         const l1 = S.merged.filter((id) => tdLevel(id) === 1 && !SPECIES[id].legend); // (never a Legendary: those are only caught or bred)
         const pool = l1.length ? l1 : Object.values(SPECIES).filter((s) => s.stage === 2 && !s.legend && s.pair?.every((q) => S.picks.includes(q))).map((s) => s.id);
@@ -652,9 +652,10 @@ export const TDUI = {
         D.shards = (D.shards || 0) + sh; got.push({ icon: icon('shard'), text: `${sh} Skyfall Shards` });
       }
     }
-    // Heirloom Charms: a win gives one for its 30 waves; otherwise the waves go toward the next one
+    // Heirloom Charms: a win gives one for its 30 waves (1.87: a short level's first win too); otherwise the waves go toward the next one
     const ch = (D.tdCharms ||= [0, 0, 0, 0]), gave = [];
-    if (S.won) { const t = charmTier(L, true); ch[t]++; gave.push(t); }
+    S.charmWin = S.won && (first || N >= TD_WAVES);
+    if (S.charmWin) { const t = charmTier(L, true); ch[t]++; gave.push(t); }
     else {
       D.tdWaveBank = (D.tdWaveBank || 0) + n;
       while (D.tdWaveBank >= CHARM_WAVES) { D.tdWaveBank -= CHARM_WAVES; const t = charmTier(L, false); ch[t]++; gave.push(t); }
@@ -672,9 +673,9 @@ export const TDUI = {
     g.modal = 'tdend';
     const title = S.won ? `Level ${L} won!` : S.left ? 'You left the road' : 'The creatures got through...';
     const sub = S.won ? `${esc(levelName(L))} · ${S.lives} lives left${S.stars < 3 ? ` · ${S.stars < 2 ? '10' : '18'} lives left for ${S.stars + 1} stars` : ''}${S.first ? ` · Level ${L + 1} is open` : ''}`
-      : `${esc(levelName(L))} · ${S.cleared} of ${TD_WAVES} waves cleared`;
+      : `${esc(levelName(L))} · ${S.cleared} of ${S.waves} waves cleared`;
     const chips = (got || []).map((r) => `<span class="${r.charm ? 'ch' : ''}">${img(r.img || r.icon)}${esc(r.text)}</span>`).join('');
-    const charm = S.won ? '' : `<div class="tw-cm"><span class="tw-cmi">${img(charmPic(charmTier(L, false)))}</span><span class="tw-cmt"><b>Next Heirloom Charm</b> ${bank} / ${CHARM_WAVES} waves</span><span class="tw-cmb"><i style="width:${(100 * bank) / CHARM_WAVES}%"></i></span><span class="tw-cmh"></span></div>`;
+    const charm = S.charmWin ? '' : `<div class="tw-cm"><span class="tw-cmi">${img(charmPic(charmTier(L, false)))}</span><span class="tw-cmt"><b>Next Heirloom Charm</b> ${bank} / ${CHARM_WAVES} waves</span><span class="tw-cmb"><i style="width:${(100 * bank) / CHARM_WAVES}%"></i></span><span class="tw-cmh"></span></div>`;
     const next = S.won && L + 1 <= top ? `<button class="btn" data-mact="td-next">Level ${L + 1}</button>` : '';
     this.openModal(`<div class="modal-box panel tw-end">
       <h2 style="color:${S.won ? '#9af08a' : '#ff8a7a'}">${title}</h2>
