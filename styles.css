@@ -1320,8 +1320,8 @@ body.in-scene #hud, body.in-scene .town-hud, body.in-scene #touch, body.in-scene
 #hud { pointer-events: none; transition: opacity .25s; }
 #touch { transition: opacity .25s; }
 body.freeing #hud, body.freeing #touch, body.freeing .place-arrow { opacity: 0; } /* (1.77) your first survivalmon breaks free: nothing over it (world/freeing.js) */
-#hud .xpbar { height: 4px; border-bottom: 1px solid var(--ink); background: #1a2a30; }
-#hud .hud-strip { position: absolute; top: 4px; left: 0; right: 0; height: var(--strip); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+#hud .xpbar { top: env(safe-area-inset-top); height: 4px; border-bottom: 1px solid var(--ink); background: #1a2a30; }
+#hud .hud-strip { position: absolute; top: calc(4px + env(safe-area-inset-top)); /* (1.88) upright, the clock stays under the camera hole */ left: 0; right: 0; height: var(--strip); display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right));
   font-size: calc((var(--hud-fs)) * var(--ts)); text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink); background: linear-gradient(rgba(14,26,29,.55), rgba(14,26,29,0)); }
 #hud .hs-left, #hud .hs-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -1344,7 +1344,7 @@ body.freeing #hud, body.freeing #touch, body.freeing .place-arrow { opacity: 0; 
 #hud .hs-mid .paused-chip { font-size: calc((var(--hud-fs) - 1px) * var(--ts)); padding: 0 8px; }
 #hud .hs-right .cnt { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; white-space: nowrap; }
 #hud .hs-right img { width: calc(var(--hud-fs) + 1px); height: calc(var(--hud-fs) + 1px); }
-#hud .bossbar { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--strip) + 6px); width: min(360px, calc(44vw / var(--uiz, 1))); margin: 0; }
+#hud .bossbar { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--strip) + 6px + env(safe-area-inset-top)); width: min(360px, calc(44vw / var(--uiz, 1))); margin: 0; }
 #hud .bossbar .name { font-size: calc(11px * var(--ts)); text-align: center; }
 #hud .bossbar .bar { height: 7px; border-width: 2px; }
 #hud .minimap { position: absolute; top: calc(var(--strip) + 8px + env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); padding: 0; background: none; border: none; box-shadow: none; pointer-events: auto; cursor: pointer; }
@@ -1376,7 +1376,7 @@ body .tbtn.pause-btn { top: calc(var(--strip) + var(--mini) + 28px + env(safe-ar
 @media (max-height: 300px) {
   #hud .hs-items, #hud .hs-spirit, #hud .hs-mid .timer small { display: none; }
   #hud .zone-chip { font-size: max(8px, calc(10px * var(--ts))); }
-  #hud .catch-card { right: calc(var(--mini) + 64px + env(safe-area-inset-right)); top: calc(var(--strip) + 8px); width: 196px; }
+  #hud .catch-card { right: calc(var(--mini) + 64px + env(safe-area-inset-right)); top: calc(var(--strip) + 8px + env(safe-area-inset-top)); width: 196px; }
   #hud .feed { max-width: calc(40vw / var(--uiz, 1)); }
   #hud .feed-line { font-size: calc(11px * var(--ts)); }
   body .tbtn.pause-btn { width: 34px; height: 34px; }
@@ -1398,6 +1398,7 @@ body .tbtn.pause-btn { top: calc(var(--strip) + var(--mini) + 28px + env(safe-ar
 .pg { position: relative; height: 100%; display: flex; flex-direction: column; }
 /* text in pages and pop-ups that has no size of its own is the menus' body size (13px a phone, 12px a small screen) */
 .pg, .modal { font-size: calc(var(--pg-fs) * var(--ts)); }
+.modal:not(.u5m) { box-sizing: border-box; border-top: env(safe-area-inset-top) solid transparent; } /* (1.88) upright, a pop-up starts under the camera hole */
 .pg-head { flex: none; height: var(--pg-head); display: flex; align-items: center; gap: 8px; background: var(--panel); border-bottom: 2px solid var(--ink);
   padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); padding-top: env(safe-area-inset-top); box-sizing: content-box; font-size: calc((var(--pg-fs)) * var(--ts)); }
 /* the way out of a page: ✕ at the right end of its bar (the bar never scrolls) */
@@ -1708,9 +1709,9 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 }
 
 /* The team's berry bar: a thin teal line right under the hero's EXP line */
-#hud .teambar { position: absolute; left: 0; right: 0; top: 5px; height: 3px; background: #10302c; border-bottom: 1px solid var(--ink); }
+#hud .teambar { position: absolute; left: 0; right: 0; top: calc(5px + env(safe-area-inset-top)); height: 3px; background: #10302c; border-bottom: 1px solid var(--ink); }
 #hud .teambar .fill { height: 100%; width: 0; background: linear-gradient(#b4fff4, #3ac8b8); transition: width .15s; }
-#hud .teambar:not(.hidden) ~ .hud-strip { top: 9px; }
+#hud .teambar:not(.hidden) ~ .hud-strip { top: calc(9px + env(safe-area-inset-top)); }
 /* Weapon cards on a level-up, and the evolve choices */
 .card.wpn-card { border-color: #ffd84a; }
 .card.evo-card { border-color: #ff9a3a; box-shadow: 0 0 0 2px #ff9a3a55, 0 0 14px #ff9a3a55; }

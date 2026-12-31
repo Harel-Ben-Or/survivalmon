@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.88', date: '1 Jan 2027',
+    notes: [
+      { h: '📱 The clock stays in view', t: 'Hold your phone upright and the top of a run now stays below the camera hole: the clock, your level and the boss\'s health. The Guide starts below it too.' },
+    ],
+  },
+  {
     v: '1.87', date: '25 Dec 2026',
     notes: [
       { h: '🗼 Shorter first levels in Tower Defense', t: 'Level 1 now has 10 waves, Level 2 has 15, Level 3 has 20 and Level 4 has 25. From Level 5 on it\'s 30, as before. The first win of a level pays in full. Winning a short level again pays for its waves. If you had already cleared that many waves, the next level is open for you.' },
