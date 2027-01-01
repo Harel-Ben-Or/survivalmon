@@ -901,7 +901,9 @@ export class Game {
     this.zoneT = 0.5;
     const W = this.world, P = this.player;
     if (W.infinite && !this.storyRun) {
+      const had = W.vale;
       W.see(P.x, P.y);
+      if (!had && W.vale) this.noteRare('made');
       // (1.65) the rare land: one roll a run, once 5:00 have passed, and not a word about it
       if (RARE_LAND.live && !W.valeRoll && this.time >= RARE_LAND.from && (this.tier || 0) >= RARE_LAND.tier) {
         W.valeRoll = true;
@@ -913,12 +915,15 @@ export class Game {
     this.zoneNow = z;
     if (z !== 'vale') return;
     if (W.valeT == null) W.valeT = RARE_LAND.stay; // (1.84) the clock starts
-    if (!W.valeIn) { W.valeIn = true; this.banner('Aurora Vale', '#ffd0fa', true, 'A land few have ever seen. It fades away in 2 minutes'); Audio.play('starfall'); } // found it!
+    if (!W.valeIn) { W.valeIn = true; this.noteRare('in'); this.banner('Aurora Vale', '#ffd0fa', true, 'A land few have ever seen. It fades away in 2 minutes'); Audio.play('starfall'); } // found it!
   }
+  // (1.90) for the play stats: 'made' (it is somewhere near), 'in' (found, the first step in), 'gone' (its two minutes are over)
+  noteRare(at, more = {}) { Analytics.track('rare_land', { at, seconds: Math.round(this.time), gate: this.tier || 0, ...more }); }
   // (1.84) The rare land's time is up: World.fadeVale gives everything in it an everyday land's look, and the old look fades out
   // over it (renderWorld, TileGround.change). landFade: how far along that is, 0 to 1; null when nothing fades.
   fadeLand() {
     const W = this.world, P = this.player, here = this.zoneNow === 'vale', parts = W.fadeVale(P.x, P.y);
+    this.noteRare('gone', { inside: here });
     this.tileGround?.change(parts);
     this.landFade = 0; this.zoneT = 0; // (the land's new name shows at once)
     if (here) this.banner('The Aurora Vale fades away', '#ffd0fa', true, `It turned into the ${ZONES[W.valeLand].name}`);
@@ -1375,6 +1380,7 @@ export class Game {
     const e = new Enemy(this, type, x, y, opts);
     Box.markSeen(opts?.wild || type, opts?.wild && this.mode === 'world' ? this.world.zoneAtPx(x, y) : null);
     if (!opts?.wild && this.mode === 'world') Box.meetFoe(type, this.world.zoneAtPx(x, y), this.tier || 0); // for the Survilection's Monsters tab
+    if (opts?.wild && this.mode === 'world' && SPECIES[opts.wild]?.legend) Analytics.track('legend_met', { species: opts.wild, seconds: Math.round(this.time), gate: this.tier || 0 }); // (1.90) and 'catch' when it is freed
     this.enemies.push(e);
     return e;
   }

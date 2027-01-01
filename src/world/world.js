@@ -67,14 +67,14 @@ export const ZONES = {
   // lives there for good: any wild one can turn up (mons is empty).
   vale: { name: 'Aurora Vale', mons: [], native: ['shardlynx', 'veilphantom'], color: '#ff7af0', note: '', rare: true },
 };
-// The rare land (the user, Dec 19): from North Gate Lv 3 on, once 5:00 have passed, each run has a 20% chance to be one that can
+// The rare land (the user, Dec 19): from North Gate Lv 3 on, once 5:00 have passed, each run has a `chance` to be one that can
 // have it, with no hint at all; inside it wild survivalmons come 5 times as often. (1.81, the user, Dec 23) In such a run every land
 // the hero discovers from then on has a `patch` chance to be it, until one is: exploring is what finds it. It used to be put
-// in one spot at 5:00. (0.07, the user's pick: about half of these lands stay just outside the radar;
-// normal walking has it on the radar in 1 of 9 runs in all, at 6:14 on average.) Off: live: false.
+// in one spot at 5:00. (1.90, the user, Jan 1: more often. It was 0.2 and 0.07: on the radar in 1 of 9 runs for a hero who walks
+// around, 1 of 25 for one who stays in an area. 0.3 and 0.15: 1 of 5 and 1 of 11.) Off: live: false.
 // (1.84, the user, Dec 24) Nobody can stay and farm it: it lasts `stay` seconds from the first step in, whether the hero stays or
 // not (a building's stopped clock stops this one too), then it turns into the everyday land its spot would have been (World.fadeVale).
-export const RARE_LAND = { live: true, tier: 8, from: 300, chance: 0.2, patch: 0.07, wild: 5, stay: 120 };
+export const RARE_LAND = { live: true, tier: 8, from: 300, chance: 0.3, patch: 0.15, wild: 5, stay: 120 };
 // where the new basic survivalmons live, once they are live
 const NEW_HOME = { lumilamb: 'grass', drakling: 'fire', psylotl: 'fairy', cometail: 'hollow', conchling: 'shore', lilybug: 'water' }; // (1.65) the second wave
 for (const id of LIVE_NEW) {

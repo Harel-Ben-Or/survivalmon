@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.90', date: '1 Jan 2027',
+    notes: [
+      'Small improvements to how the map is made during a run.',
+    ],
+  },
+  {
     v: '1.89', date: '1 Jan 2027',
     notes: [
       { h: '📱 Nothing missing when you come back', t: 'Sometimes the hero, the survivalmons and the buildings were gone when you came back to the game. Now the game sees it, loads again by itself and puts you back where you were, with your run paused.' },
