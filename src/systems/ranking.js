@@ -18,6 +18,7 @@ import { cardLevel, MAX_LEVEL, ALL_CARDS } from './cardpacks.js';
 import { armorPct } from './armor.js';
 import { Infini } from './infini.js';
 import { costume } from '../content/costumes.js';
+import { boardName, rude } from '../core/names.js';
 
 const CFG = globalThis.SURVIVALMON_RANK || {};
 const KEY = Profiles.key('rank'); // this save's { id, secret, sent, leaving }
@@ -58,7 +59,8 @@ function clean(r) {
   if (mon) {
     const st = mon.stats || {};
     mon = {
-      sp: mon.sp, nick: String(mon.nick || '').slice(0, 14), level: int(mon.lv, 999), stars: int(mon.stars, 5),
+      sp: mon.sp, nick: rude(mon.nick) ? '' : String(mon.nick || '').slice(0, 14), // (1.89: no rude names on the board, core/names.js)
+      level: int(mon.lv, 999), stars: int(mon.stars, 5),
       skills: (Array.isArray(mon.skills) ? mon.skills : []).slice(0, 4)
         .filter((k) => k && (k.k === 'u' ? SPECIES[k.sp]?.unique : k.k === 'p' && PASSIVES[k.id]))
         .map((k) => (k.k === 'u' ? { k: 'u', sp: k.sp, t: int(k.t, 4) } : { k: 'p', id: k.id, t: int(k.t, 4) })),
@@ -74,7 +76,7 @@ function clean(r) {
     team = { hero: th, set: outfitOf(th, team.set), team: team.team.filter((sp) => SPECIES[sp]).slice(0, 5) };
   }
   return {
-    id: r.id, name: String(r.name || 'Ranger').slice(0, 14), gate: int(r.top_gate, 1e4), level: int(r.best_level, 1e4),
+    id: r.id, name: boardName(r.name), gate: int(r.top_gate, 1e4), level: int(r.best_level, 1e4),
     kills: int(r.best_kills, 1e8), dex: int(r.dex, 1e4), wins: int(r.lord_wins, 1e6), mon, power: mon ? int(r.power, 1e8) : 0,
     hero, gender, set: outfitOf(hero, lk.set), team, teamPower: team ? int(r.team_power, 1e8) : 0,
     depth: int(r.depth, 1e5), depthT: int(r.depth_time, 1e8), cards: int(r.cards, 1e6),
@@ -122,13 +124,13 @@ export const Ranking = {
     if (top) {
       const s = monStats(top);
       strongest = {
-        sp: top.species, nick: top.nick || '', lv: top.level, stars: top.stars || 0,
+        sp: top.species, nick: rude(top.nick) ? '' : top.nick || '', lv: top.level, stars: top.stars || 0,
         skills: top.skills.map((k) => (k.k === 'u' ? { k: 'u', sp: k.sp, t: k.t } : { k: 'p', id: k.id, t: k.t })),
         stats: { hp: s.hp, atk: s.atk, spd: s.spd, def: s.def, crit: s.crit },
       };
     }
     return {
-      p_name: Meta.playerName, p_hero: Meta.hero, p_top_gate: Meta.topTier(), p_best_level: best.level || 0,
+      p_name: boardName(Meta.playerName), p_hero: Meta.hero, p_top_gate: Meta.topTier(), p_best_level: best.level || 0,
       p_best_kills: best.kills || 0, p_dex: DEX_IDS.filter((id) => Box.known(id)).length, p_lord_wins: best.wins || 0,
       p_strongest: strongest, p_power: power, p_version: globalThis.SURVIVALMON_VERSION || '',
       // (1.23) the Hall of Fame's new boards

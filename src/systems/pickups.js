@@ -30,6 +30,8 @@ const MARKS = 3; // badges at once: the nearest ones
 
 const SPRITE = { xp1: 'gem_s', xp5: 'gem_m', xp25: 'gem_l', coin: 'coin', heart: 'heart', magnet: 'magnet_pick', bomb: 'bomb_pick', egg: 'egg' };
 
+const PULLED = new Set(['xp', 'coin', 'heart', 'berry', 'shard', 'stone', 'egg', 'gear', 'tchest']);
+
 export const Pickups = {
   spawnPickup(kind, x, y, value = 1) {
     if (kind === 'xp') {
@@ -93,7 +95,9 @@ export const Pickups = {
         }
       }
       const d2 = dist2(k.x, k.y, P.x, P.y);
-      const pullable = k.fly || k.kind === 'xp' || k.kind === 'coin' || k.kind === 'heart' || k.kind === 'berry' || k.kind === 'shard';
+      // (1.89) everything you'd always want comes to you within your Pickup range; what you pick the moment for (a magnet, a
+      // bomb) and what's still in the ground (a buried chest) waits until you step on it
+      const pullable = k.fly || PULLED.has(k.kind);
       if (pullable && (k.magnet || d2 < mr2) && k.t > 0.25) {
         k.magnet = true;
         const d = Math.sqrt(d2) || 1;

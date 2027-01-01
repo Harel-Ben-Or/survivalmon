@@ -110,8 +110,9 @@ export function attackParts(q, arch, spId, c, vals = []) {
     if (arch === 'support' && b) {
       const heal = b.heal * c.grow, boosts = [];
       if (b.dmg) boosts.push(`${mk(`+${P(b.dmg)}`, '+Damage')} damage`);
-      if (b.haste) boosts.push(`${mk(`+${P(b.haste)}`, '+Speed')} attack speed`);
-      if (b.def) boosts.push(`${mk(P(b.def), '-Taken')} less damage taken`);
+      // (1.89) never more than the game gives: 50% attack speed and 60% less damage are the most (Game.bless)
+      if (b.haste) boosts.push(`${mk(`+${P(Math.min(0.5, b.haste))}`, '+Speed')} attack speed`);
+      if (b.def) boosts.push(`${mk(P(Math.min(0.6, b.def)), '-Taken')} less damage taken`);
       out.push(`Every ${mk(S(b.cd / c.rate), 'Every')} in a fight: heals you ${mk(D(heal), 'Heal you')} + ${P(0.02 + (q.mend || 0))} of your max HP and each teammate ${mk(D(heal * 1.5), 'Heal each')}${boosts.length ? `, then everyone gets ${boosts.join(', ')} for ${S(b.dur)}` : ''}`);
       if (b.shield) out.push(`and a shield of ${P(b.shield)} of max HP for 6 s on the team${b.shieldHero ? ' and you' : ''}`);
     }

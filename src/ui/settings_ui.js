@@ -28,6 +28,7 @@ const P = {
   sound: 'M1.5 5.8h3L9 2.3v11.4L4.5 10.2h-3zM10.8 6h1.6v4h-1.6zM13.3 4.3h1.6v7.4h-1.6z',
   shake: 'M5 2.5h6v11H5zM6.3 4v8h3.4V4zM1.5 5h1.6v6H1.5zM12.9 5h1.6v6h-1.6z',
   full: 'M1.5 1.5h5v2H3.5v3h-2zM9.5 1.5h5v5h-2v-3h-3zM1.5 9.5h2v3h3v2h-5zM12.5 9.5h2v5h-5v-2h3z',
+  eye: 'M8 3.2c3.4 0 6 2.4 7.2 4.8C14 10.4 11.4 12.8 8 12.8S2 10.4.8 8C2 5.6 4.6 3.2 8 3.2zM8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8 6.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z',
   pad: 'M4.5 4h7a3.5 3.5 0 0 1 3.3 4.6l-.8 2.6a2 2 0 0 1-3.4.7L9.2 10.5H6.8l-1.4 1.4A2 2 0 0 1 2 11.2l-.8-2.6A3.5 3.5 0 0 1 4.5 4zM4 6.2v1.1H2.9v1.4H4v1.1h1.4V8.7h1.1V7.3H5.4V6.2zm7.4.3a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6zm-1.3 1.9a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z',
   bulb: 'M8 1.2a4.6 4.6 0 0 1 2.8 8.3v1.6H5.2V9.5A4.6 4.6 0 0 1 8 1.2zM5.4 12.2h5.2v1.3H5.4zM6.4 14.1h3.2v1H6.4z',
   star: 'M8 1.2l2.1 4.4 4.8.6-3.5 3.3.9 4.8L8 12 3.7 14.3l.9-4.8L1.1 6.2l4.8-.6z',
@@ -108,6 +109,8 @@ export const SettingsUI = {
       { icon: 'pad', name: 'Controls', line: ctl === 'auto' ? `Auto picks ${g.touchMode ? 'touch' : g.mouse ? 'keyboard and mouse' : 'keyboard'} here` : ctl === 'touch' ? 'The stick and buttons on screen' : 'Keyboard: WASD or arrows', seg: [['auto', 'Auto'], ['touch', 'Touch'], ['keys', 'Keys']], on: ctl },
       // (1.60) a tester asked for bigger words and buttons: menus, dialogs and tips grow (Game.applyTextSize)
       { icon: 'text', name: 'Text size', line: 'Menus, tips and their buttons', seg: [['normal', '<i class="st5-a" style="font-size:9px">A</i>', 'Normal'], ['large', '<i class="st5-a" style="font-size:11.5px">A</i>', 'Large'], ['larger', '<i class="st5-a" style="font-size:14px">A</i>', 'Larger']], on: st.textSize || 'normal', act: 'set-ts' },
+      // (1.89) players on tablets asked to zoom out (Game.resize)
+      ...(!g.farHelps ? [] : [{ icon: 'eye', name: 'Camera', line: 'Far shows more of the land', seg: [['normal', 'Normal'], ['far', 'Far']], on: st.camera || 'normal', act: 'set-cam', isNew: gameVersion() === '1.89' }]),
       // (1.85) cards that pick themselves (systems/autopick.js), and which way up a phone keeps the game
       { icon: 'star', name: 'Auto-pick cards', line: autoMode(g).line, btn: autoMode(g).name, act: 'set-auto' },
       { icon: 'bulb', name: "Moss's tips", line: 'A tip the first time you open something', sw: 'guide', on: Meta.guideOn },
@@ -248,6 +251,11 @@ export const SettingsUI = {
       case 'set-auto': this.showAutoPick('settings'); return true;
       case 'set-ts': {
         if ((st.textSize || 'normal') !== el.dataset.v) { st.textSize = el.dataset.v; g.saveSettings(); g.applyTextSize(); }
+        this.showSettings(this.setView);
+        return true;
+      }
+      case 'set-cam': {
+        if ((st.camera || 'normal') !== el.dataset.v) { st.camera = el.dataset.v; g.saveSettings(); g.resize(); }
         this.showSettings(this.setView);
         return true;
       }

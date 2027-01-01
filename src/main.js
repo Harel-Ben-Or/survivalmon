@@ -11,6 +11,7 @@ import { App } from './core/app.js';
 import { Cloud } from './systems/cloud.js';
 import { Net } from './core/net.js';
 import { Lang } from './core/lang.js';
+import { Repaint } from './core/repaint.js';
 
 const unlock = () => Audio.unlock();
 window.addEventListener('pointerdown', unlock);
@@ -28,6 +29,7 @@ window.addEventListener('survivalmon-slow', (e) => { Analytics.track('load_slow'
 Lang.load().then(() => game.boot()).then(() => { // (1.83) the player's language first
   const returning = Meta.data.runs > 0 || Box.mons.length > 0;
   Analytics.track('$pageview');
+  Repaint.init(game); Repaint.back(game); // (1.89) pictures lost while the app was away: see core/repaint.js
   game.ui.applyHold(); // (1.85) the installed app keeps the way the phone is held from the start (a browser tab does once it is full screen)
   Ranking.sync(game.best); // bring this save's ranking row up to date
   Cloud.start(game); // (1.37) cloud save: finish a Google sign-in, or bring the save up to date

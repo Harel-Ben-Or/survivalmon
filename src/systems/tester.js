@@ -94,7 +94,8 @@ export const Tester = {
       Box.data.framesV2 = 1; // (1.30) already on the new frame numbers
       Box.data.packsOpened = 30;
       Box.data.packsHeld = { basic: 20, premium: 5, great: 6, royal: 3, wild: 20, wildg: 6, wildr: 3, wildp: 5, treas: 20, treasg: 6, treasr: 3, treasp: 5 }; // (1.42) packs waiting in the Bag (1.44: Wild ones too; 1.74: and Treasure ones)
-      Box.data.stamps = { C: 46, U: 23, R: 12, E: 6, L: 2 }; // (1.23) to try Use stamps and trading up
+      for (const c of ALL_CARDS.slice(0, 100)) if (c.tier === 'L') Box.data.packCards[c.id] = { n: 50, at: now, seen: true }; // (1.89) Hearthvale's Legendary cards at Rainbow: stamps can buy Mythic gear
+      Box.data.stamps = { C: 46, U: 23, R: 12, E: 6, L: 62 }; // (1.23) to try Use stamps and trading up
     } finally { Box.save = save; }
     Box.save();
     Meta.save();

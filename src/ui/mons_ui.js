@@ -786,6 +786,7 @@ export const MonsUI = {
         <button class="btn small secondary" data-mact="lim-n" data-id="${m.id}" data-d="max" ${Box.limitMax(m) > 0 ? '' : 'disabled'}>Max</button>
       </div>
       <div class="lim-cost ${ok ? '' : 'short'}">${seed} ${cost.toLocaleString()} of your ${have.toLocaleString()} Starseeds${ok ? '' : ': not enough yet'}</div>
+      ${ok ? '' : `<div class="lim-gain">${Infini.open ? 'Bosses in Infiniwild drop them.' : 'Bosses in Infiniwild drop them. It opens once you have won every gate at Lv 4.'}</div>`}
       <div class="lim-gain">Health ${a.hp.toLocaleString()} → <b>${b.hp.toLocaleString()}</b> · Attack ${a.atk.toLocaleString()} → <b>${b.atk.toLocaleString()}</b></div>
       <div class="lim-acts"><button class="btn small" data-mact="lim-go" data-id="${m.id}" ${ok ? '' : 'disabled'}>Level up</button><button class="btn small secondary" data-mact="lim-cancel" data-id="${m.id}">Cancel</button></div>
     </div>`;

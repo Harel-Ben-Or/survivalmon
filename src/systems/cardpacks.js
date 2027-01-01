@@ -12,6 +12,7 @@ import { Box } from './collection.js';
 import { Meta } from './meta.js';
 import { CARD_MONS } from '../content/cards.js';
 import { MEDAL_IDS } from './achievements.js';
+import { HERO_SETS, GEAR_SETS, SLOTS } from '../content/gear.js';
 
 export const wildOpen = () => Meta.gateWon('north') >= 1;
 export const treasureOpen = () => Meta.gateWon('east') >= 1; // (1.74)
@@ -134,6 +135,13 @@ export const isNewCard = (id) => owned(id) && !rec(id).seen;
 export const markSeen = (id) => { const r = rec(id); if (r && (!r.seen || r.np)) { r.seen = 1; delete r.np; Box.save(); } };
 // (1.74) a card you had before its picture changed (packcards.js NEW_PICTURES): marked in the binder until you look at it
 export const hasNewPicture = (id) => !!rec(id)?.np;
+// (1.89) every Collection card's mark at once (the binder's Mark all as seen); how many there were
+export function markAllSeen() {
+  let n = 0;
+  for (const r of Object.values(Box.data.packCards || {})) if (r.n > 0 && (!r.seen || r.np)) { r.seen = 1; delete r.np; n++; }
+  if (n) Box.save();
+  return n;
+}
 // cards you have: of one series, or of all
 export const packOwnedCount = (ser) => (ser ? SERIES[ser].cards : ALL_CARDS).filter((c) => owned(c.id)).length;
 export const TOP_COPIES = LEVEL_AT[MAX_LEVEL - 1];
@@ -168,16 +176,20 @@ export function tradeStamps(t) {
   Box.save();
   return true;
 }
-// (1.23) Once every Legendary card is Rainbow, STAMP_TRADE Legendary stamps buy a Mythic gear piece for
-// the hero you play (it lands like a drop: a new piece, a blueprint of one you have, or materials).
+// (1.23) Once every Legendary card is Rainbow, STAMP_TRADE Legendary stamps buy a Mythic gear piece (it lands like a drop: a
+// new piece, a blueprint of one you have, or materials). (1.89) Any Mythic piece of any hero you have, each as likely.
 // (1.44) Every Legendary card of any one series.
 export const allLegendRainbow = () => SERIES_IDS.some((ser) => SERIES[ser].cards.filter((c) => c.tier === 'L').every((c) => cardLevel(c.id) >= MAX_LEVEL));
 export const mythicTradeReady = () => allLegendRainbow() && stamps('L') >= STAMP_TRADE;
-export function tradeForMythic(hero) {
+// give: puts the piece in the save and says what came of it (Chests.give). Returns the prize, as a chest's.
+export function tradeForMythic(give) {
   if (!mythicTradeReady()) return null;
+  const all = Object.keys(HERO_SETS).filter((h) => Meta.isHeroUnlocked(h)).flatMap((hero) => HERO_SETS[hero].filter((set) => GEAR_SETS[set].tier === 'm').flatMap((set) => SLOTS.map((slot) => ({ k: 'gear', t: 'm', hero, set, slot }))));
+  const p = all[(Math.random() * all.length) | 0];
   Box.data.stamps.L -= STAMP_TRADE;
-  Box.save();
-  return Meta.grantGear(hero, 'm');
+  give(p);
+  Box.save(); Meta.save();
+  return p;
 }
 // (1.30) Frames got dearer: a save from before keeps every frame it had. A card's copies go up to the new
 // first copy count of the frame it was at (16 copies, Rainbow, become 50), never down. Once a save.

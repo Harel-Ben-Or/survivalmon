@@ -8,6 +8,20 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.89', date: '1 Jan 2027',
+    notes: [
+      { h: '📱 Nothing missing when you come back', t: 'Sometimes the hero, the survivalmons and the buildings were gone when you came back to the game. Now the game sees it, loads again by itself and puts you back where you were, with your run paused.' },
+      { h: '🧲 Drops come to you', t: 'Evolution stones, eggs, gear and treasure chests now fly to you inside your Pickup range, like gems and coins. Magnets and bombs still wait until you step on them.' },
+      { h: '👀 See more of the land', t: 'Set Camera to Far in ⚙️ Settings and a run shows about a third more. Made for tablets, folding phones and big screens.' },
+      { h: '🔁 Swap materials', t: 'Too much wood and no iron? At the Merchant\'s Materials you can now pay with another material instead of Skyfall Shards.' },
+      { h: '🎴 Less tapping with cards', t: 'Hold a Trade button to trade many stamps. And with New picked in your binder, Mark all as seen clears every red mark at once.' },
+      { h: '🎲 Any Mythic piece', t: '10 Legendary stamps now buy a random Mythic gear piece for any of your heroes, not only for the one you play.' },
+      'The Workshop says where to find every gear set, and has a button to play the hero you are looking at.',
+      'A survivalmon\'s numbers no longer promise more than you get: a team\'s boosts stop at 50% attack speed and 60% less damage taken.',
+      'Rude names show as "Ranger" in the Hall of Fame.',
+    ],
+  },
+  {
     v: '1.88', date: '1 Jan 2027',
     notes: [
       { h: '📱 The clock stays in view', t: 'Hold your phone upright and the top of a run now stays below the camera hole: the clock, your level and the boss\'s health. The Guide starts below it too.' },

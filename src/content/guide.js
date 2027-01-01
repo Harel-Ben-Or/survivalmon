@@ -221,6 +221,8 @@ b_team: [ // (1.65) five short pointers, the owner's order
   // the older cards that got a new picture, for those who have one
   treasurepacks: [{ t: 'The Treasure set is open, {name}! 100 new Collection cards about the eight lands, their treasure chests and the artifacts inside. Treasure Packs come in the same four kinds, and your first one is free: take it here!', focus: '.u5-og.pk' }],
   landpages: [{ t: 'Every land has its own page here, with ten Treasure cards. Find five and you get a Silver chest from that land. Find all ten and you get a Gold one. Take them right here.', focus: '.bk-land' }],
+  // (1.89) other materials as the price, at the Merchant's Materials
+  swapmats: [{ t: 'Too much of one material, {name}? Pick it here instead of shards, and trade it for one you need.', focus: '.m6-pay' }],
   newpics: ['Some older cards have a new name and picture now. Yours wear a blue mark until you look at them. Their rarity, copies and frames are the same as before.'],
   wildbinder: [{ t: 'Wild cards have their own tab now: Series 2, the survivalmons from past the gates. Their frames, stamps and bonus work just like the Hearthvale ones.', focus: '.bk-tabs' }],
   // (1.32) a new id, so players who learned about saved builds hear how starts work now; (1.36) and again, so

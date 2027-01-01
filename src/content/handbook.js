@@ -134,7 +134,7 @@ const RUNS = { id: 'runs', name: 'Runs', icon: 'hourglass', where: 'Talk to a ga
 
 const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your hero on the team screen before a run.', sections: [
   { h: 'The heroes', body: [
-    'You start as yourself, a boy or a girl with your own name. Your four friends are lost past the gates: the first win at each gate Lv 1 brings one back, and then you can play as them.',
+    'You start as yourself, a boy or a girl with your own name. Your four friends are lost past the gates: the first win at each gate Lv 1 brings one back, and then you can play as them: tap your hero\'s picture on the team screen, or **Play this hero** at the Workshop.',
     { tbl: [['Hero', 'Weapon', 'Their own perks', 'Boost for your survivalmons', 'Joins'],
       ['You', 'Bow', 'None', 'Attack 15% faster', 'From the start'],
       ['Rowan', 'Boomerang', '110 Move speed, 9% Crit chance', 'Attack 15% faster', 'Win North Gate Lv 1'],
@@ -177,7 +177,7 @@ const HERO = { id: 'hero', name: 'Your hero', icon: 'up_hp', where: 'Pick your h
       ['Area', 'How big your weapons\' hits and blasts are.'],
       ['Extra projectiles', 'More shots each time.'],
       ['Crit chance / Crit damage', 'The chance of a critical hit, and how much harder it hits.'],
-      ['Pickup range', 'How far away you pick up gems and items.'],
+      ['Pickup range', 'How far away gems, coins, stones, eggs and treasure chests fly to you. Magnets, bombs and buried chests wait until you step on them.'],
       ['Luck', 'More Rare and Epic cards, and better drops from chests and bosses.'],
       ['EXP gain', 'More EXP from every gem.'],
       ['Team damage', 'How hard your survivalmons hit.']] },
@@ -561,6 +561,7 @@ const MONEY = { id: 'money', name: 'Coins and currencies', icon: 'coin', where: 
   { h: 'Skyfall Shards', body: [
     'Shards are rare. In runs they come from gates **Lv 2 and up**: every boss drops some (1 at Lv 2, 2 at Lv 3, 3 at Lv 4) and the Night Lord three times as many. Elites and other monsters drop one only now and then.',
     'Achievements pay the most shards: see [[survilection]]. At the Merchant\'s Materials, 5 shards also swap for 40 wood, 40 stone, 25 clay or 12 iron.',
+    'Too much of one material? There, under **Pay with**, pick a material instead of shards: 80 wood, 80 stone, 50 clay or 24 iron buy the same bundle.',
   ] },
   { h: 'Spirit Drops', body: ['You start with 100 Spirit Drops. Only your survivalmons earn them in a fight, so a strong team brings home more. Harder gates pay 1.5× the Spirit Drops per gate step.'] },
 ] };
@@ -679,7 +680,7 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
   ] },
   { h: '⚙️ Settings', body: [
     'Every setting on one page, in four parts. Each one shows whether it is on or off, and a tap changes it.',
-    { ul: ['**Sound and screen:** Music, Sounds (every sound effect), Screen shake, and ⛶ Fullscreen (on iPhone, **Full screen** shows how to add the game to your Home Screen).', '**Play:** Controls (Auto, Touch or Keys), **Text size** (three sizes of A: menus, dialogs, Moss\'s tips and their buttons grow; the fights stay as they are), Moss\'s tips, and your hero\'s ultimate firing on its own.', '**You:** 👤 Players, ☁️ Cloud save, the Hall of Fame (show or hide your name), and Share play stats: anonymous numbers (no names, nothing from your save) that help make the game better.', '**Help:** Watch the opening, 💬 Community (the Discord server), 🐞 Copy bug info for a bug report, and the title screen.'] },
+    { ul: ['**Sound and screen:** Music, Sounds (every sound effect), Screen shake, and ⛶ Fullscreen (on iPhone, **Full screen** shows how to add the game to your Home Screen).', '**Play:** Controls (Auto, Touch or Keys), **Text size** (three sizes of A: menus, dialogs, Moss\'s tips and their buttons grow; the fights stay as they are), **Camera** (Far shows about a third more of the land; an older phone may run slower with it, and a screen that already shows that much doesn\'t have it), Moss\'s tips, and your hero\'s ultimate firing on its own.', '**You:** 👤 Players, ☁️ Cloud save, the Hall of Fame (show or hide your name), and Share play stats: anonymous numbers (no names, nothing from your save) that help make the game better.', '**Help:** Watch the opening, 💬 Community (the Discord server), 🐞 Copy bug info for a bug report, and the title screen.'] },
     'On the right: your player and hero, and the game\'s version.',
   ] },
   { h: 'The pause menu', body: ['In a run, II (or Esc) pauses. **This run** shows what the run has brought so far (as on the run summary), and **Hero & team** your weapons, team and stats. **⚙️ Settings** opens the same page as in town (Players, Cloud save and the title screen wait until you are home), and ✕ brings you back to the pause. It also has this Guide and **End run**.'] },
@@ -712,7 +713,7 @@ const GEAR = { id: 'gear', name: 'Gear', icon: 'gear_ranger_helmet', where: 'Tam
     ] },
     '**Epic:** none at North Gate Lv 1, 8% of pieces at East Gate Lv 1, rising with every gate up to 45% at West Gate Lv 4.',
     '**Legendary:** the Night Lord\'s chest can hold one from the South Gate Lv 1 (10%), and from the **North Gate Lv 2** on it always does. Other chests from the South Gate Lv 1 on have a small chance too: 1% for each piece in a Silver chest, 3% in a Gold one and 8% in a Star one. It is always a piece for the hero you play.',
-    '**Mythic:** in the Mythic chests that Night Lords leave in [[infini|Infiniwild]], from Depth 4 on. It is a piece in 2% of runs won at Depth 4, 3% more every Depth, up to 12% from Depth 8. The login calendar and big gifts give some too (see [[rewards]]), and 10 Legendary [[cards|card stamps]] buy one.',
+    '**Mythic:** in the Mythic chests that Night Lords leave in [[infini|Infiniwild]], from Depth 4 on. It is a piece in 2% of runs won at Depth 4, 3% more every Depth, up to 12% from Depth 8. The login calendar and big gifts give some too (see [[rewards]]), and 10 Legendary [[cards|card stamps]] buy a random one.',
   ] },
   { h: 'Levels', body: [
     'Tap a piece at the Workshop, then tap its price on the right to level it up (with **×5** or **×10** at the top it levels that many at once). A level belongs to the piece, so it keeps it when you swap pieces.',
@@ -812,8 +813,8 @@ const CARDS = { id: 'cards', name: 'Cards', icon: 'chest_pick', where: 'The **Su
     { ul: [
       'A copy of a card that is already **Rainbow** becomes a **stamp** of its rarity.',
       '**5 stamps** make a copy of any card of that rarity you have that isn\'t Rainbow yet: tap the card, then **Use stamps**.',
-      '**10 stamps** trade for 1 stamp of the next rarity.',
-      'Once all 7 Legendary cards of a series are Rainbow, **10 Legendary stamps** buy a Mythic gear piece for the hero you play.',
+      '**10 stamps** trade for 1 stamp of the next rarity. Hold the Trade button to trade many.',
+      'Once all 7 Legendary cards of a series are Rainbow, **10 Legendary stamps** buy a random Mythic gear piece, for any of your heroes.',
     ] },
   ] },
 ] };

@@ -2272,6 +2272,9 @@ body.touch #hud .bag-btn { right: calc(58px + env(safe-area-inset-right)); }
 @media (max-height: 420px) { .hf-fig { height: 56px; } .hf-hero { width: 50px; height: 50px; } .hf-col.c1 .hf-hero { width: 56px; height: 56px; } .hf-big { width: 52px; height: 52px; }
   .hf-col.c1 .hf-step { height: 34px; } .hf-col.c2 .hf-step { height: 24px; } .hf-col.c3 .hf-step { height: 16px; } }
 .hf-preview { padding: 1px 6px; border-radius: 6px; background: #4a3f78; color: #e8e0ff; font: 800 calc(11px * var(--ts)) var(--font); vertical-align: 4px; }
+.modal-box.stp-got { width: min(300px, calc(calc(100vw / var(--uiz, 1)) - 20px)); align-items: center; text-align: center; gap: 5px; } /* (1.89) the Mythic piece the stamps bought */
+.stp-got .op-c { width: 76px; height: 76px; box-shadow: inset 0 0 0 2px var(--c), 0 0 22px color-mix(in srgb, var(--c) 60%, transparent); animation: opPop .3s ease-out; } .stp-got .op-c img { width: 60px; height: 60px; image-rendering: pixelated; }
+.stp-tier { color: color-mix(in srgb, var(--c) 78%, #fff); font-weight: 800; } .stp-who { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 800; } .stp-who img { height: 34px; } .stp-note { margin: 0 0 4px; color: var(--muted); }
 .stp-myth { display: flex; flex-direction: column; align-items: center; line-height: 1.1; } .stp-myth small { font-size: .75em; opacity: .8; font-weight: 600; }
 
 /* ---------- the Guide (handbook_ui.js): chapters left, the page right, a search on top */
@@ -4478,3 +4481,14 @@ html.big .up-card .kb { margin-top: 6px; }
 @media (min-height: 700px) { .bp-c small { font-size: calc(15px * var(--ts)); } .bp-c b { font-size: calc(19px * var(--ts-big)); } }
 @media (max-width: 560px) { .bp-r { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .bp-c { animation: none; } }
+/* (1.89) Merchant: what a bundle of materials is paid with */
+.m6-pay { display: grid; gap: 4px; font: 800 10.5px/1.2 var(--font); color: var(--mu); }
+.m6-ps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.m6-ps button { display: grid; justify-items: center; gap: 1px; min-width: 0; height: 38px; padding: 3px 2px; border: 0; border-radius: 10px; background: var(--p1); color: #e9e4d2; font: 800 9.5px/1 var(--font); }
+.m6-ps button.on { background: var(--p3); box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--gold); }
+.m6-ps img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; } .m6-ps small { font: inherit; }
+/* held upright, the binder's bonus line went into a second column and off the screen */
+body.upright .pg-survilection .u5-pn .bk-side { flex-wrap: nowrap; }
+/* the Workshop: where a set's pieces come from, and the hero you play */
+.ws5-from { padding: 6px 8px; border-radius: 8px; background: var(--p1); color: #e9e4d2; font: 700 10px/1.35 var(--font); } .ws5-from b { display: block; color: var(--gold); font-weight: 900; }
+.ws5-pr { grid-column: 1 / -1; height: 28px; display: grid; place-items: center; } .ws5-pl { display: grid; place-items: center; white-space: nowrap; font: 800 10px/1 var(--font); color: var(--mu); } .ws5-pl.on { color: #8ef0a6; } button.ws5-pl { height: 28px; min-height: 0; padding: 0 14px; color: var(--ink); }

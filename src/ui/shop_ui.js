@@ -9,7 +9,7 @@ import { HEROES } from '../content/heroes.js';
 import { SPECIES, BASE_IDS, ATK_TYPES } from '../content/species.js';
 import { BUILDINGS, buildMins, fmtMins, MATERIALS } from '../content/buildings.js';
 import { SLOTS, SLOT_NAME, SLOT_STAT, MILESTONES, HERO_BOOST, HERO_SETS, GEAR_SETS, SET_PIECES, STARS, pieceName, pieceStat, setTier, gearIcon, TOOLS } from '../content/gear.js';
-import { ITEMS, GRADES, SHOP_CAP, STACK_MAX, itemPrice, itemName, itemText, itemKey, EXCHANGE, EGG_OFFERS, eggOfferSpecies, dayKey, BREED_IDS, GEAR_OFFERS, gearOfferSlot, SET_OFFERS } from '../content/shop.js';
+import { ITEMS, GRADES, SHOP_CAP, STACK_MAX, itemPrice, itemName, itemText, itemKey, EXCHANGE, swapCost, EGG_OFFERS, eggOfferSpecies, dayKey, BREED_IDS, GEAR_OFFERS, gearOfferSlot, SET_OFFERS } from '../content/shop.js';
 import { Meta, MAT_KEYS } from '../systems/meta.js';
 import { costume } from '../content/costumes.js';
 import { Box, rollSkills, breedEggSkills } from '../systems/collection.js';
@@ -118,12 +118,18 @@ export const ShopUI = {
     const over = costume(Meta.costumeOn(hero)); // (1.75) a costume hides the set's look: say so
     return `<div class="ws5-doll"><div class="ws5-dc">${DOLL_ORDER.slice(0, 3).map(slot).join('')}</div>
       <div class="ws5-dm"><img class="px ws5-hero" src="${artURL('hero', hero) || iconURL('hero', hero, 4)}" alt="" draggable="false"><b>${esc(Meta.heroName(hero))}</b></div>
-      <div class="ws5-dc">${DOLL_ORDER.slice(3).map(slot).join('')}</div><div class="ws5-dw u5-mu">${what}${over ? ` <span>under the ${esc(over.name)} costume</span>` : ''}</div></div>`; // (the line under them keeps its height, so the slots never move)
+      <div class="ws5-dc">${DOLL_ORDER.slice(3).map(slot).join('')}</div><div class="ws5-pr">${this.wsPlay(hero)}</div><div class="ws5-dw u5-mu">${what}${over ? ` <span>under the ${esc(over.name)} costume</span>` : ''}</div></div>`; // (the line under them keeps its height, so the slots never move)
+  },
+  // (1.89, players asked how to play a friend they found) under the hero: the one you play, or a button to play this one
+  wsPlay(hero) {
+    if (!Meta.isHeroUnlocked(hero) && hero !== 'rowan') return '<small class="ws5-pl">not found yet</small>';
+    if (Meta.hero === hero) return '<small class="ws5-pl on">✓ Your hero</small>';
+    return this.g.mode === 'town' ? `<button class="u5-b y sm ws5-pl" data-mact="ws-play" data-h="${hero}">Play this hero</button>` : '<small class="ws5-pl"></small>';
   },
   // a set as a row: its name (tap for its effects), how many found, Equip set, and its six pieces in the doll's order
   wsSetRow(hero, id) {
     const T = setTier(id), S = GEAR_SETS[id], f = DOLL_ORDER.filter((s) => Meta.ownsPiece(hero, s, id)).length, n = Meta.setWorn(hero, id), p = this.wsPick;
-    const btn = !f ? '<span class="ws5-none">none yet</span>' : n === f ? '<span class="ws5-ok" title="Equipped">✓</span>'
+    const btn = !f ? `<button class="u5-b gh sm ws5-esb" data-mact="ws-set" data-set="${id}" aria-label="Where to find the ${esc(S.name)}">Where to find</button>` : n === f ? '<span class="ws5-ok" title="Equipped">✓</span>'
       : `<button class="u5-b y sm ws5-esb" data-mact="wear-set" data-set="${id}" aria-label="Equip every ${esc(S.name)} piece you have">Equip set</button>`;
     return `<div class="ws5-sr${p && !p.slot && p.set === id ? ' on' : ''}" style="--tc:${T.color}"><div class="ws5-sh"><button class="ws5-sn" data-mact="ws-set" data-set="${id}" aria-label="${esc(S.name)}: its effects"><b>${esc(S.name.replace(/ set$/i, ''))}</b><i><span class="ws5-tn">${T.name} · </span>${f}/6</i></button><span class="u5-sp"></span>${btn}</div>
       <div class="ws5-sp">${DOLL_ORDER.map((s) => this.wsPiece(hero, id, s)).join('')}</div></div>`;
@@ -175,7 +181,8 @@ export const ShopUI = {
       <div class="ws5-six">${DOLL_ORDER.map((s) => this.wsPiece(hero, set, s)).join('')}</div>
       ${can ? `<button class="u5-b y ws5-es" data-mact="wear-set" data-set="${set}">Equip set · ${have.length} piece${have.length === 1 ? '' : 's'}</button>
         <div class="ws5-diff">${gearDiffHTML(hero, have.map((s) => [s, set]), 'If you equip the set', { power: false })}</div>`
-        : `<span class="ws5-eqd">${have.length ? '✓ Equipped' : 'No pieces found yet: look in treasure chests'}</span>`}
+        : `<span class="ws5-eqd">${have.length ? '✓ Equipped' : 'No pieces found yet'}</span>`}
+      <div class="ws5-from"><b>Where to find it</b>${GEAR_FROM[S.tier]}</div>
       ${this.wsEffects(hero, set, have.length)}`;
   },
   // Tools: a row each with now → next and a one-tap price (×1 ×5 ×10)
@@ -361,6 +368,7 @@ export const ShopUI = {
       }
       case 'ws-piece': if (performance.now() - (this.wsDragAt || 0) > 350) { Audio.play('click'); this.wsPick = { slot: el.dataset.s, set: el.dataset.set }; this.renderWorkshop(); } return true;
       case 'ws-set': Audio.play('click'); this.wsPick = { set: el.dataset.set }; this.renderWorkshop(); return true;
+      case 'ws-play': Audio.play('click'); Meta.setHero(el.dataset.h); this.renderWorkshop(); return true; // (1.89)
       case 'ws-back': Audio.play('click'); this.wsPick = null; this.renderWorkshop(); return true;
       case 'piece-up': { let n = 0; while (n < (this.buyN || 1) && Meta.pieceUp(this.wsHero, el.dataset.s, el.dataset.set)) n++; Audio.play(n ? 'levelup' : 'click'); this.renderWorkshop(); return true; }
       case 'wear': this.wearPieces([[el.dataset.s, el.dataset.set]]); return true;
@@ -465,8 +473,12 @@ function chestOffers() {
       text: 'It opens right after you buy it.', kv: [['Gear', T.gear === 1 ? '1 piece' : `${T.gear} pieces`], ['Other prizes', T.prizes - T.gear], ['An artifact', `${T.art}%`]] };
   });
 }
-const swapOffers = () => EXCHANGE.map((x) => ({ key: `s:${x.mat}`, kind: 'swap', id: x.mat, pic: icon(MATERIALS[x.mat].icon, 3), name: `${x.n} ${MATERIALS[x.mat].name}`,
-  text: `${x.n} ${MATERIALS[x.mat].name} for ${x.shards} Skyfall Shards.`, cost: { shards: x.shards }, limit: 999, held: have(x.mat), heldLabel: 'You have' }));
+// (1.89) paid with shards or with another material (pay: what the panel's Pay with buttons say; nothing is paid with itself)
+const swapOffers = (pay = 'shards') => EXCHANGE.map((x) => {
+  const p = pay === x.mat ? 'shards' : pay;
+  return { key: `s:${x.mat}`, kind: 'swap', id: x.mat, pay: p, pic: icon(MATERIALS[x.mat].icon, 3), name: `${x.n} ${MATERIALS[x.mat].name}`,
+    text: 'Pay with shards, or with a material you have too much of.', cost: swapCost(x.mat, p), limit: 999, held: have(x.mat), heldLabel: 'You have' };
+});
 function goodsOffers() {
   const g = Meta.buildingLevel('merchant'), tier = Meta.topTier();
   const inBag = (id) => Meta.bagList().filter((x) => x.id === id).reduce((s, x) => s + x.n, 0);
@@ -474,6 +486,13 @@ function goodsOffers() {
     text: itemText(it.id, g), cost: itemPrice(it.id, g, tier), limit: Math.max(0, STACK_MAX - Meta.itemCount(itemKey(it.id, g))), held: inBag(it.id), heldLabel: 'In your bag', tag: inBag(it.id) || '' }));
 }
 
+// (1.89) where the pieces of a tier come from, in short (the Guide has the odds)
+const GEAR_FROM = {
+  r: 'Treasure chests after any run. The Merchant sells it too.',
+  e: 'Treasure chests: the harder the gate, the more of it. The Merchant sells it too.',
+  l: "The Night Lord's chest: from the North Gate Lv 2 on, one piece for sure. The Merchant sells it too.",
+  m: 'Mythic chests, which Night Lords in Infiniwild can leave from Depth 4 on. The login calendar and big gifts give some too, and 10 Legendary card stamps buy a random piece.',
+};
 // (1.69) how long the Buy button says what you bought (the +7 by "You have" lasts as long)
 const BOUGHT_MS = 1600;
 
@@ -485,7 +504,7 @@ export const MerchantUI = {
     // (1.59) the Gear section's hero: the one you play, until you pick another here
     if (st.ghFor !== Meta.hero || !Meta.isHeroUnlocked(st.gh)) { st.gh = Meta.hero; st.ghFor = Meta.hero; }
     const gh = st.gh;
-    const lists = { packs: packOffers(), chests: chestOffers(), gear: gearOffers(gh), goods: goodsOffers(), eggs: eggOffers(this.boughtToday()), mats: swapOffers() };
+    const lists = { packs: packOffers(), chests: chestOffers(), gear: gearOffers(gh), goods: goodsOffers(), eggs: eggOffers(this.boughtToday()), mats: swapOffers(st.pay) };
     const list = lists[st.sec], o = list.find((x) => x.key === st.pick[st.sec]) || list.find((x) => x.kind === 'free') || list[0];
     st.pick[st.sec] = o?.key;
     this.m6list = list;
@@ -512,7 +531,7 @@ export const MerchantUI = {
     } else {
       title = { gear: 'Gear', goods: 'Goods', eggs: 'Eggs', mats: 'Materials' }[st.sec];
       mid = { gear: `<span class="u5-mu">for ${esc(Meta.heroName(gh))}</span>`, goods: `<span class="u5-mu">Grade ${GRADES[lv - 1]} · for your bag, up to ${SHOP_CAP} of each a run</span>`,
-        eggs: `<span class="u5-mu">they hatch at once</span>${clock}`, mats: '<span class="u5-mu">for Skyfall Shards</span>' }[st.sec];
+        eggs: `<span class="u5-mu">they hatch at once</span>${clock}`, mats: '<span class="u5-mu">for shards or other materials</span>' }[st.sec];
       if (st.sec === 'gear') {
         // (1.59) a hero picker, then single pieces and whole sets
         const heroes = HEROES.filter((h) => Meta.isHeroUnlocked(h.id));
@@ -527,6 +546,7 @@ export const MerchantUI = {
     if (this.bld5) this.showBld5(this.bld5); // the stall's upgrade panel stays open while it builds
     if (st.sec === 'packs') { const old = Meta.tipSeen('cardpacks'); this.tip('cardpacks'); if (old) this.tip('packtiers'); else Meta.markTip('packtiers'); if (packOpen('wild')) this.tip('wildpacks'); if (packOpen('treas')) this.tip('treasurepacks'); } // (1.44, 1.74)
     if (st.sec === 'chests') this.tip('shopchests');
+    if (st.sec === 'mats') this.tip('swapmats'); // (1.89)
     if (knew) this.tip('shop142'); else Meta.markTip('shop142'); // the new look's tip only for those who knew the old one
   },
   // how many of an offer you can buy now (what's left to buy, and what you can pay for)
@@ -543,10 +563,14 @@ export const MerchantUI = {
     const held = o.heldLabel ? `<div class="u5-kv"><span>${o.heldLabel}</span><b>${gain}${short(o.held)}</b></div>` : '';
     const daily = o.daily ? `<div class="u5-kv"><span>Today</span><b>${o.limit ? `${o.limit} left` : 'sold out'} · ${o.daily} a day</b></div>` : '';
     const cant = o.limit < 1 ? (o.locked ? 'Win North Gate Lv 1 first' : o.kind === 'goods' ? 'Your bag is full of these' : o.daily ? 'Sold out today' : 'You have it with all 5 stars') : '';
-    return `${head}<p class="u5-mt ${o.kv ? 'm6-cx' : ''}">${esc(o.text)}</p>${o.P ? odds(o.P) : ''}${(o.kv || []).map(([a, b], i) => `<div class="u5-kv ${i === 1 ? 'm6-cx' : ''}"><span>${a}</span><b>${b}</b></div>`).join('')}${held}${daily}<span class="u5-sp"></span>
+    return `${head}<p class="u5-mt ${o.kv ? 'm6-cx' : ''}">${esc(o.text)}</p>${o.P ? odds(o.P) : ''}${(o.kv || []).map(([a, b], i) => `<div class="u5-kv ${i === 1 ? 'm6-cx' : ''}"><span>${a}</span><b>${b}</b></div>`).join('')}${held}${daily}${o.kind === 'swap' ? this.m6Pay(o) : ''}<span class="u5-sp"></span>
       <div class="u5-step"><button data-mact="m6-n" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="One less">−</button><b>${n}</b><button data-mact="m6-n" data-d="1" ${n >= max ? 'disabled' : ''} aria-label="One more">+</button></div>
       ${fresh && !n ? `<button class="u5-b gift u5-go m6-ok" disabled>✓ ${st.gain.free ? 'It\'s yours' : `Bought ${st.gain.k}`}</button>`
     : `<button class="u5-b ${tone(o.cost)} u5-go" data-mact="m6-buy" ${max >= 1 && n ? '' : 'disabled'}>${cant || (max >= 1 && !n ? 'Choose how many' : `Buy ${n || 1} ${price(o.cost, n || 1)}`)}</button>`}${o.note ? `<span class="u5-mu u5-note">${o.note}</span>` : ''}`;
+  },
+  // (1.89) what a bundle of materials is paid with: shards, or one of the other three materials
+  m6Pay(o) {
+    return `<div class="m6-pay"><span>Pay with</span><span class="m6-ps">${['shards', ...MAT_KEYS].filter((k) => k !== o.id).map((k) => `<button class="${k === o.pay ? 'on' : ''}" data-mact="m6-pay" data-k="${k}" aria-pressed="${k === o.pay}" aria-label="${k === 'shards' ? 'Skyfall Shards' : MATERIALS[k].name}">${img(curIc(k))}<small>${short(have(k))}</small></button>`).join('')}</span></div>`;
   },
   // − and + (and holding them): only the panel is drawn again
   step6(d, k = 1) {
@@ -639,7 +663,7 @@ export const MerchantUI = {
       case 'swap': {
         const x = EXCHANGE.find((e) => e.mat === o.id);
         let k = 0;
-        while (k < n && Meta.spendShards(x.shards)) { Meta.bankMats({ [x.mat]: x.n }); k++; }
+        while (k < n && Meta.pay(o.cost)) { Meta.bankMats({ [x.mat]: x.n }); k++; }
         return k * x.n;
       }
     }
@@ -727,7 +751,7 @@ export const MerchantUI = {
     if (o.kind === 'money' || o.kind === 'mcoin') {
       return `<div class="u5-mh">${pic}<div><div class="u5-mn">${esc(o.name)}</div><b class="u5-full">${o.n.toLocaleString('en-US')}</b></div></div>
         <div class="u5-ff"><span>From</span>${esc(o.from)}</div><div class="u5-ff"><span>For</span>${esc(o.for)}</div><span class="u5-sp"></span>
-        ${o.shop && shop ? `<button class="u5-b gh u5-go sm" data-mact="m6-shop" data-s="${o.shop}">${o.shop === 'mats' ? 'Swap shards for it' : 'Spend at the Merchant'} ${sv('chev')}</button>` : ''}`;
+        ${o.shop && shop ? `<button class="u5-b gh u5-go sm" data-mact="m6-shop" data-s="${o.shop}">${o.shop === 'mats' ? 'Get or swap at the Merchant' : 'Spend at the Merchant'} ${sv('chev')}</button>` : ''}`;
     }
     if (o.kind === 'pack') {
       const n = (st.n = Math.max(1, Math.min(st.n, o.max || 1)));
@@ -748,6 +772,7 @@ export const MerchantUI = {
       case 'm6-sec': this.m6.sec = el.dataset.s; this.m6.n = 1; Audio.play('click'); this.showMerchant(); return true;
       case 'm6-pick': if (this.m6.pick[this.m6.sec] !== el.dataset.k || !this.m6.n) { this.m6.pick[this.m6.sec] = el.dataset.k; this.m6.n = 1; } this.showMerchant(); return true;
       case 'm6-n': this.step6(+el.dataset.d); return true;
+      case 'm6-pay': if (this.m6.pay !== el.dataset.k || !this.m6.n) { this.m6.pay = el.dataset.k; this.m6.n = 1; Audio.play('click'); } this.showMerchant(); return true; // (1.89)
       case 'm6-hero': if (this.m6.gh !== el.dataset.h) { this.m6.gh = el.dataset.h; this.m6.n = 1; Audio.play('click'); } this.showMerchant(); return true;
       case 'm6-buy': {
         const st = this.m6, o = this.m6list?.find((x) => x.key === st.pick[st.sec]);

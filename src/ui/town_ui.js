@@ -41,6 +41,7 @@ import { gateMapSVG, gateInfo } from './gate_map.js';
 import { plan, affordCoins, times, BUY_NS } from './bulk.js';
 import { bigNum } from './shop_ui.js';
 import { Infini } from '../systems/infini.js';
+import { rude } from '../core/names.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (id, s = 3) => iconURL('icon', id, s);
@@ -611,6 +612,7 @@ export const TownUI = {
       const first = !this.namingFromMenu;
       const name = Meta.setName(this.el.modal.querySelector('.name-input')?.value);
       Audio.play('levelup');
+      this.nameNote();
       this.el.modal.querySelector('.talk-text').textContent = first
         ? `Welcome to the village, ${name}! Granny Wren keeps the eggs at the Hatchery. Off you go, and mind the Blight.`
         : `${name} it is. I will tell the others.`;
@@ -653,12 +655,15 @@ export const TownUI = {
       </div>`);
     this.modalKind = 'creator';
   },
+  // (1.89) a rude name stays yours, but nobody else has to read it (core/names.js)
+  nameNote() { if (rude(Meta.playerName)) this.toast('Other players see "Ranger" in the Hall of Fame.'); },
   creatorAct(what) {
     if (what === 'look-boy' || what === 'look-girl') { this.creatorLook = what.slice(5); this.renderCreator(); return; }
     if (what === 'creator-ok') {
       const v = this.el.modal.querySelector('.name-input')?.value;
       Meta.setGender(this.creatorLook);
       Meta.setName(v || Meta.data.name || 'Ranger');
+      this.nameNote();
       setHeroLook(Meta.gender);
       this.g.dressHeroes();
       Audio.play('levelup');

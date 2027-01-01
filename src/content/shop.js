@@ -68,6 +68,10 @@ export const EXCHANGE = [
   { mat: 'iron', shards: 5, n: 12 },
 ];
 
+// (1.89, players had far too much wood and too little iron) the same bundles for other materials: two bundles of one for one of another
+export const SWAP_N = 2;
+export const swapCost = (want, pay) => (pay === 'shards' ? { shards: EXCHANGE.find((x) => x.mat === want).shards } : { [pay]: EXCHANGE.find((x) => x.mat === pay).n * SWAP_N });
+
 // Eggs at the Skyfall counter. Each day (by the date on this device) it offers a mystery egg, two
 // species eggs, a Bright egg (every skill at least B), a Star egg (one skill is S, one a day) and
 // three breed eggs: a random breed, a random breed with a skill of A or better, and the day's breed

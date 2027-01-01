@@ -276,6 +276,10 @@ export class Game {
     // a phone's dots are too small to see one pixel of the art come out wider than the next)
     const upright = H > W && W <= 760;
     if (upright) for (k = 4; k > 1 && (W * dpr) / k / WS < 236;) k -= 0.5;
+    // (1.89) Settings -> Camera -> Far: about a third more of the land each way (half steps are fine here too). At 1 the view
+    // is as wide as it goes: Far would do nothing, so Settings doesn't offer it there
+    this.farHelps = k > 1;
+    if (this.settings.camera === 'far') k = Math.max(1, Math.min(k - 0.5, Math.round((k / 1.35) * 2) / 2));
     document.body.classList.toggle('upright', upright);
     const iw = Math.ceil((W * dpr) / k), ih = Math.ceil((H * dpr) / k);
     this.canvas.width = iw; this.canvas.height = ih;

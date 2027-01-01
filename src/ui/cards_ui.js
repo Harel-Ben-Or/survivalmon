@@ -13,7 +13,7 @@ import { SPECIES, TYPES, SIZE, fmtH, fmtW, sizeLabel, weightLabel } from '../con
 import { MEDALS, MEDAL_IDS } from '../systems/achievements.js';
 import { CARD_MONS, CARD_LOOK, CARD_STYLE, cardSheet, cardIndex, cardFlavour, hasCards } from '../content/cards.js';
 import { NPCS } from '../content/npcs.js';
-import { SERIES, ALL_CARDS, shownSeries, hasNewPicture, landPage, landGiftsReady, LAND_PAGES, PAGE_CARDS, TIERS, TIER_IDS, PACKS, LEVEL_NAMES, LEVEL_AT, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, packsHeld, openHeld,
+import { SERIES, ALL_CARDS, shownSeries, hasNewPicture, landPage, landGiftsReady, LAND_PAGES, PAGE_CARDS, TIERS, TIER_IDS, PACKS, LEVEL_NAMES, LEVEL_AT, CARD_BY_ID, copies, cardLevel, levelOf, toNext, isNewCard, markSeen, markAllSeen, packsHeld, openHeld,
   STAMP_COPY, STAMP_TRADE, stamps, stampTotal, nextTier, stampCopiesMax, useStamps, tradeStamps, allLegendRainbow, mythicTradeReady, tradeForMythic, CARD_BONUS, cardBonus, pctText, packPicHTML } from '../systems/cardpacks.js';
 import { Box } from '../systems/collection.js';
 import { Meta } from '../systems/meta.js';
@@ -22,6 +22,9 @@ import { Chests } from '../systems/chests.js';
 import { LANDS } from '../content/chests.js';
 import { chestHTML } from '../gfx/chestart.js';
 import { xBtn } from './xbtn.js';
+import { dressPrize } from './chest_ui.js';
+import { artURL } from '../gfx/art.js';
+import { iconURL } from '../gfx/assets.js';
 
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -51,6 +54,15 @@ const CAT_ONE = { people: 'Hearthvale', building: 'A Hearthvale building', famil
 
 export const cardsWon = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => won(sp, k)).length, 0);
 export const cardsNew = () => CARD_MONS.reduce((n, sp) => n + MEDAL_IDS.filter((k) => medalNew(sp, k)).length, 0) + ALL_CARDS.filter((c) => isNewCard(c.id)).length + landGiftsReady(); // (1.74: and the land pages' chests to take)
+
+// (1.89) the NEW marks a tap on Mark all as seen takes away: every card of every section (a land's chests stay to be taken)
+const marksLeft = () => cardsNew() - landGiftsReady() + ALL_CARDS.filter((c) => hasNewPicture(c.id)).length;
+function seeAll() {
+  const S = (Box.data.cardsSeen ||= {});
+  for (const sp of CARD_MONS) for (const k of MEDAL_IDS) if (won(sp, k)) S[`${sp}_${k}`] = 1;
+  markAllSeen();
+  Box.save();
+}
 
 // (Dec 12) the cards' bonus for the section shown: what each gives and what yours give now (systems/cardpacks.js)
 function bonusLine(pack) {
@@ -177,10 +189,11 @@ export const CardsUI = {
       <div class="bk-side">
         <div class="bk-tabs">${tab('medal')}${shownSeries().map((n) => tab('pack', n)).join('')}</div>
         <div class="bk-tools"><div class="bk-show">${chip('show', 'all', 'All')}${chip('show', 'owned', 'Owned')}${chip('show', 'missing', 'Missing')}${chip('show', 'new', `New${fresh ? ` ${fresh}` : ''}`)}</div>
+          ${v.show === 'new' && marksLeft() ? '<button class="pg-tool bk-seen" data-mact="bnd-seen">✓ Mark all as seen</button>' : ''}
           <button class="pg-tool ${nFilters ? 'on' : ''}" data-mact="bnd-more">⇅ Sort &amp; filter${nFilters ? ` <b>${nFilters}</b>` : ''}</button>
           <button class="btn small bk-shop" data-mact="bnd-shop">Card packs</button>
           ${pack && stampTotal() ? `<button class="pg-tool bk-stamps" data-mact="stamps-open"><i class="stp"></i>Stamps <b>${stampTotal()}</b></button>` : ''}</div>
-        ${bonusLine(pack)}</div>
+        ${v.show === 'new' && marksLeft() ? '' : bonusLine(pack)}</div>
       ${more}
       <div class="bk-nav"><button class="btn small secondary" data-mact="bnd-page" data-d="-1" ${page > 0 ? '' : 'disabled'} aria-label="Previous page">‹</button>
         <div class="bk-book ${two ? 'two' : 'one'} ${landView(v) ? 'land' : ''}" data-bk data-pages="${pages}">${this.bndPagesHTML(list, page)}${empty}</div>
@@ -297,20 +310,68 @@ export const CardsUI = {
 
   // ------------------------------------------------------------ stamps (systems/cardpacks.js)
   // your stamps by rarity, each with its trade up to the next rarity
-  openStamps() {
+  // (1.89) holding a trade button trades on and on, faster and faster, until the stamps run out
+  stampRows() {
     const row = (t) => {
       const T = TIERS[t], n = stamps(t), up = nextTier(t), cp = Math.floor(n / STAMP_COPY);
       return `<div class="stp-row"><i class="stp big" style="--t1:${T.color}"></i>
         <span class="stp-nm"><b>${n} ${T.name}</b><small>${cp ? `${cp} ${cp === 1 ? 'copy' : 'copies'} for your ${T.name} cards` : `${STAMP_COPY} make a copy`}</small></span>
         ${up ? `<button class="btn small secondary" data-mact="stamp-trade" data-t="${t}" ${n >= STAMP_TRADE ? '' : 'disabled'}>Trade ${STAMP_TRADE} for 1 ${TIERS[up].name}</button>`
     // (1.23) Legendary stamps: a Mythic gear piece, once every Legendary card is Rainbow
-    : `<button class="btn small secondary stp-myth" data-mact="stamp-mythic" ${mythicTradeReady() ? '' : 'disabled'} title="${allLegendRainbow() ? '' : 'Every Legendary card of a series must be Rainbow first'}">Trade ${STAMP_TRADE} for Mythic gear${allLegendRainbow() ? '' : '<small>when every Legendary card of a series is Rainbow</small>'}</button>`}</div>`;
+    : `<button class="btn small secondary stp-myth" data-mact="stamp-mythic" ${mythicTradeReady() ? '' : 'disabled'} title="${allLegendRainbow() ? '' : 'Every Legendary card of a series must be Rainbow first'}">Trade ${STAMP_TRADE} for Mythic gear${allLegendRainbow() ? '<small>a random piece, for any of your heroes</small>' : '<small>when every Legendary card of a series is Rainbow</small>'}</button>`}</div>`;
     };
+    return TIER_IDS.map(row).join('');
+  },
+  openStamps() {
     this.openModal(`<div class="modal-box panel stp-box">
       <div class="ms-bar"><h2>Stamps</h2><button class="btn small secondary ms-x" data-mact="stamps-close" aria-label="Close">✕</button></div>
       <p class="small stp-how">A copy of a card that is already Rainbow becomes a stamp of its rarity. ${STAMP_COPY} stamps make a copy of any card of that rarity you have: tap the card, then Use stamps.</p>
-      <div class="stp-list">${TIER_IDS.map(row).join('')}</div></div>`);
+      <p class="small stp-how">Hold a Trade button to trade many.</p>
+      <div class="stp-list">${this.stampRows()}</div></div>`);
     this.modalKind = 'stamps';
+    this.bindStampHold();
+  },
+  // (1.89) the Mythic piece 10 Legendary stamps bought: what it is and who it's for (a message would be hidden behind the window)
+  showStampPrize(p) {
+    const d = dressPrize(p), who = Meta.heroName(p.hero);
+    this.openModal(`<div class="modal-box panel stp-box stp-got" style="--c:${d.c}">
+      <span class="op-c">${d.isNew ? '<em>New</em>' : ''}${d.html}</span>
+      <small class="stp-tier">Mythic</small><h2>${esc(d.n)}</h2>
+      <p class="stp-who"><img class="px" src="${artURL('hero', p.hero) || iconURL('hero', p.hero, 2)}" alt=""><span>for ${esc(who)}</span></p>
+      <p class="small stp-note">${d.note || 'Equip it at the Workshop.'}</p>
+      <button class="btn" data-mact="stamps-open">Great!</button></div>`);
+    this.modalKind = 'stamps';
+  },
+  bindStampHold() {
+    if (this.stpHold) return;
+    this.stpHold = true;
+    let t = null, held = false;
+    const stop = () => { clearTimeout(t); t = null; };
+    this.el.modal.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('[data-mact="stamp-trade"]');
+      stop(); held = false;
+      if (!b || b.disabled) return;
+      const tier = b.dataset.t;
+      let wait = 420;
+      const go = () => {
+        held = true;
+        if (this.modalKind !== 'stamps' || !this.stampTrade(tier)) { stop(); return; }
+        wait = Math.max(70, wait * 0.85); t = setTimeout(go, wait);
+      };
+      t = setTimeout(go, wait);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, stop, true);
+    this.el.modal.addEventListener('contextmenu', (e) => { if (e.target.closest('.stp-list')) e.preventDefault(); });
+    // (the tap that ends a hold doesn't trade once more)
+    this.el.modal.addEventListener('click', (e) => { if (held && e.target.closest('.stp-list')) { e.stopPropagation(); e.preventDefault(); } held = false; }, true);
+  },
+  // one trade; only the rows are drawn again, so nothing moves under the finger
+  stampTrade(t) {
+    if (!tradeStamps(t)) return false;
+    Audio.play('coin');
+    const list = this.el.modal.querySelector('.stp-list');
+    if (list) list.innerHTML = this.stampRows();
+    return true;
   },
   // the big card's buttons; with stamps of its rarity, Use stamps opens a picker: how many copies, what they cost, the frame they reach
   cardActsHTML(e) {
@@ -355,10 +416,10 @@ export const CardsUI = {
       if (big) { big.innerHTML = this.packCardHTML(e.id); big.classList.remove('stp-glow'); void big.offsetWidth; big.classList.add('stp-glow'); }
       this.renderCardActs();
     } else if (act === 'stamp-mythic') {
-      const line = tradeForMythic(Meta.hero);
-      if (line) { Audio.play('levelup'); this.toast(`${Meta.heroName(Meta.hero)}: ${line}`); this.openStamps(); }
+      const got = tradeForMythic((p) => Chests.give(p, {}));
+      if (got) { Audio.play('victory'); this.g.dressHeroes?.(); this.showStampPrize(got); }
     } else if (act === 'stamp-trade') {
-      if (tradeStamps(el.dataset.t)) { Audio.play('coin'); this.openStamps(); }
+      this.stampTrade(el.dataset.t);
     } else if (act === 'stamps-open') { Audio.play('click'); this.openStamps(); }
     else if (act === 'stamps-close') { this.closeModal(); if (this.screen === 'survilection') this.showSurvilection(); }
   },
@@ -580,6 +641,11 @@ export const CardsUI = {
         if (s === 'medal' && v.sort === 'level') v.sort = 'num';
         Audio.play('click');
         this.showSurvilection(); return true;
+      }
+      case 'bnd-seen': { // (1.89) every NEW mark at once; there is nothing new left to show, so the binder shows all cards again
+        const v = this.bndView();
+        seeAll(); v.show = 'all'; v.pg[pgKey(v)] = 0; Audio.play('click'); this.showSurvilection();
+        return true;
       }
       case 'bnd-more': { const v = this.bndView(); v.open = !v.open; this.showSurvilection(); return true; }
       case 'bnd-reset': { const v = this.bndView(); Object.assign(v, { show: 'all', cat: 'all', mon: 'all', tier: 'all', sort: 'num' }); v.pg[pgKey(v)] = 0; this.showSurvilection(); return true; }
