@@ -8,6 +8,7 @@ import { Ranking } from './systems/ranking.js';
 import { Meta } from './systems/meta.js';
 import { Box } from './systems/collection.js';
 import { App } from './core/app.js';
+import { PlayStore } from './systems/playstore.js';
 import { Cloud } from './systems/cloud.js';
 import { Net } from './core/net.js';
 import { Lang } from './core/lang.js';
@@ -47,6 +48,7 @@ Lang.load().then(() => game.boot()).then(() => { // (1.83) the player's language
 });
 Update.init(game);
 App.init(game); // the Android back button in the app
+PlayStore.init(game.settings, () => game.saveSettings()); // stars on Google Play, asked for once
 
 // One-tap install: Chrome offers it when the game isn't installed yet; the title screen shows the button.
 window.addEventListener('beforeinstallprompt', (e) => {

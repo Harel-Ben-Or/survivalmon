@@ -85,6 +85,7 @@ const NO_BLESS = Object.freeze({ dmg: 0, haste: 0, def: 0, end: 0 });
 import { Profiles } from '../systems/profiles.js';
 import { Tester } from '../systems/tester.js';
 import { Offline } from '../systems/offline.js';
+import { PlayStore } from '../systems/playstore.js';
 import { upgradeFrames, markNewPictures, cardMods } from '../systems/cardpacks.js';
 export const REROLLS = { hero: 3, team: 3 }; // (Dec 12) free level-up card rerolls a run (ui.js reroll)
 import { townSources } from '../systems/stats.js';
@@ -514,6 +515,7 @@ export class Game {
       Meta.data.gateLoss = { tier: t, n: won ? 0 : L + 1 };
       if (!won && t >= 4 && L + 1 >= 3 && !P.pets.some((p) => SPECIES[p.mon.species]?.stage >= 3)) Meta.data.evoNudge = true;
     }
+    if (won) PlayStore.won(); // stars on Google Play, asked for once, back in town
     this.allGates = false;
     if (won && !Meta.data.allGates && Meta.allGatesWon()) { Meta.data.allGates = true; this.allGates = true; }
     // (1.34) the hero levels reached become Ranger EXP (systems/ranger.js)
@@ -596,7 +598,7 @@ export class Game {
     this.updateMusic();
     // once a second: medals and achievements to announce (in a run, a house or the town)
     if (['world', 'house', 'town'].includes(this.mode) && (this.newsT = (this.newsT || 0) - dt) <= 0) { this.newsT = 1; this.checkNews(); }
-    if (this.mode !== 'boot' && (this.eggT = (this.eggT || 0) - dt) <= 0) { this.eggT = 1; this.tickEggs(); this.tickOffline(); } // (1.45) the egg clock, (1.46) the Offline reward
+    if (this.mode !== 'boot' && (this.eggT = (this.eggT || 0) - dt) <= 0) { this.eggT = 1; this.tickEggs(); this.tickOffline(); PlayStore.tick(() => this.ui.storeQuiet(), (k) => this.ui.showStore(k)); } // (1.45) the egg clock, (1.46) the Offline reward
     if (Input.wasPressed('KeyM')) { const m = Audio.toggleMute(); this.toast(m ? 'Sound off' : 'Sound on'); }
     if (this.scene) this.updateScene(dt); // a story scene on the map: everything else waits
     else if (this.ui.guide) { /* the guide's box is open: the run and the town wait */ }

@@ -11,6 +11,7 @@ import { Artifacts } from '../systems/artifacts.js';
 import { Box } from '../systems/collection.js';
 import { isComputer } from '../core/bigscreen.js';
 import { CHRISTMAS } from './season.js';
+import { STORE } from './store.js';
 
 const XMAS = CHRISTMAS.on; // (the lines about Christmas and costumes come with that update)
 
@@ -685,6 +686,7 @@ const SETTINGS = { id: 'settings', name: 'Players and settings', icon: 'ring', w
   ] },
   { h: 'The pause menu', body: ['In a run, II (or Esc) pauses. **This run** shows what the run has brought so far (as on the run summary), and **Hero & team** your weapons, team and stats. **⚙️ Settings** opens the same page as in town (Players, Cloud save and the title screen wait until you are home), and ✕ brings you back to the pause. It also has this Guide and **End run**.'] },
   { h: "What's new and gifts", body: ['When the game is updated, **⚙️** at the top right in town gets a red dot. Open it: the newest update is under the version number, and **All updates** shows every note, newest first. Some updates come with a gift: claim it there before its last day.'] },
+  ...(STORE.open ? [{ h: 'Google Play', body: ['On an Android phone, **⚙️ Settings** has a button to Survivalmon\'s page on Google Play. In Chrome your game comes along to the app by itself; from any other browser, use **☁️ Cloud save**. In the app, the button is for leaving stars. An iPhone plays the same game on the website.'] }] : []),
   { h: 'Install the app', body: ['On Android, **📲 Install app** on the title screen puts Survivalmon on your home screen. On iPhone, tap **📲 Full screen** to see how to add it to your Home Screen.'] },
 ] };
 

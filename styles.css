@@ -3487,6 +3487,19 @@ button.hb-ns { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .off-box .u5-bldt + * { padding-right: 34px; }
 .t-chips .t-list .t-item { white-space: nowrap; }
 
+/* Stars on Google Play, and the app for the website on an Android phone (ui/store_ui.js) */
+.sto-box .u5-bldt { padding-right: 34px; }
+.sto-mid { display: flex; align-items: center; gap: 14px; }
+.sto-mid img { width: 76px; height: 76px; flex: none; border-radius: 17px; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.sto-mid > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sto-stars { display: flex; gap: 3px; }
+.sto-stars svg { width: 20px; height: 20px; fill: #ffd34d; }
+.sto-save { color: #ffe9a0; }
+.sto-foot { justify-content: flex-end; }
+.sto-foot .u5-b { height: 34px; text-decoration: none; font-size: calc(13px * var(--ts)) !important; }
+.sto-foot .off-go { padding: 0 16px !important; }
+.sto-foot .u5-b.gh { border: 2px solid #47706b; box-shadow: none; }
+
 /* (1.47) One button shape everywhere (the user, Dec 14: some buttons were rectangles and some round, and the ✕
    sat on a square in some menus and a circle in others; "I like the more circular style"). Every button with words
    is a pill, every ✕ (close or back to town) is a circle, and the round buttons in a run are all circles. Tiles

@@ -2,17 +2,21 @@
 // There the Android back button works like Esc (pause, close a menu, go back a screen) instead of closing
 // the app; on the title screen with nothing open, back asks once, then closes the app.
 const KEY = 'sm-in-app';
-const ss = { get() { try { return sessionStorage.getItem(KEY); } catch { return null; } }, set() { try { sessionStorage.setItem(KEY, '1'); } catch { /* fine */ } } };
+const ss = { get() { try { return sessionStorage.getItem(KEY); } catch { return null; } }, set(v) { try { sessionStorage.setItem(KEY, v); } catch { /* fine */ } } };
+const OURS = /^android-app:\/\/com\.survivalmon\.game(\/|$)/; // (any other android-app:// is a link opened from that app: a browser tab)
 
 export const App = {
   // inside the Play app (remembered for this visit, so a reload still knows)
   play: false,
+  // the Play app's version code (1.5 = 7 and later say it in the address, ?app=7); 0 = an older one
+  version: 0,
   // any installed copy: the Play app or a home-screen app
   installed: false,
   init(game) {
-    const q = new URLSearchParams(location.search).get('src');
-    this.play = q === 'play' || document.referrer.startsWith('android-app://') || ss.get() === '1';
-    if (this.play) ss.set();
+    const q = new URLSearchParams(location.search), was = ss.get();
+    this.play = q.get('src') === 'play' || OURS.test(document.referrer) || !!was;
+    this.version = Math.max(+q.get('app') || 0, +was || 0);
+    if (this.play) ss.set(String(this.version || 1));
     this.installed = this.play || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!navigator.standalone;
     if (!this.installed) return; // in a browser tab the back button stays the browser's
     let armed = false, leaving = false;

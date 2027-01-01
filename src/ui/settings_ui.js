@@ -20,6 +20,8 @@ import { Sky, KINDS, TIMES } from '../systems/sky.js';
 import { CITIES, cityName } from '../content/cities.js';
 import { TESTER_ON } from '../systems/tester.js';
 import { xBtn } from './xbtn.js';
+import { PlayStore } from '../systems/playstore.js';
+import { STORE } from '../content/store.js';
 import { Lang, LANGS } from '../core/lang.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -126,6 +128,9 @@ export const SettingsUI = {
     you.push({ icon: 'chart', name: 'Share play stats', line: 'Anonymous, no names: helps make the game better', sw: 'stats', on: st.stats !== false });
     const help = [];
     if (!run) help.push({ icon: 'play', name: 'Watch the opening', line: 'The story from the start', btn: 'Watch', act: 'set-opening' });
+    // Google Play: stars from the app, the app itself for the website on an Android phone; nothing on an iPhone or a computer
+    const gp = PlayStore.button;
+    if (gp) help.push({ icon: 'star', name: gp === 'rate' ? 'Rate the game' : 'Get the app', line: gp === 'rate' ? 'Your stars help others find it' : 'On Google Play: free, no ads', btn: 'Open', link: STORE.url, act: 'store-go' });
     help.push({ icon: 'chat', name: 'Community', line: 'Our Discord server: news, tips, bugs', btn: 'Open', link: COMMUNITY_URL });
     help.push({ icon: 'info', name: 'About the game', line: 'What it is, questions and answers', btn: 'Open', link: 'about.html' }); // (1.73)
     help.push({ icon: 'bug', name: 'Copy bug info', line: 'For a bug report: your version and device', btn: 'Copy', act: 'set-bug' });
@@ -153,6 +158,7 @@ export const SettingsUI = {
       rows.push({ icon: 'sky', name: 'Test: Christmas', line: 'Only on the test link', seg: [['', 'By date'], ['on', 'On'], ['off', 'Off']], on: T.xmas || '', act: 'set-tryxmas' });
       rows.push({ icon: 'heart', name: 'Test: first start', line: 'For the next new player on this device. Only on the test link', seg: [['', 'By chance'], ['walk', 'Walk'], ['fight', 'Fight']], on: st.firstStart || '', act: 'set-firststart' });
     }
+    if (TESTER_ON) rows.push({ icon: 'star', name: 'Test: Google Play', line: 'Who you are: then win a run and go back to town. Only on the test link', seg: [['', 'This device'], ['card', 'New app'], ['rate', 'Old app'], ['get', 'Android website'], ['none', 'iPhone, computer']], on: st.starTest || '', act: 'set-trystar' });
     for (const r of rows) if (r.seg) r.tall = true; // (its choices go under the words, so both can be read)
     return rows;
   },
@@ -180,7 +186,7 @@ export const SettingsUI = {
     let c;
     if (r.sw) c = `<button class="st5-sw ${r.on ? 'on' : ''}" role="switch" aria-checked="${r.on}" aria-label="${esc(r.name)}" data-mact="set-sw" data-k="${r.sw}"><i></i><b>${r.on ? 'On' : 'Off'}</b></button>`;
     else if (r.seg) c = `<span class="st5-seg" role="radiogroup" aria-label="${esc(r.name)}">${r.seg.map(([v, n, lab]) => `<button class="${v === r.on ? 'on' : ''}" role="radio" aria-checked="${v === r.on}"${lab ? ` aria-label="${lab}" title="${lab}"` : ''} data-mact="${r.act || 'set-ctl'}" data-v="${v}">${n}</button>`).join('')}</span>`;
-    else if (r.link) c = `<a class="u5-b sm st5-bt" href="${r.link}" target="_blank" rel="noopener"${r.link === COMMUNITY_URL ? ' data-act="community"' : ''}>${r.btn}</a>`;
+    else if (r.link) c = `<a class="u5-b sm st5-bt" href="${r.link}" target="_blank" rel="noopener"${r.link === COMMUNITY_URL ? ' data-act="community"' : r.act ? ` data-act="${r.act}" data-v="settings"` : ''}>${r.btn}</a>`;
     else c = `<button class="u5-b sm st5-bt" data-mact="${r.act}">${r.btn}</button>`;
     return `<div class="st5-row${r.tall ? ' tall' : ''}"><span class="st5-ic">${svS(r.icon)}</span><div class="st5-ri"><div><b>${r.name}</b>${r.isNew ? '<em class="st5-new">NEW</em>' : ''}</div><small>${r.line}</small></div>${c}</div>`;
   },
@@ -271,6 +277,7 @@ export const SettingsUI = {
         g.saveSettings(); Audio.play('click'); this.closeModal(); this.showSettings(this.setView);
         return true;
       }
+      case 'set-trystar': st.starTest = el.dataset.v || ''; delete st.starAsk; delete st.getAsk; delete st.hadApp; g.saveSettings(); this.showSettings(this.setView); return true; // (asks again)
       case 'set-firststart': st.firstStart = el.dataset.v || null; g.saveSettings(); this.showSettings(this.setView); return true;
       case 'set-trykind': case 'set-trytime': case 'set-tryxmas': {
         st.skyTest = { ...(st.skyTest || {}), [act.slice(7)]: el.dataset.v || null }; g.saveSettings();

@@ -32,6 +32,7 @@ import { HandbookUI } from './handbook_ui.js';
 import { CardsUI } from './cards_ui.js';
 import { RewardsUI } from './rewards_ui.js';
 import { OfflineUI } from './offline_ui.js'; // (1.46)
+import { StoreUI } from './store_ui.js';
 import { LuckUI } from './luck_ui.js'; // (1.65)
 import { FlowUI } from './flow_ui.js'; // (1.65) a new player's way through the town
 import { StatsUI } from './stats_ui.js';
@@ -1137,6 +1138,7 @@ export class UI {
       case 'offline': this.toggleTDrop?.(false); this.showRewards('offline'); break;
       case 'tset': this.toggleTDrop?.(false); this.showSettings(); break; // (1.53) ⚙️ next to the 📋 Menu
       case 'off-claim': this.claimOffline(); break;
+      case 'store-go': this.storeOpened(t.dataset.v); break; // (a real link: the phone opens Google Play itself)
       case 'luck-go': this.closeLuck(); break; // (1.65)
       case 'luck-info': this.luckInfo(); break;
       case 'mystats': this.toggleTDrop?.(false); this.openStats(); break; // (1.53) Stats is in the Bag
@@ -1245,6 +1247,7 @@ export class UI {
     if (this.modalKind === 'trinfo') { if (k === 'Escape') this.monsAct('tr-close', { dataset: {} }); return; } // (1.62) back to the card or the Ranch
     if (this.modalKind === 'bag') return; // Esc and B close it (Game.update)
     if (this.modalKind === 'luck') { if (k === 'Escape' || k === 'Enter' || k === 'KeyE' || k === 'Space') { e.preventDefault(); this.closeLuck(); } return; } // (1.65)
+    if (this.modalKind === 'store') { if (k === 'Escape') { this.closeModal(); this.g.modal = null; } return; } // (the Android back button too)
     if (this.modalKind === 'help') { if (k === 'Escape' || k === 'Enter') { this.closeModal(); if (this.g.mode === 'town') this.g.modal = null; } return; }
     if (this.modalKind === 'handbook') { this.handbookKey(e); return; }
     if (this.modalKind === 'levelup') {
@@ -1325,6 +1328,6 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, LuckUI, FlowUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI, ChestUI, WardrobeUI, PresentsUI);
+Object.assign(UI.prototype, TownUI, MonsUI, ShopUI, ProfilesUI, CloudUI, GuideUI, HandbookUI, TDUI, CardsUI, RewardsUI, OfflineUI, StoreUI, LuckUI, FlowUI, StatsUI, TreeUI, MerchantUI, SettingsUI, SpiritUI, ChestUI, WardrobeUI, PresentsUI);
 
 export { iconOf };

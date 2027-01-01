@@ -8,6 +8,12 @@
 export const CHANGELOG = [
   // newest first, e.g. { v: '1.02', date: '...', notes: ['Fixed a bug when Voltowl attacked', { h: 'A new thing', t: 'A short paragraph.' }] },
   {
+    v: '1.91', date: '1 Jan 2027',
+    notes: [
+      'When you open the game from a link in another Android app, Fullscreen is there again in Settings.',
+    ],
+  },
+  {
     v: '1.90', date: '1 Jan 2027',
     notes: [
       'Small improvements to how the map is made during a run.',
